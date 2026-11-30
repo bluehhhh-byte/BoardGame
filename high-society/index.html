@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>하이 소사이어티 (High Society) — BoardGame Suite #02</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%235a1626' stroke='%23dfc06c' stroke-width='6'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23fae39c' font-family='serif'>X</text></svg>" />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&family=Pretendard&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=20261130-hs2">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="topbar-left">
+                <div class="brand-group">
+                    <span class="brand-kicker">BOARDGAME SUITE · #02</span>
+                    <span class="brand-title">HIGH SOCIETY</span>
+                </div>
+                <span id="round-pill" class="round-pill">카드 1 / 16</span>
+                <span id="turn-indicator" class="turn-pill">대기 중</span>
+            </div>
+            <div class="topbar-right">
+                <a href="../index.html" class="topbar-btn suite-link">#01 라스베가스</a>
+                <button type="button" id="tracker-mode-btn" class="topbar-btn">오픈 분석</button>
+                <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
+                <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
+                <button type="button" id="log-toggle-btn" class="topbar-btn">기록</button>
+                <button type="button" id="speed-btn" class="topbar-btn">보통</button>
+                <button type="button" id="mute-btn" class="topbar-btn">사운드 ON</button>
+            </div>
+        </header>
+        <main class="table-stage">
+            <div class="wood-table-frame">
+                <div id="salon-surface" class="velvet-surface">
+                    <section id="opponents-strip" class="opponents-strip" aria-label="상대 귀족 현황"></section>
+                    <section class="salon-center-grid" aria-label="중앙 경매 살롱">
+                        <div class="viz-panel">
+                            <div class="viz-card">
+                                <div class="viz-head">
+                                    <span class="viz-title">① 종료 카드 트래커</span>
+                                    <span id="end-risk-badge" class="risk-badge">봉인 0/4</span>
+                                </div>
+                                <div id="trigger-seals" class="seals-row"></div>
+                                <div class="prob-meter">
+                                    <div id="end-risk-bar" class="prob-fill"></div>
+                                </div>
+                                <div id="end-risk-text" class="viz-subtext"></div>
+                            </div>
+                            <div class="viz-card">
+                                <div class="viz-head">
+                                    <span class="viz-title">③ 내 실시간 명성 &amp; 컬렉션</span>
+                                </div>
+                                <div id="my-formula-math" class="formula-math"></div>
+                                <div id="my-collection-list" class="my-collection-list"></div>
+                            </div>
+                        </div>
+                        <div id="easel-panel" class="easel-panel">
+                            <div id="easel-card" class="art-card kind-luxury">
+                                <div class="art-card-inner">
+                                    <img id="easel-img" src="../assets/high-society/cards/lux-10.jpg" alt="경매 카드 일러스트">
+                                    <span id="easel-medal" class="card-roman-medal">X</span>
+                                    <div class="card-plate">
+                                        <div id="easel-title" class="card-plate-title">DOMAINE ROYAL</div>
+                                        <div id="easel-subtitle" class="card-plate-sub">대저택 샤토</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="auction-info-col">
+                                <div id="auction-mode-banner" class="auction-mode-banner"></div>
+                                <div class="high-bid-box">
+                                    <span class="viz-subtext">현재 테이블 최고 입찰액</span>
+                                    <div id="highest-bid-value" class="high-bid-num">0 F</div>
+                                </div>
+                                <div class="step-chart-wrap">
+                                    <div class="viz-title">④ 실시간 호가 계단 차트</div>
+                                    <div id="bid-step-chart" class="step-bars"></div>
+                                </div>
+                                <div id="last-auction-toast" class="last-auction-toast"></div>
+                            </div>
+                        </div>
+                        <div class="viz-panel">
+                            <div class="viz-card viz-card-grow">
+                                <div class="viz-head">
+                                    <span class="viz-title">② 최빈자 탈락(Cast Out) 감시</span>
+                                </div>
+                                <p class="viz-subtext">4번째 종료 카드 공개 순간 남은 현금이 가장 적은 사람은 점수와 무관하게 즉시 탈락합니다.</p>
+                                <div id="castout-bars" class="cash-bars"></div>
+                                <div id="castout-alert" class="castout-alert"></div>
+                            </div>
+                        </div>
+                    </section>
+                    <section id="hand-dock" class="hand-dock" aria-label="내 프랑 지폐 손패">
+                        <div class="hand-header">
+                            <div id="hand-status" class="hand-status"></div>
+                            <div class="hand-actions">
+                                <button type="button" id="clear-sel-btn" class="secondary-cta">초기화</button>
+                                <button type="button" id="bid-btn" class="bid-cta" disabled>입찰 확정</button>
+                                <button type="button" id="pass-btn" class="pass-cta">패스</button>
+                            </div>
+                        </div>
+                        <div id="franc-fan" class="franc-fan"></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+    <aside id="log-drawer" class="log-drawer" aria-hidden="true">
+        <div class="log-drawer-head">
+            <h3>살롱 경매 기록</h3>
+            <button type="button" id="close-log-btn" class="close-btn">✕</button>
+        </div>
+        <div id="game-log-list" class="log-list"></div>
+    </aside>
+    <div id="setup-modal" class="modal-backdrop open" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <div>
+                    <span class="brand-kicker">BOARDGAME SUITE · #02</span>
+                    <h2 class="modal-title">HIGH SOCIETY</h2>
+                </div>
+                <button type="button" id="close-setup-btn" class="close-btn" style="display:none;">✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="setup-intro">벨 에포크 사교계에서 명품과 명예(×2)를 경매로 쟁취하세요. 단, 4번째 종료 카드가 공개되는 순간 <strong>남은 현금이 가장 적은 사람은 점수와 무관하게 즉시 탈락</strong>합니다!</p>
+                <div class="setup-section">
+                    <div class="setup-row-header">
+                        <span class="setup-label">참가 귀족 인원</span>
+                        <div id="player-count-picker" class="segmented">
+                            <button type="button" class="seg-btn" data-count="3">3인</button>
+                            <button type="button" class="seg-btn active" data-count="4">4인</button>
+                            <button type="button" class="seg-btn" data-count="5">5인</button>
+                        </div>
+                    </div>
+                    <div id="seats-config-list" class="seats-config-list"></div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" id="start-game-btn" class="primary-cta">살롱 입장 &amp; 경매 시작</button>
+            </div>
+        </div>
+    </div>
+    <div id="fauxpas-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2 class="modal-title">Faux Pas — 폐기할 명품 선택</h2>
+            </div>
+            <div class="modal-body">
+                <p class="setup-intro">불명예 카드로 인해 보유 중인 명품 카드 1장을 버려야 합니다.</p>
+                <div id="fauxpas-cards-list" class="fauxpas-cards-list"></div>
+            </div>
+        </div>
+    </div>
+    <div id="game-over-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <div>
+                    <span class="brand-kicker">GRAND SALON FINALE</span>
+                    <h2 class="modal-title">최종 사교계 서열</h2>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div id="end-trigger-banner" class="auction-mode-banner"></div>
+                <div id="winner-spotlight" class="winner-spotlight"></div>
+                <div id="podium-container" class="podium-list"></div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" id="gameover-setup-btn" class="secondary-cta">인원/설정 변경</button>
+                <button type="button" id="restart-btn" class="primary-cta">같은 설정으로 다시하기</button>
+            </div>
+        </div>
+    </div>
+    <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2 class="modal-title">하이 소사이어티 공식 규칙</h2>
+                <button type="button" id="close-rules-btn" class="close-btn">✕</button>
+            </div>
+            <div class="modal-body rules-body">
+                <div class="rule-block">
+                    <h3>1. 11장의 프랑 지폐 (거스름돈 없음)</h3>
+                    <p>모든 귀족은 1,000F~25,000F 지폐 11장(총 106,000F, 5k·7k 없음)으로 시작합니다. 이미 앞에 내려놓은 지폐에 새 지폐를 추가해 최고가를 넘겨야 합니다.</p>
+                </div>
+                <div class="rule-block">
+                    <h3>2. 일반 경매 vs 불명예 역경매</h3>
+                    <p><strong>명품(1~10)·명예(×2)</strong>는 끝까지 남는 1인이 낙찰받고 낸 지폐를 버리며, 패스한 사람은 낸 지폐를 손으로 회수합니다.<br/><strong>불명예(Faux Pas·Passé·Scandale)</strong>는 <strong>가장 먼저 패스하는 사람</strong>이 공짜로 카드를 떠안고 자기 지폐를 회수하며, 입찰한 나머지 전원은 테이블 위 지폐를 모두 잃습니다!</p>
+                </div>
+                <div class="rule-block">
+                    <h3>3. 즉시 종료 &amp; 최빈자 탈락 (Cast Out)</h3>
+                    <p>명예(×2) 3장과 Scandale(÷2) 1장 중 <strong>4번째 카드가 공개되는 즉시 경매 없이 게임이 종료</strong>됩니다. 남은 현금이 가장 적은 플레이어(공동 최저 포함)는 무조건 우승에서 탈락하며, 생존자 중 최종 명성 점수가 가장 높은 귀족이 승리합니다.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="js/audio.js?v=20261130-hs2"></script>
+    <script src="js/ai.js?v=20261130-hs2"></script>
+    <script src="js/engine.js?v=20261130-hs2"></script>
+    <script src="js/ui.js?v=20261130-hs2"></script>
+</body>
+</html>

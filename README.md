@@ -1,23 +1,21 @@
-# 🎲 BoardGame Suite — #01 LAS VEGAS
+# 🎲 BoardGame Suite — Tabletop Collection
 
-명작 보드게임을 웹에서 테이블탑 감성 그대로 즐길 수 있는 **BoardGame Suite**의 첫 번째 타이틀, **라스베가스 (Las Vegas)**입니다.
+명작 보드게임을 실제 테이블 앞에 앉은 감성 그대로 웹과 모바일에서 즐길 수 있는 **BoardGame Suite**입니다.
 
-👉 **GitHub Pages 바로 플레이하기**: https://bluehhhh-byte.github.io/BoardGame/
+## 🌐 바로 플레이하기 (GitHub Pages)
+
+- **#01 라스베가스 (Las Vegas)**: https://bluehhhh-byte.github.io/BoardGame/
+- **#02 하이 소사이어티 (High Society — Belle Époque Salon Edition)**: https://bluehhhh-byte.github.io/BoardGame/high-society/
 
 ---
 
-## 🎰 주요 특징
+## 🎰 #01 LAS VEGAS
+- **공식 규칙 완벽 구현**: 6개 카지노, 54장 공식 지폐 덱, 동점 상쇄(Tie Elimination), 공식 흰색 중립 주사위 변형 규칙 지원
+- **단일 화면 피지컬 테이블탑**: 원목 프레임, 에메랄드 카지노 펠트, 종이 지폐 카드, 3D 아크릴 주사위, 모바일 하단 고정 트레이
+- **검증**: `node tests/sim-eval.mjs` (1,000판 헤드리스 시뮬레이션 100% 통과)
 
-- **공식 룰 완벽 구현 (Rüdiger Dorn / alea)**:
-  - 6개의 아이코닉 라스베가스 스트립 카지노 (`GOLDEN NUGGET`, `CAESARS PALACE`, `BELLAGIO`, `FLAMINGO`, `LUXOR`, `THE MIRAGE`)
-  - 54장 공식 지폐 덱 ($10K×6, $20K×8, $30K×8, $40K×6, $50K×6, $60K~$90K×5)
-  - 매 라운드 각 카지노 최소 $50,000 이상 딜링 및 내림차순 배치
-  - **동점 상쇄 (Tie Elimination)**: 같은 개수의 주사위를 올린 플레이어(중립 포함)는 전원 상쇄 탈락
-- **공식 중립(흰색) 주사위 규칙 지원**:
-  - 2인(각 4개), 3~4인(각 2개) 플레이 시 흰색 하우스 주사위를 함께 굴려 상대를 동점 탈락시키는 고도의 심리전 지원 (로비에서 ON/OFF 가능)
-- **2~5인 자유 조합 (솔로 vs AI / 로컬 패스 앤 플레이)**:
-  - 공격형(에이스), 탐욕형(잭팟), 전술형(럭키), 밸런스형(벨벳) AI와 대전하거나 친구들과 로컬 멀티플레이 가능
-- **직관적 테이블탑 UX**:
-  - 주사위 그룹 호버 시 해당 카지노 하이라이트 + **실시간 예상 순위/동점 경고 프리뷰**
-  - 단계별 라운드 정산 쇼다운 애니메이션 & Web Audio API 실시간 효과음
-  - 키보드 단축키 지원 (`Space`: 주사위 굴리기, `1~6`: 주사위 배치)
+## 🎩 #02 HIGH SOCIETY (Belle Époque Salon Edition)
+- **벨 에포크 아르누보 16장 카드 일러스트**: 명품 `I~X`, 명예 `×2` 3장, 불명예 3장(`Faux Pas`·`Passé`·`Scandale`) 전용 일러스트 탑재
+- **공식 규칙 & 역경매 완벽 구현**: 11종 프랑 지폐(`1k~25k`, 총 `106,000F`, 거스름돈 없음), 일반 상승 경매 vs 불명예 회피 역경매, 4번째 종료 트리거 즉시 종료 및 **최빈자 탈락(Cast Out)**
+- **4대 실시간 심리전 시각화**: 종료 카드 출현 확률 게이지, 최빈자 탈락 감시 막대(오픈 분석 / 살롱 암기 모드 전환), 실시간 명성 수식, 실시간 호가 계단 차트 & 역경매 조명 반전
+- **검증**: `node tests/hs-sim-eval.mjs` (공식 규칙 4대 픽스처 + 1,000판 4성향 AI 밸런스 시뮬레이션 100% 통과)
