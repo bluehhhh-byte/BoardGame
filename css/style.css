@@ -1,28 +1,41 @@
 /* ============================================================
-   LAS VEGAS — Vegas Neon Noir & Tactile Baize Tabletop Design
+   LAS VEGAS — Physical Tabletop Board Game Edition (1-Screen View)
+   Walnut Wood Frame · Woven Baize Felt · Tactile Casino Mats & Banknotes
    ============================================================ */
 
 :root {
-  --bg-deep: #050b08;
-  --felt-center: #124831;
-  --felt-mid: #0b3021;
-  --felt-edge: #061b12;
+  /* Table & Room */
+  --room-bg: #130d09;
+  --wood-light: #5c3820;
+  --wood-mid: #3c2212;
+  --wood-dark: #231209;
+  --brass-bright: #fde68a;
   --brass: #d97706;
-  --gold: #f59e0b;
-  --gold-bright: #fde68a;
-  --surface: rgba(12, 20, 28, 0.88);
-  --surface-solid: #0f1722;
-  --surface-elevated: #172231;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-gold: rgba(245, 158, 11, 0.42);
+  --brass-dark: #92400e;
+
+  /* Casino Baize Felt */
+  --felt-spot: #1b6442;
+  --felt-mid: #11472e;
+  --felt-edge: #092819;
+
+  /* Physical Cardboard Casino Tiles */
+  --tile-bg-top: #11241c;
+  --tile-bg-bot: #091610;
+  --tile-edge: #050c09;
+
+  /* Surfaces & Typography */
+  --surface-solid: #11181f;
+  --surface-elevated: #18232d;
+  --border-subtle: rgba(255, 245, 225, 0.14);
+  --border-gold: rgba(245, 193, 92, 0.45);
   --text-main: #f8fafc;
-  --text-sub: #cbd5e1;
-  --text-muted: #94a3b8;
-  --cash-green: #34d399;
+  --text-sub: #d7e2db;
+  --text-muted: #9ab0a3;
+  --cash-green: #4ade80;
   --danger: #f87171;
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-sm: 7px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
 }
 
 *, *::before, *::after {
@@ -32,14 +45,14 @@
 }
 
 html, body {
-  min-height: 100%;
-  background-color: var(--bg-deep);
+  height: 100%;
+  background-color: var(--room-bg);
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(16, 85, 55, 0.28) 0%, transparent 65%),
-    radial-gradient(circle at 85% 95%, rgba(245, 158, 11, 0.08) 0%, transparent 45%);
+    radial-gradient(ellipse at 50% 0%, rgba(120, 74, 38, 0.28) 0%, transparent 60%),
+    radial-gradient(circle at 50% 50%, #1c120b 0%, #0d0805 100%);
   color: var(--text-main);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -48,46 +61,65 @@ button {
   color: inherit;
 }
 
+button:focus-visible,
+.casino-mat:focus-visible {
+  outline: 2.5px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
 .vegas-title {
-  font-family: "Bebas Neue", "Pretendard", sans-serif;
+  font-family: "Bebas Neue", "Outfit", "Pretendard", sans-serif;
   letter-spacing: 2px;
   font-weight: 400;
 }
 
-/* ---------- Top Navigation Bar ---------- */
+/* ---------- 1-Screen Desktop Shell ---------- */
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 1024px) and (min-height: 700px) {
+  .app-shell {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+/* ---------- Slim Top Navigation Bar ---------- */
 .topbar {
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
   z-index: 40;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 22px;
-  background: rgba(7, 13, 18, 0.92);
-  border-bottom: 1px solid var(--border-subtle);
-  backdrop-filter: blur(12px);
+  gap: 10px;
+  padding: 6px 16px;
+  background: linear-gradient(180deg, #1b120c 0%, #130c08 100%);
+  border-bottom: 1px solid rgba(245, 193, 92, 0.22);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
 }
 
 .suite-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .suite-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 2px 8px rgba(220, 38, 38, 0.45));
+  filter: drop-shadow(0 2px 6px rgba(220, 38, 38, 0.45));
 }
 
 .brand-titles {
@@ -97,74 +129,116 @@ button {
 }
 
 .brand-kicker {
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 700;
-  letter-spacing: 1.8px;
+  letter-spacing: 1.5px;
   color: var(--text-muted);
 }
 
 .brand-main {
   font-family: "Bebas Neue", sans-serif;
-  font-size: 24px;
-  letter-spacing: 2.2px;
-  color: var(--gold-bright);
-  text-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+  font-size: 21px;
+  letter-spacing: 2px;
+  color: var(--brass-bright);
+  text-shadow: 0 1px 10px rgba(245, 158, 11, 0.3);
 }
 
 .round-tracker {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
+  gap: 3px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(253, 230, 138, 0.16);
   border-radius: 999px;
 }
 
 .round-step {
+  font-family: "Outfit", "Pretendard", sans-serif;
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
   color: var(--text-muted);
-  transition: all 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .round-step.done {
   color: var(--cash-green);
-  background: rgba(52, 211, 153, 0.12);
+  background: rgba(74, 222, 128, 0.12);
 }
 
 .round-step.active {
-  color: #090d16;
-  background: linear-gradient(135deg, #fde68a, #f59e0b);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+  color: #1a1006;
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+}
+
+.turn-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(253, 230, 138, 0.25);
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+.topbar-rule-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.rule-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-weight: 600;
+}
+
+.rule-chip-warn {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+  font-weight: 700;
+}
+
+.rule-arrow {
+  color: var(--text-muted);
+  font-weight: 700;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .icon-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 12px;
+  padding: 5px 10px;
   font-size: 12px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 245, 225, 0.14);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.15s, border-color 0.15s, transform 0.1s;
 }
 
 .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(253, 230, 138, 0.35);
 }
 
 .icon-btn:active {
@@ -173,78 +247,126 @@ button {
 
 .icon-btn.active-state {
   border-color: var(--border-gold);
-  color: var(--gold-bright);
-  background: rgba(245, 158, 11, 0.12);
+  color: var(--brass-bright);
+  background: rgba(245, 158, 11, 0.14);
 }
 
 .icon-btn.muted {
   color: var(--danger);
-  border-color: rgba(248, 113, 113, 0.35);
+  border-color: rgba(248, 113, 113, 0.38);
 }
 
-/* ---------- Main Stage ---------- */
+/* ---------- Main Tabletop Viewport ---------- */
 .table-stage {
-  max-width: 1360px;
+  flex: 1;
+  min-height: 0;
   width: 100%;
+  max-width: 1460px;
   margin: 0 auto;
-  padding: 14px 18px 24px;
+  padding: 10px 14px 12px;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 
-/* ---------- Player Strip ---------- */
+/* Warm Walnut Physical Table Rail */
+.wood-table-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 10px;
+  border-radius: 22px;
+  background:
+    repeating-linear-gradient(
+      92deg,
+      rgba(255, 210, 160, 0.03) 0px,
+      rgba(255, 210, 160, 0.03) 3px,
+      transparent 3px,
+      transparent 14px
+    ),
+    linear-gradient(155deg, var(--wood-light) 0%, var(--wood-mid) 48%, var(--wood-dark) 100%);
+  border: 2px solid #734729;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 230, 190, 0.22),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.65),
+    0 20px 50px rgba(0, 0, 0, 0.78);
+}
+
+/* Recessed Emerald Baize Felt Surface */
+.baize-surface {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background-color: var(--felt-mid);
+  background-image:
+    radial-gradient(ellipse at 50% 42%, var(--felt-spot) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.03) 0 1px, transparent 1px 4px);
+  border: 2px solid rgba(253, 230, 138, 0.24);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 5px rgba(0, 0, 0, 0.26);
+}
+
+/* ---------- Top Player Mats Rail (Compact Single Row) ---------- */
 .players-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
 }
 
 .player-chip-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
+  gap: 4px;
+  padding: 7px 11px;
+  background: linear-gradient(180deg, rgba(13, 25, 19, 0.88) 0%, rgba(8, 17, 13, 0.94) 100%);
+  border: 1px solid rgba(255, 245, 225, 0.14);
   border-top: 3px solid var(--p-color, #64748b);
-  border-radius: var(--radius-md);
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
 }
 
 .player-chip-card.active-turn {
-  background: rgba(23, 34, 49, 0.96);
-  border-color: var(--p-color, var(--gold));
-  box-shadow: 0 0 0 1px var(--p-color, var(--gold)), 0 8px 22px rgba(0, 0, 0, 0.45);
-  transform: translateY(-2px);
+  background: linear-gradient(180deg, rgba(22, 42, 32, 0.96) 0%, rgba(12, 26, 20, 0.98) 100%);
+  border-color: var(--p-color, var(--brass));
+  box-shadow:
+    0 0 0 1.5px var(--p-color, var(--brass)),
+    0 0 18px rgba(253, 230, 138, 0.2),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+  transform: translateY(-1px);
 }
 
 .player-chip-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .player-identity {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
 }
 
 .player-swatch {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 3px;
   background: var(--p-color);
-  box-shadow: 0 0 8px var(--p-color);
+  box-shadow: 0 0 7px var(--p-color);
   flex-shrink: 0;
 }
 
 .player-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -252,18 +374,20 @@ button {
 }
 
 .dealer-chip {
+  font-family: "Outfit", sans-serif;
   font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   padding: 1px 5px;
-  border-radius: 4px;
-  background: linear-gradient(135deg, #fde68a, #d97706);
-  color: #090d16;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef08a, #d97706);
+  color: #1c1105;
   flex-shrink: 0;
 }
 
 .player-wallet {
-  font-size: 15px;
+  font-family: "Outfit", "Pretendard", sans-serif;
+  font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--cash-green);
@@ -273,22 +397,23 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .dice-pips-row {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2.5px;
   flex-wrap: wrap;
 }
 
 .mini-die-pip {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 2px;
   background: var(--p-color);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   transition: opacity 0.2s, transform 0.2s;
 }
 
@@ -299,89 +424,71 @@ button {
 
 .mini-die-pip.spent {
   opacity: 0.16;
-  transform: scale(0.8);
+  transform: scale(0.78);
 }
 
 .bills-count-tag {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* ---------- Casino Felt Table ---------- */
+/* ---------- Center 6 Physical Casino Mats (3×2) ---------- */
 .felt-table {
-  position: relative;
-  background:
-    radial-gradient(ellipse at 50% 42%, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
-  border: 3px solid #92400e;
-  outline: 1px solid rgba(253, 230, 138, 0.25);
-  border-radius: var(--radius-lg);
-  padding: 16px 18px 18px;
-  box-shadow:
-    inset 0 0 80px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(253, 230, 138, 0.2),
-    0 18px 42px rgba(0, 0, 0, 0.65);
-}
-
-.felt-rail-ornament {
+  min-height: 0;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(253, 230, 138, 0.15);
 }
 
-.rail-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: rgba(253, 230, 138, 0.55);
-}
-
-.turn-pill {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: var(--gold-bright);
-}
-
-/* ---------- 6 Casinos Grid ---------- */
 .casinos-grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
+/* Individual Cardboard Casino Tile resting on felt */
 .casino-mat {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 13px 14px;
-  background: linear-gradient(180deg, rgba(6, 20, 14, 0.78) 0%, rgba(4, 15, 11, 0.88) 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.32);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  gap: 7px;
+  min-height: 0;
+  padding: 9px 11px 10px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.045) 0%, transparent 65%),
+    linear-gradient(180deg, var(--tile-bg-top) 0%, var(--tile-bg-bot) 100%);
+  border: 1.5px solid rgba(253, 230, 138, 0.2);
+  border-top: 2px solid var(--casino-accent, var(--brass-bright));
+  border-radius: 13px;
+  /* Physical cardboard thickness shadow */
+  box-shadow:
+    0 4px 0 var(--tile-edge),
+    0 8px 18px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .casino-mat.selectable {
   cursor: pointer;
-  border-color: rgba(245, 158, 11, 0.55);
+  border-color: rgba(251, 191, 36, 0.62);
+  box-shadow:
+    0 4px 0 var(--tile-edge),
+    0 0 16px rgba(245, 158, 11, 0.18),
+    0 8px 18px rgba(0, 0, 0, 0.48);
 }
 
 .casino-mat.selectable:hover,
 .casino-mat.preview-highlight {
   transform: translateY(-3px);
-  border-color: var(--gold-bright);
-  box-shadow: 0 0 0 1px var(--gold), 0 0 24px rgba(245, 158, 11, 0.35), 0 12px 24px rgba(0, 0, 0, 0.5);
+  border-color: var(--brass-bright);
+  box-shadow:
+    0 7px 0 var(--tile-edge),
+    0 0 0 1.5px var(--brass-bright),
+    0 0 24px rgba(251, 191, 36, 0.42),
+    0 14px 26px rgba(0, 0, 0, 0.58);
 }
 
 .casino-mat.just-placed {
@@ -389,8 +496,8 @@ button {
 }
 
 @keyframes matFlash {
-  0% { box-shadow: 0 0 0 3px var(--gold-bright), 0 0 32px rgba(253, 230, 138, 0.7); }
-  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.32); }
+  0% { box-shadow: 0 4px 0 var(--tile-edge), 0 0 0 3px var(--brass-bright), 0 0 28px rgba(253, 230, 138, 0.72); }
+  100% { box-shadow: 0 4px 0 var(--tile-edge), 0 8px 18px rgba(0, 0, 0, 0.48); }
 }
 
 .casino-head {
@@ -398,153 +505,173 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .casino-sign {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .casino-die-badge {
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
 }
 
 .casino-names {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: 1.05;
+  min-width: 0;
 }
 
 .casino-en {
-  font-family: "Bebas Neue", sans-serif;
-  font-size: 18px;
-  letter-spacing: 1.4px;
-  color: var(--casino-accent, var(--gold-bright));
+  font-family: "Bebas Neue", "Outfit", sans-serif;
+  font-size: 17px;
+  letter-spacing: 1.3px;
+  color: var(--casino-accent, var(--brass-bright));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .casino-kr {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .casino-pot {
   text-align: right;
+  flex-shrink: 0;
 }
 
 .casino-pot-label {
   display: block;
-  font-size: 9px;
-  letter-spacing: 0.6px;
+  font-size: 8.5px;
+  letter-spacing: 0.7px;
   color: var(--text-muted);
   text-transform: uppercase;
 }
 
 .casino-pot-value {
-  font-size: 15px;
+  font-family: "Outfit", "Pretendard", sans-serif;
+  font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--cash-green);
 }
 
-/* ---------- Banknote Stack ---------- */
+/* ---------- Physical Paper Banknote Cards ---------- */
 .bills-rack {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  min-height: 34px;
+  gap: 5px;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .banknote {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 5px;
+  gap: 5px;
+  padding: 3.5px 8px;
+  border-radius: 4px;
+  font-family: "Outfit", "Pretendard", sans-serif;
   font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  outline: 1px dashed rgba(255, 255, 255, 0.22);
+  outline-offset: -3.5px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 3px 7px rgba(0, 0, 0, 0.35);
 }
 
 .banknote-rank {
+  font-family: "Pretendard", sans-serif;
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 1px 4px;
   border-radius: 3px;
-  background: rgba(0, 0, 0, 0.35);
-  color: #f8fafc;
+  background: rgba(0, 0, 0, 0.42);
+  color: #fff;
 }
 
 .banknote.tier-low {
-  background: linear-gradient(135deg, #14532d, #166534);
-  color: #bbf7d0;
-  border-color: #22c55e;
+  background: linear-gradient(135deg, #166534, #14532d);
+  color: #dcfce7;
+  border-color: #4ade80;
 }
 
 .banknote.tier-mid {
-  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+  background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
   color: #dbeafe;
   border-color: #60a5fa;
 }
 
 .banknote.tier-high {
-  background: linear-gradient(135deg, #6b21a8, #86198f);
-  color: #fae8ff;
+  background: linear-gradient(135deg, #7e22ce, #581c87);
+  color: #f3e8ff;
   border-color: #e879f9;
 }
 
 .banknote.tier-jackpot {
-  background: linear-gradient(135deg, #92400e, #b45309 55%, #78350f);
+  background: linear-gradient(135deg, #b45309, #92400e 55%, #78350f);
   color: #fef3c7;
   border-color: #fbbf24;
-  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35), inset 0 0 0 1px rgba(253, 230, 138, 0.35);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 12px rgba(251, 191, 36, 0.35);
 }
 
-/* ---------- Betting Zone (Placed Dice) ---------- */
+/* ---------- Open Felt Dice Pit on Each Casino Tile ---------- */
 .betting-zone {
   flex: 1;
-  min-height: 92px;
-  padding: 8px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.34);
-  border: 1px dashed rgba(255, 255, 255, 0.1);
+  min-height: 76px;
+  padding: 6px 7px;
+  border-radius: 9px;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(16, 62, 42, 0.42) 0%, rgba(4, 15, 10, 0.65) 100%);
+  border: 1px dashed rgba(253, 230, 138, 0.16);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  overflow-y: auto;
 }
 
 .betting-empty {
   margin: auto;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.25);
-  letter-spacing: 0.3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(215, 226, 219, 0.32);
+  letter-spacing: 0.4px;
 }
 
 .bet-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.04);
+  gap: 6px;
+  padding: 3.5px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.28);
   border-left: 3px solid var(--row-color, #94a3b8);
 }
 
 .bet-row.is-tied {
-  background: rgba(239, 68, 68, 0.14);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(239, 68, 68, 0.16) 0 6px,
+    rgba(239, 68, 68, 0.08) 6px 12px
+  );
   border-left-color: var(--danger);
-  outline: 1px dashed rgba(248, 113, 113, 0.45);
+  outline: 1px dashed rgba(248, 113, 113, 0.55);
 }
 
 .bet-row.is-winning {
-  background: rgba(52, 211, 153, 0.09);
+  background: rgba(74, 222, 128, 0.12);
 }
 
 .bet-row-left {
@@ -563,49 +690,49 @@ button {
 .bet-dice-cluster {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2.5px;
   flex-wrap: wrap;
 }
 
 .bet-status-badge {
   font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
+  font-weight: 800;
+  padding: 1.5px 6px;
   border-radius: 4px;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .bet-status-badge.rank-1 {
-  background: rgba(245, 158, 11, 0.2);
-  color: var(--gold-bright);
+  background: rgba(251, 191, 36, 0.24);
+  color: var(--brass-bright);
 }
 
 .bet-status-badge.rank-2 {
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.2);
+  color: #bae6fd;
 }
 
 .bet-status-badge.tied {
-  background: rgba(239, 68, 68, 0.25);
-  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.28);
+  color: #fecaca;
 }
 
 .preview-banner {
   margin-top: auto;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   text-align: center;
-  background: rgba(245, 158, 11, 0.18);
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  color: var(--gold-bright);
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: var(--brass-bright);
 }
 
 .preview-banner.preview-danger {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(248, 113, 113, 0.65);
   color: #fecaca;
 }
 
@@ -613,7 +740,7 @@ button {
 .die-svg {
   display: inline-block;
   vertical-align: middle;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
 }
 
 .die-svg.tumble {
@@ -621,64 +748,112 @@ button {
 }
 
 @keyframes dieTumble {
-  0% { transform: translateY(-18px) rotate(-140deg) scale(0.75); opacity: 0.3; }
-  65% { transform: translateY(3px) rotate(12deg) scale(1.06); opacity: 1; }
+  0% { transform: translateY(-16px) rotate(-135deg) scale(0.74); opacity: 0.35; }
+  65% { transform: translateY(2px) rotate(10deg) scale(1.06); opacity: 1; }
   100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
 }
 
-/* ---------- Bottom Interactive Dice Tray ---------- */
+/* ---------- Bottom Leather & Walnut Dice Tray (Compact Horizontal Dock) ---------- */
 .dice-tray {
-  background: linear-gradient(180deg, #111c27 0%, #0b131c 100%);
-  border: 2px solid #78350f;
-  border-radius: var(--radius-lg);
-  padding: 14px 18px;
-  box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.65), 0 10px 26px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(92, 56, 32, 0.35) 0%, transparent 70%),
+    linear-gradient(180deg, #1b130d 0%, #120c08 100%);
+  border: 2px solid #6b4226;
+  border-radius: 13px;
+  padding: 9px 14px;
+  box-shadow:
+    inset 0 2px 14px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(253, 230, 138, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .tray-inner {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 68px;
+}
+
+.tray-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 220px;
+  max-width: 340px;
+  flex-shrink: 0;
+}
+
+.tray-label {
+  font-family: "Bebas Neue", "Outfit", sans-serif;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: rgba(253, 230, 138, 0.65);
 }
 
 .tray-status {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-sub);
-  text-align: center;
+  line-height: 1.38;
+}
+
+.rule-inline {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(248, 113, 113, 0.18);
+  color: #fecaca;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .tray-controls {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
 }
 
 .roll-cta {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 13px 32px;
-  font-size: 16px;
+  gap: 9px;
+  padding: 11px 26px;
+  font-size: 15px;
   font-weight: 800;
-  color: #090d16;
-  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
-  border: none;
+  color: #1c1005;
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #d97706 100%);
+  border: 1px solid #fde68a;
   border-radius: 999px;
   cursor: pointer;
-  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow:
+    0 4px 0 #78350f,
+    0 8px 20px rgba(245, 158, 11, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.14s, box-shadow 0.14s;
 }
 
 .roll-cta:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 6px 0 #78350f,
+    0 12px 26px rgba(245, 158, 11, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 .roll-cta:active {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #78350f, 0 4px 10px rgba(245, 158, 11, 0.35);
+}
+
+.roll-cta-icon {
+  display: inline-flex;
+  align-items: center;
 }
 
 .kbd-hint {
@@ -687,44 +862,63 @@ button {
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 5px;
-  background: rgba(9, 13, 22, 0.22);
-  color: #090d16;
+  background: rgba(28, 16, 5, 0.18);
+  color: #1c1005;
 }
 
 .dice-rolled-container {
-  width: 100%;
+  flex: 1;
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
+.waiting-dice-pool {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px dashed rgba(253, 230, 138, 0.2);
+}
+
+.waiting-dice-pool .die-svg {
+  opacity: 0.92;
+}
+
+/* Compact Horizontal Pick Cards */
 .pick-group-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  min-width: 152px;
-  padding: 11px 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  gap: 5px;
+  min-width: 126px;
+  padding: 7px 11px;
+  background: linear-gradient(180deg, rgba(255, 248, 232, 0.09) 0%, rgba(255, 248, 232, 0.04) 100%);
+  border: 1.5px solid rgba(253, 230, 138, 0.24);
+  border-radius: 10px;
   cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+  transition: transform 0.14s, border-color 0.14s, background 0.14s, box-shadow 0.14s;
 }
 
 .pick-group-btn:hover {
-  transform: translateY(-3px);
-  border-color: var(--gold-bright);
-  background: rgba(245, 158, 11, 0.1);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transform: translateY(-2px);
+  border-color: var(--brass-bright);
+  background: rgba(245, 158, 11, 0.16);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5), 0 0 16px rgba(245, 158, 11, 0.28);
 }
 
 .pick-group-top {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 5px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -732,47 +926,50 @@ button {
 .pick-key {
   font-family: ui-monospace, monospace;
   font-size: 10px;
+  font-weight: 800;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-sub);
+  background: rgba(253, 230, 138, 0.2);
+  color: var(--brass-bright);
 }
 
 .pick-dice-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   flex-wrap: wrap;
 }
 
 .pick-outcome-pill {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   padding: 2px 8px;
+  line-height: 1.3;
   border-radius: 999px;
-  background: rgba(52, 211, 153, 0.14);
+  background: rgba(74, 222, 128, 0.16);
   color: var(--cash-green);
+  white-space: nowrap;
 }
 
 .pick-outcome-pill.warn {
-  background: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.24);
+  color: #fecaca;
 }
 
 .pick-outcome-pill.neutral-move {
-  background: rgba(148, 163, 184, 0.15);
+  background: rgba(148, 163, 184, 0.18);
   color: var(--text-sub);
 }
 
 .ai-tray-preview {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 6px 0;
-  font-size: 13px;
-  color: var(--gold-bright);
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(253, 230, 138, 0.16);
 }
 
 /* ---------- Slide-out Log Drawer ---------- */
@@ -808,7 +1005,7 @@ button {
 .log-drawer-head h2 {
   font-size: 15px;
   font-weight: 700;
-  color: var(--gold-bright);
+  color: var(--brass-bright);
 }
 
 .log-list {
@@ -830,16 +1027,16 @@ button {
 }
 
 .log-item.round {
-  border-left-color: var(--gold);
-  background: rgba(245, 158, 11, 0.1);
-  color: var(--gold-bright);
+  border-left-color: var(--brass);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--brass-bright);
   font-weight: 700;
 }
 
 .log-item.highlight {
   border-left-color: var(--cash-green);
-  background: rgba(52, 211, 153, 0.08);
-  color: #d1fae5;
+  background: rgba(74, 222, 128, 0.1);
+  color: #dcfce7;
   font-weight: 600;
 }
 
@@ -859,8 +1056,8 @@ button {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(3, 7, 12, 0.82);
-  backdrop-filter: blur(8px);
+  background: rgba(7, 5, 3, 0.78);
+  backdrop-filter: blur(7px);
 }
 
 .modal-backdrop.open {
@@ -869,12 +1066,12 @@ button {
 
 .modal-panel {
   width: 100%;
-  max-width: 620px;
+  max-width: 600px;
   max-height: 90vh;
   background: var(--surface-solid);
-  border: 1px solid var(--border-gold);
+  border: 1.5px solid var(--border-gold);
   border-radius: var(--radius-lg);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -894,7 +1091,7 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 22px;
+  padding: 15px 20px;
   border-bottom: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.02);
 }
@@ -904,7 +1101,7 @@ button {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.6px;
-  color: var(--gold);
+  color: var(--brass);
 }
 
 .modal-head h2 {
@@ -928,7 +1125,7 @@ button {
 }
 
 .modal-body {
-  padding: 18px 22px;
+  padding: 16px 20px;
   overflow-y: auto;
   flex: 1;
 }
@@ -937,17 +1134,17 @@ button {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding: 14px 22px;
+  padding: 13px 20px;
   border-top: 1px solid var(--border-subtle);
   background: rgba(0, 0, 0, 0.25);
 }
 
 .primary-cta {
-  padding: 11px 24px;
+  padding: 10px 22px;
   font-size: 14px;
   font-weight: 800;
-  color: #090d16;
-  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #1c1005;
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -955,7 +1152,7 @@ button {
 }
 
 .primary-cta:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
@@ -965,7 +1162,7 @@ button {
 }
 
 .secondary-cta {
-  padding: 11px 18px;
+  padding: 10px 18px;
   font-size: 14px;
   font-weight: 700;
   background: rgba(255, 255, 255, 0.06);
@@ -978,22 +1175,22 @@ button {
 .setup-intro {
   font-size: 13px;
   color: var(--text-sub);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .setup-section {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 14px;
-  margin-bottom: 12px;
+  padding: 13px;
+  margin-bottom: 10px;
 }
 
 .setup-row-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .setup-label {
@@ -1021,21 +1218,21 @@ button {
 }
 
 .seg-btn.active {
-  background: var(--gold);
-  color: #090d16;
+  background: var(--brass);
+  color: #1c1005;
 }
 
 .seats-config-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .seat-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   background: rgba(0, 0, 0, 0.25);
   border-radius: 8px;
   border-left: 4px solid var(--seat-color);
@@ -1046,26 +1243,26 @@ button {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   color: var(--text-main);
   font-size: 13px;
   font-family: inherit;
 }
 
 .seat-type-btn {
-  padding: 6px 11px;
+  padding: 5px 11px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
   border: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.06);
   cursor: pointer;
-  min-width: 78px;
+  min-width: 74px;
 }
 
 .seat-type-btn.is-human {
-  background: rgba(52, 211, 153, 0.18);
-  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(74, 222, 128, 0.18);
+  border-color: rgba(74, 222, 128, 0.45);
   color: var(--cash-green);
 }
 
@@ -1110,7 +1307,7 @@ button {
 }
 
 .toggle-row input:checked + .toggle-switch {
-  background: var(--gold);
+  background: var(--brass);
 }
 
 .toggle-row input:checked + .toggle-switch::after {
@@ -1172,7 +1369,7 @@ button {
   font-size: 12px;
   padding: 5px 8px;
   border-radius: 6px;
-  background: rgba(52, 211, 153, 0.1);
+  background: rgba(74, 222, 128, 0.1);
   margin-bottom: 4px;
 }
 
@@ -1277,7 +1474,7 @@ button {
 
 .rule-block h3 {
   font-size: 14px;
-  color: var(--gold-bright);
+  color: var(--brass-bright);
   margin-bottom: 5px;
 }
 
@@ -1286,29 +1483,141 @@ button {
   background: rgba(239, 68, 68, 0.08);
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 1024px) {
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 1180px) {
+  .topbar-rule-strip {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
   .casinos-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+  .tray-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tray-meta {
+    max-width: none;
+    text-align: center;
+  }
+  .tray-controls,
+  .dice-rolled-container {
+    justify-content: center;
   }
 }
 
 @media (max-width: 680px) {
   .topbar {
-    padding: 10px 14px;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topbar-left,
+  .topbar-right {
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+  }
+  .turn-pill {
+    font-size: 11px;
+    padding: 3px 9px;
+  }
+  .topbar-btn {
+    padding: 5px 8px;
+    font-size: 11.5px;
   }
   .table-stage {
-    padding: 10px 10px 20px;
+    padding: 6px;
   }
-  .casinos-grid {
-    grid-template-columns: 1fr;
+  .wood-table-frame {
+    padding: 6px;
+    border-radius: 14px;
+    min-width: 0;
+    width: 100%;
   }
+  .baize-surface {
+    padding: 8px;
+    gap: 8px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .players-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .player-chip-card {
+    padding: 6px 8px;
+  }
+  .player-name {
+    font-size: 11.5px;
+  }
+  .player-wallet {
+    font-size: 12.5px;
+  }
+  .dealer-chip {
+    display: none;
+  }
+  .casinos-grid,
   .settle-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .casino-mat {
+    min-height: 118px;
+  }
+  .dice-tray {
+    position: sticky;
+    bottom: 6px;
+    z-index: 40;
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 10px;
+    box-shadow:
+      inset 0 2px 12px rgba(0, 0, 0, 0.72),
+      0 -4px 18px rgba(0, 0, 0, 0.65),
+      0 6px 18px rgba(0, 0, 0, 0.65);
+  }
+  .tray-inner {
+    gap: 7px;
+    min-height: 0;
+    min-width: 0;
+  }
+  .tray-controls {
+    width: 100%;
+    min-width: 0;
+  }
+  .tray-label {
+    display: none;
+  }
+  .tray-status {
+    font-size: 11.5px;
+  }
+  .waiting-dice-pool {
+    display: none;
+  }
+  .roll-cta {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 18px;
+    font-size: 14px;
+  }
+  .dice-rolled-container {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    gap: 6px;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
   }
   .pick-group-btn {
-    min-width: 135px;
-    flex: 1 1 42%;
+    min-width: 112px;
+    padding: 6px 8px;
+    flex: 0 0 auto;
   }
 }
 

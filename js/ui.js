@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="player-swatch" style="background:${preset.color};box-shadow:0 0 6px ${preset.color}"></span>
                 <input type="text" class="seat-name-input" value="${seat.name}" maxlength="14" aria-label="플레이어 ${i + 1} 이름" />
                 <button type="button" class="seat-type-btn ${seat.isHuman ? 'is-human' : ''}">
-                    ${seat.isHuman ? '👤 인간' : '🤖 AI'}
+                    ${seat.isHuman ? '인간' : 'AI'}
                 </button>
             `;
 
@@ -241,6 +241,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 lastPlacedCasino === casino.number ? 'just-placed' : ''
             ].filter(Boolean).join(' ');
             mat.style.setProperty('--casino-accent', casino.accent);
+            if (canSelect) {
+                mat.setAttribute('role', 'button');
+                mat.setAttribute('tabindex', '0');
+                mat.setAttribute('aria-label', `카지노 ${casino.number} ${casino.krName}에 주사위 놓기`);
+            }
 
             // 지폐 스택
             const billsHtml = casino.bills.map((bill, idx) => `
@@ -266,12 +271,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     let diceSvgs = '';
                     for (let d = 0; d < entry.count; d++) {
-                        diceSvgs += createDieSvg(casino.number, entry.player.color, 21, entry.isNeutral);
+                        diceSvgs += createDieSvg(casino.number, entry.player.color, 20, entry.isNeutral);
                     }
 
                     let badgeHtml = '';
                     if (isTied) {
-                        badgeHtml = `<span class="bet-status-badge tied">⚡ 동점 상쇄</span>`;
+                        badgeHtml = `<span class="bet-status-badge tied">동점 상쇄</span>`;
                     } else if (payout) {
                         badgeHtml = `<span class="bet-status-badge rank-${payout.rank <= 2 ? payout.rank : 2}">${payout.rank}위 · ${formatCash(payout.billWon)}</span>`;
                     }
@@ -294,11 +299,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const grp = groups[casino.number];
                 const sim = game.simulatePlacement(activePlayer.id, casino.number, grp.ownCount, grp.neutralCount);
                 if (sim.isMyTieAfter) {
-                    previewHtml = `<div class="preview-banner preview-danger">⚠️ 배치 시 동점 상쇄 탈락 위험!</div>`;
+                    previewHtml = `<div class="preview-banner preview-danger">배치 시 동점 상쇄 탈락 위험</div>`;
                 } else if (sim.afterCash > 0) {
-                    previewHtml = `<div class="preview-banner">👑 배치 시 ${sim.myRankAfter}위 예상 (${formatCash(sim.afterCash)})</div>`;
+                    previewHtml = `<div class="preview-banner">배치 시 ${sim.myRankAfter}위 예상 (${formatCash(sim.afterCash)})</div>`;
                 } else if (sim.newlyEliminatedOpponents.length > 0) {
-                    previewHtml = `<div class="preview-banner">💥 상대방 동점 탈락 유발!</div>`;
+                    previewHtml = `<div class="preview-banner">상대방 동점 탈락 유발</div>`;
                 } else {
                     previewHtml = `<div class="preview-banner">클릭하여 주사위 ${grp.totalCount}개 배치</div>`;
                 }
@@ -307,14 +312,14 @@ document.addEventListener('DOMContentLoaded', () => {
             mat.innerHTML = `
                 <div class="casino-head">
                     <div class="casino-sign">
-                        <span class="casino-die-badge">${createDieSvg(casino.number, '#1e293b', 34, true)}</span>
+                        <span class="casino-die-badge">${createDieSvg(casino.number, '#1e293b', 30, true)}</span>
                         <div class="casino-names">
                             <span class="casino-en">${casino.name}</span>
                             <span class="casino-kr">#${casino.number} ${casino.krName}</span>
                         </div>
                     </div>
                     <div class="casino-pot">
-                        <span class="casino-pot-label">Total Pot</span>
+                        <span class="casino-pot-label">POT</span>
                         <span class="casino-pot-value">${formatCash(casino.totalCash)}</span>
                     </div>
                 </div>
@@ -342,6 +347,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     hoveredNumber = null;
                     game.selectDiceNumber(casino.number);
                 });
+                mat.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        hoveredNumber = null;
+                        game.selectDiceNumber(casino.number);
+                    }
+                });
             }
 
             casinosGridEl.appendChild(mat);
@@ -357,11 +369,19 @@ document.addEventListener('DOMContentLoaded', () => {
             diceRolledContainer.innerHTML = '';
             const totalLeft = game.getTotalDiceRemaining(active);
             if (active.isHuman) {
-                trayStatusEl.innerHTML = `<strong style="color:${active.color}">${active.name}</strong> 차례입니다. 남은 주사위를 굴려주세요!`;
+                trayStatusEl.innerHTML = `<strong style="color:${active.color}">${active.name}</strong> 차례 · Space 키나 버튼으로 주사위 굴리기`;
                 rollBtn.style.display = 'inline-flex';
                 rollBtnText.textContent = `주사위 ${totalLeft}개 굴리기`;
+                let poolSvgs = '';
+                for (let i = 0; i < active.diceRemaining; i++) {
+                    poolSvgs += createDieSvg((i % 6) + 1, active.color, 24, false);
+                }
+                for (let i = 0; i < active.neutralRemaining; i++) {
+                    poolSvgs += createDieSvg(((i + 2) % 6) + 1, '#f8fafc', 24, true);
+                }
+                diceRolledContainer.innerHTML = `<div class="waiting-dice-pool" aria-label="남은 주사위 ${totalLeft}개">${poolSvgs}</div>`;
             } else {
-                trayStatusEl.innerHTML = `🤖 <strong style="color:${active.color}">${active.name}</strong> 주사위를 굴릴 준비 중...`;
+                trayStatusEl.innerHTML = `<strong style="color:${active.color}">${active.name}</strong> 주사위 준비 중...`;
                 rollBtn.style.display = 'none';
             }
         } else if (game.state === 'WAITING_SELECT') {
@@ -370,7 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nums = Object.keys(groups).map(Number);
 
             if (active.isHuman) {
-                trayStatusEl.innerHTML = `<strong style="color:${active.color}">${active.name}</strong> — 배치할 숫자 그룹(또는 위 카지노 매트)을 클릭하세요 (단축키 <strong>1~6</strong>)`;
+                trayStatusEl.innerHTML = `<div><strong style="color:${active.color}">${active.name}</strong> 숫자 선택</div><span class="rule-inline">해당 눈 전부 배치 · 동점 시 전원 상쇄</span>`;
                 diceRolledContainer.innerHTML = '';
 
                 nums.forEach(num => {
@@ -379,31 +399,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     let diceSvgs = '';
                     for (let i = 0; i < grp.ownCount; i++) {
-                        diceSvgs += createDieSvg(num, active.color, 34, false, animateRoll ? 'tumble' : '');
+                        diceSvgs += createDieSvg(num, active.color, 26, false, animateRoll ? 'tumble' : '');
                     }
                     for (let i = 0; i < grp.neutralCount; i++) {
-                        diceSvgs += createDieSvg(num, '#f8fafc', 34, true, animateRoll ? 'tumble' : '');
+                        diceSvgs += createDieSvg(num, '#f8fafc', 26, true, animateRoll ? 'tumble' : '');
                     }
 
                     let outcomeClass = 'neutral-move';
                     let outcomeText = '순위권 밖';
                     if (sim.isMyTieAfter) {
                         outcomeClass = 'warn';
-                        outcomeText = '⚡ 동점 상쇄 위험';
+                        outcomeText = '동점 탈락';
                     } else if (sim.afterCash > 0) {
                         outcomeClass = '';
                         outcomeText = `${sim.myRankAfter}위 · ${formatCash(sim.afterCash)}`;
                     } else if (sim.newlyEliminatedOpponents.length > 0) {
                         outcomeClass = '';
-                        outcomeText = '💥 상대 탈락 견제';
+                        outcomeText = '상대 동점 견제';
+                    } else {
+                        outcomeText = '상금 없음';
                     }
 
                     const btn = document.createElement('button');
                     btn.className = 'pick-group-btn';
+                    btn.setAttribute('aria-label', `숫자 ${num}, 카지노 ${num}에 주사위 ${grp.totalCount}개 놓기. 예상: ${outcomeText}`);
                     btn.innerHTML = `
                         <div class="pick-group-top">
                             <span class="pick-key">${num}</span>
-                            <span>${game.casinos[num - 1].krName} (${grp.totalCount}개)</span>
+                            <span>카지노 #${num} · ${grp.totalCount}개</span>
                         </div>
                         <div class="pick-dice-row">${diceSvgs}</div>
                         <span class="pick-outcome-pill ${outcomeClass}">${outcomeText}</span>
@@ -427,12 +450,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     diceRolledContainer.appendChild(btn);
                 });
             } else {
-                trayStatusEl.innerHTML = `🤖 <strong style="color:${active.color}">${active.name}</strong> 전략 분석 중...`;
+                trayStatusEl.innerHTML = `<strong style="color:${active.color}">${active.name}</strong> 전략 계산 중...`;
                 let diceSvgs = game.currentRoll.own.map(d =>
-                    createDieSvg(d, active.color, 32, false, animateRoll ? 'tumble' : '')
+                    createDieSvg(d, active.color, 26, false, animateRoll ? 'tumble' : '')
                 ).join('');
                 diceSvgs += game.currentRoll.neutral.map(d =>
-                    createDieSvg(d, '#f8fafc', 32, true, animateRoll ? 'tumble' : '')
+                    createDieSvg(d, '#f8fafc', 26, true, animateRoll ? 'tumble' : '')
                 ).join('');
 
                 diceRolledContainer.innerHTML = `
@@ -443,11 +466,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } else if (game.state === 'SETTLING') {
             rollBtn.style.display = 'none';
-            trayStatusEl.textContent = `💰 라운드 ${game.currentRound} 정산 중...`;
+            trayStatusEl.textContent = `라운드 ${game.currentRound} 정산 중 · 동점 주사위 상쇄 후 최다 주사위 순으로 상금 배분`;
             diceRolledContainer.innerHTML = '';
         } else if (game.state === 'GAME_OVER') {
             rollBtn.style.display = 'none';
-            trayStatusEl.textContent = '🏆 게임이 종료되었습니다!';
+            trayStatusEl.textContent = '게임이 종료되었습니다.';
             diceRolledContainer.innerHTML = '';
         }
     }
@@ -674,13 +697,13 @@ document.addEventListener('DOMContentLoaded', () => {
     speedBtn.addEventListener('click', () => {
         if (window.sound) window.sound.playClick();
         window.gameSpeed = window.gameSpeed === 'normal' ? 'fast' : 'normal';
-        speedBtn.textContent = window.gameSpeed === 'fast' ? '⚡ 고속' : '⏱️ 보통';
+        speedBtn.textContent = window.gameSpeed === 'fast' ? '고속' : '보통';
         speedBtn.classList.toggle('active-state', window.gameSpeed === 'fast');
     });
 
     muteBtn.addEventListener('click', () => {
         const muted = window.sound.toggleMute();
-        muteBtn.textContent = muted ? '🔇 음소거' : '🔊 사운드';
+        muteBtn.textContent = muted ? '음소거' : '사운드 ON';
         muteBtn.classList.toggle('muted', muted);
     });
 
