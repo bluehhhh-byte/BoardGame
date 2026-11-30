@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1409" />
+  <title>티츄 (Tichu) — BoardGame Suite 차기작 프리뷰</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23b45309'/><circle cx='50' cy='50' r='36' fill='%23fef08a'/><text x='50' y='65' font-size='42' font-weight='bold' text-anchor='middle' fill='%23b45309'>龍</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="../" class="back-link">← 허브 홈</a>
+        <div class="brand-group">
+          <span class="brand-kicker">BOARDGAME SUITE · UPCOMING #06</span>
+          <span class="brand-title">TICHU</span>
+        </div>
+        <span class="status-pill">얼리 아키텍처 프리뷰</span>
+      </div>
+      <div class="topbar-right">
+        <a href="../las-vegas/" class="topbar-link">#01 라스베가스</a>
+        <a href="../high-society/" class="topbar-link">#02 하이소사이어티</a>
+        <a href="../liars-dice/" class="topbar-link">#03 라이어스다이스</a>
+      </div>
+    </header>
+
+    <main class="preview-stage">
+      <section class="hero-section">
+        <div class="hero-content">
+          <span class="hero-badge">🐉 2:2 동양풍 트릭테이킹 &amp; 파트너십</span>
+          <h1 class="hero-title">티츄 (Tichu)</h1>
+          <p class="hero-desc">
+            마주 보는 파트너와 호흡을 맞춰 손패를 가장 먼저 털어내세요. 참새·개·봉황·용 <strong>4대 특수패</strong>와 판을 뒤엎는 <strong>폭탄(Bomb)</strong>, 그리고 팀 전원 1·2위 독식(원투)으로 단번에 역전하는 전율의 카드게임!
+          </p>
+        </div>
+      </section>
+
+      <!-- 인터랙티브 티츄 경기장 시뮬레이터 -->
+      <section class="demo-section">
+        <div class="demo-card">
+          <div class="demo-header">
+            <h3>🎴 인터랙티브 티츄 아레나</h3>
+            <span class="demo-sub">카드를 클릭해 조합(싱글/페어/트리플/스트레이트/폭탄)을 만들어 내고 트릭을 획득해 보세요.</span>
+          </div>
+
+          <!-- 4인 좌석 경기장 -->
+          <div class="arena-table">
+            <!-- 파트너 (North) -->
+            <div class="seat-partner">
+              <span class="seat-badge partner-badge">🤝 파트너 (북쪽 AI)</span>
+              <div class="seat-hand-peek">남은 카드 8장 · [티츄 선언 완료]</div>
+            </div>
+
+            <!-- 중앙 트릭 필드 -->
+            <div class="center-trick-field">
+              <div class="trick-status-bar">
+                <span id="current-trick-owner">마지막 제출: 동쪽 AI (용 🐉 단일패)</span>
+                <span id="tichu-team-score">우리팀: 350점 / 상대팀: 280점</span>
+              </div>
+              <div id="trick-cards-display" class="trick-cards-display"></div>
+            </div>
+
+            <!-- 상대 1 (West), 상대 2 (East) -->
+            <div class="seat-opp-left">
+              <span class="seat-badge opp-badge">⚔️ 서쪽 AI</span>
+              <div class="seat-hand-peek">남은 6장</div>
+            </div>
+            <div class="seat-opp-right">
+              <span class="seat-badge opp-badge">⚔️ 동쪽 AI</span>
+              <div class="seat-hand-peek">남은 10장</div>
+            </div>
+
+            <!-- 내 자리 (South) -->
+            <div class="seat-me">
+              <div class="my-action-toolbar">
+                <button type="button" id="btn-call-tichu" class="btn-tichu-call">🔥 스몰 티츄 선언 (+100점)</button>
+                <span id="combo-hint" class="combo-hint">카드를 선택하여 조합을 만드세요</span>
+                <button type="button" id="btn-play-combo" class="btn-primary-play-card" disabled>조합 내기 ▶</button>
+                <button type="button" id="btn-pass-trick" class="btn-sub-pass">패스</button>
+              </div>
+
+              <!-- 내 손패 -->
+              <div id="my-hand" class="my-hand-row"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 15초 룰북 & AI 설계 명세 -->
+      <section class="specs-grid">
+        <div class="spec-card">
+          <h3>⚡ 15초 핵심 룰북</h3>
+          <ul class="rule-list">
+            <li><strong>1. 4인 2:2 팀전</strong>: 마주 보는 둘이 한 팀(남+북 vs 동+서)을 이뤄 1,000점을 먼저 내는 팀이 승리합니다.</li>
+            <li><strong>2. 4대 특수 카드</strong>:<br/>
+              • 🀄 <strong>참새(1)</strong>: 첫 선을 잡고 소원(원하는 숫자)을 요청.<br/>
+              • 🐕 <strong>개</strong>: 리드 권한을 내 파트너에게 무상 양도.<br/>
+              • 🦅 <strong>봉황</strong>: 직전 카드보다 0.5 높은 단일패 또는 만능 조커.<br/>
+              • 🐉 <strong>용</strong>: 가장 강력한 단일패! 승리 시 트릭 점수는 적군에게 선물.
+            </li>
+            <li><strong>3. 폭탄(Bomb)의 절대성</strong>: 포카드 또는 같은 무늬 5장 연속 스트레이트는 차례에 상관없이 아무 때나 난입해 판을 쓸어 담습니다!</li>
+            <li><strong>4. 원투(1-2위) 완승</strong>: 같은 팀 두 명이 먼저 1등과 2등으로 손패를 털면 즉시 라운드 종료, 카드 점수 계산 없이 +200점 획득!</li>
+          </ul>
+        </div>
+
+        <div class="spec-card">
+          <h3>🤖 AI 4종 아키텍처 (Claude &amp; Codex 설계)</h3>
+          <ul class="ai-list">
+            <li><strong>🦅 과감한 티츄 콜러 (Aggressive Caller)</strong>: 강력한 단일패(용/봉황/A)와 폭탄을 쥐었을 때 주저 없이 스몰/그랜드 티츄를 외치고 직진.</li>
+            <li><strong>🤝 헌신적 서포터 (Partner Feeder)</strong>: 파트너가 티츄를 외쳤을 때 자신의 에이스 카드로 상대를 차단하고 '개'를 던져 파트너에게 선을 넘겨줌.</li>
+            <li><strong>💣 잠복 폭탄 복병 (Bomb Ambushed)</strong>: 경기 중반까지 일반 조합으로 위장하다가 상대의 용이나 결정적 찬스에 폭탄을 폭발시키는 승부사.</li>
+            <li><strong>🎯 원투 클린처 (One-Two Clincher)</strong>: 단독 1위보다 파트너와의 1·2위 독점 시나리오를 계산하여 적의 카드를 탈탈 털어버리는 정밀 수학형.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="preview-footer">
+      <p>BoardGame Suite — Tichu Architecture Blueprint · Designed by Gemini, Codex &amp; Claude, Coded by Hermes</p>
+    </footer>
+  </div>
+
+  <script src="js/preview.js"></script>
+</body>
+</html>

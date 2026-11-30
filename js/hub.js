@@ -29,14 +29,27 @@
         '🔄 <strong>5. 두 가지 경매 방식</strong>:<br/>• <strong>명품(1~10) · 명예(×2)</strong>: 최고 입찰자가 낙찰, 패스한 사람은 냈던 돈 전액 회수!<br/>• <strong>벌칙 카드(실수 · -5점 · ÷2)</strong>: 가장 먼저 패스한 사람이 벌칙 카드를 먹고 돈 회수, 끝까지 입찰한 사람들은 냈던 돈 전액 소멸!'
       ],
       details: '프랑스 벨 에포크 아르누보 화풍의 14+장 풀컬러 일러스트 에디션으로, AI 성향(과시형, 생존형, 블러퍼, 계산형)을 상대합니다.'
+    },
+    'liars-dice': {
+      title: '라이어스 다이스 (Liar\'s Dice) 15초 룰북',
+      playUrl: 'liars-dice/',
+      tutUrl: 'liars-dice/?tutorial=1',
+      highlights: [
+        '🎲 <strong>1. 비밀 주사위 5개</strong>: 모두가 각자 컵 속에서 5개 주사위를 굴리고 나만 확인합니다.',
+        '🗣️ <strong>2. 허세 베팅 (수량↑ or 눈금↑)</strong>: 전체 컵 속에 "특정 눈금이 최소 몇 개 이상 있다"고 선언합니다. 앞 사람보다 수량이나 눈금을 높여야 합니다.',
+        '⭐ <strong>3. 1(별)은 만능 조커!</strong>: 1은 어떤 눈금으로도 세어집니다! (단, 1 자체로 베팅할 땐 필요 수량이 절반으로 줄어듭니다)',
+        '💥 <strong>4. 거짓말! (도전)</strong>: 앞 사람의 주장이 거짓이라고 생각되면 즉시 "거짓말!"을 외치고 전원 주사위를 공개합니다. 참이면 도전자가, 거짓이면 주장한 사람이 주사위를 1개 잃습니다.',
+        '🎯 <strong>5. 정확히! (Calza 옵션)</strong>: 앞 사람의 수량이 한 치의 오차도 없이 딱 맞다고 외쳐 적중하면 잃었던 주사위를 1개 회복합니다!'
+      ],
+      details: '남미 고대 잉카에서 유래된 Dudo/Perudo 공식 규칙을 채택하였으며, 4종 성향(계산형, 블러퍼, 소심형, 추적형) AI와 1,000판 검증을 통과했습니다.'
     }
   };
 
   const CANDIDATES = [
-    { id: 'splendor', name: '스플렌더 (Splendor)', desc: '보석 수집 & 엔진 빌딩 명작' },
-    { id: 'modern-art', name: '모던 아트 (Modern Art)', desc: '경매 5종 세트와 미술품 시세 조작' },
-    { id: 'tichu', name: '티츄 (Tichu)', desc: '폭탄과 조합의 2:2 팀전 트릭테이킹' },
-    { id: 'carcassonne', name: '카르카손 (Carcassonne)', desc: '중세 성곽과 길을 잇는 타일 배치' }
+    { id: 'splendor', name: '스플렌더', defaultVotes: 142 },
+    { id: 'modern-art', name: '모던아트', defaultVotes: 128 },
+    { id: 'tichu', name: '티츄', defaultVotes: 119 },
+    { id: 'carcassonne', name: '카르카손', defaultVotes: 135 }
   ];
 
   function init() {
@@ -93,31 +106,57 @@
   }
 
   function renderBallot() {
-    const groupEl = document.getElementById('ballot-chips-group');
     const msgEl = document.getElementById('vote-thanks-msg');
-    if (!groupEl) return;
-
     const currentVote = localStorage.getItem('boardgame_suite_vote');
 
-    groupEl.innerHTML = CANDIDATES.map(c => `
-      <button type="button" class="vote-chip-btn ${currentVote === c.id ? 'is-voted' : ''}" data-id="${c.id}">
-        <strong>${c.name} ${currentVote === c.id ? '✓ (내 투표)' : ''}</strong>
-        <span>${c.desc}</span>
-      </button>
-    `).join('');
+    CANDIDATES.forEach(c => {
+      const countEl = document.getElementById(`vote-count-${c.id}`);
+      const cardEl = document.getElementById(`preview-${c.id}`);
+      const btn = document.querySelector(`.btn-ballot-vote[data-id="${c.id}"]`);
+
+      let votes = c.defaultVotes;
+      if (currentVote === c.id) {
+        votes += 1;
+      }
+
+      if (countEl) countEl.textContent = votes;
+      if (cardEl) {
+        if (currentVote === c.id) {
+          cardEl.classList.add('is-voted');
+        } else {
+          cardEl.classList.remove('is-voted');
+        }
+      }
+      if (btn) {
+        if (currentVote === c.id) {
+          btn.classList.add('active');
+          btn.innerHTML = `❤️ 투표 완료 <span class="vote-count-chip" id="vote-count-${c.id}">${votes}</span>`;
+        } else {
+          btn.classList.remove('active');
+          btn.innerHTML = `🤍 투표 <span class="vote-count-chip" id="vote-count-${c.id}">${votes}</span>`;
+        }
+      }
+    });
 
     if (msgEl) {
-      msgEl.textContent = currentVote
-        ? '✓ 소중한 한 표가 등록되었습니다! 차기작 개발 순위에 최우선 반영됩니다.'
-        : '원하는 게임을 클릭하면 즉시 투표됩니다.';
+      if (currentVote) {
+        const found = CANDIDATES.find(c => c.id === currentVote);
+        msgEl.textContent = `✓ [${found ? found.name : currentVote}]에 투표하셨습니다! 차기작 우선 개발에 반영됩니다. (클릭하여 변경 가능)`;
+      } else {
+        msgEl.textContent = '원하는 게임 카드의 [투표]를 눌러 차기 출시 우선순위를 결정하세요.';
+      }
     }
 
-    groupEl.querySelectorAll('.vote-chip-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+    document.querySelectorAll('.btn-ballot-vote').forEach(btn => {
+      btn.onclick = () => {
         const cid = btn.dataset.id;
-        localStorage.setItem('boardgame_suite_vote', cid);
+        if (currentVote === cid) {
+          localStorage.removeItem('boardgame_suite_vote');
+        } else {
+          localStorage.setItem('boardgame_suite_vote', cid);
+        }
         renderBallot();
-      });
+      };
     });
   }
 

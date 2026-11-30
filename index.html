@@ -34,7 +34,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>2개 타이틀 운영 중 · AI 대전 완비</span>
+      <span>3개 정규 타이틀 완비 · 4종 차기작 프리뷰 오픈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -167,18 +167,149 @@
           </div>
         </div>
       </article>
+
+      <!-- #03 라이어스 다이스 카드 -->
+      <article class="shelf-card" id="card-liars-dice">
+        <div class="card-art-stage stage-liars">
+          <span class="card-stage-kicker kicker-liars">#03 BLUFF &amp; DEDUCE</span>
+          <span class="card-stage-specs">2~5인 · 15분</span>
+
+          <div class="liars-art-scene">
+            <div class="dice-cup-visual" aria-hidden="true">
+              <div class="cup-band">☠️ TAVERN DUDO</div>
+            </div>
+            <div class="liars-dice-cluster" aria-hidden="true">
+              <div class="show-die die-bone die-bone-1">
+                <svg viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9" fill="#f59e0b"/></svg>
+              </div>
+              <div class="show-die die-bone die-bone-2">
+                <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.4" fill="#0f172a"/><circle cx="17" cy="17" r="2.4" fill="#0f172a"/></svg>
+              </div>
+              <div class="show-die die-bone die-bone-3">
+                <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.2" fill="#0f172a"/><circle cx="12" cy="12" r="2.2" fill="#0f172a"/><circle cx="17" cy="17" r="2.2" fill="#0f172a"/></svg>
+              </div>
+            </div>
+            <div class="liars-wild-badge">★ 1은 만능 조커 ★</div>
+          </div>
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">라이어스 다이스</h3>
+            <span class="card-en-title">Liar's Dice: Perudo</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2~5인</span>
+            <span>⏱️ 15분</span>
+            <span>⚖️ 보통 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            비밀 주사위 5개를 컵 속에 숨기고 허세와 확률 계산으로 승부하세요. <strong>1은 모든 눈으로 세어지는 만능 조커</strong>입니다! 상대의 거짓말을 간파해 컵을 여세요.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#블러핑심리전</span>
+            <span class="chip">#확률계산</span>
+            <span class="chip">#1만능조커</span>
+            <span class="chip">#정확히(Calza)</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="liars-dice/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="liars-dice/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="liars-dice" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
-    <!-- 하단 차기작 커뮤니티 투표 와이드 슬롯 -->
-    <section class="ballot-shelf-card">
-      <div class="ballot-intro-col">
-        <span class="ballot-tag">#03 COMMUNITY BALLOT</span>
-        <h3 class="ballot-heading">차기작 투표에 참여하세요</h3>
-        <p class="ballot-desc">보드게임 스위트의 세 번째 작품을 여러분의 손으로 결정합니다. 가장 먼저 웹으로 만나고 싶은 명작을 선택해주세요.</p>
-        <span id="vote-thanks-msg" class="vote-thanks-msg">원하는 게임을 클릭하면 즉시 투표됩니다.</span>
+    <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
+    <section class="roadmap-shelf-card">
+      <div class="roadmap-header">
+        <div class="roadmap-title-col">
+          <span class="roadmap-kicker">NEXT TITLES ROADMAP</span>
+          <h3 class="roadmap-heading">차기작 라인업 &amp; 얼리 프리뷰</h3>
+          <p class="roadmap-desc">Codex · Claude · Gemini 삼중 설계와 Hermes 코딩으로 구축 중인 공식 차기작입니다. 각 페이지에서 규칙 명세와 프리뷰를 체험하고 투표하세요!</p>
+        </div>
+        <div class="ballot-status-wrap">
+          <span id="vote-thanks-msg" class="vote-thanks-msg">원하는 게임 카드의 [투표하기]를 눌러 차기 출시 우선순위를 결정하세요.</span>
+        </div>
       </div>
-      <div class="ballot-grid-col">
-        <div id="ballot-chips-group" class="ballot-chips-group"></div>
+
+      <div class="roadmap-grid">
+        <!-- 스플렌더 -->
+        <div class="roadmap-card" id="preview-splendor">
+          <div class="roadmap-card-badge">✨ 보석 엔진빌딩</div>
+          <h4 class="roadmap-game-name">스플렌더</h4>
+          <span class="roadmap-en-name">Splendor: Renaissance Gems</span>
+          <p class="roadmap-summary">보석 토큰 수집, 개발 카드 엔진 빌딩, 귀족 후원 유치. 15점 선착승의 정통 유로 전략.</p>
+          <div class="roadmap-specs">
+            <span>👥 2~4인</span>
+            <span>⏱️ 30분</span>
+            <span>⚖️ 중급</span>
+          </div>
+          <div class="roadmap-actions">
+            <a href="splendor/" class="btn-preview-view">인터랙티브 프리뷰 ▶</a>
+            <button type="button" class="btn-ballot-vote" data-id="splendor">❤️ 투표 <span class="vote-count-chip" id="vote-count-splendor">0</span></button>
+          </div>
+        </div>
+
+        <!-- 모던아트 -->
+        <div class="roadmap-card" id="preview-modern-art">
+          <div class="roadmap-card-badge">🎨 미술품 경매</div>
+          <h4 class="roadmap-game-name">모던아트</h4>
+          <span class="roadmap-en-name">Modern Art: Masterpiece</span>
+          <p class="roadmap-summary">공개·일주·비공개·고정가·더블 5대 경매 방식과 화가별 미술품 시세 조작의 진수.</p>
+          <div class="roadmap-specs">
+            <span>👥 3~5인</span>
+            <span>⏱️ 40분</span>
+            <span>⚖️ 중상급</span>
+          </div>
+          <div class="roadmap-actions">
+            <a href="modern-art/" class="btn-preview-view">인터랙티브 프리뷰 ▶</a>
+            <button type="button" class="btn-ballot-vote" data-id="modern-art">❤️ 투표 <span class="vote-count-chip" id="vote-count-modern-art">0</span></button>
+          </div>
+        </div>
+
+        <!-- 티츄 -->
+        <div class="roadmap-card" id="preview-tichu">
+          <div class="roadmap-card-badge">🐉 2:2 팀전 트릭테이킹</div>
+          <h4 class="roadmap-game-name">티츄</h4>
+          <span class="roadmap-en-name">Tichu: Dragon &amp; Phoenix</span>
+          <p class="roadmap-summary">참새, 개, 봉황, 용 4대 특수패와 폭탄. 파트너십 소통과 원투(1-2위) 완승의 전율.</p>
+          <div class="roadmap-specs">
+            <span>👥 4인 전용</span>
+            <span>⏱️ 45분</span>
+            <span>⚖️ 숙련</span>
+          </div>
+          <div class="roadmap-actions">
+            <a href="tichu/" class="btn-preview-view">인터랙티브 프리뷰 ▶</a>
+            <button type="button" class="btn-ballot-vote" data-id="tichu">❤️ 투표 <span class="vote-count-chip" id="vote-count-tichu">0</span></button>
+          </div>
+        </div>
+
+        <!-- 카르카손 -->
+        <div class="roadmap-card" id="preview-carcassonne">
+          <div class="roadmap-card-badge">🏰 타일 배치 &amp; 미플</div>
+          <h4 class="roadmap-game-name">카르카손</h4>
+          <span class="roadmap-en-name">Carcassonne: Medieval Realm</span>
+          <p class="roadmap-summary">성곽, 길, 수도원, 들판을 잇는 타일 지도 구축과 일꾼(미플) 배치의 영토 쟁탈전.</p>
+          <div class="roadmap-specs">
+            <span>👥 2~5인</span>
+            <span>⏱️ 35분</span>
+            <span>⚖️ 입문~중급</span>
+          </div>
+          <div class="roadmap-actions">
+            <a href="carcassonne/" class="btn-preview-view">인터랙티브 프리뷰 ▶</a>
+            <button type="button" class="btn-ballot-vote" data-id="carcassonne">❤️ 투표 <span class="vote-count-chip" id="vote-count-carcassonne">0</span></button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -214,6 +345,16 @@
         <a href="las-vegas/">#01 라스베가스</a>
         <span>·</span>
         <a href="high-society/">#02 하이 소사이어티</a>
+        <span>·</span>
+        <a href="liars-dice/">#03 라이어스 다이스</a>
+        <span>·</span>
+        <a href="splendor/">스플렌더</a>
+        <span>·</span>
+        <a href="modern-art/">모던아트</a>
+        <span>·</span>
+        <a href="tichu/">티츄</a>
+        <span>·</span>
+        <a href="carcassonne/">카르카손</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
