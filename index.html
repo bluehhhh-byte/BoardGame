@@ -3,279 +3,151 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#140d08" />
-  <meta name="description" content="라스베가스(Las Vegas) 보드게임 — 실제 테이블 위에 펼쳐진 6개의 카지노, 지폐 더미, 3D 주사위를 한눈에 보며 즐기세요." />
-  <meta property="og:title" content="LAS VEGAS — BoardGame Suite" />
-  <meta property="og:description" content="실제 보드게임을 앞에 놓고 한눈에 즐기는 라스베가스(Las Vegas) 테이블탑 에디션" />
-  <title>LAS VEGAS — BoardGame Suite</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b91c1c'/><circle cx='30' cy='30' r='10' fill='white'/><circle cx='50' cy='50' r='10' fill='white'/><circle cx='70' cy='70' r='10' fill='white'/></svg>" />
+  <meta name="theme-color" content="#07070b" />
+  <meta name="description" content="보드게임 스위트(BoardGame Suite) — 라스베가스, 하이 소사이어티 등 클래식 명작 보드게임을 브라우저에서 다운로드 없이 실시간 AI 및 튜토리얼과 함께 즐기세요." />
+  <meta property="og:title" content="BoardGame Suite — 프리미엄 웹 보드게임 라운지" />
+  <meta property="og:description" content="라스베가스, 하이 소사이어티 등 명작 보드게임의 브라우저 디지털 리마스터 에디션" />
+  <meta property="og:type" content="website" />
+  <title>BoardGame Suite — 프리미엄 웹 보드게임 라운지</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2312121c' stroke='%23dfc06c' stroke-width='6'/><path d='M30 65 L50 30 L70 65 Z' fill='%23dfc06c'/><circle cx='50' cy='52' r='7' fill='%2312121c'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261201-tabletop5" />
-  <link rel="stylesheet" href="css/tutorial.css?v=20261201-tut1" />
+  <link rel="stylesheet" href="css/hub.css?v=20261201-hub2" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- 슬림 상단 테이블 바 -->
-    <header class="topbar">
-      <div class="topbar-left">
-        <div class="suite-brand">
-          <span class="suite-mark" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="22" height="22">
-              <rect x="2" y="2" width="24" height="24" rx="6" fill="url(#brandGrad)" stroke="#fde68a" stroke-width="1.4" />
-              <circle cx="9.5" cy="9.5" r="2.2" fill="#fff" />
-              <circle cx="14" cy="14" r="2.2" fill="#fff" />
-              <circle cx="18.5" cy="18.5" r="2.2" fill="#fff" />
-              <defs>
-                <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#dc2626" />
-                  <stop offset="100%" stop-color="#991b1b" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </span>
-          <div class="brand-titles">
-            <span class="brand-kicker">BOARDGAME TABLETOP</span>
-            <h1 class="brand-main">LAS VEGAS</h1>
-          </div>
-        </div>
-
-        <div class="round-tracker" aria-label="라운드 진행 상태">
-          <span class="round-step" data-round="1">R1</span>
-          <span class="round-step" data-round="2">R2</span>
-          <span class="round-step" data-round="3">R3</span>
-          <span class="round-step" data-round="4">R4</span>
-        </div>
-
-        <span id="turn-indicator" class="turn-pill">게임 준비 중</span>
+  <!-- 글로벌 상단 네비게이션 헤더 -->
+  <header class="hub-header">
+    <div class="hub-brand">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#12121c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h12l4 6-10 12L2 9l4-6z" fill="#fff"></path>
+          <path d="M12 3v18"></path>
+          <path d="M2 9h20"></path>
+        </svg>
       </div>
-
-      <div class="topbar-rule-strip" title="동점 상쇄 규칙 요약">
-        <span class="rule-chip">1. 굴리기</span>
-        <span class="rule-arrow" aria-hidden="true">›</span>
-        <span class="rule-chip">2. 숫자 1개 배치</span>
-        <span class="rule-arrow" aria-hidden="true">›</span>
-        <span class="rule-chip rule-chip-warn">같은 개수 동점 상쇄</span>
+      <div class="brand-meta">
+        <span class="brand-kicker">PREMIUM WEB SUITE</span>
+        <span class="brand-title">BOARDGAME SUITE</span>
       </div>
-
-      <div class="topbar-actions">
-        <a href="high-society/" class="icon-btn" style="text-decoration:none;border-color:rgba(253,230,138,0.5);color:#fde68a;" title="하이 소사이어티 플레이">
-          <span>#02 하이 소사이어티</span>
-        </a>
-        <a href="liars-dice/" class="icon-btn" style="text-decoration:none;border-color:rgba(253,230,138,0.5);color:#fde68a;" title="라이어스 다이스 플레이">
-          <span>#03 라이어스 다이스</span>
-        </a>
-        <button id="setup-btn" class="icon-btn" title="인원 및 규칙 설정">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12"/><circle cx="7" cy="6" r="1.5" fill="currentColor"/><circle cx="13" cy="10" r="1.5" fill="currentColor"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/></svg>
-          <span>새 게임</span>
-        </button>
-        <button id="tutorial-btn" class="icon-btn bgt-launch-btn" title="실제 화면에서 규칙 배우기">
-          <span>튜토리얼</span>
-        </button>
-        <button id="rules-btn" class="icon-btn" title="공식 룰북 열기">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H16v13.5H5.5A1.5 1.5 0 0 1 4 15V4.5Z"/><path d="M7.5 7h5M7.5 10h5"/></svg>
-          <span>룰북</span>
-        </button>
-        <button id="log-toggle-btn" class="icon-btn" title="게임 기록 보기">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h8"/></svg>
-          <span>기록</span>
-        </button>
-        <button id="speed-btn" class="icon-btn" title="AI 진행 속도 전환">보통</button>
-        <button id="mute-btn" class="icon-btn" title="효과음 켜기/끄기">사운드 ON</button>
-      </div>
-    </header>
-
-    <!-- 원목 프레임 + 에메랄드 펠트 풀뷰 보드게임 테이블 -->
-    <main class="table-stage">
-      <div class="wood-table-frame">
-        <div class="baize-surface">
-          <!-- 상단 좌석 레일 (플레이어 매트 한눈에 보기) -->
-          <section id="players-strip" class="players-strip" aria-label="플레이어 좌석 현황">
-            <!-- JS 동적 렌더링 -->
-          </section>
-
-          <!-- 중앙 6개 실물 카지노 보드 (3×2) -->
-          <section class="felt-table" aria-label="라스베가스 6개 카지노 보드">
-            <div id="casinos-grid" class="casinos-grid">
-              <!-- 6개 카지노 매트 동적 렌더링 -->
-            </div>
-          </section>
-
-          <!-- 하단 손앞 가죽 주사위 트레이 -->
-          <section id="dice-tray" class="dice-tray" aria-label="주사위 트레이">
-            <div class="tray-inner">
-              <div class="tray-meta">
-                <span class="tray-label">DICE TRAY</span>
-                <div id="tray-status" class="tray-status">게임을 시작하려면 새 게임 설정을 완료하세요.</div>
-              </div>
-              <div id="tray-controls" class="tray-controls">
-                <button id="roll-btn" class="roll-cta">
-                  <span class="roll-cta-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-                      <rect x="2" y="2" width="20" height="20" rx="5" fill="#fff" stroke="#78350f" stroke-width="1.8"/>
-                      <circle cx="8" cy="8" r="1.8" fill="#0f172a"/>
-                      <circle cx="12" cy="12" r="1.8" fill="#0f172a"/>
-                      <circle cx="16" cy="16" r="1.8" fill="#0f172a"/>
-                    </svg>
-                  </span>
-                  <span id="roll-btn-text">주사위 굴리기</span>
-                  <kbd class="kbd-hint">Space</kbd>
-                </button>
-                <div id="dice-rolled-container" class="dice-rolled-container"></div>
-              </div>
-            </div>
-          </section>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <!-- 슬라이드 게임 로그 드로어 -->
-  <aside id="log-drawer" class="log-drawer" aria-hidden="true">
-    <div class="log-drawer-head">
-      <h2>실시간 게임 기록</h2>
-      <button id="close-log-btn" class="close-btn" aria-label="기록 닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
-    <div id="game-log-list" class="log-list"></div>
-  </aside>
+    <nav class="hub-nav" aria-label="메인 네비게이션">
+      <a href="#games-grid" class="hub-nav-link">게임 목록</a>
+      <a href="https://github.com/bluehhhh-byte/BoardGame" class="hub-nav-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
 
-  <!-- 게임 설정 / 로비 모달 -->
-  <div id="setup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-    <div class="modal-panel setup-panel">
-      <div class="modal-head">
-        <div>
-          <span class="modal-kicker">BOARDGAME SUITE · #01</span>
-          <h2 id="setup-title" class="vegas-title">LAS VEGAS</h2>
-        </div>
-        <button id="close-setup-btn" class="close-btn" aria-label="닫기" style="display:none;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+  <!-- 메인 히어로 섹션 -->
+  <section class="hub-hero">
+    <div class="hero-pill">
+      <span>✨ BOARDGAME SUITE 2.0 LAUNCH</span>
+    </div>
+    <h1 class="hero-title">손끝으로 즐기는 클래식 명작의 정점</h1>
+    <p class="hero-desc">
+      주사위의 짜릿한 동점 상쇄부터 벨 에포크 아르누보 경매까지.<br />
+      다운로드나 가입 없이, 브라우저에서 바로 고난도 스마트 AI와 대전하고 인터랙티브 튜토리얼로 15초 만에 룰을 마스터하세요.
+    </p>
+
+    <!-- 실시간 요약 통계 -->
+    <div class="hero-stats">
+      <div class="stat-item">
+        <span class="stat-val" id="stat-total-games">정식 오픈</span>
+        <span class="stat-lbl">내 누적 플레이</span>
       </div>
+      <div class="stat-item">
+        <span class="stat-val">2종 + 1</span>
+        <span class="stat-lbl">현재 수록 게임</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val">4종</span>
+        <span class="stat-lbl">스마트 AI 성향</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val">100%</span>
+        <span class="stat-lbl">공식 룰 검증 완료</span>
+      </div>
+    </div>
 
-      <div class="modal-body">
-        <p class="setup-intro">
-          4라운드 동안 6개 카지노에 주사위를 놓고 상금을 모으세요.<br />
-          카지노마다 <strong>같은 개수로 놓인 주사위는 모두 동점 상쇄 탈락</strong>하며, 남은 주사위가 많은 순서대로 지폐를 가져갑니다.
-        </p>
+    <!-- 퀵 필터 탭 -->
+    <div class="filter-bar" role="tablist" aria-label="게임 카테고리 필터">
+      <button type="button" class="filter-btn active" data-filter="all">전체 보기 (3)</button>
+      <button type="button" class="filter-btn" data-filter="dice">🎲 주사위 &amp; 배팅</button>
+      <button type="button" class="filter-btn" data-filter="auction">🏷️ 경매 &amp; 블러핑</button>
+      <button type="button" class="filter-btn" data-filter="2p">👥 2인 지원</button>
+    </div>
+  </section>
 
-        <div class="setup-section">
-          <div class="setup-row-header">
-            <label class="setup-label">플레이어 인원</label>
-            <div class="segmented" id="player-count-picker" role="group" aria-label="인원 선택">
-              <button type="button" class="seg-btn" data-count="2">2인</button>
-              <button type="button" class="seg-btn" data-count="3">3인</button>
-              <button type="button" class="seg-btn active" data-count="4">4인</button>
-              <button type="button" class="seg-btn" data-count="5">5인</button>
+  <!-- 게임 카드 쇼케이스 그리드 -->
+  <main class="hub-main">
+    <div id="games-grid" class="games-grid">
+      <!-- Semantic Fallback for SEO / No-Script -->
+      <noscript>
+        <article class="game-card">
+          <div class="card-banner banner-dice">
+            <div class="banner-content">
+              <span class="suite-badge badge-gold">#01 CASINO DICE</span>
             </div>
           </div>
-
-          <div id="seats-config-list" class="seats-config-list">
-            <!-- 인원별 좌석(인간/AI) 설정 렌더링 -->
+          <div class="card-body">
+            <h2 class="card-title">라스베가스</h2>
+            <p class="card-desc">동점 상쇄의 짜릿한 카지노 주사위 베팅 게임</p>
+            <a href="las-vegas/" class="btn-play">게임 시작 ▶</a>
           </div>
-        </div>
-
-        <div class="setup-section toggle-section">
-          <label class="toggle-row" for="neutral-dice-toggle">
-            <div>
-              <strong>흰색 공용(중립) 주사위 규칙</strong>
-              <p class="toggle-desc">2~4인 게임에서 흰색 하우스 주사위를 함께 굴려 상대를 동점 탈락시키는 공식 확장 규칙입니다.</p>
+        </article>
+        <article class="game-card">
+          <div class="card-banner banner-auction">
+            <div class="banner-content">
+              <span class="suite-badge badge-rose">#02 AUCTION &amp; BLUFF</span>
             </div>
-            <input type="checkbox" id="neutral-dice-toggle" checked />
-            <span class="toggle-switch" aria-hidden="true"></span>
-          </label>
-        </div>
-      </div>
-
-      <div class="modal-foot">
-        <button id="tutorial-setup-btn" class="secondary-cta" type="button">튜토리얼로 배우기</button>
-        <a href="high-society/" class="secondary-cta" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:inherit;">#02 하이 소사이어티 하러가기</a>
-        <button id="start-game-btn" class="primary-cta">테이블 입장 &amp; 게임 시작</button>
-      </div>
+          </div>
+          <div class="card-body">
+            <h2 class="card-title">하이 소사이어티</h2>
+            <p class="card-desc">아르누보 명화와 함께하는 상류사회 블러프 경매</p>
+            <a href="high-society/" class="btn-play">게임 시작 ▶</a>
+          </div>
+        </article>
+      </noscript>
     </div>
-  </div>
+  </main>
 
-  <!-- 라운드 정산 쇼다운 모달 -->
-  <div id="settlement-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settle-title">
-    <div class="modal-panel settle-panel">
+  <!-- 15초 룰북 팝업 모달 -->
+  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-rule-title">
+    <div class="modal-panel">
       <div class="modal-head">
         <div>
-          <span id="settle-kicker" class="modal-kicker">ROUND 1 SHOWDOWN</span>
-          <h2 id="settle-title">카지노 정산 결과</h2>
+          <span class="brand-kicker">QUICK RULEBOOK</span>
+          <h2 id="modal-rule-title">게임 방법</h2>
         </div>
-        <button id="skip-settle-btn" class="icon-btn">한번에 보기</button>
+        <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-      <div id="settlement-content" class="modal-body settle-grid"></div>
+      <div id="modal-rule-content" class="modal-body"></div>
       <div class="modal-foot">
-        <button id="next-round-btn" class="primary-cta" disabled>정산 진행 중...</button>
+        <a id="modal-play-link" href="#" class="btn-play" style="text-decoration:none;">지금 플레이 ▶</a>
       </div>
     </div>
   </div>
 
-  <!-- 최종 게임 종료 모달 -->
-  <div id="game-over-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
-    <div class="modal-panel gameover-panel">
-      <div class="modal-head">
-        <div>
-          <span class="modal-kicker">GRAND FINALE · 4 ROUNDS COMPLETE</span>
-          <h2 id="gameover-title" class="vegas-title">FINAL STANDINGS</h2>
-        </div>
-      </div>
-      <div class="modal-body">
-        <div id="winner-spotlight" class="winner-spotlight"></div>
-        <div id="podium-container" class="podium-list"></div>
-      </div>
-      <div class="modal-foot">
-        <button id="gameover-setup-btn" class="secondary-cta">설정 변경</button>
-        <button id="restart-btn" class="primary-cta">같은 설정으로 다시하기</button>
+  <!-- 푸터 -->
+  <footer class="hub-footer">
+    <div class="footer-inner">
+      <p><strong>BoardGame Suite</strong> — Crafted with precision by Bluehhhh &amp; Antigravity Suite.</p>
+      <p style="font-size:12px;opacity:0.75;">오리지널 게임 룰의 지적 재산권은 각 원작자와 출판사에 귀속되며, 본 서비스는 독자적 비주얼과 웹 인터랙션 엔진으로 구현되었습니다.</p>
+      <div class="footer-links">
+        <a href="las-vegas/">#01 라스베가스</a>
+        <span>·</span>
+        <a href="high-society/">#02 하이소사이어티</a>
+        <span>·</span>
+        <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
-  </div>
+  </footer>
 
-  <!-- 공식 룰북 모달 -->
-  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title">
-    <div class="modal-panel rules-panel">
-      <div class="modal-head">
-        <div>
-          <span class="modal-kicker">OFFICIAL RULEBOOK</span>
-          <h2 id="rules-title">라스베가스 (Las Vegas) 게임 방법</h2>
-        </div>
-        <button id="close-rules-btn" class="close-btn" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="modal-body rules-body">
-        <div class="rule-block rule-highlight" style="border:1.5px solid var(--border-gold);background:rgba(212,175,55,0.12);padding:14px;border-radius:12px;">
-          <h3 style="color:#fef08a;margin:0 0 8px;font-size:16px;">⚡ 15초 핵심 요약 (이것만 알면 끝!)</h3>
-          <ul style="margin:0;padding-left:18px;line-height:1.65;font-size:14px;">
-            <li>🎲 <strong>1. 굴리고 몰아놓기</strong>: 주사위를 굴린 뒤 나온 눈금 중 하나를 골라, 그 숫자의 주사위를 해당 카지노에 <strong>전부</strong> 놓습니다.</li>
-            <li>💥 <strong>2. 동점자 전원 탈락 (핵심 반전!)</strong>: 라운드 종료 시 한 카지노에 <strong>주사위 개수가 같은 플레이어끼리는 모두 상쇄 탈락</strong>합니다! (예: 빨강 3개 vs 파랑 3개 → 둘 다 탈락! 1개만 놓은 초록이 1등 상금을 독식합니다.)</li>
-            <li>💰 <strong>3. 살아남은 다수가 상금 획득</strong>: 탈락자를 제외하고 주사위가 많은 순서대로 고액 지폐부터 차례로 획득합니다. 4라운드 후 총 상금이 가장 많은 사람이 최종 우승!</li>
-          </ul>
-        </div>
-        <div class="rule-block">
-          <h3>1. 라운드 준비</h3>
-          <p>6개의 카지노(#1~#6)마다 <strong>최소 $50,000 이상</strong>이 모일 때까지 지폐를 깔아둡니다. 각 플레이어는 자기 색 주사위 8개(중립 규칙 ON 시 2~4인 기준 흰색 주사위 추가)를 받습니다.</p>
-        </div>
-        <div class="rule-block">
-          <h3>2. 차례 진행 (단축키: Space / 1~6)</h3>
-          <p>남은 주사위를 <strong>모두 굴린 뒤</strong>, 나온 눈금 중 <strong>숫자 하나를 골라</strong> 그 숫자가 나온 주사위를 <strong>전부</strong> 해당 번호 카지노에 놓습니다. 보드 위 카지노를 직접 클릭해도 배치됩니다.</p>
-        </div>
-        <div class="rule-block rule-highlight">
-          <h3>3. 핵심 규칙: 동점 상쇄 (Tie Elimination)</h3>
-          <p>라운드 종료 후 각 카지노를 정산할 때, <strong>같은 개수의 주사위를 놓은 사람은 그 개수가 많든 적든 모두 상금 경쟁에서 빠집니다.</strong><br />
-          <em>예: 빨강 4개, 파랑 2개, 초록 2개, 노랑 1개 → 파랑과 초록은 동점 탈락. 빨강이 1등, 노랑이 2등 상금을 받아요.</em></p>
-        </div>
-        <div class="rule-block">
-          <h3>4. 상금 분배 &amp; 우승</h3>
-          <p>동점 상쇄 후 살아남은 주사위가 많은 순서대로 가장 큰 지폐부터 가져갑니다(흰색 중립이 순위에 들면 해당 지폐는 카지노로 환수). 총 <strong>4라운드</strong> 후 보유 금액이 가장 많은 플레이어가 승리합니다!</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="js/audio.js?v=20261130-tabletop2"></script>
-  <script src="js/ai.js?v=20261130-tabletop2"></script>
-  <script src="js/lasvegas.js?v=20261130-tabletop2"></script>
-  <script src="js/ui.js?v=20261130-tabletop4"></script>
-  <script src="js/tutorial.js?v=20261201-tut1"></script>
-  <script src="js/tutorial-lv.js?v=20261201-tut1"></script>
+  <script src="js/hub.js?v=20261201-hub2"></script>
 </body>
 </html>
