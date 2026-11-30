@@ -1,0 +1,1320 @@
+/* ============================================================
+   LAS VEGAS — Vegas Neon Noir & Tactile Baize Tabletop Design
+   ============================================================ */
+
+:root {
+  --bg-deep: #050b08;
+  --felt-center: #124831;
+  --felt-mid: #0b3021;
+  --felt-edge: #061b12;
+  --brass: #d97706;
+  --gold: #f59e0b;
+  --gold-bright: #fde68a;
+  --surface: rgba(12, 20, 28, 0.88);
+  --surface-solid: #0f1722;
+  --surface-elevated: #172231;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-gold: rgba(245, 158, 11, 0.42);
+  --text-main: #f8fafc;
+  --text-sub: #cbd5e1;
+  --text-muted: #94a3b8;
+  --cash-green: #34d399;
+  --danger: #f87171;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-height: 100%;
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(16, 85, 55, 0.28) 0%, transparent 65%),
+    radial-gradient(circle at 85% 95%, rgba(245, 158, 11, 0.08) 0%, transparent 45%);
+  color: var(--text-main);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+}
+
+.vegas-title {
+  font-family: "Bebas Neue", "Pretendard", sans-serif;
+  letter-spacing: 2px;
+  font-weight: 400;
+}
+
+/* ---------- Top Navigation Bar ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 22px;
+  background: rgba(7, 13, 18, 0.92);
+  border-bottom: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.suite-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.suite-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 8px rgba(220, 38, 38, 0.45));
+}
+
+.brand-titles {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.brand-kicker {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: var(--text-muted);
+}
+
+.brand-main {
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 24px;
+  letter-spacing: 2.2px;
+  color: var(--gold-bright);
+  text-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+
+.round-tracker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+}
+
+.round-step {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.round-step.done {
+  color: var(--cash-green);
+  background: rgba(52, 211, 153, 0.12);
+}
+
+.round-step.active {
+  color: #090d16;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.icon-btn:active {
+  transform: scale(0.97);
+}
+
+.icon-btn.active-state {
+  border-color: var(--border-gold);
+  color: var(--gold-bright);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.icon-btn.muted {
+  color: var(--danger);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+/* ---------- Main Stage ---------- */
+.table-stage {
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 14px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- Player Strip ---------- */
+.players-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.player-chip-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--p-color, #64748b);
+  border-radius: var(--radius-md);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.player-chip-card.active-turn {
+  background: rgba(23, 34, 49, 0.96);
+  border-color: var(--p-color, var(--gold));
+  box-shadow: 0 0 0 1px var(--p-color, var(--gold)), 0 8px 22px rgba(0, 0, 0, 0.45);
+  transform: translateY(-2px);
+}
+
+.player-chip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.player-identity {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.player-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--p-color);
+  box-shadow: 0 0 8px var(--p-color);
+  flex-shrink: 0;
+}
+
+.player-name {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dealer-chip {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #fde68a, #d97706);
+  color: #090d16;
+  flex-shrink: 0;
+}
+
+.player-wallet {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cash-green);
+}
+
+.player-chip-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dice-pips-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.mini-die-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--p-color);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.mini-die-pip.neutral {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.mini-die-pip.spent {
+  opacity: 0.16;
+  transform: scale(0.8);
+}
+
+.bills-count-tag {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Casino Felt Table ---------- */
+.felt-table {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 42%, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
+  border: 3px solid #92400e;
+  outline: 1px solid rgba(253, 230, 138, 0.25);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px 18px;
+  box-shadow:
+    inset 0 0 80px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(253, 230, 138, 0.2),
+    0 18px 42px rgba(0, 0, 0, 0.65);
+}
+
+.felt-rail-ornament {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.15);
+}
+
+.rail-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: rgba(253, 230, 138, 0.55);
+}
+
+.turn-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--gold-bright);
+}
+
+/* ---------- 6 Casinos Grid ---------- */
+.casinos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.casino-mat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  background: linear-gradient(180deg, rgba(6, 20, 14, 0.78) 0%, rgba(4, 15, 11, 0.88) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.32);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.casino-mat.selectable {
+  cursor: pointer;
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.casino-mat.selectable:hover,
+.casino-mat.preview-highlight {
+  transform: translateY(-3px);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 24px rgba(245, 158, 11, 0.35), 0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+.casino-mat.just-placed {
+  animation: matFlash 0.55s ease-out;
+}
+
+@keyframes matFlash {
+  0% { box-shadow: 0 0 0 3px var(--gold-bright), 0 0 32px rgba(253, 230, 138, 0.7); }
+  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.32); }
+}
+
+.casino-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.casino-sign {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.casino-die-badge {
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+}
+
+.casino-names {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.casino-en {
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 18px;
+  letter-spacing: 1.4px;
+  color: var(--casino-accent, var(--gold-bright));
+}
+
+.casino-kr {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.casino-pot {
+  text-align: right;
+}
+
+.casino-pot-label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.casino-pot-value {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cash-green);
+}
+
+/* ---------- Banknote Stack ---------- */
+.bills-rack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 34px;
+  align-items: center;
+}
+
+.banknote {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.banknote-rank {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #f8fafc;
+}
+
+.banknote.tier-low {
+  background: linear-gradient(135deg, #14532d, #166534);
+  color: #bbf7d0;
+  border-color: #22c55e;
+}
+
+.banknote.tier-mid {
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+  color: #dbeafe;
+  border-color: #60a5fa;
+}
+
+.banknote.tier-high {
+  background: linear-gradient(135deg, #6b21a8, #86198f);
+  color: #fae8ff;
+  border-color: #e879f9;
+}
+
+.banknote.tier-jackpot {
+  background: linear-gradient(135deg, #92400e, #b45309 55%, #78350f);
+  color: #fef3c7;
+  border-color: #fbbf24;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35), inset 0 0 0 1px rgba(253, 230, 138, 0.35);
+}
+
+/* ---------- Betting Zone (Placed Dice) ---------- */
+.betting-zone {
+  flex: 1;
+  min-height: 92px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.betting-empty {
+  margin: auto;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.25);
+  letter-spacing: 0.3px;
+}
+
+.bet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid var(--row-color, #94a3b8);
+}
+
+.bet-row.is-tied {
+  background: rgba(239, 68, 68, 0.14);
+  border-left-color: var(--danger);
+  outline: 1px dashed rgba(248, 113, 113, 0.45);
+}
+
+.bet-row.is-winning {
+  background: rgba(52, 211, 153, 0.09);
+}
+
+.bet-row-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bet-owner {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bet-dice-cluster {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.bet-status-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bet-status-badge.rank-1 {
+  background: rgba(245, 158, 11, 0.2);
+  color: var(--gold-bright);
+}
+
+.bet-status-badge.rank-2 {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+.bet-status-badge.tied {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+}
+
+.preview-banner {
+  margin-top: auto;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: var(--gold-bright);
+}
+
+.preview-banner.preview-danger {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+/* ---------- 3D Acrylic Casino Dice ---------- */
+.die-svg {
+  display: inline-block;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+.die-svg.tumble {
+  animation: dieTumble 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes dieTumble {
+  0% { transform: translateY(-18px) rotate(-140deg) scale(0.75); opacity: 0.3; }
+  65% { transform: translateY(3px) rotate(12deg) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+}
+
+/* ---------- Bottom Interactive Dice Tray ---------- */
+.dice-tray {
+  background: linear-gradient(180deg, #111c27 0%, #0b131c 100%);
+  border: 2px solid #78350f;
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.65), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.tray-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.tray-status {
+  font-size: 13px;
+  color: var(--text-sub);
+  text-align: center;
+}
+
+.tray-controls {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.roll-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 32px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #090d16;
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.roll-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.roll-cta:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.kbd-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(9, 13, 22, 0.22);
+  color: #090d16;
+}
+
+.dice-rolled-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pick-group-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 152px;
+  padding: 11px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.pick-group-btn:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold-bright);
+  background: rgba(245, 158, 11, 0.1);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.pick-group-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.pick-key {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-sub);
+}
+
+.pick-dice-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.pick-outcome-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--cash-green);
+}
+
+.pick-outcome-pill.warn {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+.pick-outcome-pill.neutral-move {
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--text-sub);
+}
+
+.ai-tray-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--gold-bright);
+}
+
+/* ---------- Slide-out Log Drawer ---------- */
+.log-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 340px;
+  max-width: 90vw;
+  background: var(--surface-solid);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.log-drawer.open {
+  transform: translateX(0);
+}
+
+.log-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.log-drawer-head h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.log-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.log-item {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 3px solid #475569;
+  color: var(--text-sub);
+}
+
+.log-item.round {
+  border-left-color: var(--gold);
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.log-item.highlight {
+  border-left-color: var(--cash-green);
+  background: rgba(52, 211, 153, 0.08);
+  color: #d1fae5;
+  font-weight: 600;
+}
+
+.log-time {
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-right: 6px;
+}
+
+/* ---------- Modals ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 7, 12, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modalPop 0.22s ease-out;
+}
+
+.settle-panel {
+  max-width: 760px;
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.modal-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: var(--gold);
+}
+
+.modal-head h2 {
+  font-size: 22px;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.close-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.modal-body {
+  padding: 18px 22px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.primary-cta {
+  padding: 11px 24px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #090d16;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.12s, filter 0.15s;
+}
+
+.primary-cta:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.primary-cta:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.secondary-cta {
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* ---------- Setup Lobby ---------- */
+.setup-intro {
+  font-size: 13px;
+  color: var(--text-sub);
+  margin-bottom: 16px;
+}
+
+.setup-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.setup-row-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.setup-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segmented {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 3px;
+}
+
+.seg-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--gold);
+  color: #090d16;
+}
+
+.seats-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  border-left: 4px solid var(--seat-color);
+}
+
+.seat-name-input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--text-main);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.seat-type-btn {
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  min-width: 78px;
+}
+
+.seat-type-btn.is-human {
+  background: rgba(52, 211, 153, 0.18);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: var(--cash-green);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.toggle-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.toggle-row input {
+  display: none;
+}
+
+.toggle-switch {
+  width: 44px;
+  height: 24px;
+  background: #334155;
+  border-radius: 999px;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+
+.toggle-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.toggle-row input:checked + .toggle-switch {
+  background: var(--gold);
+}
+
+.toggle-row input:checked + .toggle-switch::after {
+  transform: translateX(20px);
+}
+
+/* ---------- Settlement Showdown ---------- */
+.settle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.settle-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.settle-card.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.settle-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settle-card-bills {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cash-green);
+}
+
+.settle-elim-line {
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.16);
+  color: #fecaca;
+  margin-bottom: 6px;
+  text-decoration: line-through;
+}
+
+.settle-win-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(52, 211, 153, 0.1);
+  margin-bottom: 4px;
+}
+
+.settle-win-line.house-win {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-sub);
+}
+
+.settle-win-amount {
+  font-weight: 800;
+  color: var(--cash-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.settle-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ---------- Game Over Podium ---------- */
+.winner-spotlight {
+  text-align: center;
+  padding: 16px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: radial-gradient(circle at center, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0.04) 70%);
+  border: 1px solid var(--border-gold);
+}
+
+.winner-crown {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.winner-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin-top: 6px;
+}
+
+.winner-cash {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--cash-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.podium-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.podium-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border-left: 4px solid var(--row-color);
+}
+
+.podium-rank {
+  font-weight: 800;
+  width: 56px;
+}
+
+.podium-name {
+  flex: 1;
+  font-weight: 700;
+}
+
+.podium-money {
+  font-weight: 800;
+  color: var(--cash-green);
+  font-variant-numeric: tabular-nums;
+  margin-right: 10px;
+}
+
+.podium-bills {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ---------- Rules Modal ---------- */
+.rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--text-sub);
+}
+
+.rule-block {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.rule-block h3 {
+  font-size: 14px;
+  color: var(--gold-bright);
+  margin-bottom: 5px;
+}
+
+.rule-highlight {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .casinos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .topbar {
+    padding: 10px 14px;
+  }
+  .table-stage {
+    padding: 10px 10px 20px;
+  }
+  .casinos-grid {
+    grid-template-columns: 1fr;
+  }
+  .settle-grid {
+    grid-template-columns: 1fr;
+  }
+  .pick-group-btn {
+    min-width: 135px;
+    flex: 1 1 42%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
