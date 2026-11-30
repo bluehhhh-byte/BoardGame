@@ -135,8 +135,17 @@
 
 .bgt-actions button,
 .bgt-offer button {
-  min-height: 36px;
-  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 38px;
+  min-width: 0;
+  padding: 6px 16px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: center;
+  flex-shrink: 0;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.06);

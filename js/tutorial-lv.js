@@ -185,10 +185,10 @@
                       '<p>동점으로 탈락한 카지노는 지폐를 아무도 못 가져가고, 혼자 놓은 카지노는 내가 1등이에요.</p>'
             },
             {
-                target: ['#skip-settle-btn', '#next-round-btn'],
+                target: '#next-round-btn',
                 mode: 'wait',
                 title: '결과 확인하기',
-                text: '<p>연출이 끝나면 아래 버튼이 켜져요. 기다리기 싫으면 &lsquo;한번에 보기&rsquo;!</p>',
+                text: '<p>카지노 결과가 모두 공개되면 아래 버튼이 켜져요. 잠시만 기다려 주세요.</p>',
                 hint: '&lsquo;최종 순위 확인&rsquo; 버튼을 눌러 보세요.',
                 waitFor: () => modalOpen('game-over-modal')
             },
