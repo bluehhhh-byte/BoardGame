@@ -109,7 +109,7 @@
     <aside id="log-drawer" class="log-drawer" aria-hidden="true">
         <div class="log-drawer-head">
             <h3>살롱 경매 기록</h3>
-            <button type="button" id="close-log-btn" class="close-btn">✕</button>
+            <button type="button" id="close-log-btn" class="close-btn" aria-label="기록 닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
         <div id="game-log-list" class="log-list"></div>
     </aside>
@@ -120,7 +120,7 @@
                     <span class="brand-kicker">BOARDGAME SUITE · #02</span>
                     <h2 class="modal-title">HIGH SOCIETY</h2>
                 </div>
-                <button type="button" id="close-setup-btn" class="close-btn" style="display:none;">✕</button>
+                <button type="button" id="close-setup-btn" class="close-btn" aria-label="닫기" style="display:none;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
             </div>
             <div class="modal-body">
                 <p class="setup-intro">벨 에포크 사교계에서 명품과 명예(×2)를 경매로 쟁취하세요. 단, 4번째 종료 카드가 공개되는 순간 <strong>남은 현금이 가장 적은 사람은 점수와 무관하게 즉시 탈락</strong>합니다!</p>
@@ -175,20 +175,36 @@
     <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
         <div class="modal-panel">
             <div class="modal-head">
-                <h2 class="modal-title">하이 소사이어티 공식 규칙</h2>
-                <button type="button" id="close-rules-btn" class="close-btn">✕</button>
+                <div>
+                    <span class="brand-kicker">OFFICIAL RULEBOOK</span>
+                    <h2 class="modal-title">하이 소사이어티 (High Society) 공식 규칙</h2>
+                </div>
+                <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
             </div>
             <div class="modal-body rules-body">
+                <div class="rule-block rule-highlight">
+                    <h3 style="color:#fef08a;margin:0 0 8px;font-size:16px;">⚡ 15초 핵심 요약 (이것만 알면 끝!)</h3>
+                    <ul style="margin:0;padding-left:18px;line-height:1.65;font-size:14px;color:#efe6d4;">
+                        <li>🏷️ <strong>1. 11장의 지폐로 경매</strong>: 1,000F ~ 25,000F 정해진 11장 지폐(총 106,000F)만 사용하며 <strong>거스름돈은 절대 없습니다.</strong></li>
+                        <li>🚨 <strong>2. 빨간 테두리 4장 = 즉시 종료</strong>: 16장 카드 중 빨간 테두리(명예 ×2 카드 3장 + 스캔들 ÷2 카드 1장)가 4장 나오는 즉시 경매 없이 게임이 그 자리에서 끝납니다!</li>
+                        <li>💀 <strong>3. 꼴찌 부자 탈락 (가장 중요!)</strong>: 점수가 아무리 높아도, <strong>남은 돈이 가장 적은 사람은 무조건 즉시 탈락</strong>합니다! (공동 최저도 전원 탈락)</li>
+                        <li>🏆 <strong>4. 최후의 승자</strong>: 돈 꼴찌를 면하고 살아남은 부자들 중에서, <strong>명품 점수가 가장 높은 사람이 최종 우승</strong>합니다!</li>
+                        <li>🔄 <strong>5. 두 가지 경매 방식</strong>:
+                            <br/>• <strong>명품(1~10) · 명예(×2)</strong>: 최고 입찰자가 카드 획득, 패스한 사람은 냈던 돈 전액 회수!
+                            <br/>• <strong>벌칙 카드(실수 · -5점 · ÷2)</strong>: <strong>가장 먼저 패스한 사람</strong>이 벌칙 카드를 떠안지만 돈을 돌려받고, 끝까지 입찰한 사람들은 냈던 돈을 모두 잃습니다!
+                        </li>
+                    </ul>
+                </div>
                 <div class="rule-block">
                     <h3>1. 11장의 프랑 지폐 (거스름돈 없음)</h3>
                     <p>모든 귀족은 1,000F~25,000F 지폐 11장(총 106,000F, 5k·7k 없음)으로 시작합니다. 이미 앞에 내려놓은 지폐에 새 지폐를 추가해 최고가를 넘겨야 합니다.</p>
                 </div>
                 <div class="rule-block">
-                    <h3>2. 일반 경매 vs 불명예 역경매</h3>
-                    <p><strong>명품(1~10)·명예(×2)</strong>는 끝까지 남는 1인이 낙찰받고 낸 지폐를 버리며, 패스한 사람은 낸 지폐를 손으로 회수합니다.<br/><strong>불명예(Faux Pas·Passé·Scandale)</strong>는 <strong>가장 먼저 패스하는 사람</strong>이 공짜로 카드를 떠안고 자기 지폐를 회수하며, 입찰한 나머지 전원은 테이블 위 지폐를 모두 잃습니다!</p>
+                    <h3>2. 일반 경매 vs 벌칙 카드 역경매</h3>
+                    <p><strong>명품(1~10) · 명예(×2)</strong>는 끝까지 남는 1인이 낙찰받고 낸 지폐를 버리며, 패스한 사람은 낸 지폐를 손으로 회수합니다.<br/><strong>벌칙 카드(실수 Faux Pas · 시대뒤처짐 Passé · 스캔들 Scandale)</strong>는 <strong>가장 먼저 패스하는 사람</strong>이 카드를 떠안고 자기 지폐를 회수하며, 입찰한 나머지 전원은 테이블 위 지폐를 모두 잃습니다!</p>
                 </div>
-                <div class="rule-block">
-                    <h3>3. 즉시 종료 &amp; 최빈자 탈락 (Cast Out)</h3>
+                <div class="rule-block rule-danger">
+                    <h3>3. 즉시 종료 &amp; 꼴찌 부자 탈락 (Cast Out)</h3>
                     <p>명예(×2) 3장과 Scandale(÷2) 1장 중 <strong>4번째 카드가 공개되는 즉시 경매 없이 게임이 종료</strong>됩니다. 남은 현금이 가장 적은 플레이어(공동 최저 포함)는 무조건 우승에서 탈락하며, 생존자 중 최종 명성 점수가 가장 높은 귀족이 승리합니다.</p>
                 </div>
             </div>
