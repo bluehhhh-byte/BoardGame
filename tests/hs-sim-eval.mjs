@@ -212,6 +212,30 @@ function runFixtureTests(env) {
       throw new Error(`Fixture 4: Expected P1 to win with score 8, got P${ranking[0].player.id} (${ranking[0].scoreData.finalScore})`);
     }
   }
+
+  // Fixture 5: AI must value disgrace cards (regression: card.effect, not card.name) -> bids to avoid Passe instead of insta-taking it
+  {
+    const g = new sandbox.HighSocietyGame();
+    g.startNewGame({
+      seats: [
+        { name: 'AI0', isHuman: false, personality: 'calculator' },
+        { name: 'AI1', isHuman: false, personality: 'calculator' },
+        { name: 'AI2', isHuman: false, personality: 'calculator' },
+      ],
+      customDeck: [
+        deckById['disgrace-passe'],
+        deckById['prestige-1'],
+        deckById['prestige-2'],
+        deckById['prestige-3'],
+        deckById['disgrace-scandale'],
+      ],
+    });
+    g.clearTimers();
+    const action = sandbox.hsAI.chooseAction(g, g.players[0]);
+    if (!action || action.type !== 'BID') {
+      throw new Error('Fixture 5: AI must bid to avoid a disgrace card (Passe) when affordable, got ' + JSON.stringify(action));
+    }
+  }
 }
 
 const t0 = Date.now();
@@ -281,7 +305,7 @@ const elapsed = Date.now() - t0;
 console.log('================================================================');
 console.log('🎩 BoardGame (#02 하이 소사이어티) 1,000판 헤드리스 Eval 리포트');
 console.log('================================================================');
-console.log(`• 공식 규칙 픽스처 : 4/4 PASS (무상 낙찰 · 역경매 회수/소멸 · Faux Pas 예약 폐기 · 4번째 트리거 즉시 종료 & 최빈자 탈락)`);
+console.log(`• 공식 규칙 픽스처 : 5/5 PASS (무상 낙찰 · 역경매 회수/소멸 · Faux Pas 예약 폐기 · 4번째 트리거 즉시 종료 & 최빈자 탈락 · AI 불명예 카드 회피 입찰)`);
 console.log(`• 총 실행 판수     : ${TOTAL_GAMES}판 (3인/4인/5인 순환)`);
 console.log(`• 소요 시간        : ${elapsed} ms`);
 console.log(`• 불변식 실패 건수 : ${failures}건 → ${failures === 0 ? '✅ PASS' : '❌ FAIL'}`);

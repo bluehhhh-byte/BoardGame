@@ -44,11 +44,11 @@ window.HighSocietyAI = class {
                 baseWillingness = 17000 + player.luxuryCards.reduce((s, c) => s + c.value, 0) * 1400;
                 break;
             case "disgrace":
-                if (card.name === "SCANDALE") {
+                if (card.effect === "SCANDALE") {
                     baseWillingness = 13000 + game.computePlayerScore(player).finalScore * 500;
-                } else if (card.name === "PASSE") {
+                } else if (card.effect === "PASSE") {
                     baseWillingness = 8000;
-                } else if (card.name === "FAUX_PAS") {
+                } else if (card.effect === "FAUX_PAS") {
                     baseWillingness = player.luxuryCards.length === 0 ? 3000 : 6000 + Math.max(...player.luxuryCards.map(c => c.value)) * 1100;
                 }
                 break;
