@@ -3,112 +3,184 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#07070b" />
-  <meta name="description" content="보드게임 스위트(BoardGame Suite) — 라스베가스, 하이 소사이어티 등 클래식 명작 보드게임을 브라우저에서 다운로드 없이 실시간 AI 및 튜토리얼과 함께 즐기세요." />
+  <meta name="theme-color" content="#090a10" />
+  <meta name="description" content="보드게임 스위트(BoardGame Suite) — 라스베가스, 하이 소사이어티 등 명작 보드게임을 브라우저에서 다운로드 없이 실시간 AI 및 튜토리얼과 함께 즐기세요." />
   <meta property="og:title" content="BoardGame Suite — 프리미엄 웹 보드게임 라운지" />
-  <meta property="og:description" content="라스베가스, 하이 소사이어티 등 명작 보드게임의 브라우저 디지털 리마스터 에디션" />
+  <meta property="og:description" content="클래식 명작 보드게임의 브라우저 디지털 리마스터 에디션" />
   <meta property="og:type" content="website" />
   <title>BoardGame Suite — 프리미엄 웹 보드게임 라운지</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2312121c' stroke='%23dfc06c' stroke-width='6'/><path d='M30 65 L50 30 L70 65 Z' fill='%23dfc06c'/><circle cx='50' cy='52' r='7' fill='%2312121c'/></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2311131c' stroke='%23dfc06c' stroke-width='6'/><path d='M30 65 L50 30 L70 65 Z' fill='%23dfc06c'/><circle cx='50' cy='52' r='7' fill='%2311131c'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="css/hub.css?v=20261201-hub2" />
+  <link rel="stylesheet" href="css/hub.css?v=20261201-shelf1" />
 </head>
 <body>
-  <!-- 글로벌 상단 네비게이션 헤더 -->
+  <!-- 슬림 상단 브랜드 바 -->
   <header class="hub-header">
-    <div class="hub-brand">
-      <div class="brand-emblem" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#12121c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <div class="brand-wrap">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#11131c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 3h12l4 6-10 12L2 9l4-6z" fill="#fff"></path>
           <path d="M12 3v18"></path>
           <path d="M2 9h20"></path>
         </svg>
       </div>
-      <div class="brand-meta">
+      <div>
         <span class="brand-kicker">PREMIUM WEB SUITE</span>
-        <span class="brand-title">BOARDGAME SUITE</span>
+        <h1 class="brand-title">BOARDGAME SUITE</h1>
       </div>
     </div>
-    <nav class="hub-nav" aria-label="메인 네비게이션">
-      <a href="#games-grid" class="hub-nav-link">게임 목록</a>
-      <a href="https://github.com/bluehhhh-byte/BoardGame" class="hub-nav-link" target="_blank" rel="noopener noreferrer">GitHub</a>
-    </nav>
+    <div class="header-status-strip">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>2개 타이틀 운영 중 · AI 대전 완비</span>
+      <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
   </header>
 
-  <!-- 메인 히어로 섹션 -->
-  <section class="hub-hero">
-    <div class="hero-pill">
-      <span>✨ BOARDGAME SUITE 2.0 LAUNCH</span>
+  <!-- 컴팩트 런처 히어로 -->
+  <section class="launcher-hero">
+    <div class="hero-text-col">
+      <span class="hero-eyebrow">ARCADE LOUNGE · SELECT GAME</span>
+      <h2 class="hero-heading">클래식 명작의 디지털 리마스터</h2>
+      <p class="hero-sub">설치 없이 브라우저에서 바로 즐기는 정통 보드게임. 15초 인터랙티브 튜토리얼과 영리한 AI가 기다립니다.</p>
     </div>
-    <h1 class="hero-title">손끝으로 즐기는 클래식 명작의 정점</h1>
-    <p class="hero-desc">
-      주사위의 짜릿한 동점 상쇄부터 벨 에포크 아르누보 경매까지.<br />
-      다운로드나 가입 없이, 브라우저에서 바로 고난도 스마트 AI와 대전하고 인터랙티브 튜토리얼로 15초 만에 룰을 마스터하세요.
-    </p>
-
-    <!-- 실시간 요약 통계 -->
-    <div class="hero-stats">
-      <div class="stat-item">
-        <span class="stat-val" id="stat-total-games">정식 오픈</span>
-        <span class="stat-lbl">내 누적 플레이</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-val">2종 + 1</span>
-        <span class="stat-lbl">현재 수록 게임</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-val">4종</span>
-        <span class="stat-lbl">스마트 AI 성향</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-val">100%</span>
-        <span class="stat-lbl">공식 룰 검증 완료</span>
-      </div>
-    </div>
-
-    <!-- 퀵 필터 탭 -->
-    <div class="filter-bar" role="tablist" aria-label="게임 카테고리 필터">
-      <button type="button" class="filter-btn active" data-filter="all">전체 보기 (3)</button>
-      <button type="button" class="filter-btn" data-filter="dice">🎲 주사위 &amp; 배팅</button>
-      <button type="button" class="filter-btn" data-filter="auction">🏷️ 경매 &amp; 블러핑</button>
-      <button type="button" class="filter-btn" data-filter="2p">👥 2인 지원</button>
+    <div class="hero-pills">
+      <span class="info-pill">⚡ 다운로드 불필요</span>
+      <span class="info-pill">🤖 4종 스마트 AI</span>
+      <span class="info-pill">🎓 연습판 튜토리얼</span>
     </div>
   </section>
 
-  <!-- 게임 카드 쇼케이스 그리드 -->
-  <main class="hub-main">
-    <div id="games-grid" class="games-grid">
-      <!-- Semantic Fallback for SEO / No-Script -->
-      <noscript>
-        <article class="game-card">
-          <div class="card-banner banner-dice">
-            <div class="banner-content">
-              <span class="suite-badge badge-gold">#01 CASINO DICE</span>
+  <!-- 메인 게임 선반 (2열 쇼케이스) -->
+  <main class="hub-content">
+    <div class="game-shelf-grid">
+      <!-- #01 라스베가스 카드 -->
+      <article class="shelf-card" id="card-las-vegas">
+        <div class="card-art-stage stage-vegas">
+          <span class="card-stage-kicker kicker-vegas">#01 CASINO DICE</span>
+          <span class="card-stage-specs">2~5인 · 15분</span>
+
+          <div class="vegas-art-scene">
+            <div class="vegas-sign">
+              LAS VEGAS
+              <span class="vegas-sign-sub">★ NEON DICE TABLETOP ★</span>
+            </div>
+            <div class="dice-trio-row" aria-hidden="true">
+              <div class="show-die die-red">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg>
+              </div>
+              <div class="show-die die-white">
+                <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.2" fill="#0f172a"/><circle cx="17" cy="17" r="2.2" fill="#0f172a"/><circle cx="12" cy="12" r="2.2" fill="#0f172a"/></svg>
+              </div>
+              <div class="show-die die-blue">
+                <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.2" fill="#fff"/><circle cx="17" cy="7" r="2.2" fill="#fff"/><circle cx="7" cy="17" r="2.2" fill="#fff"/><circle cx="17" cy="17" r="2.2" fill="#fff"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>
+              </div>
+            </div>
+            <div class="vegas-cash-stack">$50,000 CASINO PRIZE</div>
+          </div>
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">라스베가스</h3>
+            <span class="card-en-title">Las Vegas: Neon Dice</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2~5인</span>
+            <span>⏱️ 15분</span>
+            <span>⚖️ 입문 (★☆☆)</span>
+          </div>
+          <p class="card-short-desc">
+            카지노 6곳에 주사위를 굴려 배치하세요. <strong>주사위 개수가 같은 사람은 모두 상쇄 탈락</strong>하여 1개만 놓은 사람이 1등 상금을 독식하는 통쾌한 반전이 펼쳐집니다!
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#주사위베팅</span>
+            <span class="chip">#동점전원탈락</span>
+            <span class="chip">#3인중립룰</span>
+            <span class="chip">#파티게임</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="las-vegas/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="las-vegas/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="las-vegas" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- #02 하이 소사이어티 카드 -->
+      <article class="shelf-card" id="card-high-society">
+        <div class="card-art-stage stage-society">
+          <span class="card-stage-kicker kicker-society">#02 AUCTION &amp; BLUFF</span>
+          <span class="card-stage-specs">3~5인 · 20분</span>
+
+          <div class="society-art-scene">
+            <div class="card-fan-wrap" aria-label="하이 소사이어티 아르누보 명화 카드 4종">
+              <div class="fan-card-item fan-card-1" style="background-image: url('assets/high-society/cards/lux-5.jpg');"></div>
+              <div class="fan-card-item fan-card-2" style="background-image: url('assets/high-society/cards/lux-10.jpg');"></div>
+              <div class="fan-card-item fan-card-3" style="background-image: url('assets/high-society/cards/prestige-x2.jpg');"></div>
+              <div class="fan-card-item fan-card-4" style="background-image: url('assets/high-society/cards/disgrace-scandale.jpg');"></div>
             </div>
           </div>
-          <div class="card-body">
-            <h2 class="card-title">라스베가스</h2>
-            <p class="card-desc">동점 상쇄의 짜릿한 카지노 주사위 베팅 게임</p>
-            <a href="las-vegas/" class="btn-play">게임 시작 ▶</a>
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">하이 소사이어티</h3>
+            <span class="card-en-title">High Society: Belle Époque</span>
           </div>
-        </article>
-        <article class="game-card">
-          <div class="card-banner banner-auction">
-            <div class="banner-content">
-              <span class="suite-badge badge-rose">#02 AUCTION &amp; BLUFF</span>
-            </div>
+          <div class="card-specs-row">
+            <span>👥 3~5인</span>
+            <span>⏱️ 20분</span>
+            <span>⚖️ 보통 (★★☆)</span>
           </div>
-          <div class="card-body">
-            <h2 class="card-title">하이 소사이어티</h2>
-            <p class="card-desc">아르누보 명화와 함께하는 상류사회 블러프 경매</p>
-            <a href="high-society/" class="btn-play">게임 시작 ▶</a>
+          <p class="card-short-desc">
+            11장의 프랑 지폐로 명품과 명예를 모으세요. 단, 4번째 빨간 테두리 카드가 공개되는 즉시 <strong>남은 돈이 가장 적은 사람은 점수와 무관하게 즉시 탈락</strong>합니다!
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#블러핑경매</span>
+            <span class="chip">#꼴찌부자탈락</span>
+            <span class="chip">#벌칙역경매</span>
+            <span class="chip">#아르누보명화</span>
           </div>
-        </article>
-      </noscript>
+
+          <div class="card-control-bar">
+            <a href="high-society/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="high-society/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="high-society" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
+
+    <!-- 하단 차기작 커뮤니티 투표 와이드 슬롯 -->
+    <section class="ballot-shelf-card">
+      <div class="ballot-intro-col">
+        <span class="ballot-tag">#03 COMMUNITY BALLOT</span>
+        <h3 class="ballot-heading">차기작 투표에 참여하세요</h3>
+        <p class="ballot-desc">보드게임 스위트의 세 번째 작품을 여러분의 손으로 결정합니다. 가장 먼저 웹으로 만나고 싶은 명작을 선택해주세요.</p>
+        <span id="vote-thanks-msg" class="vote-thanks-msg">원하는 게임을 클릭하면 즉시 투표됩니다.</span>
+      </div>
+      <div class="ballot-grid-col">
+        <div id="ballot-chips-group" class="ballot-chips-group"></div>
+      </div>
+    </section>
   </main>
 
   <!-- 15초 룰북 팝업 모달 -->
@@ -116,8 +188,8 @@
     <div class="modal-panel">
       <div class="modal-head">
         <div>
-          <span class="brand-kicker">QUICK RULEBOOK</span>
-          <h2 id="modal-rule-title">게임 방법</h2>
+          <span class="modal-kicker">OFFICIAL RULEBOOK</span>
+          <h2 id="modal-rule-title" class="modal-title">게임 방법</h2>
         </div>
         <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -128,7 +200,8 @@
       </div>
       <div id="modal-rule-content" class="modal-body"></div>
       <div class="modal-foot">
-        <a id="modal-play-link" href="#" class="btn-play" style="text-decoration:none;">지금 플레이 ▶</a>
+        <a id="modal-tut-link" href="#" class="btn-secondary-tut">🎓 튜토리얼로 시작</a>
+        <a id="modal-play-link" href="#" class="btn-primary-play">게임 시작 ▶</a>
       </div>
     </div>
   </div>
@@ -137,17 +210,16 @@
   <footer class="hub-footer">
     <div class="footer-inner">
       <p><strong>BoardGame Suite</strong> — Crafted with precision by Bluehhhh &amp; Antigravity Suite.</p>
-      <p style="font-size:12px;opacity:0.75;">오리지널 게임 룰의 지적 재산권은 각 원작자와 출판사에 귀속되며, 본 서비스는 독자적 비주얼과 웹 인터랙션 엔진으로 구현되었습니다.</p>
       <div class="footer-links">
         <a href="las-vegas/">#01 라스베가스</a>
         <span>·</span>
-        <a href="high-society/">#02 하이소사이어티</a>
+        <a href="high-society/">#02 하이 소사이어티</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261201-hub2"></script>
+  <script src="js/hub.js?v=20261201-shelf1"></script>
 </body>
 </html>

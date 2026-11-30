@@ -259,6 +259,10 @@
             if (el) el.addEventListener('click', launch);
         });
 
-        window.BGTutorial.offer(tutorial, { text: '카드 4장짜리 연습 판으로 규칙을 1분 만에 배워 볼 수 있어요.' });
+        if (new URLSearchParams(window.location.search).get('tutorial') === '1') {
+            setTimeout(launch, 300);
+        } else {
+            window.BGTutorial.offer(tutorial, { text: '카드 4장짜리 연습 판으로 규칙을 1분 만에 배워 볼 수 있어요.' });
+        }
     });
 })();
