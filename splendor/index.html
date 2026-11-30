@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1329" />
-  <title>스플렌더 (Splendor) — BoardGame Suite 차기작 프리뷰</title>
+  <meta name="theme-color" content="#080d1a" />
+  <meta name="description" content="스플렌더(Splendor) — 르네상스 보석 상인의 엔진 빌딩 보드게임. BoardGame Suite #04" />
+  <title>스플렌더 (Splendor) — BoardGame Suite #04</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%230284c7' stroke='%2338bdf8' stroke-width='6'/><polygon points='50,20 75,40 65,75 35,75 25,40' fill='%23f8fafc'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,120 +17,179 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
-        <a href="../" class="back-link">← 허브 홈</a>
+        <a href="../" class="topbar-btn suite-link" style="color:#fae39c;font-weight:700;">🏠 허브</a>
         <div class="brand-group">
-          <span class="brand-kicker">BOARDGAME SUITE · UPCOMING #04</span>
+          <span class="brand-kicker">BOARDGAME SUITE · #04</span>
           <span class="brand-title">SPLENDOR</span>
         </div>
-        <span class="status-pill">얼리 아키텍처 프리뷰</span>
+        <span id="round-pill" class="round-pill">라운드 1</span>
+        <span id="turn-indicator" class="turn-pill">내 차례</span>
       </div>
       <div class="topbar-right">
-        <a href="../las-vegas/" class="topbar-link">#01 라스베가스</a>
-        <a href="../high-society/" class="topbar-link">#02 하이소사이어티</a>
-        <a href="../liars-dice/" class="topbar-link">#03 라이어스다이스</a>
+        <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
+        <a href="../high-society/" class="topbar-btn suite-link">#02 하이소사이어티</a>
+        <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스다이스</a>
+        <button type="button" id="tutorial-btn" class="topbar-btn" onclick="SplendorTutorial.start()">튜토리얼</button>
+        <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
+        <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
+        <button type="button" id="log-toggle-btn" class="topbar-btn">기록</button>
+        <button type="button" id="speed-btn" class="topbar-btn">보통</button>
+        <button type="button" id="mute-btn" class="topbar-btn">사운드 ON</button>
       </div>
     </header>
 
-    <main class="preview-stage">
-      <section class="hero-section">
-        <div class="hero-content">
-          <span class="hero-badge">💎 르네상스 보석 상인 &amp; 엔진 빌딩</span>
-          <h1 class="hero-title">스플렌더 (Splendor)</h1>
-          <p class="hero-desc">
-            보석 토큰을 모아 개발 카드를 구매하고 나만의 보석 상단을 구축하세요. 카드가 늘어날수록 영구 할인 보너스가 누적되어 고비용 카드와 귀족 후원을 유치할 수 있습니다. <strong>15점 선착승</strong>의 치열한 유로 명작!
-          </p>
-        </div>
-      </section>
+    <main class="table-stage">
+      <!-- 상대 AI 현황 띠 -->
+      <section id="opponents-strip" class="opponents-strip" aria-label="상대 플레이어"></section>
 
-      <!-- 인터랙티브 보석 & 상단 시뮬레이터 -->
-      <section class="demo-section">
-        <div class="demo-card">
-          <div class="demo-header">
-            <h3>🎮 인터랙티브 보석 상단 시뮬레이터</h3>
-            <span class="demo-sub">토큰을 클릭해 수집하고, 카드를 구매해 엔진 할인을 체험해 보세요.</span>
-          </div>
-
-          <!-- 보석 토큰 공급처 -->
-          <div class="token-bank-wrap">
-            <span class="section-label">보석 공급처 (클릭하여 토큰 획득):</span>
-            <div id="gem-bank" class="gem-tokens-row"></div>
-            <div class="token-action-row">
-              <span id="selected-tokens-msg" class="token-status">토큰을 선택하세요 (서로 다른 3개 or 같은 색 2개)</span>
-              <button type="button" id="btn-take-tokens" class="action-btn" disabled>토큰 가져오기</button>
-              <button type="button" id="btn-clear-tokens" class="sub-btn">초기화</button>
-            </div>
-          </div>
-
-          <!-- 개발 카드 시장 (3단계) -->
-          <div class="market-wrap">
-            <div class="nobles-row-wrap">
-              <span class="section-label">귀족 후원자 타일 (조건 충족 시 즉시 방문):</span>
-              <div id="nobles-list" class="nobles-list"></div>
-            </div>
-
-            <div class="market-levels">
-              <div class="market-level">
-                <span class="level-badge level-3">Lv 3 (고급 광산)</span>
-                <div id="market-tier-3" class="cards-grid"></div>
-              </div>
-              <div class="market-level">
-                <span class="level-badge level-2">Lv 2 (운송 상단)</span>
-                <div id="market-tier-2" class="cards-grid"></div>
-              </div>
-              <div class="market-level">
-                <span class="level-badge level-1">Lv 1 (원석 채굴)</span>
-                <div id="market-tier-1" class="cards-grid"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 플레이어 현황판 -->
-          <div class="player-dashboard">
-            <div class="dash-col dash-score">
-              <span class="dash-label">내 위신 점수</span>
-              <div class="score-display"><span id="player-score">0</span> / 15점</div>
-            </div>
-            <div class="dash-col dash-tokens">
-              <span class="dash-label">보유 토큰 (최대 10개)</span>
-              <div id="player-tokens-row" class="player-tokens-row"></div>
-            </div>
-            <div class="dash-col dash-bonuses">
-              <span class="dash-label">카드 영구 할인 보너스</span>
-              <div id="player-bonuses-row" class="player-bonuses-row"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 15초 룰북 & AI 설계 명세 -->
-      <section class="specs-grid">
-        <div class="spec-card">
-          <h3>⚡ 15초 핵심 룰북</h3>
-          <ul class="rule-list">
-            <li><strong>1. 차례당 1가지 행동</strong>: 서로 다른 보석 3개 가져오기 / 4개 이상 남은 보석 2개 가져오기 / 카드 1장 구매하기 / 카드 1장 예약(+황금 조커 1개).</li>
-            <li><strong>2. 영구 할인 엔진</strong>: 구매한 카드의 보석 아이콘은 영구 할인으로 적용됩니다. (예: 다이아몬드 카드 3장이면 3원 상시 할인!)</li>
-            <li><strong>3. 귀족 후원</strong>: 차례 종료 시 귀족이 요구하는 보너스 카드를 만족하면 추가 3점 획득!</li>
-            <li><strong>4. 승리 조건</strong>: 누군가 15점에 도달하면 해당 라운드 종료 후 점수가 가장 높은 사람이 승리합니다.</li>
-          </ul>
+      <!-- 중앙 보석 시장 무대 -->
+      <div class="market-stage-wrap">
+        <!-- 상단 귀족 후원자 -->
+        <div class="nobles-bar">
+          <span class="bar-label">귀족 후원자:</span>
+          <div id="nobles-row" class="nobles-row"></div>
         </div>
 
-        <div class="spec-card">
-          <h3>🤖 AI 4종 아키텍처 (Claude &amp; Codex 설계)</h3>
-          <ul class="ai-list">
-            <li><strong>👑 귀족 러시형 (Noble Rusher)</strong>: 공개된 귀족들의 공통 교집합 색상 2종에 카드를 집중 구매하여 조기 15점 돌파.</li>
-            <li><strong>🏰 3티어 빅엔진형 (Tier-3 Engine)</strong>: 초반 할인을 탄탄히 다진 후 4~5점 고득점 3티어 카드를 연속 구매하는 대기만성형.</li>
-            <li><strong>⚡ 저비용 순환형 (Speed Buyer)</strong>: 0점/1점짜리 1티어 카드를 가장 빠른 템포로 쓸어 담아 상대 엔진을 견제.</li>
-            <li><strong>🎯 스나이퍼 견제형 (Card Reserver)</strong>: 상대가 노리는 핵심 카드나 귀족 길목 카드를 황금 토큰과 함께 가로채는 차단형.</li>
-          </ul>
+        <!-- 3단계 개발 카드 시장 -->
+        <div id="market-levels" class="market-levels">
+          <div class="market-row" data-tier="3">
+            <div class="deck-pile tier-3-pile">
+              <span class="deck-lvl">Lv 3</span>
+              <span id="deck-count-3" class="deck-cnt">20장</span>
+            </div>
+            <div id="market-tier-3" class="cards-grid"></div>
+          </div>
+          <div class="market-row" data-tier="2">
+            <div class="deck-pile tier-2-pile">
+              <span class="deck-lvl">Lv 2</span>
+              <span id="deck-count-2" class="deck-cnt">30장</span>
+            </div>
+            <div id="market-tier-2" class="cards-grid"></div>
+          </div>
+          <div class="market-row" data-tier="1">
+            <div class="deck-pile tier-1-pile">
+              <span class="deck-lvl">Lv 1</span>
+              <span id="deck-count-1" class="deck-cnt">40장</span>
+            </div>
+            <div id="market-tier-1" class="cards-grid"></div>
+          </div>
+        </div>
+
+        <!-- 보석 토큰 공급처 & 선택 바 -->
+        <div class="token-bank-panel">
+          <div class="bank-top-row">
+            <span class="bank-label">보석 공급처 (클릭하여 선택):</span>
+            <span id="token-pick-msg" class="pick-hint">토큰을 클릭하여 선택하세요</span>
+          </div>
+          <div id="bank-tokens" class="bank-tokens-row"></div>
+          <div class="bank-actions-row">
+            <button type="button" id="btn-take-tokens" class="btn-take" disabled>토큰 가져오기</button>
+            <button type="button" id="btn-clear-tokens" class="btn-clear" disabled>선택 취소</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 내 대시보드 (하단) -->
+      <section class="my-dashboard">
+        <div class="my-main-info">
+          <span class="my-label">내 위신 점수</span>
+          <div id="player-vp" class="my-vp">0 / 15★</div>
+          <span id="player-cards-count" class="my-sub">카드 0장</span>
+        </div>
+
+        <div class="my-tokens-col">
+          <span class="dash-sec-label">보유 토큰 (최대 10개)</span>
+          <div id="my-tokens-wrap" class="tokens-badge-wrap"></div>
+        </div>
+
+        <div class="my-bonuses-col">
+          <span class="dash-sec-label">영구 할인 보너스</span>
+          <div id="my-bonuses-wrap" class="bonuses-badge-wrap"></div>
+        </div>
+
+        <div class="my-reserved-col">
+          <span class="dash-sec-label">예약한 카드</span>
+          <div id="my-reserved-wrap" class="reserved-badge-wrap"></div>
         </div>
       </section>
     </main>
 
-    <footer class="preview-footer">
-      <p>BoardGame Suite — Splendor Architecture Blueprint · Designed by Gemini, Codex &amp; Claude, Coded by Hermes</p>
-    </footer>
+    <!-- 사이드 기록 서랍 -->
+    <aside id="log-drawer" class="log-drawer" aria-hidden="true">
+      <div class="log-drawer-head">
+        <h3>게임 기록</h3>
+        <button type="button" id="close-log-btn" class="close-btn" aria-label="기록 닫기">✕</button>
+      </div>
+      <div id="game-log-list" class="log-list"></div>
+    </aside>
+
+    <!-- 새 게임 설정 모달 -->
+    <div id="setup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <div>
+            <span class="brand-kicker">BOARDGAME SUITE · #04</span>
+            <h2 id="setup-title" class="modal-title">스플렌더 (Splendor)</h2>
+          </div>
+          <button type="button" id="close-setup-btn" class="close-btn" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="setup-intro">
+            보석 토큰을 모아 개발 카드를 구매하고 나만의 보석 상단을 구축하세요. 카드가 늘어날수록 영구 할인 보너스가 누적되어 고비용 카드와 귀족 후원을 유치할 수 있습니다. <strong>15점 선착승</strong>의 치열한 유로 명작!
+          </p>
+          <div class="setup-section">
+            <span class="setup-label">참가 인원 선택:</span>
+            <div id="player-count-picker" class="segmented">
+              <button type="button" class="seg-btn" data-count="2">2인 (노블 3 / 토큰 4)</button>
+              <button type="button" class="seg-btn" data-count="3">3인 (노블 4 / 토큰 5)</button>
+              <button type="button" class="seg-btn active" data-count="4">4인 (노블 5 / 토큰 7)</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" id="start-game-btn" class="primary-cta">게임 시작 ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 15초 룰북 모달 -->
+    <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 class="modal-title">스플렌더 15초 핵심 룰북</h2>
+          <button type="button" id="close-rules-btn" class="close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-box">
+            <ul>
+              <li><strong>1. 차례당 1가지 행동</strong>:<br/>• 서로 다른 보석 3개 가져오기<br/>• 4개 이상 남은 같은 색 보석 2개 가져오기<br/>• 카드 1장 구매하기<br/>• 카드 1장 예약(+황금 조커 1개 획득)</li>
+              <li><strong>2. 영구 할인 엔진</strong>: 구매한 카드의 보석 아이콘은 이후 모든 카드 구매 시 영구 할인으로 적용됩니다!</li>
+              <li><strong>3. 귀족 후원</strong>: 차례 종료 시 귀족이 요구하는 보너스 카드를 만족하면 자동으로 방문하여 +3점 획득!</li>
+              <li><strong>4. 15점 종료 &amp; 동점 승리 법칙</strong>: 누군가 15점에 도달하면 해당 라운드 종료 후 게임 마감. 점수가 같으면 <strong>카드를 가장 적게 구매한 사람</strong>이 승리합니다!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 승리 정산 모달 -->
+    <div id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel victory-panel">
+        <div class="modal-head">
+          <h2 id="victory-title" class="modal-title">🏆 승리 결과</h2>
+        </div>
+        <div id="victory-table" class="modal-body"></div>
+        <div class="modal-foot">
+          <button type="button" id="btn-play-again" class="primary-cta">새 게임 시작</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script src="js/preview.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/tutorial-sp.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>

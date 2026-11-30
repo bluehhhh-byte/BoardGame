@@ -42,11 +42,22 @@
         '🎯 <strong>5. 정확히! (Calza 옵션)</strong>: 앞 사람의 수량이 한 치의 오차도 없이 딱 맞다고 외쳐 적중하면 잃었던 주사위를 1개 회복합니다!'
       ],
       details: '남미 고대 잉카에서 유래된 Dudo/Perudo 공식 규칙을 채택하였으며, 4종 성향(계산형, 블러퍼, 소심형, 추적형) AI와 1,000판 검증을 통과했습니다.'
+    },
+    'splendor': {
+      title: '스플렌더 (Splendor) 15초 룰북',
+      playUrl: 'splendor/',
+      tutUrl: 'splendor/?tutorial=1',
+      highlights: [
+        '💎 <strong>1. 차례당 1가지 행동</strong>: 서로 다른 보석 3개 가져오기 / 4개 이상 남은 보석 2개 가져오기 / 카드 1장 구매하기 / 카드 1장 예약(+황금 조커 1개 획득).',
+        '⚙️ <strong>2. 영구 할인 엔진</strong>: 구매한 카드의 상단 보석은 이후 모든 카드 구매 시 <strong>영구 할인</strong>으로 적용됩니다!',
+        '👑 <strong>3. 귀족 후원자 방문</strong>: 차례 종료 시 귀족이 요구하는 보석 카드 조건을 만족하면 자동으로 방문하여 <strong>추가 3점</strong>을 획득합니다.',
+        '🏆 <strong>4. 15점 선착승 & 동점 타이브레이크</strong>: 누군가 15점에 도달하면 해당 라운드 종료 후 게임이 마감됩니다. 점수가 같으면 <strong>카드를 가장 적게 구매한 사람</strong>이 최종 승리합니다!'
+      ],
+      details: 'Space Cowboys 공식 규칙 90장 카드 및 10개 귀족 타일을 완비하였으며, 4종 성향(귀족러시, 3티어엔진, 스피드바이어, 카드예약견제) AI와 1,000판 시뮬레이션을 통과했습니다.'
     }
   };
 
   const CANDIDATES = [
-    { id: 'splendor', name: '스플렌더', defaultVotes: 142 },
     { id: 'modern-art', name: '모던아트', defaultVotes: 128 },
     { id: 'tichu', name: '티츄', defaultVotes: 119 },
     { id: 'carcassonne', name: '카르카손', defaultVotes: 135 }
