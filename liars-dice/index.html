@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b141b" />
+  <meta name="description" content="라이어스 다이스(Liar's Dice) — 컵 속 주사위를 숨기고 허세와 계산으로 겨루는 선술집 블러핑 게임." />
+  <title>라이어스 다이스 (Liar's Dice) — BoardGame Suite #03</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f2f3a' stroke='%23f2a93b' stroke-width='6'/><circle cx='30' cy='30' r='9' fill='%23f2a93b'/><circle cx='50' cy='50' r='9' fill='%23f2a93b'/><circle cx='70' cy='70' r='9' fill='%23f2a93b'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261201-ld1" />
+  <link rel="stylesheet" href="../css/tutorial.css?v=20261201-tut1" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-group">
+          <span class="brand-kicker">BOARDGAME SUITE · #03</span>
+          <span class="brand-title">LIAR'S DICE</span>
+        </div>
+        <span id="round-pill" class="round-pill">라운드 1</span>
+        <span id="turn-indicator" class="turn-pill">대기 중</span>
+      </div>
+      <div class="topbar-right">
+        <a href="../index.html" class="topbar-btn suite-link">#01 라스베가스</a>
+        <a href="../high-society/" class="topbar-btn suite-link">#02 하이 소사이어티</a>
+        <button type="button" id="hint-btn" class="topbar-btn">확률 힌트 ON</button>
+        <button type="button" id="tutorial-btn" class="topbar-btn bgt-launch-btn">튜토리얼</button>
+        <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
+        <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
+        <button type="button" id="log-toggle-btn" class="topbar-btn">기록</button>
+        <button type="button" id="speed-btn" class="topbar-btn">보통</button>
+        <button type="button" id="mute-btn" class="topbar-btn">사운드 ON</button>
+      </div>
+    </header>
+
+    <main class="table-stage">
+      <div class="tavern-frame">
+        <div id="tavern-table" class="tavern-table">
+          <section id="opponents-strip" class="opponents-strip" aria-label="상대 플레이어"></section>
+
+          <section id="bid-board" class="bid-board" aria-label="현재 입찰">
+            <div id="bid-kicker" class="bid-kicker">첫 입찰을 기다리는 중</div>
+            <div id="bid-display" class="bid-display"></div>
+            <div id="bid-owner" class="bid-owner"></div>
+            <div class="board-meta">
+              <span id="dice-total" class="meta-pill"></span>
+              <span id="wild-note" class="meta-pill meta-pill-wild">1은 만능</span>
+            </div>
+            <div id="probability-meter" class="prob-wrap" aria-label="확률 힌트"></div>
+            <div id="bid-history" class="bid-history" aria-label="이번 라운드 입찰 기록"></div>
+          </section>
+
+          <section id="my-zone" class="my-zone" aria-label="내 컵과 입찰">
+            <div class="my-head">
+              <span id="my-name" class="my-name"></span>
+              <span id="my-hint" class="my-hint"></span>
+            </div>
+            <div id="my-bid-line" class="my-bid-line" hidden></div>
+            <div id="my-dice" class="my-dice" aria-label="내 주사위"></div>
+            <div id="bid-controls" class="bid-controls">
+              <div class="ctl-row">
+                <span class="ctl-label">수량</span>
+                <div class="stepper">
+                  <button type="button" id="qty-minus" class="step-btn" aria-label="수량 줄이기">−</button>
+                  <span id="qty-value" class="qty-value">1</span>
+                  <button type="button" id="qty-plus" class="step-btn" aria-label="수량 늘리기">+</button>
+                </div>
+              </div>
+              <div class="ctl-row">
+                <span class="ctl-label">눈</span>
+                <div id="face-picker" class="face-picker" role="group" aria-label="눈 선택"></div>
+              </div>
+              <div id="ctl-actions" class="ctl-actions">
+                <button type="button" id="bid-btn" class="bid-cta" disabled>입찰</button>
+                <button type="button" id="challenge-btn" class="challenge-cta" disabled>거짓말!</button>
+                <button type="button" id="calza-btn" class="calza-cta" disabled>정확히!</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <aside id="log-drawer" class="log-drawer" aria-hidden="true">
+    <div class="log-drawer-head">
+      <h3>선술집 기록</h3>
+      <button type="button" id="close-log-btn" class="close-btn" aria-label="기록 닫기">✕</button>
+    </div>
+    <div id="game-log-list" class="log-list"></div>
+  </aside>
+
+  <div id="setup-modal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span class="brand-kicker">BOARDGAME SUITE · #03</span>
+          <h2 id="setup-title" class="modal-title">LIAR'S DICE</h2>
+        </div>
+        <button type="button" id="close-setup-btn" class="close-btn" style="display:none;" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="setup-intro">컵 속 주사위는 나만 알아요. 전체 주사위에 <strong>어떤 눈이 몇 개</strong> 있다고 <strong>주장</strong>하고, 못 믿겠으면 <strong>&ldquo;거짓말!&rdquo;</strong>을 외치세요. 틀린 쪽이 주사위를 잃고, 마지막까지 남은 사람이 우승!</p>
+        <div class="setup-section">
+          <div class="setup-row-header">
+            <span class="setup-label">참가 인원</span>
+            <div id="player-count-picker" class="segmented">
+              <button type="button" class="seg-btn" data-count="2">2인</button>
+              <button type="button" class="seg-btn" data-count="3">3인</button>
+              <button type="button" class="seg-btn active" data-count="4">4인</button>
+              <button type="button" class="seg-btn" data-count="5">5인</button>
+            </div>
+          </div>
+          <div id="seats-config-list" class="seats-config-list"></div>
+          <p class="setup-note">컵 속 주사위는 비밀 정보라서 사람은 1번 자리만 지원해요. 상대 AI의 성향 버튼을 눌러 바꿀 수 있어요.</p>
+        </div>
+        <div class="setup-section toggle-section">
+          <label class="toggle-row" for="calza-toggle">
+            <div>
+              <strong>&lsquo;정확히!&rsquo;(Calza) 옵션 규칙</strong>
+              <p class="toggle-desc">직전 입찰이 정확히 맞는다고 외치는 규칙이에요. 맞히면 주사위 1개 회복, 틀리면 1개 잃어요.</p>
+            </div>
+            <input type="checkbox" id="calza-toggle" />
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="tutorial-setup-btn" class="secondary-cta">튜토리얼로 배우기</button>
+        <button type="button" id="start-game-btn" class="primary-cta">테이블 입장 &amp; 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="reveal-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
+    <div class="modal-panel reveal-panel">
+      <div class="modal-head">
+        <div>
+          <span id="reveal-kicker" class="brand-kicker">SHOWDOWN</span>
+          <h2 id="reveal-title" class="modal-title">컵을 열어요!</h2>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="reveal-claim" class="reveal-claim"></div>
+        <div id="reveal-table" class="reveal-table"></div>
+        <div id="reveal-result" class="reveal-result"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="continue-btn" class="primary-cta">다음 라운드</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="game-over-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span class="brand-kicker">LAST DIE STANDING</span>
+          <h2 id="gameover-title" class="modal-title">최종 순위</h2>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="winner-spotlight" class="winner-spotlight"></div>
+        <div id="podium-container" class="podium-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="gameover-setup-btn" class="secondary-cta">설정 변경</button>
+        <button type="button" id="restart-btn" class="primary-cta">같은 설정으로 다시하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="rules-title" class="modal-title">라이어스 다이스 규칙</h2>
+        <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body rules-body">
+        <div class="rule-block">
+          <h3>1. 준비</h3>
+          <p>모두 주사위 <strong>5개</strong>를 컵 속에서 굴려 <strong>혼자만 확인</strong>해요. 상대 주사위는 몇 개인지만 알 수 있어요.</p>
+        </div>
+        <div class="rule-block">
+          <h3>2. 입찰</h3>
+          <p>&ldquo;테이블 위 모든 주사위에 <strong>(눈)이 (수량)개 이상</strong> 있다&rdquo;고 주장해요. 다음 사람은 <strong>수량을 올리거나</strong>, <strong>같은 수량에서 더 높은 눈</strong>으로 올려야 해요. 못 믿겠으면 도전!</p>
+        </div>
+        <div class="rule-block rule-highlight">
+          <h3>3. 1은 만능(에이스)</h3>
+          <p>2~6을 부를 때 <strong>1도 그 눈으로 셉니다.</strong> 1을 직접 부르면 1만 세요. <strong>1을 부를 땐</strong> 직전 수량의 <strong>절반(올림)</strong>이면 돼요(5개 &rarr; 3개). <strong>1에서 다른 눈으로</strong> 바꿀 땐 <strong>수량 &times;2 + 1</strong> 이상이어야 해요. 첫 입찰은 1로 시작할 수 없어요(주사위가 1개 남았을 땐 가능).</p>
+        </div>
+        <div class="rule-block">
+          <h3>4. 거짓말!(도전)</h3>
+          <p>모든 컵을 열어 확인해요. 주장이 <strong>맞으면(같은 개수도 맞음) 도전한 사람</strong>이, <strong>틀리면 입찰한 사람</strong>이 주사위 1개를 잃어요. <strong>진 사람이 다음 라운드를 시작</strong>해요.</p>
+        </div>
+        <div class="rule-block">
+          <h3>5. 정확히!(옵션)</h3>
+          <p>켜 두면 직전 입찰을 <strong>정확히 맞다</strong>고 외칠 수 있어요. 적중하면 주사위 1개 회복(최대 5개), 빗나가면 1개를 잃어요. 전체 주사위가 처음의 절반을 넘을 때만 가능하고, 부른 사람이 다음 라운드를 시작해요.</p>
+        </div>
+        <div class="rule-block">
+          <h3>6. 승리</h3>
+          <p>주사위를 모두 잃으면 탈락! <strong>마지막까지 주사위가 남은 한 명</strong>이 우승해요.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js?v=20261201-ld1"></script>
+  <script src="js/ai.js?v=20261201-ld1"></script>
+  <script src="js/engine.js?v=20261201-ld1"></script>
+  <script src="js/ui.js?v=20261201-ld1"></script>
+  <script src="../js/tutorial.js?v=20261201-tut1"></script>
+  <script src="js/tutorial-ld.js?v=20261201-ld1"></script>
+</body>
+</html>
