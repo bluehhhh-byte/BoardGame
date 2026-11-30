@@ -1,0 +1,216 @@
+/* BoardGame Suite — 공용 인게임 튜토리얼 스타일 (스포트라이트 + 말풍선) */
+.bgt-root {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  pointer-events: none;
+  font-family: "Pretendard", "Outfit", system-ui, sans-serif;
+}
+
+.bgt-root[hidden] {
+  display: none;
+}
+
+/* 구멍 바깥을 어둡게 하면서 클릭도 막는 4개의 판 */
+.bgt-block {
+  position: fixed;
+  background: rgba(6, 4, 3, 0.72);
+  pointer-events: auto;
+}
+
+/* 강조 테두리. 안내 단계에서는 클릭을 막고, 행동 단계에서는 통과시킨다 */
+.bgt-ring {
+  position: fixed;
+  border: 2px solid #fde68a;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgba(253, 230, 138, 0.25), 0 0 22px rgba(253, 230, 138, 0.35);
+  pointer-events: auto;
+  display: none;
+  animation: bgt-pulse 1.8s ease-in-out infinite;
+}
+
+.bgt-ring.is-action {
+  pointer-events: none;
+}
+
+@keyframes bgt-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(253, 230, 138, 0.22), 0 0 18px rgba(253, 230, 138, 0.28); }
+  50% { box-shadow: 0 0 0 6px rgba(253, 230, 138, 0.38), 0 0 30px rgba(253, 230, 138, 0.5); }
+}
+
+.bgt-bubble {
+  position: fixed;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 14px 16px 12px;
+  background: #1a1410;
+  color: #f8f1e3;
+  border: 1.5px solid rgba(253, 230, 138, 0.7);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+  pointer-events: auto;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.bgt-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fde68a;
+}
+
+.bgt-progress-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.bgt-progress-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #fde68a, #f59e0b);
+  transition: width 0.25s ease;
+}
+
+.bgt-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.3;
+  color: #fde68a;
+}
+
+.bgt-body p {
+  margin: 0 0 6px;
+}
+
+.bgt-body p:last-child {
+  margin-bottom: 0;
+}
+
+.bgt-body strong {
+  color: #ffe9a8;
+}
+
+.bgt-body .bgt-note {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(253, 230, 138, 0.1);
+  border-left: 3px solid #fde68a;
+  font-size: 13px;
+}
+
+.bgt-hint {
+  display: none;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px dashed rgba(74, 222, 128, 0.6);
+  color: #bbf7d0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bgt-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.bgt-spacer {
+  flex: 1;
+}
+
+.bgt-actions button,
+.bgt-offer button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8f1e3;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bgt-actions .bgt-skip {
+  border-color: transparent;
+  background: transparent;
+  color: #b8ad9c;
+  padding: 0 6px;
+}
+
+.bgt-actions .bgt-next,
+.bgt-offer .bgt-offer-go {
+  border-color: transparent;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #2a1604;
+}
+
+.bgt-actions button:focus-visible,
+.bgt-offer button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* 첫 방문 권유 카드 */
+.bgt-offer {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 250;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  padding: 12px 14px;
+  background: #1a1410;
+  color: #f8f1e3;
+  border: 1.5px solid rgba(253, 230, 138, 0.7);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  font-family: "Pretendard", "Outfit", system-ui, sans-serif;
+}
+
+.bgt-offer-title {
+  display: block;
+  color: #fde68a;
+  font-size: 15px;
+}
+
+.bgt-offer-text {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bgt-offer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 상단바 튜토리얼 버튼이 눈에 띄도록 */
+.bgt-launch-btn {
+  border-color: rgba(253, 230, 138, 0.6) !important;
+  color: #fde68a !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bgt-ring {
+    animation: none;
+  }
+}
