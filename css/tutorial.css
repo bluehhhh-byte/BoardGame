@@ -212,6 +212,34 @@
   gap: 8px;
 }
 
+/* 작은 화면: 하단 UI(손패·입찰 버튼)를 덜 가리도록 카드를 콤팩트하게 */
+@media (max-width: 600px), (max-height: 760px) {
+  .bgt-offer {
+    bottom: 8px;
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 8px;
+    align-items: center;
+  }
+  .bgt-offer-title { grid-column: 1; font-size: 14px; }
+  .bgt-offer-text {
+    grid-column: 1;
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .bgt-offer-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+  }
+}
+
 /* 상단바 튜토리얼 버튼이 눈에 띄도록 */
 .bgt-launch-btn {
   border-color: rgba(253, 230, 138, 0.6) !important;

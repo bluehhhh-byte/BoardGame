@@ -148,15 +148,15 @@
 
     if (auc.type === 'once') {
       // Remaining players after Human up to auctioneer (inclusive) get 1 turn
+      // 사람이 경매사면 AI는 이미 사람보다 먼저 1번씩 입찰했고 사람이 마지막이므로 추가 입찰 없음
       let afterHuman = false;
-      for (let step = 1; step <= game.playerCount; step++) {
+      for (let step = 1; step <= game.playerCount && auc.auctioneerId !== 0; step++) {
         const pid = (auc.auctioneerId + step) % game.playerCount;
         if (pid === 0) {
           afterHuman = true;
           continue;
         }
-        if (!afterHuman && auc.auctioneerId !== 0) continue;
-        if (pid === 0) continue;
+        if (!afterHuman) continue;
         const bid = roundToThousand(ModernArtAI.getBidDecision(game, pid, getPersona(pid)));
         if (bid > auc.highestBid && bid <= game.players[pid].money) {
           auc.highestBid = bid;
