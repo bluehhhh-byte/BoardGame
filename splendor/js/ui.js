@@ -119,6 +119,25 @@
 
     if (!takeBtn || !clearBtn || !msgEl) return;
 
+    // 할 수 있는 행동이 하나도 없는 내 차례에는 '차례 넘기기' 버튼을 보여 준다
+    let passBtn = document.getElementById('btn-pass-turn');
+    if (!passBtn) {
+      passBtn = document.createElement('button');
+      passBtn.type = 'button';
+      passBtn.id = 'btn-pass-turn';
+      passBtn.className = 'btn-take';
+      passBtn.textContent = '차례 넘기기 (할 수 있는 행동이 없어요)';
+      passBtn.addEventListener('click', () => {
+        if (game.currentPlayerIndex === 0 && game.canPass()) {
+          game.passTurn();
+          selectedGems = [];
+          checkTurn();
+        }
+      });
+      takeBtn.parentNode.appendChild(passBtn);
+    }
+    passBtn.style.display = (game.currentPlayerIndex === 0 && game.canPass()) ? '' : 'none';
+
     if (game.currentPlayerIndex !== 0) {
       msgEl.textContent = '상대 AI의 차례입니다.';
       takeBtn.disabled = true;
@@ -311,6 +330,9 @@
     if (action) {
       SplendorAudio.cardBuy();
       SplendorAI.executeAction(game, action);
+    } else {
+      // 할 수 있는 행동이 없으면 차례를 넘긴다 (넘기지 않으면 같은 AI에게 영원히 차례가 돌아온다)
+      game.passTurn();
     }
 
     checkTurn();

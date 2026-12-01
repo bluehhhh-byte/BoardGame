@@ -11,6 +11,24 @@ const startTime = Date.now();
 let invariantFailures = 0;
 const failureReasons = [];
 
+// [회귀] 할 수 있는 행동이 하나도 없으면 패스할 수 있고, 모두가 연속 패스하면 게임이 마감된다
+// (예전에는 AI가 영원히 같은 차례를 반복하며 멈췄다)
+{
+  const g = new SplendorEngine.SplendorGame({ playerCount: 3, playerNames: ['A', 'B', 'C'], seed: 7 });
+  const real = g.getLegalActions.bind(g);
+  if (g.canPass()) { invariantFailures++; failureReasons.push('[Pass fixture] 행동이 있는데 패스 가능으로 판단'); }
+  g.getLegalActions = () => [];
+  if (!g.canPass()) { invariantFailures++; failureReasons.push('[Pass fixture] 행동이 없는데 패스 불가로 판단'); }
+  const startIdx = g.currentPlayerIndex;
+  if (!g.passTurn() || g.currentPlayerIndex !== (startIdx + 1) % 3 || g.isGameOver) {
+    invariantFailures++; failureReasons.push('[Pass fixture] 패스 후 차례가 다음 사람으로 넘어가야 함');
+  }
+  g.passTurn(); g.passTurn();
+  if (!g.isGameOver) { invariantFailures++; failureReasons.push('[Pass fixture] 전원 연속 패스 시 게임이 마감되어야 함'); }
+  const g2 = new SplendorEngine.SplendorGame({ playerCount: 2, playerNames: ['A', 'B'], seed: 8 });
+  if (g2.passTurn()) { invariantFailures++; failureReasons.push('[Pass fixture] 행동이 있을 때는 패스할 수 없어야 함'); }
+}
+
 function verifyInvariants(game, gameIdx) {
   const snapshot = game.getStateSnapshot();
 

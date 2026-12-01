@@ -454,6 +454,7 @@
     // --- End of Turn Handling ---
     finishTurn() {
       const player = this.getCurrentPlayer();
+      this.consecutivePasses = 0; // 실제 행동이 있었으므로 연속 패스 기록을 지운다
 
       // 1. Check Noble Visit (Only 1 noble can visit per turn)
       for (let i = 0; i < this.nobles.length; i++) {
@@ -484,6 +485,10 @@
       }
 
       // 4. Advance turn
+      this.advanceTurn();
+    }
+
+    advanceTurn() {
       this.currentPlayerIndex += 1;
       if (this.currentPlayerIndex >= this.playerCount) {
         this.currentPlayerIndex = 0;
@@ -494,6 +499,26 @@
           return;
         }
       }
+    }
+
+    // 보석도 없고 살 수도 예약할 수도 없어 할 수 있는 행동이 하나도 없을 때만 차례를 넘길 수 있다
+    canPass() {
+      return !this.isGameOver && this.getLegalActions().length === 0;
+    }
+
+    passTurn() {
+      if (!this.canPass()) return false;
+      const player = this.getCurrentPlayer();
+      this.consecutivePasses = (this.consecutivePasses || 0) + 1;
+      this.recordLog(`${player.name}: 할 수 있는 행동이 없어 차례를 넘깁니다.`);
+      // 모든 플레이어가 연속으로 패스했다면 아무도 더 진행할 수 없으므로 게임을 마감한다
+      if (this.consecutivePasses >= this.playerCount) {
+        this.recordLog('모든 플레이어가 행동할 수 없어 게임을 마감합니다.');
+        this.endGame();
+        return true;
+      }
+      this.advanceTurn();
+      return true;
     }
 
     handleTokenLimit(player) {
