@@ -319,9 +319,10 @@ body {
 
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   flex: 1;
+  min-width: 0;
 }
 
 /* Dev Card */
@@ -899,7 +900,7 @@ body {
     grid-template-columns: 1fr;
   }
   .cards-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .my-dashboard {
     grid-template-columns: 1fr 1fr;
