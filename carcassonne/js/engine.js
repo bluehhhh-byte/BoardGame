@@ -522,6 +522,13 @@
           }
         }
 
+        // 같은 타일 안에서 이어진 다른 도로 변도 같은 도로로 취급한다 (직선 도로의 반대쪽 끝 등)
+        for (let se = 0; se < 4; se++) {
+          if (se !== curr.edge && tile.edges[se] === EDGES.ROAD && !visited.has(`${curr.x},${curr.y},${se}`)) {
+            queue.push({ x: curr.x, y: curr.y, edge: se });
+          }
+        }
+
         // Trace across matching adjacent neighbor
         const oppMap = [2, 3, 0, 1];
         const offsetMap = [
@@ -598,6 +605,13 @@
           visitedTilesForMeeple.add(coordKey);
           if (tile.meeple && tile.meeple.role === 'knight') {
             meeples.push({ x: curr.x, y: curr.y, playerId: tile.meeple.playerId });
+          }
+        }
+
+        // 같은 타일 안에서 이어진 다른 성곽 변도 같은 성곽으로 취급한다
+        for (let se = 0; se < 4; se++) {
+          if (se !== curr.edge && tile.edges[se] === EDGES.CITY && !visited.has(`${curr.x},${curr.y},${se}`)) {
+            queue.push({ x: curr.x, y: curr.y, edge: se });
           }
         }
 

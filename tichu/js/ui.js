@@ -6,12 +6,24 @@
 (function () {
   'use strict';
 
+  const EnginePkg = window.TichuEngine;
+  const AIPkg = window.TichuAI;
+  const EngineClass = EnginePkg.TichuEngine || EnginePkg;
+  const SPECIALS = EnginePkg.SPECIALS || { DOG: 'dog', MAHJONG: 'mahjong', PHOENIX: 'phoenix', DRAGON: 'dragon' };
+  const evaluateCombo = EnginePkg.evaluateCombo;
+  const canBeatCombo = EnginePkg.canBeatCombo;
+  const AIClass = AIPkg.TichuAI || AIPkg;
+
   let engine = null;
   let ais = [];
   let selectedCards = new Set(); // set of card IDs
   let passSelection = { toLeft: null, toPartner: null, toRight: null };
   let playSpeedMs = 600;
   let isAiThinking = false;
+  let statusNotice = '';
+  let aiTimer = null;     // 예약된 AI 차례 타이머 (튜토리얼이 취소할 수 있게 보관)
+  let aiPaused = false;   // true면 AI가 멈춘다 (튜토리얼 안내용)
+  let wishChoice = 14;    // 참새 소원 숫자 (기본 A)
 
   const SUIT_ICONS = {
     jade: '🟢',
@@ -20,11 +32,25 @@
     star: '⭐'
   };
 
+  const SUIT_KO = {
+    jade: '옥',
+    sword: '검',
+    pagoda: '탑',
+    star: '별'
+  };
+
   const SPECIAL_ICONS = {
     dog: '🐕',
     mahjong: '🀄',
     phoenix: '🪶',
     dragon: '🐲'
+  };
+
+  const SPECIAL_KO = {
+    dog: '개',
+    mahjong: '1·참새',
+    phoenix: '봉황',
+    dragon: '용'
   };
 
   function init() {
@@ -35,15 +61,29 @@
   }
 
   function setupEngine() {
-    engine = new TichuEngine({ targetScore: 1000 });
+    engine = new EngineClass({ targetScore: 1000 });
     ais = [
       null, // Human South (Player 0)
-      new TichuAI('bomber'),     // East (Player 1)
-      new TichuAI('tactician'),  // Partner North (Player 2)
-      new TichuAI('controller')  // West (Player 3)
+      new AIClass('bomber'),     // East (Player 1)
+      new AIClass('tactician'),  // Partner North (Player 2)
+      new AIClass('controller')  // West (Player 3)
     ];
-
+    statusNotice = '';
     engine.startRound();
+  }
+
+  function ensureStatusBanner() {
+    let el = document.getElementById('south-status-banner');
+    if (!el) {
+      const strip = document.querySelector('.south-control-strip');
+      if (strip && strip.parentNode) {
+        el = document.createElement('div');
+        el.id = 'south-status-banner';
+        el.className = 'south-status-banner';
+        strip.parentNode.insertBefore(el, strip);
+      }
+    }
+    return el;
   }
 
   function bindEvents() {
@@ -90,18 +130,17 @@
       }
       passSelection = { toLeft: null, toPartner: null, toRight: null };
       selectedCards.clear();
+      statusNotice = '';
       renderAll();
       checkTurn();
     });
 
     document.getElementById('setup-btn')?.addEventListener('click', () => {
-      if (confirm('새 매치를 시작하시겠습니까? (누적 점수가 초기화됩니다)')) {
-        setupEngine();
-        passSelection = { toLeft: null, toPartner: null, toRight: null };
-        selectedCards.clear();
-        renderAll();
-        checkTurn();
-      }
+      setupEngine();
+      passSelection = { toLeft: null, toPartner: null, toRight: null };
+      selectedCards.clear();
+      renderAll();
+      checkTurn();
     });
   }
 
@@ -127,9 +166,9 @@
     const turnIndicator = document.getElementById('turn-indicator');
     if (turnIndicator) {
       if (engine.phase === 'deal8') {
-        turnIndicator.textContent = '그랜드 티츄 선언 단계';
+        turnIndicator.textContent = '첫 8장 확인 · 그랜드 티츄 선언';
       } else if (engine.phase === 'pass') {
-        turnIndicator.textContent = '3장 카드 교환 단계';
+        turnIndicator.textContent = '3장 카드 비밀 교환';
       } else {
         const cur = engine.currentPlayer;
         turnIndicator.textContent = cur === 0 ? '내 차례!' : `${engine.players[cur].name} 차례`;
@@ -138,7 +177,6 @@
   }
 
   function renderOpponents() {
-    // North: 2, East: 1, West: 3
     const positions = { north: 2, east: 1, west: 3 };
     for (const [pos, pId] of Object.entries(positions)) {
       const cardEl = document.getElementById(`opp-${pos}-cards`);
@@ -162,12 +200,11 @@
         }
       }
 
-      // Render miniature card backs
       if (cardEl) {
         const count = engine.hands[pId].length;
         let html = '';
         for (let i = 0; i < Math.min(count, 14); i++) {
-          html += `<span class="mini-card-back" style="transform: rotate(${(i - count/2) * 2}deg);"></span>`;
+          html += `<span class="mini-card-back" style="transform: rotate(${(i - count / 2) * 2}deg);"></span>`;
         }
         cardEl.innerHTML = html;
       }
@@ -180,8 +217,8 @@
     if (!trickArea) return;
 
     if (!engine.topCombo || engine.currentTrick.length === 0) {
-      trickArea.innerHTML = '<div class="empty-trick-hint">트릭 대기 중 (선 플레이어가 첫 카드를 냅니다)</div>';
-      if (comboDesc) comboDesc.textContent = '현재 바닥: 비어 있음';
+      trickArea.innerHTML = '<div class="empty-trick-hint">바닥이 비어 있습니다 — 선 플레이어가 원하는 족보를 냅니다</div>';
+      if (comboDesc) comboDesc.textContent = '현재 바닥: 비어 있음 (자유 선공)';
       return;
     }
 
@@ -189,7 +226,6 @@
       comboDesc.textContent = `현재 바닥: ${engine.formatComboDesc(engine.topCombo)}`;
     }
 
-    // Render cards from latest play or all plays in trick
     const latestPlay = engine.currentTrick[engine.currentTrick.length - 1];
     let html = `<div class="played-combo-cluster"><div class="cluster-player-tag">${engine.players[latestPlay.playerId].name}</div><div class="cards-fan-cluster">`;
 
@@ -214,7 +250,6 @@
 
     handWrap.innerHTML = html;
 
-    // Attach card click handlers
     handWrap.querySelectorAll('.tc-card').forEach(el => {
       el.addEventListener('click', () => {
         const id = el.dataset.id;
@@ -223,6 +258,7 @@
         } else {
           selectedCards.add(id);
         }
+        statusNotice = '';
         renderMyHand();
         renderActionBar();
       });
@@ -231,7 +267,8 @@
 
   function renderCardMarkup(c, isInteractive = false, isSelected = false) {
     const rankNames = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
-    let rankDisplay = rankNames[c.rank] || String(c.rank);
+    let rankDisplay = c.special ? (SPECIAL_KO[c.special] || c.name) : (rankNames[c.rank] || String(c.rank));
+    let subLabel = c.special ? (SPECIAL_KO[c.special] || '') : `${SUIT_KO[c.suit] || ''}${rankDisplay}`;
     let icon = c.suit ? (SUIT_ICONS[c.suit] || '') : (SPECIAL_ICONS[c.special] || '');
     let suitClass = c.suit || c.special || 'neutral';
 
@@ -254,7 +291,7 @@
         </div>
         <div class="tc-card-bottom">
           ${pointBadge}
-          <span class="tc-card-rank-sub">${rankDisplay}</span>
+          <span class="tc-card-rank-sub">${subLabel}</span>
         </div>
       </div>
     `;
@@ -266,8 +303,10 @@
     const grandBtn = document.getElementById('grand-tichu-btn');
     const smallBtn = document.getElementById('small-tichu-btn');
     const dealAllBtn = document.getElementById('deal-all-btn');
+    const statusEl = ensureStatusBanner();
 
     if (engine.phase === 'deal8') {
+      if (statusEl) statusEl.textContent = '첫 8장 손패를 확인하세요! 강력하다면 그랜드 티츄(+200점)를 선언하거나 나머지 6장을 받으세요.';
       if (grandBtn) grandBtn.style.display = 'inline-flex';
       if (dealAllBtn) dealAllBtn.style.display = 'inline-flex';
       if (smallBtn) smallBtn.style.display = 'none';
@@ -280,27 +319,47 @@
     if (grandBtn) grandBtn.style.display = 'none';
 
     if (engine.phase === 'pass') {
+      if (statusEl) statusEl.textContent = '카드 3장을 교환할 대상을 선택 중입니다.';
       if (smallBtn) smallBtn.style.display = 'inline-flex';
       if (playBtn) playBtn.style.display = 'none';
       if (passBtn) passBtn.style.display = 'none';
       return;
     }
 
-    // Play phase
     if (smallBtn) {
-      // Can call small tichu if not yet played any card
       smallBtn.style.display = (engine.hands[0].length === 14 && !engine.smallTichuCalls[0] && !engine.grandTichuCalls[0]) ? 'inline-flex' : 'none';
     }
 
     const isMyTurn = (engine.currentPlayer === 0);
+    const chosenCards = Array.from(selectedCards).map(id => engine.hands[0].find(c => c.id === id)).filter(Boolean);
+    const combo = chosenCards.length > 0 && evaluateCombo ? evaluateCombo(chosenCards, engine.topCombo) : null;
+    const isBomb = combo && (combo.type === 'bomb_4' || combo.type === 'bomb_flush');
+    const legalNow = combo && (!engine.topCombo || canBeatCombo(engine.topCombo, combo));
+
+    if (statusEl) {
+      if (statusNotice) {
+        statusEl.textContent = statusNotice;
+      } else if (chosenCards.length > 0) {
+        if (!combo) {
+          statusEl.textContent = `⚠️ 선택한 ${chosenCards.length}장은 유효한 티츄 족보가 아닙니다.`;
+        } else if (!legalNow) {
+          statusEl.textContent = `⚠️ [${engine.formatComboDesc(combo)}] — 현재 바닥의 족보보다 낮거나 개수가 다릅니다.`;
+        } else {
+          statusEl.textContent = `✅ 출전 가능: ${engine.formatComboDesc(combo)}`;
+        }
+      } else {
+        statusEl.textContent = isMyTurn ? '내 차례입니다 — 낼 카드를 클릭해 선택하세요.' : `${engine.players[engine.currentPlayer].name}의 플레이를 기다리는 중...`;
+      }
+    }
+
     if (playBtn) {
       playBtn.style.display = 'inline-flex';
-      playBtn.disabled = !isMyTurn || selectedCards.size === 0;
+      playBtn.disabled = !(chosenCards.length > 0 && legalNow && (isMyTurn || isBomb));
     }
 
     if (passBtn) {
       passBtn.style.display = 'inline-flex';
-      passBtn.disabled = !isMyTurn || (engine.topCombo === null); // cannot pass on lead
+      passBtn.disabled = !isMyTurn || (engine.topCombo === null);
     }
   }
 
@@ -312,12 +371,12 @@
       modal.classList.add('open');
       const hand = engine.hands[0];
 
-      // Populate selects
       ['left', 'partner', 'right'].forEach(target => {
         const select = document.getElementById(`pass-select-${target}`);
         if (!select) return;
-        select.innerHTML = '<option value="">선택하세요</option>' + hand.map(c => `
-          <option value="${c.id}" ${passSelection[`to${capitalize(target)}`] === c.id ? 'selected' : ''}>${c.name} (${c.points !== 0 ? (c.points > 0 ? `+${c.points}점` : `${c.points}점`) : ''})</option>
+        const curVal = passSelection[`to${capitalize(target)}`];
+        select.innerHTML = '<option value="">카드를 선택하세요</option>' + hand.map(c => `
+          <option value="${c.id}" ${curVal === c.id ? 'selected' : ''}>${c.name}${c.points !== 0 ? ` (${c.points > 0 ? `+${c.points}점` : `${c.points}점`})` : ''}</option>
         `).join('');
 
         select.onchange = () => {
@@ -339,7 +398,7 @@
     if (engine.activeWish && !engine.wishFulfilled) {
       const rankNames = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
       const r = rankNames[engine.activeWish] || engine.activeWish;
-      wishEl.innerHTML = `🀄 활성 소원: <strong>${r}</strong> (보유 시 의무 출전!)`;
+      wishEl.innerHTML = `🀄 활성 소원: <strong>숫자 ${r}</strong> (보유 시 의무 출전!)`;
       wishEl.style.display = 'inline-flex';
     } else {
       wishEl.style.display = 'none';
@@ -353,12 +412,20 @@
   }
 
   function onHumanDealAll() {
-    // Other AI players make grand tichu decisions
     for (let i = 1; i < 4; i++) {
       const call = ais[i].decideGrandTichu(engine.hands[i]);
       engine.callGrandTichu(i, call);
     }
     engine.dealRemainingCards();
+    // Auto-select smart default pass cards so the player can confirm quickly or customize
+    const h = engine.hands[0].slice().sort((a, b) => a.rank - b.rank);
+    if (h.length >= 3) {
+      passSelection = {
+        toLeft: h[0].id,
+        toRight: h[1].id,
+        toPartner: h[h.length - 1].id
+      };
+    }
     renderAll();
   }
 
@@ -370,23 +437,22 @@
 
   function onHumanConfirmPass() {
     const { toLeft, toPartner, toRight } = passSelection;
+    const guideEl = document.querySelector('.pass-modal-guide');
     if (!toLeft || !toPartner || !toRight) {
-      alert('왼쪽 상대, 파트너, 오른쪽 상대에게 보낼 3장의 카드를 모두 선택해주세요.');
+      if (guideEl) guideEl.innerHTML = '<strong style="color:#fca5a5;">⚠️ 왼쪽 상대, 파트너, 오른쪽 상대에게 보낼 3장의 카드를 모두 선택해 주세요.</strong>';
       return;
     }
     if (new Set([toLeft, toPartner, toRight]).size !== 3) {
-      alert('서로 다른 3장의 카드를 선택해야 합니다.');
+      if (guideEl) guideEl.innerHTML = '<strong style="color:#fca5a5;">⚠️ 서로 다른 3장의 카드를 선택해야 합니다! (중복 선택 불가)</strong>';
       return;
     }
 
-    // AI players choose their pass cards
     for (let i = 1; i < 4; i++) {
       const partnerCalled = engine.grandTichuCalls[(i + 2) % 4];
       const pObj = ais[i].choosePassCards(engine.hands[i], partnerCalled);
       engine.setPassCards(i, pObj);
     }
 
-    // Player 0 sets pass
     engine.setPassCards(0, { toLeft, toPartner, toRight });
     TichuAudio.playPass();
 
@@ -399,23 +465,21 @@
     const hand = engine.hands[0];
     const cards = cardIds.map(id => hand.find(c => c.id === id)).filter(Boolean);
 
-    // If Mah Jong is being played, prompt for Wish rank!
     let wishRank = null;
     if (cards.some(c => c.special === SPECIALS.MAHJONG)) {
-      const choice = prompt('🀄 참새(Mah Jong) 소원 선언!\n원하는 숫자 눈금을 입력하세요 (2~14, 11:J, 12:Q, 13:K, 14:A / 비워두면 소원 없음):', '14');
-      if (choice) {
-        const val = parseInt(choice, 10);
-        if (val >= 2 && val <= 14) wishRank = val;
-      }
+      // Pick strategic default wish (14 = Ace) without blocking webview if prompt unavailable
+      wishRank = wishChoice;
     }
 
     const res = engine.play(0, cardIds, wishRank);
     if (!res.success) {
-      alert(`선택한 카드를 낼 수 없습니다: ${res.reason}`);
+      statusNotice = `⚠️ 낼 수 없습니다: ${res.reason}`;
+      renderActionBar();
       return;
     }
 
     selectedCards.clear();
+    statusNotice = wishRank ? `🀄 참새 소원 [${{ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[wishRank] || wishRank}]이(가) 선언되었습니다!` : '';
     TichuAudio.playCardSnap();
 
     renderAll();
@@ -429,11 +493,13 @@
   function onHumanPass() {
     const res = engine.play(0, []);
     if (!res.success) {
-      alert(`패스할 수 없습니다: ${res.reason}`);
+      statusNotice = `⚠️ 패스 불가: ${res.reason}`;
+      renderActionBar();
       return;
     }
 
     selectedCards.clear();
+    statusNotice = '';
     TichuAudio.playPass();
 
     renderAll();
@@ -441,7 +507,7 @@
   }
 
   function checkTurn() {
-    if (engine.phase !== 'play' || isAiThinking) return;
+    if (engine.phase !== 'play' || isAiThinking || aiPaused) return;
 
     if (engine.finishOrder.length >= 3 || engine.phase === 'round_end') {
       showRoundEndModal();
@@ -451,7 +517,8 @@
     const cur = engine.currentPlayer;
     if (cur !== 0) {
       isAiThinking = true;
-      setTimeout(() => {
+      aiTimer = setTimeout(() => {
+        aiTimer = null;
         aiStep(cur);
       }, playSpeedMs);
     }
@@ -474,7 +541,6 @@
         TichuAudio.playPass();
       }
     } else {
-      // Fallback
       if (engine.topCombo !== null) {
         engine.play(playerId, []);
         TichuAudio.playPass();
@@ -535,5 +601,48 @@
     modal.classList.add('open');
   }
 
-  window.addEventListener('DOMContentLoaded', init);
+  // 튜토리얼(tutorial-tc.js)이 같은 화면 위에서 연습 판을 돌릴 수 있도록 여는 최소한의 통로
+  function resetTransient() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    isAiThinking = false;
+    selectedCards.clear();
+    statusNotice = '';
+    passSelection = { toLeft: null, toPartner: null, toRight: null };
+    ['round-modal', 'pass-modal'].forEach(id => document.getElementById(id)?.classList.remove('open'));
+  }
+
+  window.TichuUI = {
+    getEngine: () => engine,
+    // 엔진과 AI 목록을 통째로 바꿔 끼우고 화면을 다시 그린다 (예약된 AI 차례는 취소)
+    swap(newEngine, newAis) {
+      resetTransient();
+      engine = newEngine;
+      ais = newAis;
+      renderAll();
+      checkTurn();
+    },
+    // 새 매치로 되돌린다 (튜토리얼 종료 시)
+    reset() {
+      resetTransient();
+      aiPaused = false;
+      wishChoice = 14;
+      setupEngine();
+      renderAll();
+      checkTurn();
+    },
+    clearSelection() { selectedCards.clear(); renderMyHand(); renderActionBar(); },
+    setNotice(msg) { statusNotice = msg || ''; renderActionBar(); },
+    setPassSelection(sel) { passSelection = Object.assign({ toLeft: null, toPartner: null, toRight: null }, sel); renderPassDialog(); },
+    setSpeed(ms) { playSpeedMs = ms; },
+    getSpeed: () => playSpeedMs,
+    setWish(rank) { wishChoice = rank; },
+    setAiPaused(flag) { aiPaused = !!flag; if (!aiPaused) checkTurn(); },
+    inProgress: () => engine.phase !== 'round_end' && (engine.phase !== 'deal8' || engine.roundNumber > 1 || engine.teamScores[0] + engine.teamScores[1] > 0)
+  };
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

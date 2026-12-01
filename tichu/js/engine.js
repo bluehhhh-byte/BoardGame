@@ -36,7 +36,7 @@
 
   const SPECIALS = {
     DOG: 'dog',         // 개: 선을 파트너에게 넘김 (0점, 단독 리드 전용)
-    MAHJONG: 'mahjong', // 참새: 1점, 1위치, 첫 트릭 선, 소원(Wish) 선언
+    MAHJONG: 'mahjong', // 참새: 0점(순위값 1), 첫 트릭 선, 소원(Wish) 선언
     PHOENIX: 'phoenix', // 봉황: -25점, 싱글 시 직전+0.5(단독 선 1.5), 조합 시 조커(2~14)
     DRAGON: 'dragon'    // 용: +25점, 최강 싱글(25점), 승리 시 상대에게 트릭 헌납
   };
@@ -53,7 +53,7 @@
       points = 0;
     } else if (special === SPECIALS.MAHJONG) {
       name = '참새 (Mah Jong)';
-      points = 1;
+      points = 0; // 공식 규칙: 참새는 점수 없음 (순위값만 1)
     } else if (special === SPECIALS.PHOENIX) {
       name = '봉황 (Phoenix)';
       points = -25;
@@ -696,6 +696,12 @@
       // Check if it beats current table
       if (!canBeatCombo(this.topCombo, combo)) {
         return { success: false, reason: '현재 바닥의 카드보다 높은 족보가 아닙니다.' };
+      }
+
+      // 공식 규칙: 봉황 싱글은 직전 카드보다 0.5 높은 값이 된다 (다음 사람은 그 값을 넘겨야 한다)
+      if (combo.type === COMBO_TYPES.SINGLE && selectedCards[0].special === SPECIALS.PHOENIX &&
+          this.topCombo && this.topCombo.type === COMBO_TYPES.SINGLE) {
+        combo.rank = this.topCombo.rank + 0.5;
       }
 
       // Wish compliance

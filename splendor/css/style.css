@@ -6,6 +6,7 @@
   --gold-primary: #eab308;
   --gold-glow: rgba(234, 179, 8, 0.25);
   --text-main: #f8fafc;
+  --text-sub: #e2e8f0;
   --text-muted: #94a3b8;
 
   --c-diamond: #f8fafc;
@@ -236,15 +237,16 @@ body {
 }
 
 .noble-tile {
-  width: 88px;
-  height: 88px;
+  min-width: 108px;
+  min-height: 96px;
   background: linear-gradient(135deg, #1e293b, #0f172a);
   border: 2px solid #eab308;
   border-radius: 10px;
-  padding: 8px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
   box-shadow: 0 4px 10px rgba(0,0,0,0.5);
 }
 
@@ -253,13 +255,14 @@ body {
   font-size: 18px;
   font-weight: 800;
   color: #fef08a;
+  line-height: 1;
   text-shadow: 0 1px 4px rgba(0,0,0,0.8);
 }
 
 .noble-costs {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .noble-chip {
@@ -287,7 +290,7 @@ body {
 
 .deck-pile {
   width: 96px;
-  height: 144px;
+  height: 172px;
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -323,14 +326,15 @@ body {
 
 /* Dev Card */
 .dev-card {
-  height: 144px;
-  background: #1e293b;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
+  min-height: 172px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
   padding: 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 8px;
   position: relative;
   box-shadow: 0 4px 12px rgba(0,0,0,0.5);
   transition: all 0.15s ease;
@@ -350,95 +354,96 @@ body {
 
 .card-vp {
   font-family: 'Cinzel', serif;
-  font-size: 22px;
-  font-weight: 800;
-  color: #fff;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  font-size: 23px;
+  font-weight: 900;
+  color: #fde047;
+  line-height: 1;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.85);
 }
 
 .card-bonus {
-  width: 28px;
+  padding: 3px 8px;
+  min-width: 44px;
   height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 800;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 900;
   border: 2px solid #fff;
   box-shadow: 0 2px 6px rgba(0,0,0,0.5);
 }
 
 .card-cost-list {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-content: flex-start;
 }
 
 .cost-pill {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: 6px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  align-self: flex-start;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
 }
 
-.card-action-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.92);
-  border-radius: 10px;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px;
+.cost-pill small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.9;
 }
 
-.dev-card:hover .card-action-overlay {
-  display: flex;
+.card-actions-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: auto;
 }
 
 .btn-card-buy,
 .btn-card-res {
   width: 100%;
-  padding: 8px 0;
+  min-height: 34px;
+  padding: 6px 4px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
   border: none;
-  transition: transform 0.15s ease;
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
 .btn-card-buy:not(:disabled):hover,
 .btn-card-res:not(:disabled):hover {
-  transform: scale(1.03);
+  transform: translateY(-1px);
 }
 
 .btn-card-buy {
   background: #22c55e;
-  color: #0f172a;
+  color: #052e16;
 }
 
 .btn-card-buy:disabled {
-  background: #475569;
+  background: rgba(71, 85, 105, 0.45);
   color: #94a3b8;
   cursor: not-allowed;
 }
 
 .btn-card-res {
-  background: rgba(234, 179, 8, 0.25);
+  background: rgba(234, 179, 8, 0.22);
   border: 1px solid #eab308;
   color: #fde047;
 }
 
 .btn-card-res:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -579,10 +584,19 @@ body {
 /* Colors for Gems */
 .token-diamond  { background: radial-gradient(circle, #ffffff, #cbd5e1); color: #0f172a; border-color: #94a3b8; }
 .token-sapphire { background: radial-gradient(circle, #38bdf8, #0284c7); color: #fff; border-color: #7dd3fc; }
-.token-emerald  { background: radial-gradient(circle, #4ade80, #16a34a); color: #fff; border-color: #86efac; }
+.token-emerald  { background: radial-gradient(circle, #4ade80, #16a34a); color: #052e16; border-color: #86efac; }
 .token-ruby     { background: radial-gradient(circle, #f87171, #dc2626); color: #fff; border-color: #fca5a5; }
 .token-onyx     { background: radial-gradient(circle, #64748b, #1e293b); color: #fff; border-color: #94a3b8; }
-.token-gold     { background: radial-gradient(circle, #fef08a, #ca8a04); color: #713f12; border-color: #facc15; }
+.token-gold     { background: radial-gradient(circle, #fef08a, #ca8a04); color: #451a03; border-color: #facc15; }
+
+.token-diamond .token-count,
+.token-diamond .token-name,
+.token-emerald .token-count,
+.token-emerald .token-name,
+.token-gold .token-count,
+.token-gold .token-name {
+  text-shadow: none;
+}
 
 /* My Dashboard */
 .my-dashboard {
@@ -591,7 +605,7 @@ body {
   border-radius: 16px;
   padding: 18px 24px;
   display: grid;
-  grid-template-columns: 160px 1fr 1fr 180px;
+  grid-template-columns: 160px 1fr 1fr minmax(220px, 1.1fr);
   gap: 20px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
@@ -654,7 +668,7 @@ body {
 
 .reserved-badge-wrap {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -662,52 +676,60 @@ body {
   font-size: 13px;
   color: var(--text-muted);
 }
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
 
 .reserved-card-thumb {
-  width: 50px;
-  height: 65px;
+  width: 108px;
+  min-height: 126px;
   background: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
-  padding: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
 }
 
 .reserved-card-thumb.affordable {
   border-color: #22c55e;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
 }
 
 .r-top {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  align-items: center;
+  font-size: 14px;
   font-weight: 800;
+  color: #fde047;
+}
+
+.r-costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
 }
 
 .btn-buy-reserved {
-  padding: 2px 0;
-  border-radius: 4px;
+  min-height: 32px;
+  padding: 5px 0;
+  border-radius: 6px;
   background: #22c55e;
-  color: #000;
-  font-size: 9.5px;
+  color: #052e16;
+  font-size: 12.5px;
   font-weight: 800;
   border: none;
   cursor: pointer;
 }
 
 .btn-buy-reserved:disabled {
-  opacity: 0.3;
+  background: rgba(71, 85, 105, 0.45);
+  color: #94a3b8;
   cursor: not-allowed;
 }
 
 /* Modal Backdrops */
-.modal-backdrop,
-.tutorial-modal-backdrop {
+.modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -719,13 +741,11 @@ body {
   padding: 16px;
 }
 
-.modal-backdrop.open,
-.tutorial-modal-backdrop.open {
+.modal-backdrop.open {
   display: flex;
 }
 
-.modal-panel,
-.tutorial-card {
+.modal-panel {
   background: #0f172a;
   border: 1.5px solid var(--border-gold);
   border-radius: 16px;
@@ -735,8 +755,7 @@ body {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
 }
 
-.modal-head,
-.tutorial-head {
+.modal-head {
   padding: 16px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
@@ -759,16 +778,14 @@ body {
   cursor: pointer;
 }
 
-.modal-body,
-.tutorial-body {
+.modal-body {
   padding: 20px;
   font-size: 14px;
   color: #cbd5e1;
   line-height: 1.6;
 }
 
-.modal-foot,
-.tutorial-foot {
+.modal-foot {
   padding: 14px 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
@@ -776,23 +793,13 @@ body {
   gap: 10px;
 }
 
-.primary-cta,
-.btn-tut-next {
+.primary-cta {
   padding: 8px 18px;
   border-radius: 8px;
   background: var(--gold-primary);
   color: #0f172a;
   font-weight: 800;
   border: none;
-  cursor: pointer;
-}
-
-.btn-tut-skip {
-  padding: 8px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
 }
 

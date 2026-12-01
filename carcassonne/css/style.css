@@ -67,7 +67,7 @@ body {
 }
 
 .brand-kicker {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 1.2px;
   color: var(--gold-accent);
@@ -75,29 +75,29 @@ body {
 
 .brand-title {
   font-family: var(--font-title);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: 1px;
   color: #fff;
 }
 
 .round-pill {
-  font-size: 11.5px;
-  font-weight: 700;
-  background: rgba(234, 179, 8, 0.15);
-  border: 1px solid rgba(234, 179, 8, 0.4);
+  font-size: 13px;
+  font-weight: 800;
+  background: rgba(234, 179, 8, 0.18);
+  border: 1px solid rgba(234, 179, 8, 0.45);
   color: #fef08a;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
 }
 
 .topbar-btn {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: var(--text-sub);
   cursor: pointer;
   text-decoration: none;
@@ -112,8 +112,8 @@ body {
 
 /* Players Strip */
 .players-strip {
-  background: rgba(18, 30, 24, 0.9);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 30, 24, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   padding: 8px 20px;
   display: flex;
   align-items: center;
@@ -122,21 +122,21 @@ body {
 }
 
 .player-badge-card {
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-sm);
-  padding: 6px 12px;
+  padding: 8px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 170px;
+  gap: 5px;
+  min-width: 185px;
   transition: all 0.2s ease;
 }
 
 .player-badge-card.active-turn {
-  background: rgba(234, 179, 8, 0.12);
+  background: rgba(234, 179, 8, 0.16);
   border-color: var(--gold-accent);
-  box-shadow: 0 0 14px rgba(234, 179, 8, 0.3);
+  box-shadow: 0 0 14px rgba(234, 179, 8, 0.35);
 }
 
 .player-name-row {
@@ -157,7 +157,8 @@ body {
 .p-meeples-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .meeple-count-label {
@@ -167,8 +168,8 @@ body {
 }
 
 .mini-meeple-dot {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   display: inline-block;
   border: 1.5px solid #fff;
@@ -203,78 +204,45 @@ body {
 /* Tile Grid Elements */
 .board-tile {
   position: absolute;
-  width: 72px;
-  height: 72px;
-  background: #15803d; /* lush meadow base */
-  border: 1.5px solid rgba(0, 0, 0, 0.6);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
-  border-radius: 4px;
+  width: 84px;
+  height: 84px;
+  background: #228b46;
+  border: 1.5px solid rgba(0, 0, 0, 0.65);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  border-radius: 5px;
   overflow: hidden;
   user-select: none;
 }
 
-/* Edges: Top, Right, Bottom, Left */
-.tile-edge {
+.tile-svg {
+  display: block;
+  width: 84px;
+  height: 84px;
+}
+
+.tile-overlay-badge {
   position: absolute;
-}
-
-.edge-top {
-  top: 0; left: 0; right: 0; height: 20px;
-}
-.edge-right {
-  top: 0; right: 0; bottom: 0; width: 20px;
-}
-.edge-bottom {
-  bottom: 0; left: 0; right: 0; height: 20px;
-}
-.edge-left {
-  top: 0; left: 0; bottom: 0; width: 20px;
-}
-
-.edge-C {
-  background: linear-gradient(135deg, #b45309, #78350f);
-  border: 1.5px solid #d97706;
-}
-
-.edge-R {
-  background: #f5f5f4;
-  border: 2px solid #57534e;
-}
-
-.edge-F {
-  background: #16a34a;
-}
-
-.tile-inner-art {
-  position: absolute;
-  inset: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-.tile-monastery-icon {
-  font-size: 24px;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
-}
-
-.tile-pennant-badge {
+  pointer-events: none;
   font-size: 18px;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.85));
+  z-index: 6;
 }
 
 .meeple-marker {
   position: absolute;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  margin-top: -15px;
   border-radius: 50%;
   border: 2.5px solid #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+  font-size: 15px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.85);
   z-index: 10;
   animation: meepleBounce 0.3s ease;
 }
@@ -288,10 +256,10 @@ body {
 /* Legal Placement Spots */
 .legal-spot-cell {
   position: absolute;
-  width: 72px;
-  height: 72px;
-  border: 2px dashed #facc15;
-  background: rgba(250, 204, 21, 0.2);
+  width: 84px;
+  height: 84px;
+  border: 2.5px dashed #facc15;
+  background: rgba(250, 204, 21, 0.22);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -302,15 +270,15 @@ body {
 }
 
 .legal-spot-cell span {
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 900;
   color: #fef08a;
-  text-shadow: 0 2px 5px rgba(0,0,0,0.8);
+  text-shadow: 0 2px 5px rgba(0,0,0,0.85);
 }
 
 .legal-spot-cell:hover {
   background: rgba(250, 204, 21, 0.45);
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 /* Current Tile Dock */
@@ -355,8 +323,8 @@ body {
 
 .tile-preview-wrap {
   position: relative;
-  width: 72px;
-  height: 72px;
+  width: 84px;
+  height: 84px;
 }
 
 .btn-rotate-tile {
@@ -440,6 +408,12 @@ body {
 .btn-meeple-opt:hover {
   background: rgba(234, 179, 8, 0.3);
   border-color: var(--gold-accent);
+}
+
+.btn-meeple-opt:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .btn-meeple-opt.btn-skip {
@@ -575,75 +549,32 @@ body {
   color: #cbd5e1;
 }
 
-/* Tutorial Overlay */
-.cr-tut-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(4px);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 120;
-  padding: 20px;
+/* 좁은 화면: 상단 바·타일 도크·미플 메뉴를 줄여 보드와 튜토리얼 말풍선이 들어갈 공간을 확보 */
+@media (max-width: 640px) {
+  .topbar { padding: 8px 12px; gap: 6px; }
+  .topbar-left { flex-wrap: nowrap; gap: 8px; width: 100%; }
+  .topbar-right { flex-wrap: nowrap; width: 100%; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
+  .topbar-right .topbar-btn { flex: 0 0 auto; white-space: nowrap; }
+  .topbar-right .suite-link { display: none; }
+  .topbar-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .topbar-left > * { white-space: nowrap; flex: 0 0 auto; }
+  .topbar-left .brand-kicker { display: none; }
+  .brand-title { font-size: 16px; letter-spacing: 0.5px; }
+  .round-pill { font-size: 11.5px; padding: 3px 8px; }
+  .topbar-left .suite-link { padding: 5px 9px; }
+  .players-strip { padding: 6px 12px; gap: 8px; }
+  .player-badge-card { min-width: 150px; padding: 6px 10px; }
+  .current-tile-dock { bottom: 10px; right: 10px; padding: 10px; gap: 6px; }
+  .dock-body { gap: 10px; }
+  .btn-rotate-tile { padding: 8px 12px; font-size: 13px; }
+  .meeple-dialog-bar { width: calc(100vw - 20px); max-width: 520px; bottom: 10px; padding: 12px; }
+  .meeple-options-wrap { justify-content: center; }
+  .btn-meeple-opt { padding: 8px 12px; font-size: 13px; flex: 1 1 auto; text-align: center; }
 }
 
-.cr-tut-overlay.open {
-  display: flex;
-}
-
-.cr-tut-modal {
-  background: #18181b;
-  border: 2px solid var(--gold-accent);
-  border-radius: var(--radius-lg);
-  max-width: 540px;
-  width: 100%;
-  padding: 24px;
-  box-shadow: 0 25px 60px rgba(0,0,0,0.9);
-}
-
-.cr-tut-kicker {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--gold-accent);
-  letter-spacing: 1.2px;
-}
-
-.cr-tut-title {
-  font-family: var(--font-title);
-  font-size: 18px;
-  font-weight: 800;
-  color: #fff;
-  margin: 6px 0 12px;
-}
-
-.cr-tut-body {
-  font-size: 14.5px;
-  line-height: 1.6;
-  color: #e2e8f0;
-  margin-bottom: 20px;
-}
-
-.cr-tut-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.cr-tut-btn {
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 7px 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  cursor: pointer;
-}
-
-.cr-tut-btn-primary {
-  background: linear-gradient(135deg, #eab308, #ca8a04);
-  border: none;
-  color: #000;
+@media (max-width: 380px) {
+  .topbar-left { gap: 6px; }
+  .brand-title { font-size: 14px; letter-spacing: 0; }
+  .round-pill { font-size: 10.5px; padding: 3px 6px; }
+  .topbar-left .suite-link { padding: 5px 7px; font-size: 11.5px; }
 }

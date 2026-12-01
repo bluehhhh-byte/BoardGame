@@ -327,9 +327,34 @@ body {
 
 .auc-kicker {
   font-size: 13.5px;
-  color: #c084fc;
+  color: #e9d5ff;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
+}
+
+.auc-rule-hint {
+  font-size: 13px;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 3px solid #c084fc;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.auc-feedback-msg {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+#current-high-bid {
+  font-size: 18px;
+  font-weight: 800;
+  color: #f8fafc;
 }
 
 .bid-control-box {
@@ -426,8 +451,8 @@ body {
   border-radius: 16px;
   padding: 18px 24px;
   display: grid;
-  grid-template-columns: 180px 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 18px 24px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 
@@ -472,22 +497,28 @@ body {
 .gallery-thumb {
   padding: 8px 12px;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.5);
-  font-size: 13px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 13.5px;
   font-weight: 800;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+}
+
+.gallery-thumb small {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde047;
 }
 
 .hand-card-item {
-  width: 104px;
-  height: 134px;
+  width: 112px;
+  height: 142px;
   background: #1e1b4b;
   border-radius: 10px;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -539,8 +570,7 @@ body {
 }
 
 /* Modal Backdrops */
-.modal-backdrop,
-.tutorial-modal-backdrop {
+.modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -552,13 +582,11 @@ body {
   padding: 16px;
 }
 
-.modal-backdrop.open,
-.tutorial-modal-backdrop.open {
+.modal-backdrop.open {
   display: flex;
 }
 
-.modal-panel,
-.tutorial-card {
+.modal-panel {
   background: #180d2e;
   border: 1.5px solid var(--border-gold);
   border-radius: 16px;
@@ -568,8 +596,7 @@ body {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
 }
 
-.modal-head,
-.tutorial-head {
+.modal-head {
   padding: 16px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
@@ -592,16 +619,14 @@ body {
   cursor: pointer;
 }
 
-.modal-body,
-.tutorial-body {
+.modal-body {
   padding: 20px;
   font-size: 14px;
   color: #cbd5e1;
   line-height: 1.6;
 }
 
-.modal-foot,
-.tutorial-foot {
+.modal-foot {
   padding: 14px 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
@@ -609,23 +634,13 @@ body {
   gap: 10px;
 }
 
-.primary-cta,
-.btn-tut-next {
+.primary-cta {
   padding: 8px 18px;
   border-radius: 8px;
   background: #f43f5e;
   color: #fff;
   font-weight: 800;
   border: none;
-  cursor: pointer;
-}
-
-.btn-tut-skip {
-  padding: 8px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
 }
 
@@ -730,3 +745,42 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* 좁은 화면: 입찰 스테퍼가 가로로 넘치지 않도록 줄바꿈 */
+@media (max-width: 560px) {
+  .stepper-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .bid-input-val {
+    order: -1;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .step-btn {
+    padding: 8px 12px;
+  }
+  .bid-actions-row > button {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* 좁은 화면: 손패/소장품 줄이 가로 스크롤 영역 안에서만 넘치도록 격자 칸의 최소 폭을 0으로 */
+@media (max-width: 900px) {
+  .my-gallery-dash,
+  .active-auction-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .my-gallery-dash > *,
+  .active-auction-card > * {
+    min-width: 0;
+  }
+}
+
+.my-paintings-col { min-width: 0; }
+.my-hand-col { grid-column: 1 / -1; min-width: 0; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 14px; }

@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="../css/tutorial.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -32,7 +33,7 @@
         <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
         <a href="../modern-art/" class="topbar-btn suite-link">#05 모던아트</a>
         <a href="../carcassonne/" class="topbar-btn suite-link">#07 카르카손</a>
-        <button type="button" id="tutorial-btn" class="topbar-btn" onclick="TichuTutorial.start()">튜토리얼</button>
+        <button type="button" id="tutorial-btn" class="topbar-btn">튜토리얼</button>
         <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
         <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
         <button type="button" id="speed-btn" class="topbar-btn">보통</button>
@@ -174,7 +175,7 @@
             <li><strong>3. 3장 카드 교환 (Pass)</strong>: 왼쪽 상대, 파트너, 오른쪽 상대에게 각각 1장씩 비밀 교환.</li>
             <li><strong>4. 4대 특수패의 규칙</strong>:
               <ul>
-                <li>🀄 <strong>참새(1점)</strong>: 첫 트릭의 선을 잡으며 소원(2~A)을 선언합니다. 소원 숫자를 낼 수 있는 사람은 반드시 내야 합니다.</li>
+                <li>🀄 <strong>참새(0점)</strong>: 첫 트릭의 선을 잡으며 소원(2~A)을 선언합니다. 소원 숫자를 낼 수 있는 사람은 반드시 내야 합니다.</li>
                 <li>🐕 <strong>개(0점)</strong>: 단독 선일 때만 내며, 선을 파트너에게 넘깁니다.</li>
                 <li>🪶 <strong>봉황(-25점)</strong>: 싱글 시 직전 카드보다 +0.5 높고, 조합 시 조커가 됩니다.</li>
                 <li>🐲 <strong>용(+25점)</strong>: 최강 싱글이지만, 이기면 <strong>트릭 점수를 상대에게 헌납</strong>합니다!</li>
@@ -191,7 +192,8 @@
   <script src="js/engine.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/audio.js"></script>
-  <script src="js/tutorial-tc.js"></script>
   <script src="js/ui.js"></script>
+  <script src="../js/tutorial.js"></script>
+  <script src="js/tutorial-tc.js"></script>
 </body>
 </html>

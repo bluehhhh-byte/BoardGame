@@ -304,6 +304,13 @@
 
     // 첫 방문자에게 튜토리얼을 권유하는 작은 카드 (한 번만 표시)
     function offer(tutorial, opts) {
+        // 허브의 '튜토리얼' 버튼(?tutorial=1)으로 들어오면 안내 카드 없이 바로 튜토리얼을 시작한다
+        try {
+            if (new URLSearchParams(window.location.search).get('tutorial') === '1') {
+                setTimeout(() => { if (!tutorial.isActive()) tutorial.start(); }, 400);
+                return;
+            }
+        } catch (e) { /* 주소를 읽을 수 없는 환경은 무시 */ }
         if (tutorial.hasSeen()) return;
         const card = document.createElement('div');
         card.className = 'bgt-offer';

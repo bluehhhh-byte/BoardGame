@@ -19,6 +19,15 @@
     gold: '#eab308'
   };
 
+  const GEM_SHORT = {
+    diamond: '백',
+    sapphire: '청',
+    emerald: '록',
+    ruby: '적',
+    onyx: '흑',
+    gold: '금'
+  };
+
   const AI_PERSONALITIES = ['speed_buyer', 'card_reserver', 'engine_builder', 'noble_rusher'];
 
   function init() {
@@ -141,7 +150,7 @@
         <div class="noble-vp">${n.vp}★</div>
         <div class="noble-costs">
           ${Object.entries(n.req).map(([gem, count]) => `
-            <span class="noble-chip token-${gem}">${count}</span>
+            <span class="noble-chip token-${gem}">${GEM_SHORT[gem]} ${count}</span>
           `).join('')}
         </div>
       </div>
@@ -156,15 +165,16 @@
       if (deckCountEl) deckCountEl.textContent = `${game.decks[tier].length}장`;
 
       const gridEl = document.getElementById(`market-tier-${tier}`);
-      gridEl.innerHTML = game.market[tier].map((card, idx) => {
+      gridEl.innerHTML = game.market[tier].map((card) => {
         const canBuy = game.canBuyCard(tier, card.id, false);
         const canReserve = game.canReserveCard(tier, card.id);
+        const isMyTurn = game.currentPlayerIndex === 0;
 
         return `
-          <div class="dev-card ${canBuy && game.currentPlayerIndex === 0 ? 'affordable' : ''}" data-tier="${tier}" data-id="${card.id}">
+          <div class="dev-card ${canBuy && isMyTurn ? 'affordable' : ''}" data-tier="${tier}" data-id="${card.id}">
             <div class="card-head">
-              <span class="card-vp">${card.vp > 0 ? card.vp : ''}</span>
-              <div class="card-bonus token-${card.bonus}">◆</div>
+              <span class="card-vp">${card.vp > 0 ? card.vp + '★' : ''}</span>
+              <div class="card-bonus token-${card.bonus}">◆ ${GEM_SHORT[card.bonus]}</div>
             </div>
             <div class="card-cost-list">
               ${Object.entries(card.cost).map(([gem, cost]) => {
@@ -172,18 +182,16 @@
                 const net = Math.max(0, cost - discount);
                 return `
                   <div class="cost-pill token-${gem}">
-                    <span>${net}</span>
+                    <span>${GEM_SHORT[gem]} ${net}</span>
                     ${discount > 0 ? `<small>(-${discount})</small>` : ''}
                   </div>
                 `;
               }).join('')}
             </div>
-            ${game.currentPlayerIndex === 0 ? `
-              <div class="card-action-overlay">
-                <button type="button" class="btn-card-buy" data-tier="${tier}" data-id="${card.id}" ${!canBuy ? 'disabled' : ''}>구매</button>
-                <button type="button" class="btn-card-res" data-tier="${tier}" data-id="${card.id}" ${!canReserve ? 'disabled' : ''}>예약</button>
-              </div>
-            ` : ''}
+            <div class="card-actions-bar">
+              <button type="button" class="btn-card-buy" data-tier="${tier}" data-id="${card.id}" ${(!isMyTurn || !canBuy) ? 'disabled' : ''}>구매</button>
+              <button type="button" class="btn-card-res" data-tier="${tier}" data-id="${card.id}" ${(!isMyTurn || !canReserve) ? 'disabled' : ''}>예약</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -208,7 +216,7 @@
     const bEl = document.getElementById('my-bonuses-wrap');
     bEl.innerHTML = Object.entries(p.bonuses).map(([gem, count]) => `
       <div class="my-bonus-badge token-${gem}">
-        <span class="m-val">+${count}</span>
+        <span class="m-val">${GEM_SHORT[gem]} +${count}</span>
       </div>
     `).join('');
 
@@ -219,15 +227,20 @@
     } else {
       rEl.innerHTML = p.reservedCards.map(card => {
         const canBuy = game.canBuyCard(card.tier, card.id, true);
+        const isMyTurn = game.currentPlayerIndex === 0;
         return `
-          <div class="reserved-card-thumb ${canBuy && game.currentPlayerIndex === 0 ? 'affordable' : ''}">
+          <div class="reserved-card-thumb ${canBuy && isMyTurn ? 'affordable' : ''}">
             <div class="r-top">
-              <span>${card.vp > 0 ? card.vp + '★' : ''}</span>
-              <span class="token-${card.bonus}">◆</span>
+              <span>${card.vp > 0 ? card.vp + '★' : '0★'}</span>
+              <span class="cost-pill token-${card.bonus}">◆ ${GEM_SHORT[card.bonus]}</span>
             </div>
-            ${game.currentPlayerIndex === 0 ? `
-              <button type="button" class="btn-buy-reserved" data-id="${card.id}" ${!canBuy ? 'disabled' : ''}>구매</button>
-            ` : ''}
+            <div class="r-costs">
+              ${Object.entries(card.cost).map(([gem, cost]) => {
+                const net = Math.max(0, cost - (p.bonuses[gem] || 0));
+                return `<span class="cost-pill token-${gem}">${GEM_SHORT[gem]} ${net}</span>`;
+              }).join('')}
+            </div>
+            <button type="button" class="btn-buy-reserved" data-id="${card.id}" ${(!isMyTurn || !canBuy) ? 'disabled' : ''}>구매</button>
           </div>
         `;
       }).join('');
@@ -253,7 +266,7 @@
           </div>
           <div class="opp-bonuses-row">
             ${Object.entries(p.bonuses).map(([gem, count]) => count > 0 ? `
-              <span class="opp-b-chip token-${gem}">+${count}</span>
+              <span class="opp-b-chip token-${gem}">${GEM_SHORT[gem]} +${count}</span>
             ` : '').join('')}
           </div>
         </div>
@@ -414,7 +427,9 @@
           if (game.bank[gem] >= 4) {
             selectedGems.push(gem);
           } else {
-            alert('같은 색 토큰 2개를 가져오려면 은행에 4개 이상 남아 있어야 합니다.');
+            const msgEl = document.getElementById('token-pick-msg');
+            if (msgEl) msgEl.textContent = '⚠️ 같은 색 2개는 은행에 4개 이상 남아 있을 때만 선택할 수 있습니다.';
+            return;
           }
         } else {
           selectedGems.push(gem);
@@ -487,13 +502,30 @@
   }
 
   function startTutorial() {
-    closeSetupModal();
+    startNewGame(4);
     if (window.SplendorTutorial) {
       window.SplendorTutorial.start();
-    } else {
-      startNewGame(4);
     }
   }
+
+  // 튜토리얼(tutorial-sp.js)이 실제 화면·엔진 위에서 연습 판을 돌릴 수 있도록 여는 최소 훅
+  window.SplendorUI = {
+    getGame: () => game,
+    adopt(g) {
+      clearTimeout(aiTimer);
+      game = g;
+      selectedGems = [];
+      closeSetupModal();
+      const vm = document.getElementById('victory-modal');
+      if (vm) vm.classList.remove('open');
+      renderAll();
+      checkTurn();
+    },
+    newGame: startNewGame,
+    stopAi() { clearTimeout(aiTimer); },
+    getSpeed: () => gameSpeed,
+    setSpeed(ms) { gameSpeed = ms; }
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
