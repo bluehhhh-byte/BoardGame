@@ -1,73 +1,43 @@
-# 모던 아트 카드 그림 프롬프트
+# ?? ?? ?? ?? ???? (?? ?? ???)
 
-아래 프롬프트를 ChatGPT 이미지 생성에 각각 사용하세요. 생성 결과는 세로 4:5로 요청하고, 480×600 JPEG로 저장한 뒤 지정 파일명을 사용하면 현재 게임 이미지가 곧바로 교체됩니다. 생성된 그림 안에는 문자가 없어야 하며, 사람은 얼굴이 보이지 않는 먼 뒷모습만 허용합니다.
+? ?? ????? ?? ??? ?? ?? ??? ?? ???? ????. 4:5 ?? ??? ??? ??? ??? ??? ???? ??? 480?600 JPEG, quality 88~92? ????. JPEG? ? ? 150KB ??? ??? ??. ?? ???? ?? ??? ??? ??? ????.
 
-## Krypto — 바다와 해안
+## ?? ??? ??
 
-### 1. 폭풍우 치는 바위 해안 — `assets/modern-art/paintings/krypto-1.jpg`
+A straight-on museum photograph cropped exactly to the canvas of a real mid-century Korean figurative oil painting. Thick impasto oil paint is visibly raised in short rough broken brush dabs and palette-knife ridges, with tiny shadows along piled paint edges. The woven canvas grain is visible; the aged surface is matte with faint fine craquelure and slightly faded edges. Use a calm earthy palette of ochre, olive, slate blue-gray, muted teal and softly faded yellow or orange. Hand-painted simplified imperfect proportions and loose, inaccurate contours; never photographic detail. Flat, even indoor gallery lighting with only faint surface highlights and a gentle tonal gradient. Canvas fills the image edge-to-edge, straight-on, no frame, wall, ceiling, floor or cast shadow. No text, numbers, signature or logo. Explicitly exclude digital art, illustration, 3d render, HDR, cinematic lighting, glossy finish, vivid saturated sunset, fantasy, concept art, anime and photoreal faces. No nudity, real people, violence or war.
 
-세로 4:5 보드게임 그림 카드용 사실적인 유화. 폭풍우가 몰아치는 바위 해안, 짙은 청록색 파도가 검은 바위에 부서지며 흰 포말과 물보라가 바람을 타고 흩어진다. 거친 암벽은 화면 왼쪽에서 깊은 원근으로 멀어지고, 구름 사이로 희미한 빛이 수면과 젖은 바위에 비친다. 파도·바위·안개의 실제 재질과 빛·그림자를 세밀하게 묘사한다. 장면을 화면 가득 채우고 액자나 여백은 넣지 않는다. 사실적인 유화의 자연스러운 색과 원근을 사용한다. 평면 벡터, 추상 도형, 단순화된 패턴은 금지한다. 글자·숫자·로고·서명·워터마크·얼굴·누드·실존 인물·특정 기존 작품 복제는 금지한다.
+## ??? ????
 
-### 2. 노을 진 바다와 바위 기둥 — `assets/modern-art/paintings/krypto-2.jpg`
+### Lite ? ??? ??
 
-세로 4:5 보드게임 그림 카드용 사실적인 유화. 주황과 붉은 노을이 남색 바다 위에 자연스럽게 반사되고, 다양한 크기의 검은 현무암 바위 기둥이 가까운 물가에서 먼 수평선까지 흩어져 있다. 낮은 파도가 바위에 부딪히며 잔잔한 포말을 만든다. 젖은 암석의 거친 표면과 물결의 반사, 저녁 하늘의 대기 원근을 사실적으로 묘사한다. 독창적인 장면을 캔버스 가득 담고 프레임은 넣지 않는다. 사실적인 유화, 자연스러운 빛과 그림자. 벡터·평면 도형·점 패턴은 금지한다. 글자·숫자·로고·서명·워터마크·얼굴·누드·실존 인물·기존 작품 복제는 금지한다.
+1. `assets/modern-art/paintings/lite-1.jpg` ? A quiet still life of one rounded brown earthenware jar and two pears on a worn table. Muted ochre, olive and smoky blue-gray; compact asymmetrical arrangement.
+2. `assets/modern-art/paintings/lite-2.jpg` ? A white porcelain vase with a few small white flowers beside softly folded linen on a wooden windowsill. Pale ivory, gray-green and warm neutral tones; calm side-lit interior, no dramatic light.
+3. `assets/modern-art/paintings/lite-3.jpg` ? Several misty mountain ridgelines overlapping and disappearing into pale fog. Nearly monochrome slate, ash gray and faded blue; broad quiet bands with irregular edges.
 
-### 3. 새벽 항구의 고깃배 — `assets/modern-art/paintings/krypto-3.jpg`
+### Yoko ? ??? ???
 
-세로 4:5 보드게임 그림 카드용 사실적인 유화. 푸른 새벽 안개 속 작은 나무 고깃배 두 척이 잔잔한 청록빛 항구에 정박해 있다. 배에는 접힌 그물과 밧줄이 쌓여 있고 가까운 부두에는 젖은 판자와 어구 바구니가 보인다. 낮은 항구 건물과 방파제는 안개 속으로 부드럽게 사라진다. 차가운 새벽빛과 나무의 따뜻한 색, 실제 물결·목재·그물의 재질을 자연스럽게 표현한다. 사람은 없다. 사실적인 유화, 프레임 없이 장면을 화면 가득. 벡터·도형 표현 금지. 글자·숫자·간판·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
+1. `assets/modern-art/paintings/yoko-1.jpg` ? Several Korean women divers resting together on a rocky shore, white cloth head wraps and simple dark work clothes, muted teal sea behind them. Small simplified faces, casual group arrangement.
+2. `assets/modern-art/paintings/yoko-2.jpg` ? Women divers gathered around a small shore fire, a black iron pot hanging above it, wicker baskets and nets nearby. Rocky coast in muted gray-green and ochre; figures loosely grouped, faces indistinct.
+3. `assets/modern-art/paintings/yoko-3.jpg` ? Vertical composition, backs of three women divers in white headscarves watching rough slate-teal waves and low rocky islands. Figures occupy the lower half; broken wave marks and open sky above.
 
-## Yoko — 바닷가의 삶
+### Christin ? ??
 
-### 1. 바위 위에서 쉬는 해녀들 — `assets/modern-art/paintings/yoko-1.jpg`
+1. `assets/modern-art/paintings/christin-1.jpg` ? Cows grazing on a rolling grassy hillside with two small children in simple traditional Korean hanbok. Sparse distant trees, muted olive and ochre; children have simplified, indistinct faces.
+2. `assets/modern-art/paintings/christin-2.jpg` ? A dense autumn hillside full of small trees and flowers, countless little rough brush marks in faded yellow, ochre, olive and dusty red; no central focal figure.
+3. `assets/modern-art/paintings/christin-3.jpg` ? A small village beside a shallow stream, low houses and trees, children playing near the water. Quiet rural scene, soft gray-blue, olive and earthy brown.
 
-세로 4:5 보드게임 그림 카드용 사실적인 유화. 바닷가 검은 바위 위에서 잠시 쉬는 해녀 세 명을 먼 거리의 뒤쪽에서 바라본다. 인물은 작고 자연스러운 뒷모습이며 모두 옷을 입고 흰 두건을 썼다. 얼굴과 피부 노출은 보이지 않는다. 바위 옆에는 작은 대바구니가 있고 뒤편으로 청록색 바다와 부드러운 파도가 펼쳐진다. 바닷바람과 햇빛이 젖은 돌·물·옷감에 만드는 실제 빛과 그림자를 묘사한다. 자연스러운 원근을 갖춘 사실적 유화, 프레임 없이 장면 가득. 평면 벡터·단순 도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·실존 인물·기존 작품 복제 금지.
+### Karl ? ??? ??
 
-### 2. 바닷가 돌 화덕과 솥 — `assets/modern-art/paintings/yoko-2.jpg`
+1. `assets/modern-art/paintings/karl-1.jpg` ? An old Korean market street in clear one-point perspective, narrow storefronts converging toward a distant center, a few tiny market people and baskets. No signs or lettering.
+2. `assets/modern-art/paintings/karl-2.jpg` ? A rainy old-town alley between low houses, several tiny umbrella-carrying pedestrians on wet stone. Subdued overcast slate-gray mood, loose reflections.
+3. `assets/modern-art/paintings/karl-3.jpg` ? An old stone bridge over a calm river, clustered riverside village houses and trees beyond, a few tiny people on the bridge. Quiet dusk in muted gray and ochre, no dramatic sunset.
 
-세로 4:5 보드게임 그림 카드용 사실적인 유화 정물. 해안 바위 위 낮은 돌 화덕에 둥근 검은 솥이 놓여 있고, 화덕의 작은 불빛과 솥에서 오르는 옅은 김이 보인다. 옆에는 서로 다른 크기의 전통 대바구니와 조개 몇 개가 놓여 있다. 사람은 없다. 불의 따뜻한 빛이 솥의 금속 표면과 거친 돌에 반사되고 주변은 바닷바람의 차가운 그늘에 잠겨 있다. 재질과 명암을 현실적으로 묘사하는 유화, 조용한 정물 구성, 프레임 없이 캔버스 가득. 벡터·도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
+### Krypto ? ??? ??
 
-### 3. 파도가 닿는 자갈 해변 — `assets/modern-art/paintings/yoko-3.jpg`
+1. `assets/modern-art/paintings/krypto-1.jpg` ? A rough teal sea and rocky coast, uneven dark rocks in the foreground, choppy water made of short broken white and blue-green strokes.
+2. `assets/modern-art/paintings/krypto-2.jpg` ? A low rocky island surrounded by breaking waves beneath a pale faded yellow-gray sky; small white surf marks against weathered dark stones.
+3. `assets/modern-art/paintings/krypto-3.jpg` ? A small wooden fishing boat tied in a quiet harbor, low waterfront houses and mooring posts, calm muted teal water and a cloudy gray-ochre sky.
 
-세로 4:5 보드게임 그림 카드용 사실적인 유화 풍경. 파도가 얕게 밀려드는 자갈 해변을 낮은 시점에서 바라본다. 젖은 회색·황토색 자갈이 전경에 자연스럽게 흩어져 있고, 화면 한쪽에는 낡은 신발 한 켤레가 바위 곁에 놓여 있다. 해안선은 사선으로 멀어지며 푸른 청록 바다와 낮은 바위가 원근을 만든다. 젖은 돌과 물의 반사, 부드러운 해안 빛을 현실적으로 묘사한다. 사람은 없다. 섬세한 사실적 유화, 프레임 없이 장면을 화면 가득. 벡터·단순 도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
+## ?? ??? ?? ??
 
-## Christin — 전원 풍경
-
-### 1. 푸른 언덕의 소 — `assets/modern-art/paintings/christin-1.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화 풍경. 푸른 초원 언덕에서 소 세 마리가 평화롭게 풀을 뜯는다. 작은 흰 야생화가 핀 가까운 풀밭에서 둥근 에메랄드와 올리브빛 언덕이 겹쳐 멀리 옅은 산등성이로 이어진다. 맑은 하늘의 오후 햇빛이 풀잎과 소의 털에 부드러운 빛과 그림자를 만든다. 자연스러운 대기 원근, 실제 풀과 털의 세밀한 재질을 표현한다. 사람은 없다. 사실적인 유화, 독창적인 전원 장면, 프레임 없이 캔버스 가득. 벡터·평면 도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
-
-### 2. 단풍 든 숲길 — `assets/modern-art/paintings/christin-2.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화 풍경. 붉은색과 황금색 단풍이 든 오래된 숲길이 큰 나무들 사이로 굽이쳐 멀리 사라진다. 젖은 흙길과 낙엽 위로 늦가을 햇살이 나뭇잎 사이에 얼룩진 빛을 만들고 긴 그림자를 드리운다. 나무껍질·낙엽·이끼의 실제 질감과 숲의 깊이를 세밀하고 자연스럽게 묘사한다. 사람과 동물은 없다. 따뜻한 적갈색·금색·이끼 초록, 사실적인 유화, 프레임 없이 장면 가득. 벡터·그래픽 도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
-
-### 3. 해 질 녘 농가 마을 — `assets/modern-art/paintings/christin-3.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화 풍경. 해 질 녘 작은 농가 마을과 논밭. 화면 아래 논둑과 얕은 논물에 황금빛 노을이 비치고, 중경에는 낮은 농가 지붕과 나무 몇 그루, 먼 곳에는 낮은 산이 겹쳐진다. 분홍·보랏빛과 주황빛이 섞인 저녁 하늘, 농가 창문에서 새어 나오는 은은한 빛. 사람은 없다. 물·흙·지붕의 실제 재질과 자연스러운 원근, 차분한 사실적 유화. 독창적 장면, 프레임 없이 그림 가득. 평면 벡터·단순 도형 금지. 글자·숫자·간판·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
-
-## Karl — 도시와 원근
-
-### 1. 비 갠 뒤 저녁 도심 — `assets/modern-art/paintings/karl-1.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화. 비가 갠 뒤 저녁 도심 거리, 양쪽 건물과 창문이 중앙의 먼 소실점으로 이어지는 일점 투시. 젖은 포장도로에 주황색과 붉은 불빛이 길게 반사된다. 멀리 아주 작은 우산 쓴 사람 한 명의 뒷모습만 보이며 얼굴은 없다. 남색 저녁 하늘과 따뜻한 도시 불빛, 젖은 아스팔트·벽돌·유리의 실제 재질을 빛과 그림자로 표현한다. 독창적인 도시 장면, 사실적 유화, 프레임 없이 화면 가득. 간판 글씨와 평면 벡터는 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·실존 인물·기존 작품 복제 금지.
-
-### 2. 오래된 시장 골목 — `assets/modern-art/paintings/karl-2.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화. 오래된 시장의 좁은 돌 골목이 낡은 처마와 발코니 사이로 깊게 멀어진다. 이른 아침 비에 젖은 바닥은 흐린 하늘빛을 반사하고, 서로 다른 돌벽과 목재 셔터가 자연스러운 명암을 만든다. 먼 골목 끝에 아주 작은 행인 두 명의 뒷모습만 있고 얼굴은 보이지 않는다. 간판이나 글씨는 없다. 석재·목재·천 차양의 현실적 질감과 깊은 원근을 표현하는 유화. 독창적인 장면, 프레임 없이 그림 가득. 벡터·도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
-
-### 3. 밤의 강 위 다리 — `assets/modern-art/paintings/karl-3.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화 야경. 밤의 강을 가로지르는 오래된 석조 다리, 다리의 둥근 아치가 어두운 강물에 반사된다. 강변 도시의 따뜻한 창문 불빛이 잔물결과 옅은 안개 속에 길게 번진다. 먼 곳에는 흐릿한 도시 실루엣이 이어지고 사람은 없다. 짙은 남색과 황금빛의 자연스러운 대비, 돌과 물과 안개의 실제 재질, 깊이 있는 원근을 묘사한다. 고요한 사실적 유화, 독창적 구도, 프레임 없이 화면 가득. 벡터·단순 도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
-
-## Lite — 정물과 고요
-
-### 1. 과일과 항아리 정물 — `assets/modern-art/paintings/lite-1.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화 정물. 어두운 배경 앞 원목 탁자 위에 붉은 사과 두 개와 자른 배 한 조각, 오래된 갈색 도자기 항아리가 놓여 있다. 한쪽에서 들어오는 좁고 부드러운 창빛이 과일의 둥근 껍질과 항아리의 거친 유약을 비추고 반대편에는 깊은 그림자가 드리운다. 실제 과일과 도자기·나무의 질감, 절제된 색과 풍부한 명암을 표현한다. 고요한 독창적 배치, 사실적인 유화, 프레임 없이 화면 가득. 평면 벡터·도형 금지. 글자·숫자·로고·서명·워터마크·사람·얼굴·누드·기존 작품 복제 금지.
-
-### 2. 꽃병의 흰 꽃 — `assets/modern-art/paintings/lite-2.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화 정물. 작은 창가 테이블 위 투명한 유리 꽃병에 흰 꽃 몇 송이가 꽂혀 있다. 부드러운 아침 빛이 꽃잎을 통과해 반투명한 가장자리를 만들고 유리와 물, 테이블 위에 섬세한 반사와 그림자를 드리운다. 배경은 흐릿한 회색 벽과 창의 그림자뿐이며 다른 소품은 거의 없다. 꽃잎의 겹침과 유리의 굴절, 실제 재질과 빛을 차분하게 묘사하는 사실적 유화. 독창적 정물, 프레임 없이 화면 가득. 벡터·평면 도형 금지. 글자·숫자·로고·서명·워터마크·사람·얼굴·누드·기존 작품 복제 금지.
-
-### 3. 안개 낀 산 능선 — `assets/modern-art/paintings/lite-3.jpg`
-
-세로 4:5 보드게임 그림 카드용 사실적인 유화 풍경. 안개 낀 새벽, 여러 산 능선이 겹쳐 먼 곳으로 사라진다. 가까운 산은 짙은 청회색의 바위와 침엽수 윤곽을 드러내고 중간 능선은 부드러운 회색, 가장 먼 산은 옅은 청백색 안개 속으로 녹아든다. 골짜기에는 낮은 구름이 흐르고 하늘은 차분한 새벽빛이다. 실제 산의 원근과 안개의 깊이, 절제된 자연색을 표현하는 사실적 유화. 사람과 건물은 없다. 독창적 구도, 프레임 없이 화면 가득. 벡터·추상 도형 금지. 글자·숫자·로고·서명·워터마크·얼굴·누드·기존 작품 복제 금지.
+?? ???? ?? ??? ??, ?? ??? ??, ?? ??, ???? ?? ??? ?? ??? ????. ??? ??? ??? ??? ???? ??? ??? ??? ?????. ?? ?? ??? ???? ??? ???? ????? ?? ??? ?? ????? ??? ?? ???? ???.
