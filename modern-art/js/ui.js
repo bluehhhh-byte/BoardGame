@@ -37,6 +37,12 @@
     double: '같은 화가의 작품 최대 2점을 묶어 함께 경매합니다.'
   };
 
+  const FRAME_CLASS = { lite: 'frame-silver', yoko: 'frame-cream', christin: 'frame-gold', karl: 'frame-dark', krypto: 'frame-teal' };
+  function paintingUrl(artistId, cardId) {
+    const number = Number(String(cardId || '').replace(/\D/g, '')) || 1;
+    return `../assets/modern-art/paintings/${artistId}-${((number - 1) % 3) + 1}.jpg`;
+  }
+
   function roundToThousand(val) {
     return Math.max(0, Math.round(val / 1000) * 1000);
   }
@@ -323,7 +329,8 @@
 
     stageEl.innerHTML = `
       <div class="active-auction-card">
-        <div class="auction-card-art" style="border: 6px solid ${artistObj.color};">
+        <div class="auction-card-art ${FRAME_CLASS[auc.artist] || 'frame-gold'} ${auc.cards.length > 1 ? 'has-double-art' : ''}">
+          <div class="auction-paintings">${auc.cards.map(card => `<div class="auction-painting ${FRAME_CLASS[card.artist] || 'frame-gold'}"><img src="${paintingUrl(card.artist, card.id)}" alt="${ARTIST_KO[card.artist] || artistObj.name} 그림"></div>`).join('')}</div>
           <span class="art-artist-badge" style="background:${artistObj.color};">${artistKo} (${artistObj.name})</span>
           <span class="art-auction-type">${typeLabel}</span>
           <div class="art-paintings-count">🎨 ${auc.cards.length}점 출품</div>
@@ -540,7 +547,8 @@
       const isMyTurn = game.auctioneerIndex === 0 && !game.currentAuction;
       const pairable = card.type === 'double' && p.hand.some(other => other.id !== card.id && other.artist === card.artist && other.type !== 'double');
       return `
-        <div class="hand-card-item ${isMyTurn ? 'can-play' : ''}" data-id="${card.id}" style="border-top: 5px solid ${artist.color};" title="${isMyTurn ? '클릭하여 경매 출품' : ''}">
+        <div class="hand-card-item ${FRAME_CLASS[card.artist] || 'frame-gold'} ${isMyTurn ? 'can-play' : ''}" data-id="${card.id}" style="--artist-color:${artist.color};" title="${isMyTurn ? '클릭하여 경매 출품' : ''}">
+          <div class="hand-painting"><img src="${paintingUrl(card.artist, card.id)}" alt="${artistKo} 그림" loading="lazy"></div>
           <span class="card-artist-name">${artistKo}</span>
           <span class="card-type-chip">${AUCTION_LABELS[card.type] || card.type}</span>
           ${isMyTurn ? `<button type="button" class="btn-play-card">${pairable ? '2장 출품 ▶' : '출품 ▶'}</button>` : ''}
