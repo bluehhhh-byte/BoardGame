@@ -175,21 +175,75 @@
           <span class="card-stage-specs">2~5인 · 15분</span>
 
           <div class="liars-art-scene">
-            <div class="dice-cup-visual" aria-hidden="true">
-              <div class="cup-band">☠️ TAVERN DUDO</div>
-            </div>
-            <div class="liars-dice-cluster" aria-hidden="true">
-              <div class="show-die die-bone die-bone-1">
-                <svg viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9" fill="#f59e0b"/></svg>
-              </div>
-              <div class="show-die die-bone die-bone-2">
-                <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.4" fill="#0f172a"/><circle cx="17" cy="17" r="2.4" fill="#0f172a"/></svg>
-              </div>
-              <div class="show-die die-bone die-bone-3">
-                <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.2" fill="#0f172a"/><circle cx="12" cy="12" r="2.2" fill="#0f172a"/><circle cx="17" cy="17" r="2.2" fill="#0f172a"/></svg>
-              </div>
-            </div>
-            <div class="liars-wild-badge">★ 1은 만능 조커 ★</div>
+            <svg class="liars-art" viewBox="0 30 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="가죽 주사위 컵과 상아색 주사위 세 개가 놓인 선술집 테이블">
+              <defs>
+                <linearGradient id="ld-leather" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#43200c"/>
+                  <stop offset="0.28" stop-color="#a8652e"/>
+                  <stop offset="0.55" stop-color="#7a4220"/>
+                  <stop offset="1" stop-color="#2a1208"/>
+                </linearGradient>
+                <linearGradient id="ld-ivory" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fffdf3"/>
+                  <stop offset="0.6" stop-color="#f1e2b8"/>
+                  <stop offset="1" stop-color="#c9ad74"/>
+                </linearGradient>
+                <filter id="ld-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter>
+                <clipPath id="ld-cup-clip"><path d="M78 44 L90 142 Q110 152 130 142 L142 44 Z"/></clipPath>
+              </defs>
+
+              <!-- 그림자 -->
+              <ellipse cx="110" cy="148" rx="42" ry="7" fill="#000" opacity="0.5" filter="url(#ld-blur)"/>
+              <ellipse cx="212" cy="178" rx="24" ry="5" fill="#000" opacity="0.5" filter="url(#ld-blur)"/>
+              <ellipse cx="264" cy="186" rx="26" ry="5" fill="#000" opacity="0.5" filter="url(#ld-blur)"/>
+              <ellipse cx="312" cy="172" rx="22" ry="5" fill="#000" opacity="0.5" filter="url(#ld-blur)"/>
+
+              <!-- 가죽 주사위 컵 -->
+              <g class="liars-cup">
+                <path d="M78 44 L90 142 Q110 152 130 142 L142 44 Z" fill="url(#ld-leather)"/>
+                <g clip-path="url(#ld-cup-clip)">
+                  <rect x="70" y="84" width="80" height="26" fill="#2a1208" opacity="0.88"/>
+                  <line x1="70" y1="84" x2="150" y2="84" stroke="#e2a24a" stroke-width="1.5"/>
+                  <line x1="70" y1="110" x2="150" y2="110" stroke="#e2a24a" stroke-width="1.5"/>
+                  <path d="M70 66 H150 M70 126 H150" stroke="#f0c98a" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+                  <path d="M86 44 L96 142" stroke="#fff" stroke-opacity="0.18" stroke-width="5" stroke-linecap="round"/>
+                </g>
+                <text x="110" y="101.5" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="12" font-weight="800" letter-spacing="3" fill="#ffe3a0">DUDO</text>
+                <ellipse cx="110" cy="44" rx="32" ry="8" fill="#150a04" stroke="#d99a45" stroke-width="2.2"/>
+                <ellipse cx="110" cy="44" rx="24" ry="4.6" fill="#000" opacity="0.55"/>
+                <circle cx="80" cy="97" r="2.2" fill="#ffd27a"/><circle cx="140" cy="97" r="2.2" fill="#ffd27a"/>
+              </g>
+
+              <!-- 상아색 주사위 3개 -->
+              <g transform="translate(212 154) rotate(-14)">
+                <circle class="ld-wild-glow" r="30" fill="#ef4444" filter="url(#ld-blur)"/>
+                <rect x="-23" y="-23" width="46" height="46" rx="9" fill="url(#ld-ivory)" stroke="#b98d4a" stroke-width="1.5"/>
+                <rect x="-21" y="-21" width="42" height="42" rx="8" fill="none" stroke="#fff" stroke-opacity="0.65"/>
+                <circle r="8.5" fill="#c0392b"/><circle r="8.5" fill="none" stroke="#7f1d1d" stroke-width="1"/>
+              </g>
+              <g transform="translate(264 162) rotate(9)">
+                <rect x="-23" y="-23" width="46" height="46" rx="9" fill="url(#ld-ivory)" stroke="#b98d4a" stroke-width="1.5"/>
+                <rect x="-21" y="-21" width="42" height="42" rx="8" fill="none" stroke="#fff" stroke-opacity="0.65"/>
+                <g fill="#1a120c"><circle cx="-11" cy="-11" r="4"/><circle cx="11" cy="-11" r="4"/><circle cx="0" cy="0" r="4"/><circle cx="-11" cy="11" r="4"/><circle cx="11" cy="11" r="4"/></g>
+              </g>
+              <g transform="translate(312 148) rotate(-6) scale(0.94)">
+                <rect x="-23" y="-23" width="46" height="46" rx="9" fill="url(#ld-ivory)" stroke="#b98d4a" stroke-width="1.5"/>
+                <rect x="-21" y="-21" width="42" height="42" rx="8" fill="none" stroke="#fff" stroke-opacity="0.65"/>
+                <g fill="#1a120c"><circle cx="-11" cy="-11" r="4"/><circle cx="0" cy="0" r="4"/><circle cx="11" cy="11" r="4"/></g>
+              </g>
+
+              <!-- 1은 만능 라벨 -->
+              <g class="ld-wild-tag">
+                <rect x="168" y="84" width="88" height="22" rx="11" fill="#2a1306" fill-opacity="0.92" stroke="#f2a93b" stroke-width="1.3"/>
+                <text x="212" y="99" text-anchor="middle" font-family="Pretendard, Outfit, sans-serif" font-size="11.5" font-weight="800" fill="#ffe9a8">1 = 만능 ★</text>
+                <path d="M205 106 L212 114 L219 106 Z" fill="#2a1306" fill-opacity="0.92" stroke="#f2a93b" stroke-width="1.3" stroke-linejoin="round"/>
+              </g>
+
+              <!-- 촛불 먼지 -->
+              <g fill="#ffd9a0" class="ld-motes">
+                <circle cx="48" cy="60" r="1.4"/><circle cx="170" cy="40" r="1.2"/><circle cx="292" cy="62" r="1.5"/><circle cx="330" cy="92" r="1.1"/><circle cx="26" cy="104" r="1.2"/>
+              </g>
+            </svg>
           </div>
         </div>
 

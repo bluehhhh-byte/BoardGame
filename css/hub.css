@@ -430,10 +430,35 @@ a {
   color: #fecdd3;
 }
 
-/* Liar's Dice Art Stage: Pirate Tavern Table + Leather Cup + Bone Dice */
+/* Liar's Dice Art Stage: 선술집 테이블 + 가죽 컵 + 상아 주사위 (SVG 일러스트) */
 .stage-liars {
-  background: radial-gradient(circle at 50% 30%, #3d2314 0%, #1c0e07 65%, #0d0502 100%);
-  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+  background:
+    radial-gradient(120% 90% at 50% -12%, #6a3f18 0%, #2d170b 52%, #120804 100%);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+/* 선술집 나무 테이블: 카드 전체 너비로 이어지도록 CSS로 그린다 (일러스트 높이의 약 48%) */
+.stage-liars::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc((100% - 40px) * 0.48);
+  border-top: 1.5px solid rgba(224, 160, 67, 0.65);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0, rgba(255, 255, 255, 0) 10px),
+    repeating-linear-gradient(180deg, transparent 0, transparent 26px, rgba(0, 0, 0, 0.3) 26px, rgba(0, 0, 0, 0.3) 27.2px),
+    linear-gradient(180deg, #7d4c27 0%, #4b2a14 48%, #1f0f08 100%);
+}
+
+.stage-liars::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(90% 80% at 50% 55%, transparent 55%, rgba(0, 0, 0, 0.5) 100%);
 }
 
 .kicker-liars {
@@ -443,79 +468,66 @@ a {
 }
 
 .liars-art-scene {
-  position: relative;
+  position: absolute;
+  inset: 40px 0 0 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.liars-art {
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  display: block;
+  overflow: visible;
 }
 
-.dice-cup-visual {
-  position: relative;
-  width: 90px;
-  height: 60px;
-  background: linear-gradient(135deg, #78350f, #451a03 70%, #270f03);
-  border: 2px solid #b45309;
-  border-radius: 8px 8px 18px 18px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.8), inset 0 2px 4px rgba(253, 230, 138, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: rotate(-8deg);
+.liars-cup {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.cup-band {
-  font-family: "Cinzel", serif;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #fde68a;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+.shelf-card:hover .liars-cup {
+  transform: rotate(-7deg) translate(-5px, -3px);
 }
 
-.liars-dice-cluster {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 2;
-  margin-top: -6px;
+.ld-wild-glow {
+  animation: ld-pulse 2.6s ease-in-out infinite;
 }
 
-.die-bone {
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  background: linear-gradient(145deg, #fef3c7, #fde68a);
-  border: 1.5px solid #d97706;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7), inset 0 1px 1px #fff;
-  display: grid;
-  place-items: center;
-  transition: transform 0.2s ease;
+.ld-wild-tag {
+  animation: ld-bob 3.2s ease-in-out infinite;
 }
 
-.die-bone svg {
-  width: 26px;
-  height: 26px;
+.ld-motes circle {
+  animation: ld-twinkle 3.6s ease-in-out infinite;
 }
 
-.die-bone-1 { transform: rotate(6deg); }
-.die-bone-2 { transform: rotate(-10deg) translateY(-2px); }
-.die-bone-3 { transform: rotate(4deg); }
+.ld-motes circle:nth-child(2) { animation-delay: 0.7s; }
+.ld-motes circle:nth-child(3) { animation-delay: 1.4s; }
+.ld-motes circle:nth-child(4) { animation-delay: 2.1s; }
+.ld-motes circle:nth-child(5) { animation-delay: 2.8s; }
 
-.liars-wild-badge {
-  font-family: "Cinzel", "Pretendard", sans-serif;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(245, 158, 11, 0.18);
-  border: 1px solid rgba(245, 158, 11, 0.5);
-  color: #fef08a;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+@keyframes ld-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes ld-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes ld-twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-wild-glow, .ld-wild-tag, .ld-motes circle { animation: none; }
+  .liars-cup { transition: none; }
 }
 
 /* Splendor Art Stage: Renaissance Vault & Gem Discs */
