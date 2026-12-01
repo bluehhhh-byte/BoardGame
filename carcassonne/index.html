@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0d1b10" />
-  <title>카르카손 (Carcassonne) — BoardGame Suite 차기작 프리뷰</title>
+  <meta name="description" content="카르카손(Carcassonne) — 72장 지형 타일 배치와 미플 영토 점령 명작. BoardGame Suite #07" />
+  <title>카르카손 (Carcassonne) — BoardGame Suite #07</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2315803d'/><path d='M30 70 L50 30 L70 70 Z' fill='%23facc15'/><circle cx='50' cy='25' r='8' fill='%23facc15'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,115 +17,106 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
-        <a href="../" class="back-link">← 허브 홈</a>
+        <a href="../" class="topbar-btn suite-link" style="color:#fae39c;font-weight:700;">🏠 허브</a>
         <div class="brand-group">
-          <span class="brand-kicker">BOARDGAME SUITE · UPCOMING #07</span>
+          <span class="brand-kicker">BOARDGAME SUITE · #07</span>
           <span class="brand-title">CARCASSONNE</span>
         </div>
-        <span class="status-pill">얼리 아키텍처 프리뷰</span>
+        <span id="remaining-tiles-count" class="round-pill">남은 타일: 71 / 72장</span>
       </div>
       <div class="topbar-right">
-        <a href="../las-vegas/" class="topbar-link">#01 라스베가스</a>
-        <a href="../high-society/" class="topbar-link">#02 하이소사이어티</a>
-        <a href="../liars-dice/" class="topbar-link">#03 라이어스다이스</a>
+        <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
+        <a href="../high-society/" class="topbar-btn suite-link">#02 하이소사이어티</a>
+        <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스다이스</a>
+        <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
+        <a href="../modern-art/" class="topbar-btn suite-link">#05 모던아트</a>
+        <a href="../tichu/" class="topbar-btn suite-link">#06 티츄</a>
+        <button type="button" id="recenter-btn" class="topbar-btn">🎯 중앙</button>
+        <button type="button" id="tutorial-btn" class="topbar-btn" onclick="CarcassonneTutorial.start()">튜토리얼</button>
+        <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
+        <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
+        <button type="button" id="speed-btn" class="topbar-btn">보통</button>
+        <button type="button" id="mute-btn" class="topbar-btn">사운드 ON</button>
       </div>
     </header>
 
-    <main class="preview-stage">
-      <section class="hero-section">
-        <div class="hero-content">
-          <span class="hero-badge">🏰 타일 배치 &amp; 일꾼(미플) 영토 점령</span>
-          <h1 class="hero-title">카르카손 (Carcassonne)</h1>
-          <p class="hero-desc">
-            한 장씩 뽑은 지형 타일의 성곽과 길을 정교하게 잇고 미플을 배치하세요. 도시·길·수도원이 완성되는 순간 점수를 획득하고 미플이 손으로 돌아오며, 게임 끝 들판의 농부들이 대역전의 승부를 가릅니다!
-          </p>
+    <!-- 플레이어 현황 및 스코어 띠 -->
+    <section id="players-strip" class="players-strip"></section>
+
+    <!-- 메인 타일 맵 뷰포트 (드래그 팬 & 줌) -->
+    <main class="table-stage">
+      <div id="board-container" class="board-container">
+        <div id="board-layer" class="board-layer"></div>
+      </div>
+
+      <!-- 우하단 현재 타일 도크 -->
+      <aside class="current-tile-dock">
+        <div class="dock-header">
+          <span class="dock-kicker">CURRENT TILE</span>
+          <span id="drawn-tile-name" class="dock-tile-name">성곽과 꺾인 길</span>
         </div>
-      </section>
-
-      <!-- 인터랙티브 타일 배치 캔버스 시뮬레이터 -->
-      <section class="demo-section">
-        <div class="demo-card">
-          <div class="demo-header">
-            <h3>🗺️ 인터랙티브 타일 배치 &amp; 미플 점령 캔버스</h3>
-            <span class="demo-sub">새 타일을 90도씩 회전하고, 지도 위 유효한 슬롯에 배치한 뒤 미플 역할을 지정해 보세요.</span>
-          </div>
-
-          <div class="canvas-layout">
-            <!-- 5x5 타일 지도 -->
-            <div class="map-board-wrap">
-              <div id="tile-map-grid" class="tile-map-grid"></div>
-            </div>
-
-            <!-- 타일 컨트롤러 & 미플 보관함 -->
-            <div class="tile-dock">
-              <span class="dock-kicker">CURRENT TILE DOCK</span>
-              
-              <div class="tile-preview-box">
-                <div id="dock-tile" class="world-tile" style="transform: scale(1.15);">
-                  <div class="tile-art-zone city-top">성곽</div>
-                  <div class="tile-art-zone road-cross">길</div>
-                  <div class="tile-art-zone field-base">들판</div>
-                </div>
-              </div>
-
-              <div class="tile-actions">
-                <button type="button" id="btn-rotate-tile" class="btn-rotate">↻ 90° 회전</button>
-                <button type="button" id="btn-draw-tile" class="btn-draw">새 타일 뽑기 🎲</button>
-              </div>
-
-              <div class="meeple-box">
-                <span class="meeple-title">내 미플 (남은 7개):</span>
-                <div class="meeple-row">
-                  <button type="button" class="meeple-btn active" data-role="knight">⚔️ 기사 (도시)</button>
-                  <button type="button" class="meeple-btn" data-role="thief">🚶 도둑 (길)</button>
-                  <button type="button" class="meeple-btn" data-role="monk">⛪ 수도사 (수도원)</button>
-                  <button type="button" class="meeple-btn" data-role="farmer">🌾 농부 (들판)</button>
-                </div>
-              </div>
-
-              <div class="score-box">
-                <span class="score-label">현재 내 점수:</span>
-                <span id="carcassonne-score" class="score-value">14점</span>
-                <span class="score-sub">(완성된 길 4점 + 소도시 10점)</span>
-              </div>
-            </div>
-          </div>
+        <div class="dock-body">
+          <div id="drawn-tile-preview" class="tile-preview-wrap"></div>
+          <button type="button" id="rotate-tile-btn" class="btn-rotate-tile" title="타일 90도 시계방향 회전">
+            <span>↻ 90° 회전</span>
+          </button>
         </div>
-      </section>
-
-      <!-- 15초 룰북 & AI 설계 명세 -->
-      <section class="specs-grid">
-        <div class="spec-card">
-          <h3>⚡ 15초 핵심 룰북</h3>
-          <ul class="rule-list">
-            <li><strong>1. 타일 뽑기와 연결</strong>: 차례마다 타일 1장을 뽑아 기존 타일들과 모서리 지형(성-성, 길-길, 들판-들판)이 일치하게 배치합니다.</li>
-            <li><strong>2. 미플(일꾼) 배치</strong>: 방금 놓은 타일 위에만 미플 1개를 올릴 수 있습니다. (기사/도둑/수도사/농부 중 선택, 이미 누군가 점유한 구역에는 놓을 수 없음).</li>
-            <li><strong>3. 완성 시 즉시 회수 &amp; 득점</strong>:<br/>
-              • <strong>길</strong>: 타일당 1점 + 미플 회수<br/>
-              • <strong>도시</strong>: 타일당 2점 + 방패당 2점 + 미플 회수<br/>
-              • <strong>수도원</strong>: 주변 8칸 타일이 모두 차면 9점 + 미플 회수
-            </li>
-            <li><strong>4. 최종 들판(농부) 정산</strong>: 게임 종료 시까지 누워 있는 농부는 연결된 완성 도시 1개당 3점을 획득하여 승패를 뒤집습니다!</li>
-          </ul>
-        </div>
-
-        <div class="spec-card">
-          <h3>🤖 AI 4종 아키텍처 (Claude &amp; Codex 설계)</h3>
-          <ul class="ai-list">
-            <li><strong>🏰 대도시 건설자 (Metropolis Builder)</strong>: 초반부터 거대한 방패 성곽을 설계하고 방어 타일을 확보해 대형 도시(20점+) 완성을 노리는 정통파.</li>
-            <li><strong>🌾 거대 들판 농부형 (Master Farmer)</strong>: 중반부터 농부를 알짜 목초지에 눕혀놓고 게임 후반 도시 점수를 싹쓸이하는 장기 전략가.</li>
-            <li><strong>⚡ 쾌속 수도사형 (Monastery Sprinter)</strong>: 작은 길과 수도원을 빠르게 완성해 미플을 1~2턴 만에 회수하고 회전율로 승부하는 순환형.</li>
-            <li><strong>⚔️ 영토 침공 견제형 (Territory Invader)</strong>: 상대의 대도시 인접 지역에 슬그머니 같은 지형을 붙여 미플을 침투시킨 뒤 공동 지분을 만드는 강탈형.</li>
-          </ul>
-        </div>
-      </section>
+      </aside>
     </main>
-
-    <footer class="preview-footer">
-      <p>BoardGame Suite — Carcassonne Architecture Blueprint · Designed by Gemini, Codex &amp; Claude, Coded by Hermes</p>
-    </footer>
   </div>
 
-  <script src="js/preview.js"></script>
+  <!-- 미플 배치 모달 / 팝업 바 -->
+  <div id="meeple-dialog" class="meeple-dialog-bar" role="dialog" aria-modal="true">
+    <div class="dialog-content">
+      <div class="dialog-title">방금 놓은 타일에 미플(일꾼)을 배치하시겠습니까?</div>
+      <div id="meeple-options-wrap" class="meeple-options-wrap"></div>
+    </div>
+  </div>
+
+  <!-- 게임 오버 모달 -->
+  <div id="game-over-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="game-over-title" class="modal-title">카르카손 게임 종료</h3>
+      </div>
+      <div id="game-over-body" class="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" id="new-game-modal-btn" class="btn-confirm-pass">새 게임 시작 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15초 룰북 모달 -->
+  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 class="modal-title">📖 카르카손 (Carcassonne) 15초 핵심 룰북</h3>
+        <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rule-box">
+          <ul>
+            <li><strong>1. 타일 뽑고 잇기</strong>: 차례마다 타일 1장을 뽑아 90°씩 회전하며 기존 타일 옆에 붙입니다. 도로는 도로끼리, 성곽은 성곽끼리, 들판은 들판끼리 변이 정확히 맞아야 합니다.</li>
+            <li><strong>2. 미플(일꾼) 배치 (선택)</strong>: 방금 놓은 타일의 성곽(기사), 도로(도둑), 수도원(수도사) 중 하나에 내 미플을 놓을 수 있습니다.</li>
+            <li><strong>3. 선점 금지</strong>: 이미 다른 미플이 있는 도로/성곽에는 직접 놓을 수 없습니다! (단, 따로 놓인 두 구역이 나중에 타일로 합쳐지는 것은 가능)</li>
+            <li><strong>4. 완성 즉시 득점 &amp; 미플 회수</strong>:
+              <ul>
+                <li>🛣️ <strong>도로 완성</strong>: 타일당 1점 + 미플 회수</li>
+                <li>🏰 <strong>성곽 완성</strong>: 타일당 2점 + 방패(문장)당 2점 + 미플 회수</li>
+                <li>⛪ <strong>수도원 완성</strong>: 주변 8타일 둘러싸이면 9점 + 미플 회수</li>
+              </ul>
+            </li>
+            <li><strong>5. 게임 종료</strong>: 72장의 타일이 모두 놓이면 미완성 구역 점수를 정산하고 가장 점수가 높은 플레이어가 승리합니다!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/tutorial-cr.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>

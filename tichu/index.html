@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1a1409" />
-  <title>티츄 (Tichu) — BoardGame Suite 차기작 프리뷰</title>
+  <meta name="description" content="티츄(Tichu) — 4인 2:2 파트너십 트릭테이킹, 4대 특수패와 폭탄. BoardGame Suite #06" />
+  <title>티츄 (Tichu) — BoardGame Suite #06</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23b45309'/><circle cx='50' cy='50' r='36' fill='%23fef08a'/><text x='50' y='65' font-size='42' font-weight='bold' text-anchor='middle' fill='%23b45309'>龍</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,116 +17,181 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
-        <a href="../" class="back-link">← 허브 홈</a>
+        <a href="../" class="topbar-btn suite-link" style="color:#fae39c;font-weight:700;">🏠 허브</a>
         <div class="brand-group">
-          <span class="brand-kicker">BOARDGAME SUITE · UPCOMING #06</span>
+          <span class="brand-kicker">BOARDGAME SUITE · #06</span>
           <span class="brand-title">TICHU</span>
         </div>
-        <span class="status-pill">얼리 아키텍처 프리뷰</span>
+        <span id="round-pill" class="round-pill">라운드 1 (목표: 1,000점)</span>
+        <span id="turn-indicator" class="turn-pill">대기 중</span>
       </div>
       <div class="topbar-right">
-        <a href="../las-vegas/" class="topbar-link">#01 라스베가스</a>
-        <a href="../high-society/" class="topbar-link">#02 하이소사이어티</a>
-        <a href="../liars-dice/" class="topbar-link">#03 라이어스다이스</a>
+        <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
+        <a href="../high-society/" class="topbar-btn suite-link">#02 하이소사이어티</a>
+        <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스다이스</a>
+        <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
+        <a href="../modern-art/" class="topbar-btn suite-link">#05 모던아트</a>
+        <a href="../carcassonne/" class="topbar-btn suite-link">#07 카르카손</a>
+        <button type="button" id="tutorial-btn" class="topbar-btn" onclick="TichuTutorial.start()">튜토리얼</button>
+        <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
+        <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
+        <button type="button" id="speed-btn" class="topbar-btn">보통</button>
+        <button type="button" id="mute-btn" class="topbar-btn">사운드 ON</button>
       </div>
     </header>
 
-    <main class="preview-stage">
-      <section class="hero-section">
-        <div class="hero-content">
-          <span class="hero-badge">🐉 2:2 동양풍 트릭테이킹 &amp; 파트너십</span>
-          <h1 class="hero-title">티츄 (Tichu)</h1>
-          <p class="hero-desc">
-            마주 보는 파트너와 호흡을 맞춰 손패를 가장 먼저 털어내세요. 참새·개·봉황·용 <strong>4대 특수패</strong>와 판을 뒤엎는 <strong>폭탄(Bomb)</strong>, 그리고 팀 전원 1·2위 독식(원투)으로 단번에 역전하는 전율의 카드게임!
-          </p>
-        </div>
-      </section>
+    <!-- 점수 및 상태 스트립 -->
+    <section class="tichu-score-strip">
+      <div class="team-score-card my-team">
+        <span class="team-label">🤝 우리 팀 (남북: 나 &amp; 파트너)</span>
+        <span id="team0-score-val" class="team-score-num">0점</span>
+      </div>
+      <div id="active-wish-chip" class="active-wish-chip" style="display:none;"></div>
+      <div class="team-score-card opp-team">
+        <span class="team-label">⚔️ 상대 팀 (동서)</span>
+        <span id="team1-score-val" class="team-score-num">0점</span>
+      </div>
+    </section>
 
-      <!-- 인터랙티브 티츄 경기장 시뮬레이터 -->
-      <section class="demo-section">
-        <div class="demo-card">
-          <div class="demo-header">
-            <h3>🎴 인터랙티브 티츄 아레나</h3>
-            <span class="demo-sub">카드를 클릭해 조합(싱글/페어/트리플/스트레이트/폭탄)을 만들어 내고 트릭을 획득해 보세요.</span>
+    <!-- 메인 4인 테이블 아레나 -->
+    <main class="table-stage">
+      <div class="tichu-table-felt">
+        <!-- 북쪽 파트너 (North, Player 2) -->
+        <div class="seat-pane seat-north">
+          <div class="seat-info-header">
+            <span id="opp-north-name" class="seat-player-name">파트너 (North)</span>
+            <span id="opp-north-count" class="seat-card-count">14장</span>
+            <span id="opp-north-badge" class="seat-tichu-badge"></span>
           </div>
+          <div id="opp-north-cards" class="seat-mini-backs"></div>
+        </div>
 
-          <!-- 4인 좌석 경기장 -->
-          <div class="arena-table">
-            <!-- 파트너 (North) -->
-            <div class="seat-partner">
-              <span class="seat-badge partner-badge">🤝 파트너 (북쪽 AI)</span>
-              <div class="seat-hand-peek">남은 카드 8장 · [티츄 선언 완료]</div>
-            </div>
+        <!-- 서쪽 상대 (West, Player 3) -->
+        <div class="seat-pane seat-west">
+          <div class="seat-info-header">
+            <span id="opp-west-name" class="seat-player-name">서쪽 (West)</span>
+            <span id="opp-west-count" class="seat-card-count">14장</span>
+            <span id="opp-west-badge" class="seat-tichu-badge"></span>
+          </div>
+          <div id="opp-west-cards" class="seat-mini-backs"></div>
+        </div>
 
-            <!-- 중앙 트릭 필드 -->
-            <div class="center-trick-field">
-              <div class="trick-status-bar">
-                <span id="current-trick-owner">마지막 제출: 동쪽 AI (용 🐉 단일패)</span>
-                <span id="tichu-team-score">우리팀: 350점 / 상대팀: 280점</span>
-              </div>
-              <div id="trick-cards-display" class="trick-cards-display"></div>
-            </div>
-
-            <!-- 상대 1 (West), 상대 2 (East) -->
-            <div class="seat-opp-left">
-              <span class="seat-badge opp-badge">⚔️ 서쪽 AI</span>
-              <div class="seat-hand-peek">남은 6장</div>
-            </div>
-            <div class="seat-opp-right">
-              <span class="seat-badge opp-badge">⚔️ 동쪽 AI</span>
-              <div class="seat-hand-peek">남은 10장</div>
-            </div>
-
-            <!-- 내 자리 (South) -->
-            <div class="seat-me">
-              <div class="my-action-toolbar">
-                <button type="button" id="btn-call-tichu" class="btn-tichu-call">🔥 스몰 티츄 선언 (+100점)</button>
-                <span id="combo-hint" class="combo-hint">카드를 선택하여 조합을 만드세요</span>
-                <button type="button" id="btn-play-combo" class="btn-primary-play-card" disabled>조합 내기 ▶</button>
-                <button type="button" id="btn-pass-trick" class="btn-sub-pass">패스</button>
-              </div>
-
-              <!-- 내 손패 -->
-              <div id="my-hand" class="my-hand-row"></div>
-            </div>
+        <!-- 중앙 트릭 경기장 -->
+        <div class="trick-center-arena">
+          <div id="current-combo-desc" class="top-combo-banner">현재 바닥: 비어 있음</div>
+          <div id="trick-cards-wrap" class="trick-cards-wrap">
+            <div class="empty-trick-hint">트릭 대기 중</div>
           </div>
         </div>
-      </section>
 
-      <!-- 15초 룰북 & AI 설계 명세 -->
-      <section class="specs-grid">
-        <div class="spec-card">
-          <h3>⚡ 15초 핵심 룰북</h3>
-          <ul class="rule-list">
-            <li><strong>1. 4인 2:2 팀전</strong>: 마주 보는 둘이 한 팀(남+북 vs 동+서)을 이뤄 1,000점을 먼저 내는 팀이 승리합니다.</li>
-            <li><strong>2. 4대 특수 카드</strong>:<br/>
-              • 🀄 <strong>참새(1)</strong>: 첫 선을 잡고 소원(원하는 숫자)을 요청.<br/>
-              • 🐕 <strong>개</strong>: 리드 권한을 내 파트너에게 무상 양도.<br/>
-              • 🦅 <strong>봉황</strong>: 직전 카드보다 0.5 높은 단일패 또는 만능 조커.<br/>
-              • 🐉 <strong>용</strong>: 가장 강력한 단일패! 승리 시 트릭 점수는 적군에게 선물.
-            </li>
-            <li><strong>3. 폭탄(Bomb)의 절대성</strong>: 포카드 또는 같은 무늬 5장 연속 스트레이트는 차례에 상관없이 아무 때나 난입해 판을 쓸어 담습니다!</li>
-            <li><strong>4. 원투(1-2위) 완승</strong>: 같은 팀 두 명이 먼저 1등과 2등으로 손패를 털면 즉시 라운드 종료, 카드 점수 계산 없이 +200점 획득!</li>
-          </ul>
+        <!-- 동쪽 상대 (East, Player 1) -->
+        <div class="seat-pane seat-east">
+          <div class="seat-info-header">
+            <span id="opp-east-name" class="seat-player-name">동쪽 (East)</span>
+            <span id="opp-east-count" class="seat-card-count">14장</span>
+            <span id="opp-east-badge" class="seat-tichu-badge"></span>
+          </div>
+          <div id="opp-east-cards" class="seat-mini-backs"></div>
         </div>
 
-        <div class="spec-card">
-          <h3>🤖 AI 4종 아키텍처 (Claude &amp; Codex 설계)</h3>
-          <ul class="ai-list">
-            <li><strong>🦅 과감한 티츄 콜러 (Aggressive Caller)</strong>: 강력한 단일패(용/봉황/A)와 폭탄을 쥐었을 때 주저 없이 스몰/그랜드 티츄를 외치고 직진.</li>
-            <li><strong>🤝 헌신적 서포터 (Partner Feeder)</strong>: 파트너가 티츄를 외쳤을 때 자신의 에이스 카드로 상대를 차단하고 '개'를 던져 파트너에게 선을 넘겨줌.</li>
-            <li><strong>💣 잠복 폭탄 복병 (Bomb Ambushed)</strong>: 경기 중반까지 일반 조합으로 위장하다가 상대의 용이나 결정적 찬스에 폭탄을 폭발시키는 승부사.</li>
-            <li><strong>🎯 원투 클린처 (One-Two Clincher)</strong>: 단독 1위보다 파트너와의 1·2위 독점 시나리오를 계산하여 적의 카드를 탈탈 털어버리는 정밀 수학형.</li>
-          </ul>
+        <!-- 남쪽 나 (South, Player 0) -->
+        <div class="seat-south-wrap">
+          <div class="south-control-strip">
+            <button type="button" id="grand-tichu-btn" class="action-btn btn-grand" style="display:none;">⚡ 그랜드 티츄 (+200)</button>
+            <button type="button" id="deal-all-btn" class="action-btn btn-deal" style="display:none;">나머지 카드 받기 ▶</button>
+            <button type="button" id="small-tichu-btn" class="action-btn btn-small" style="display:none;">✨ 스몰 티츄 (+100)</button>
+            <button type="button" id="play-btn" class="action-btn btn-play" disabled>선택한 카드 내기 ▶</button>
+            <button type="button" id="pass-btn" class="action-btn btn-pass" disabled>패스</button>
+          </div>
+          <div id="my-cards-row" class="my-cards-row" aria-label="내 손패"></div>
         </div>
-      </section>
+      </div>
     </main>
-
-    <footer class="preview-footer">
-      <p>BoardGame Suite — Tichu Architecture Blueprint · Designed by Gemini, Codex &amp; Claude, Coded by Hermes</p>
-    </footer>
   </div>
 
-  <script src="js/preview.js"></script>
+  <!-- 3장 카드 교환 모달 -->
+  <div id="pass-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel pass-panel">
+      <div class="modal-head">
+        <h3 class="modal-title">🎴 3장의 카드 교환 (Pass Phase)</h3>
+      </div>
+      <div class="modal-body">
+        <p class="pass-modal-guide">
+          모든 플레이어는 비밀리에 서로 3장의 카드를 교환합니다.<br/>
+          <strong>파트너에게는 에이스/용 등 강력한 패를, 상대에게는 짝 없는 낮은 쓰레기 패를 넘기세요!</strong>
+        </p>
+        <div class="pass-select-grid">
+          <div class="pass-select-card">
+            <label for="pass-select-left">👈 왼쪽 상대 (East)에게 줄 카드:</label>
+            <select id="pass-select-left" class="pass-select-input"></select>
+          </div>
+          <div class="pass-select-card highlight-partner">
+            <label for="pass-select-partner">🤝 파트너 (North)에게 줄 카드:</label>
+            <select id="pass-select-partner" class="pass-select-input"></select>
+          </div>
+          <div class="pass-select-card">
+            <label for="pass-select-right">👉 오른쪽 상대 (West)에게 줄 카드:</label>
+            <select id="pass-select-right" class="pass-select-input"></select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="confirm-pass-btn" class="btn-confirm-pass">카드 교환 확정하기 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 라운드 종료 / 매치 승리 모달 -->
+  <div id="round-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="round-modal-title" class="modal-title">라운드 종료</h3>
+      </div>
+      <div id="round-modal-body" class="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" id="next-round-btn" class="btn-confirm-pass">다음 라운드 시작 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15초 룰북 모달 -->
+  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 class="modal-title">📖 티츄(Tichu) 15초 핵심 룰북</h3>
+        <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="rule-box">
+          <ul>
+            <li><strong>1. 4인 2:2 파트너십</strong>: 마주 보는 둘이 한 팀(남북 vs 동서)을 이뤄 <strong>1,000점</strong>을 먼저 달성하는 팀이 최종 승리합니다.</li>
+            <li><strong>2. 티츄 선언</strong>:
+              <ul>
+                <li><strong>그랜드 티츄 (+200 / -200)</strong>: 첫 8장만 보고 내가 1등으로 손을 털겠다고 선언!</li>
+                <li><strong>스몰 티츄 (+100 / -100)</strong>: 14장을 모두 받고 첫 카드를 내기 전 선언!</li>
+              </ul>
+            </li>
+            <li><strong>3. 3장 카드 교환 (Pass)</strong>: 왼쪽 상대, 파트너, 오른쪽 상대에게 각각 1장씩 비밀 교환.</li>
+            <li><strong>4. 4대 특수패의 규칙</strong>:
+              <ul>
+                <li>🀄 <strong>참새(1점)</strong>: 첫 트릭의 선을 잡으며 소원(2~A)을 선언합니다. 소원 숫자를 낼 수 있는 사람은 반드시 내야 합니다.</li>
+                <li>🐕 <strong>개(0점)</strong>: 단독 선일 때만 내며, 선을 파트너에게 넘깁니다.</li>
+                <li>🪶 <strong>봉황(-25점)</strong>: 싱글 시 직전 카드보다 +0.5 높고, 조합 시 조커가 됩니다.</li>
+                <li>🐲 <strong>용(+25점)</strong>: 최강 싱글이지만, 이기면 <strong>트릭 점수를 상대에게 헌납</strong>합니다!</li>
+              </ul>
+            </li>
+            <li><strong>5. 폭탄 (포카드 &amp; 스트레이트 플러시)</strong>: 차례와 무관하게 언제든 인터럽트하여 판을 쓸어담습니다.</li>
+            <li><strong>6. 원투 완승 (Double Victory)</strong>: 우리 팀이 1위와 2위를 독식하면 점수 계산 없이 <strong>+200점</strong> 독식!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/tutorial-tc.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>

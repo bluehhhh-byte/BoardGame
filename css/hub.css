@@ -672,6 +672,164 @@ a {
   text-shadow: 0 1px 3px rgba(0,0,0,0.8);
 }
 
+/* Tichu Stage: Oriental Jade Felt & Dragon Gold */
+.stage-tichu {
+  background: radial-gradient(circle at 50% 30%, #064e3b 0%, #022c22 65%, #051a14 100%);
+  border-bottom: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.kicker-tichu {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #a7f3d0;
+}
+
+.tichu-art-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.tichu-dragon-emblem {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(16, 185, 129, 0.3));
+  border: 1.5px solid #34d399;
+  border-radius: 999px;
+  padding: 4px 14px;
+}
+
+.dragon-crest {
+  font-family: "Cinzel", serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #6ee7b7;
+  letter-spacing: 0.08em;
+}
+
+.tichu-specials-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.special-card-disc {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: transform 0.2s ease;
+}
+
+.special-card-disc:hover {
+  transform: translateY(-4px) scale(1.15);
+}
+
+.disc-mahjong { background: #fef08a; border-color: #ca8a04; }
+.disc-dog     { background: #fef3c7; border-color: #d97706; }
+.disc-phoenix { background: #fbcfe8; border-color: #db2777; }
+.disc-dragon  { background: #fee2e2; border-color: #dc2626; }
+
+.tichu-rule-badge {
+  font-family: "Cinzel", "Pretendard", sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.6);
+  color: #a7f3d0;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+/* Carcassonne Stage: Medieval Citadel & Meeple */
+.stage-carcassonne {
+  background: radial-gradient(circle at 50% 30%, #15803d 0%, #0f3d20 65%, #061f10 100%);
+  border-bottom: 1px solid rgba(34, 197, 94, 0.4);
+}
+
+.kicker-carcassonne {
+  background: rgba(34, 197, 94, 0.2);
+  border: 1px solid rgba(34, 197, 94, 0.55);
+  color: #bbf7d0;
+}
+
+.carcassonne-art-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.carcassonne-fortress-emblem {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(34, 197, 94, 0.3));
+  border: 1.5px solid #86efac;
+  border-radius: 999px;
+  padding: 4px 14px;
+}
+
+.fortress-crest {
+  font-family: "Cinzel", serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  letter-spacing: 0.08em;
+}
+
+.carcassonne-meeple-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meeple-silhouette {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: transform 0.2s ease;
+}
+
+.meeple-silhouette:hover {
+  transform: translateY(-4px) scale(1.15);
+}
+
+.meeple-red    { background: #ef4444; border-color: #fca5a5; }
+.meeple-blue   { background: #3b82f6; border-color: #93c5fd; }
+.meeple-green  { background: #22c55e; border-color: #86efac; }
+.meeple-yellow { background: #eab308; border-color: #fef08a; }
+
+.carcassonne-rule-badge {
+  font-family: "Cinzel", "Pretendard", sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.2);
+  border: 1px solid rgba(234, 179, 8, 0.6);
+  color: #fef08a;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
 .card-stage-specs {
   position: absolute;
   top: 14px;
@@ -920,6 +1078,11 @@ a {
 
 .roadmap-grid-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.roadmap-grid-1 {
+  grid-template-columns: minmax(0, 500px);
+  justify-content: center;
 }
 
 .roadmap-card {
