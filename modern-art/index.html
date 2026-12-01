@@ -12,9 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="../css/game-art.css?v=20261201-ga1" />
   <link rel="stylesheet" href="../css/tutorial.css" />
 </head>
-<body>
+<body class="theme-modern-art">
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
@@ -85,6 +86,82 @@
     <!-- 새 게임 설정 모달 -->
     <div id="setup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <div class="modal-panel">
+<div class="game-art-banner ga-modern-art" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="ma-gold-b7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="0.5" stop-color="#dba43a"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+                <linearGradient id="ma-beam-b7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                <clipPath id="ma-clip-c-b7"><rect x="133" y="21" width="94" height="68"/></clipPath>
+                <clipPath id="ma-clip-l-b7"><rect x="40" y="46" width="68" height="52"/></clipPath>
+                <clipPath id="ma-clip-r-b7"><rect x="252" y="46" width="68" height="52"/></clipPath>
+                <filter id="ma-blur-b7" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+              </defs>
+
+              <!-- 스포트라이트 -->
+              <g class="ma-beams">
+                <path d="M168 0 H192 L242 104 H118 Z" fill="url(#ma-beam-b7)"/>
+                <path d="M66 0 H82 L122 106 H28 Z" fill="url(#ma-beam-b7)" opacity="0.8"/>
+                <path d="M278 0 H294 L332 106 H238 Z" fill="url(#ma-beam-b7)" opacity="0.8"/>
+              </g>
+
+              <!-- 걸이 줄 -->
+              <g stroke="#e5e7eb" stroke-opacity="0.55" stroke-width="1" fill="none">
+                <path d="M146 14 L180 3 L214 14"/>
+                <path d="M52 40 L74 28 L96 40"/>
+                <path d="M264 40 L286 28 L308 40"/>
+              </g>
+
+              <!-- 가운데 큰 액자: 추상화 -->
+              <rect x="126" y="14" width="108" height="82" rx="3" fill="url(#ma-gold-b7)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="131" y="19" width="98" height="72" fill="#1b0b3a"/>
+              <g clip-path="url(#ma-clip-c-b7)">
+                <rect x="133" y="21" width="94" height="68" fill="#5b21b6"/>
+                <circle cx="176" cy="50" r="19" fill="#f59e0b"/>
+                <circle cx="176" cy="50" r="19" fill="none" stroke="#fde68a" stroke-width="2"/>
+                <path d="M133 74 L227 40 L227 56 L133 90 Z" fill="#14b8a6" opacity="0.9"/>
+                <rect x="204" y="64" width="16" height="16" fill="#ef4444" transform="rotate(14 212 72)"/>
+                <path d="M133 30 Q160 20 188 34 T227 26" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="2"/>
+              </g>
+
+              <!-- 왼쪽 액자: 팝아트 -->
+              <rect x="34" y="40" width="80" height="64" rx="3" fill="url(#ma-gold-b7)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="39" y="45" width="70" height="54" fill="#2a0b1e"/>
+              <g clip-path="url(#ma-clip-l-b7)">
+                <rect x="40" y="46" width="68" height="52" fill="#fb7185"/>
+                <circle cx="66" cy="68" r="15" fill="#fff"/>
+                <circle cx="66" cy="68" r="6" fill="#111827"/>
+                <path d="M84 98 L96 58 L108 98 Z" fill="#fde047"/>
+                <rect x="40" y="82" width="68" height="7" fill="#111827" transform="rotate(-8 74 86)"/>
+              </g>
+
+              <!-- 오른쪽 액자: 미니멀리즘 -->
+              <rect x="246" y="40" width="80" height="64" rx="3" fill="url(#ma-gold-b7)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="251" y="45" width="70" height="54" fill="#03241c"/>
+              <g clip-path="url(#ma-clip-r-b7)">
+                <rect x="252" y="46" width="68" height="52" fill="#064e3b"/>
+                <rect x="260" y="54" width="10" height="44" fill="#34d399"/>
+                <rect x="277" y="62" width="10" height="36" fill="#10b981"/>
+                <rect x="294" y="50" width="10" height="48" fill="#6ee7b7"/>
+                <rect x="310" y="70" width="10" height="28" fill="#059669"/>
+                <line x1="252" y1="74" x2="320" y2="74" stroke="#fde68a" stroke-width="1.5"/>
+              </g>
+
+              <!-- 시세 명판 -->
+              <g font-family="Outfit, sans-serif" font-size="10" font-weight="800" text-anchor="middle" fill="#2a1306">
+                <rect x="156" y="102" width="48" height="15" rx="3" fill="url(#ma-gold-b7)"/><text x="180" y="113">$30k</text>
+                <rect x="50" y="110" width="48" height="15" rx="3" fill="url(#ma-gold-b7)"/><text x="74" y="121">$20k</text>
+                <rect x="262" y="110" width="48" height="15" rx="3" fill="url(#ma-gold-b7)"/><text x="286" y="121">$10k</text>
+              </g>
+
+              <!-- 의사봉 -->
+              <g class="ma-gavel" transform="translate(296 150) rotate(-20)">
+                <ellipse cx="2" cy="22" rx="30" ry="6" fill="#000" opacity="0.5" filter="url(#ma-blur-b7)"/>
+                <rect x="-3.5" y="-6" width="7" height="42" rx="3" fill="#8a5528" stroke="#3a1f0a" stroke-width="1"/>
+                <rect x="-22" y="-16" width="44" height="18" rx="5" fill="#b9753a" stroke="#3a1f0a" stroke-width="1.2"/>
+                <rect x="-22" y="-12" width="6" height="10" rx="2" fill="url(#ma-gold-b7)"/>
+                <rect x="16" y="-12" width="6" height="10" rx="2" fill="url(#ma-gold-b7)"/>
+                <rect x="-20" y="-14" width="40" height="4" rx="2" fill="#fff" opacity="0.18"/>
+              </g>
+            </svg></div></div>
         <div class="modal-head">
           <div>
             <span class="brand-kicker">BOARDGAME SUITE · #05</span>
@@ -114,6 +191,82 @@
     <!-- 15초 룰북 모달 -->
     <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-panel">
+<div class="game-art-banner ga-modern-art ga-slim" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="ma-gold-b9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="0.5" stop-color="#dba43a"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+                <linearGradient id="ma-beam-b9" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                <clipPath id="ma-clip-c-b9"><rect x="133" y="21" width="94" height="68"/></clipPath>
+                <clipPath id="ma-clip-l-b9"><rect x="40" y="46" width="68" height="52"/></clipPath>
+                <clipPath id="ma-clip-r-b9"><rect x="252" y="46" width="68" height="52"/></clipPath>
+                <filter id="ma-blur-b9" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+              </defs>
+
+              <!-- 스포트라이트 -->
+              <g class="ma-beams">
+                <path d="M168 0 H192 L242 104 H118 Z" fill="url(#ma-beam-b9)"/>
+                <path d="M66 0 H82 L122 106 H28 Z" fill="url(#ma-beam-b9)" opacity="0.8"/>
+                <path d="M278 0 H294 L332 106 H238 Z" fill="url(#ma-beam-b9)" opacity="0.8"/>
+              </g>
+
+              <!-- 걸이 줄 -->
+              <g stroke="#e5e7eb" stroke-opacity="0.55" stroke-width="1" fill="none">
+                <path d="M146 14 L180 3 L214 14"/>
+                <path d="M52 40 L74 28 L96 40"/>
+                <path d="M264 40 L286 28 L308 40"/>
+              </g>
+
+              <!-- 가운데 큰 액자: 추상화 -->
+              <rect x="126" y="14" width="108" height="82" rx="3" fill="url(#ma-gold-b9)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="131" y="19" width="98" height="72" fill="#1b0b3a"/>
+              <g clip-path="url(#ma-clip-c-b9)">
+                <rect x="133" y="21" width="94" height="68" fill="#5b21b6"/>
+                <circle cx="176" cy="50" r="19" fill="#f59e0b"/>
+                <circle cx="176" cy="50" r="19" fill="none" stroke="#fde68a" stroke-width="2"/>
+                <path d="M133 74 L227 40 L227 56 L133 90 Z" fill="#14b8a6" opacity="0.9"/>
+                <rect x="204" y="64" width="16" height="16" fill="#ef4444" transform="rotate(14 212 72)"/>
+                <path d="M133 30 Q160 20 188 34 T227 26" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="2"/>
+              </g>
+
+              <!-- 왼쪽 액자: 팝아트 -->
+              <rect x="34" y="40" width="80" height="64" rx="3" fill="url(#ma-gold-b9)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="39" y="45" width="70" height="54" fill="#2a0b1e"/>
+              <g clip-path="url(#ma-clip-l-b9)">
+                <rect x="40" y="46" width="68" height="52" fill="#fb7185"/>
+                <circle cx="66" cy="68" r="15" fill="#fff"/>
+                <circle cx="66" cy="68" r="6" fill="#111827"/>
+                <path d="M84 98 L96 58 L108 98 Z" fill="#fde047"/>
+                <rect x="40" y="82" width="68" height="7" fill="#111827" transform="rotate(-8 74 86)"/>
+              </g>
+
+              <!-- 오른쪽 액자: 미니멀리즘 -->
+              <rect x="246" y="40" width="80" height="64" rx="3" fill="url(#ma-gold-b9)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="251" y="45" width="70" height="54" fill="#03241c"/>
+              <g clip-path="url(#ma-clip-r-b9)">
+                <rect x="252" y="46" width="68" height="52" fill="#064e3b"/>
+                <rect x="260" y="54" width="10" height="44" fill="#34d399"/>
+                <rect x="277" y="62" width="10" height="36" fill="#10b981"/>
+                <rect x="294" y="50" width="10" height="48" fill="#6ee7b7"/>
+                <rect x="310" y="70" width="10" height="28" fill="#059669"/>
+                <line x1="252" y1="74" x2="320" y2="74" stroke="#fde68a" stroke-width="1.5"/>
+              </g>
+
+              <!-- 시세 명판 -->
+              <g font-family="Outfit, sans-serif" font-size="10" font-weight="800" text-anchor="middle" fill="#2a1306">
+                <rect x="156" y="102" width="48" height="15" rx="3" fill="url(#ma-gold-b9)"/><text x="180" y="113">$30k</text>
+                <rect x="50" y="110" width="48" height="15" rx="3" fill="url(#ma-gold-b9)"/><text x="74" y="121">$20k</text>
+                <rect x="262" y="110" width="48" height="15" rx="3" fill="url(#ma-gold-b9)"/><text x="286" y="121">$10k</text>
+              </g>
+
+              <!-- 의사봉 -->
+              <g class="ma-gavel" transform="translate(296 150) rotate(-20)">
+                <ellipse cx="2" cy="22" rx="30" ry="6" fill="#000" opacity="0.5" filter="url(#ma-blur-b9)"/>
+                <rect x="-3.5" y="-6" width="7" height="42" rx="3" fill="#8a5528" stroke="#3a1f0a" stroke-width="1"/>
+                <rect x="-22" y="-16" width="44" height="18" rx="5" fill="#b9753a" stroke="#3a1f0a" stroke-width="1.2"/>
+                <rect x="-22" y="-12" width="6" height="10" rx="2" fill="url(#ma-gold-b9)"/>
+                <rect x="16" y="-12" width="6" height="10" rx="2" fill="url(#ma-gold-b9)"/>
+                <rect x="-20" y="-14" width="40" height="4" rx="2" fill="#fff" opacity="0.18"/>
+              </g>
+            </svg></div></div>
         <div class="modal-head">
           <h2 class="modal-title">모던아트 15초 핵심 룰북</h2>
           <button type="button" id="close-rules-btn" class="close-btn">✕</button>
@@ -134,6 +287,82 @@
     <!-- 승리 정산 모달 -->
     <div id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-panel victory-panel">
+<div class="game-art-banner ga-modern-art" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="ma-gold-b8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="0.5" stop-color="#dba43a"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+                <linearGradient id="ma-beam-b8" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                <clipPath id="ma-clip-c-b8"><rect x="133" y="21" width="94" height="68"/></clipPath>
+                <clipPath id="ma-clip-l-b8"><rect x="40" y="46" width="68" height="52"/></clipPath>
+                <clipPath id="ma-clip-r-b8"><rect x="252" y="46" width="68" height="52"/></clipPath>
+                <filter id="ma-blur-b8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+              </defs>
+
+              <!-- 스포트라이트 -->
+              <g class="ma-beams">
+                <path d="M168 0 H192 L242 104 H118 Z" fill="url(#ma-beam-b8)"/>
+                <path d="M66 0 H82 L122 106 H28 Z" fill="url(#ma-beam-b8)" opacity="0.8"/>
+                <path d="M278 0 H294 L332 106 H238 Z" fill="url(#ma-beam-b8)" opacity="0.8"/>
+              </g>
+
+              <!-- 걸이 줄 -->
+              <g stroke="#e5e7eb" stroke-opacity="0.55" stroke-width="1" fill="none">
+                <path d="M146 14 L180 3 L214 14"/>
+                <path d="M52 40 L74 28 L96 40"/>
+                <path d="M264 40 L286 28 L308 40"/>
+              </g>
+
+              <!-- 가운데 큰 액자: 추상화 -->
+              <rect x="126" y="14" width="108" height="82" rx="3" fill="url(#ma-gold-b8)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="131" y="19" width="98" height="72" fill="#1b0b3a"/>
+              <g clip-path="url(#ma-clip-c-b8)">
+                <rect x="133" y="21" width="94" height="68" fill="#5b21b6"/>
+                <circle cx="176" cy="50" r="19" fill="#f59e0b"/>
+                <circle cx="176" cy="50" r="19" fill="none" stroke="#fde68a" stroke-width="2"/>
+                <path d="M133 74 L227 40 L227 56 L133 90 Z" fill="#14b8a6" opacity="0.9"/>
+                <rect x="204" y="64" width="16" height="16" fill="#ef4444" transform="rotate(14 212 72)"/>
+                <path d="M133 30 Q160 20 188 34 T227 26" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="2"/>
+              </g>
+
+              <!-- 왼쪽 액자: 팝아트 -->
+              <rect x="34" y="40" width="80" height="64" rx="3" fill="url(#ma-gold-b8)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="39" y="45" width="70" height="54" fill="#2a0b1e"/>
+              <g clip-path="url(#ma-clip-l-b8)">
+                <rect x="40" y="46" width="68" height="52" fill="#fb7185"/>
+                <circle cx="66" cy="68" r="15" fill="#fff"/>
+                <circle cx="66" cy="68" r="6" fill="#111827"/>
+                <path d="M84 98 L96 58 L108 98 Z" fill="#fde047"/>
+                <rect x="40" y="82" width="68" height="7" fill="#111827" transform="rotate(-8 74 86)"/>
+              </g>
+
+              <!-- 오른쪽 액자: 미니멀리즘 -->
+              <rect x="246" y="40" width="80" height="64" rx="3" fill="url(#ma-gold-b8)" stroke="#5a3a0a" stroke-width="1"/>
+              <rect x="251" y="45" width="70" height="54" fill="#03241c"/>
+              <g clip-path="url(#ma-clip-r-b8)">
+                <rect x="252" y="46" width="68" height="52" fill="#064e3b"/>
+                <rect x="260" y="54" width="10" height="44" fill="#34d399"/>
+                <rect x="277" y="62" width="10" height="36" fill="#10b981"/>
+                <rect x="294" y="50" width="10" height="48" fill="#6ee7b7"/>
+                <rect x="310" y="70" width="10" height="28" fill="#059669"/>
+                <line x1="252" y1="74" x2="320" y2="74" stroke="#fde68a" stroke-width="1.5"/>
+              </g>
+
+              <!-- 시세 명판 -->
+              <g font-family="Outfit, sans-serif" font-size="10" font-weight="800" text-anchor="middle" fill="#2a1306">
+                <rect x="156" y="102" width="48" height="15" rx="3" fill="url(#ma-gold-b8)"/><text x="180" y="113">$30k</text>
+                <rect x="50" y="110" width="48" height="15" rx="3" fill="url(#ma-gold-b8)"/><text x="74" y="121">$20k</text>
+                <rect x="262" y="110" width="48" height="15" rx="3" fill="url(#ma-gold-b8)"/><text x="286" y="121">$10k</text>
+              </g>
+
+              <!-- 의사봉 -->
+              <g class="ma-gavel" transform="translate(296 150) rotate(-20)">
+                <ellipse cx="2" cy="22" rx="30" ry="6" fill="#000" opacity="0.5" filter="url(#ma-blur-b8)"/>
+                <rect x="-3.5" y="-6" width="7" height="42" rx="3" fill="#8a5528" stroke="#3a1f0a" stroke-width="1"/>
+                <rect x="-22" y="-16" width="44" height="18" rx="5" fill="#b9753a" stroke="#3a1f0a" stroke-width="1.2"/>
+                <rect x="-22" y="-12" width="6" height="10" rx="2" fill="url(#ma-gold-b8)"/>
+                <rect x="16" y="-12" width="6" height="10" rx="2" fill="url(#ma-gold-b8)"/>
+                <rect x="-20" y="-14" width="40" height="4" rx="2" fill="#fff" opacity="0.18"/>
+              </g>
+            </svg></div></div>
         <div class="modal-head">
           <h2 id="victory-title" class="modal-title">🏆 옥션 하우스 결과</h2>
         </div>

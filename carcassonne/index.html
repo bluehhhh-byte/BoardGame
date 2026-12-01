@@ -12,9 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="../css/game-art.css?v=20261201-ga1" />
   <link rel="stylesheet" href="../css/tutorial.css" />
 </head>
-<body>
+<body class="theme-carcassonne">
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
@@ -77,6 +78,62 @@
   <!-- 게임 오버 모달 -->
   <div id="game-over-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-panel">
+<div class="game-art-banner ga-carcassonne" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="cr-g1-b12" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fb04a"/><stop offset="1" stop-color="#3f8a32"/></linearGradient>
+                <linearGradient id="cr-g2-b12" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cbd53"/><stop offset="1" stop-color="#478f38"/></linearGradient>
+                <linearGradient id="cr-wall-b12" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58a4a"/><stop offset="1" stop-color="#8a5226"/></linearGradient>
+                <filter id="cr-blur-b12" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+                <path id="cr-meeple-b12" d="M0 -4 C-3 -4 -4 -6 -4 -8 C-4 -11 -2 -13 0 -13 C2 -13 4 -11 4 -8 C4 -6 3 -4 0 -4 Z M-3 -4 L-12 -1 L-10 3 L-5 1 L-8 11 L-1 11 L0 7 L1 11 L8 11 L5 1 L10 3 L12 -1 L3 -4 Z"/>
+              </defs>
+
+              <ellipse cx="180" cy="150" rx="116" ry="12" fill="#000" opacity="0.45" filter="url(#cr-blur-b12)"/>
+
+              <!-- 타일 6장 (3x2), 한 장 62px -->
+              <g stroke="#1f3a16" stroke-width="1.2">
+                <rect x="87" y="22" width="62" height="62" fill="url(#cr-g1-b12)"/>
+                <rect x="149" y="22" width="62" height="62" fill="url(#cr-g2-b12)"/>
+                <rect x="211" y="22" width="62" height="62" fill="url(#cr-g1-b12)"/>
+                <rect x="87" y="84" width="62" height="62" fill="url(#cr-g2-b12)"/>
+                <rect x="149" y="84" width="62" height="62" fill="url(#cr-g1-b12)"/>
+                <rect x="211" y="84" width="62" height="62" fill="url(#cr-g2-b12)"/>
+              </g>
+
+              <!-- 성곽 (아래 가장자리 도시) -->
+              <path d="M149 146 V134 Q180 118 211 134 V146 Z" fill="url(#cr-wall-b12)" stroke="#5a3414" stroke-width="1.5"/>
+              <path d="M149 134 Q180 118 211 134" fill="none" stroke="#f1c98c" stroke-opacity="0.7" stroke-width="1.5"/>
+              <path d="M172 146 V138 H188 V146 Z" fill="#3a2410"/>
+              <path d="M180 126 L186 134 L180 140 L174 134 Z" fill="#ef4444" stroke="#fff" stroke-opacity="0.8" stroke-width="0.8"/>
+
+              <!-- 도로 고리 -->
+              <path d="M149 53 Q118 53 118 84 Q118 115 149 115 H211 Q242 115 242 84 Q242 53 211 53 Z" fill="none" stroke="#3b2f1c" stroke-width="14" stroke-linejoin="round"/>
+              <path d="M149 53 Q118 53 118 84 Q118 115 149 115 H211 Q242 115 242 84 Q242 53 211 53 Z" fill="none" stroke="#e8d6a6" stroke-width="10" stroke-linejoin="round"/>
+              <path d="M149 53 Q118 53 118 84 Q118 115 149 115 H211 Q242 115 242 84 Q242 53 211 53 Z" fill="none" stroke="#a88f55" stroke-width="1" stroke-dasharray="4 4" stroke-linejoin="round"/>
+
+              <!-- 수도원 -->
+              <g transform="translate(103 40)">
+                <rect x="-9" y="-3" width="18" height="13" fill="#f3e3c0" stroke="#7a5a2a" stroke-width="1"/>
+                <path d="M-11 -3 L0 -13 L11 -3 Z" fill="#b4532a" stroke="#6b2d12" stroke-width="1"/>
+                <path d="M0 -19 V-13 M-3 -16.5 H3" stroke="#f8fafc" stroke-width="1.6"/>
+                <rect x="-2.2" y="3" width="4.4" height="7" fill="#5a3a1a"/>
+              </g>
+
+              <!-- 나무 -->
+              <g>
+                <rect x="167" y="33" width="3" height="7" fill="#5a3a1a"/><circle cx="168.5" cy="30" r="7" fill="#2f6b2a"/>
+                <rect x="252" y="64" width="3" height="7" fill="#5a3a1a"/><circle cx="253.5" cy="61" r="7" fill="#2f6b2a"/>
+                <rect x="128" y="127" width="3" height="7" fill="#5a3a1a"/><circle cx="129.5" cy="124" r="6" fill="#2f6b2a"/>
+                <rect x="258" y="128" width="3" height="7" fill="#5a3a1a"/><circle cx="259.5" cy="125" r="6" fill="#2f6b2a"/>
+              </g>
+
+              <!-- 일꾼 미플 -->
+              <g class="cr-meeples" stroke="#0b1308" stroke-width="1.1" stroke-linejoin="round">
+                <use href="#cr-meeple-b12" fill="#3b82f6" transform="translate(180 55) scale(1.15)"/>
+                <use href="#cr-meeple-b12" fill="#ef4444" transform="translate(180 134) scale(1.1)"/>
+                <use href="#cr-meeple-b12" fill="#22c55e" transform="translate(104 64) scale(1.05)"/>
+                <use href="#cr-meeple-b12" fill="#eab308" transform="translate(130 112) scale(1.05)"/>
+              </g>
+            </svg></div></div>
       <div class="modal-head">
         <h3 id="game-over-title" class="modal-title">카르카손 게임 종료</h3>
       </div>
@@ -90,6 +147,62 @@
   <!-- 15초 룰북 모달 -->
   <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-panel">
+<div class="game-art-banner ga-carcassonne ga-slim" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="cr-g1-b13" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fb04a"/><stop offset="1" stop-color="#3f8a32"/></linearGradient>
+                <linearGradient id="cr-g2-b13" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cbd53"/><stop offset="1" stop-color="#478f38"/></linearGradient>
+                <linearGradient id="cr-wall-b13" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c58a4a"/><stop offset="1" stop-color="#8a5226"/></linearGradient>
+                <filter id="cr-blur-b13" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+                <path id="cr-meeple-b13" d="M0 -4 C-3 -4 -4 -6 -4 -8 C-4 -11 -2 -13 0 -13 C2 -13 4 -11 4 -8 C4 -6 3 -4 0 -4 Z M-3 -4 L-12 -1 L-10 3 L-5 1 L-8 11 L-1 11 L0 7 L1 11 L8 11 L5 1 L10 3 L12 -1 L3 -4 Z"/>
+              </defs>
+
+              <ellipse cx="180" cy="150" rx="116" ry="12" fill="#000" opacity="0.45" filter="url(#cr-blur-b13)"/>
+
+              <!-- 타일 6장 (3x2), 한 장 62px -->
+              <g stroke="#1f3a16" stroke-width="1.2">
+                <rect x="87" y="22" width="62" height="62" fill="url(#cr-g1-b13)"/>
+                <rect x="149" y="22" width="62" height="62" fill="url(#cr-g2-b13)"/>
+                <rect x="211" y="22" width="62" height="62" fill="url(#cr-g1-b13)"/>
+                <rect x="87" y="84" width="62" height="62" fill="url(#cr-g2-b13)"/>
+                <rect x="149" y="84" width="62" height="62" fill="url(#cr-g1-b13)"/>
+                <rect x="211" y="84" width="62" height="62" fill="url(#cr-g2-b13)"/>
+              </g>
+
+              <!-- 성곽 (아래 가장자리 도시) -->
+              <path d="M149 146 V134 Q180 118 211 134 V146 Z" fill="url(#cr-wall-b13)" stroke="#5a3414" stroke-width="1.5"/>
+              <path d="M149 134 Q180 118 211 134" fill="none" stroke="#f1c98c" stroke-opacity="0.7" stroke-width="1.5"/>
+              <path d="M172 146 V138 H188 V146 Z" fill="#3a2410"/>
+              <path d="M180 126 L186 134 L180 140 L174 134 Z" fill="#ef4444" stroke="#fff" stroke-opacity="0.8" stroke-width="0.8"/>
+
+              <!-- 도로 고리 -->
+              <path d="M149 53 Q118 53 118 84 Q118 115 149 115 H211 Q242 115 242 84 Q242 53 211 53 Z" fill="none" stroke="#3b2f1c" stroke-width="14" stroke-linejoin="round"/>
+              <path d="M149 53 Q118 53 118 84 Q118 115 149 115 H211 Q242 115 242 84 Q242 53 211 53 Z" fill="none" stroke="#e8d6a6" stroke-width="10" stroke-linejoin="round"/>
+              <path d="M149 53 Q118 53 118 84 Q118 115 149 115 H211 Q242 115 242 84 Q242 53 211 53 Z" fill="none" stroke="#a88f55" stroke-width="1" stroke-dasharray="4 4" stroke-linejoin="round"/>
+
+              <!-- 수도원 -->
+              <g transform="translate(103 40)">
+                <rect x="-9" y="-3" width="18" height="13" fill="#f3e3c0" stroke="#7a5a2a" stroke-width="1"/>
+                <path d="M-11 -3 L0 -13 L11 -3 Z" fill="#b4532a" stroke="#6b2d12" stroke-width="1"/>
+                <path d="M0 -19 V-13 M-3 -16.5 H3" stroke="#f8fafc" stroke-width="1.6"/>
+                <rect x="-2.2" y="3" width="4.4" height="7" fill="#5a3a1a"/>
+              </g>
+
+              <!-- 나무 -->
+              <g>
+                <rect x="167" y="33" width="3" height="7" fill="#5a3a1a"/><circle cx="168.5" cy="30" r="7" fill="#2f6b2a"/>
+                <rect x="252" y="64" width="3" height="7" fill="#5a3a1a"/><circle cx="253.5" cy="61" r="7" fill="#2f6b2a"/>
+                <rect x="128" y="127" width="3" height="7" fill="#5a3a1a"/><circle cx="129.5" cy="124" r="6" fill="#2f6b2a"/>
+                <rect x="258" y="128" width="3" height="7" fill="#5a3a1a"/><circle cx="259.5" cy="125" r="6" fill="#2f6b2a"/>
+              </g>
+
+              <!-- 일꾼 미플 -->
+              <g class="cr-meeples" stroke="#0b1308" stroke-width="1.1" stroke-linejoin="round">
+                <use href="#cr-meeple-b13" fill="#3b82f6" transform="translate(180 55) scale(1.15)"/>
+                <use href="#cr-meeple-b13" fill="#ef4444" transform="translate(180 134) scale(1.1)"/>
+                <use href="#cr-meeple-b13" fill="#22c55e" transform="translate(104 64) scale(1.05)"/>
+                <use href="#cr-meeple-b13" fill="#eab308" transform="translate(130 112) scale(1.05)"/>
+              </g>
+            </svg></div></div>
       <div class="modal-head">
         <h3 class="modal-title">📖 카르카손 (Carcassonne) 15초 핵심 룰북</h3>
         <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기">✕</button>

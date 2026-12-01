@@ -12,9 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="../css/game-art.css?v=20261201-ga1" />
   <link rel="stylesheet" href="../css/tutorial.css" />
 </head>
-<body>
+<body class="theme-splendor">
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
@@ -130,6 +131,65 @@
     <!-- 새 게임 설정 모달 -->
     <div id="setup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <div class="modal-panel">
+<div class="game-art-banner ga-splendor" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="sp-gold-b4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset="0.5" stop-color="#e8b84a"/><stop offset="1" stop-color="#9a6a17"/></linearGradient>
+                <linearGradient id="sp-card-b4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16406b"/><stop offset="1" stop-color="#091d36"/></linearGradient>
+                <linearGradient id="sp-dia-b4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bfe6ff"/><stop offset="1" stop-color="#5aa9e6"/></linearGradient>
+                <linearGradient id="sp-c-white-b4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aab6c4"/></linearGradient>
+                <linearGradient id="sp-c-blue-b4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+                <linearGradient id="sp-c-green-b4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#047857"/></linearGradient>
+                <linearGradient id="sp-c-red-b4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#be123c"/></linearGradient>
+                <linearGradient id="sp-c-black-b4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7280"/><stop offset="1" stop-color="#0b1220"/></linearGradient>
+                <filter id="sp-blur-b4" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+              </defs>
+
+              <!-- 금고 아치 -->
+              <path d="M8 170 V84 Q8 30 58 30 Q108 30 108 84 V170" fill="none" stroke="#8fd3ff" stroke-opacity="0.2" stroke-width="2"/>
+              <path d="M252 170 V84 Q252 30 302 30 Q352 30 352 84 V170" fill="none" stroke="#8fd3ff" stroke-opacity="0.2" stroke-width="2"/>
+
+              <!-- 큰 다이아몬드 -->
+              <g class="sp-gem" transform="translate(80 82) rotate(-8)">
+                <circle r="34" fill="#7dd3fc" opacity="0.4" filter="url(#sp-blur-b4)"/>
+                <path d="M-18 -30 H18 L34 -10 L0 32 L-34 -10 Z" fill="url(#sp-dia-b4)" stroke="#e0f4ff" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M-34 -10 H34 M-18 -30 L-8 -10 L0 32 M18 -30 L8 -10 L0 32 M-8 -10 L0 -30 L8 -10" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="1"/>
+                <path d="M-18 -30 L-8 -10 L-34 -10 Z" fill="#ffffff" opacity="0.5"/>
+              </g>
+
+              <!-- 개발 카드 -->
+              <g transform="translate(180 78) rotate(-4)">
+                <rect x="-36" y="-54" width="72" height="104" rx="8" fill="#000" opacity="0.4" transform="translate(3 5)"/>
+                <rect x="-36" y="-54" width="72" height="104" rx="8" fill="url(#sp-card-b4)" stroke="url(#sp-gold-b4)" stroke-width="2.2"/>
+                <rect x="-33" y="-51" width="66" height="26" rx="5" fill="#0a2a4d"/>
+                <text x="-24" y="-31" font-family="Cinzel, Outfit, serif" font-size="22" font-weight="800" fill="#ffe08a">3</text>
+                <path d="M22 -46 L32 -36 L22 -28 L12 -36 Z" fill="url(#sp-c-red-b4)" stroke="#ffe4e6" stroke-width="1"/>
+                <path d="M-14 -4 L0 -20 L14 -4 L0 14 Z" fill="url(#sp-c-green-b4)" opacity="0.55" stroke="#a7f3d0" stroke-opacity="0.7"/>
+                <g font-family="Outfit, sans-serif" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">
+                  <circle cx="-20" cy="38" r="8" fill="url(#sp-c-blue-b4)" stroke="#fff" stroke-opacity="0.7"/><text x="-20" y="41.2">3</text>
+                  <circle cx="0" cy="38" r="8" fill="url(#sp-c-green-b4)" stroke="#fff" stroke-opacity="0.7"/><text x="0" y="41.2">2</text>
+                  <circle cx="20" cy="38" r="8" fill="url(#sp-c-white-b4)" stroke="#fff" stroke-opacity="0.7"/><text x="20" y="41.2" fill="#0f172a">1</text>
+                </g>
+              </g>
+
+              <!-- 귀족 타일 -->
+              <g transform="translate(274 74) rotate(6)">
+                <rect x="-30" y="-32" width="60" height="64" rx="6" fill="#000" opacity="0.4" transform="translate(3 4)"/>
+                <rect x="-30" y="-32" width="60" height="64" rx="6" fill="#3a2810" stroke="url(#sp-gold-b4)" stroke-width="2.2"/>
+                <path d="M-16 -4 L-12 -20 L-5 -10 L0 -23 L5 -10 L12 -20 L16 -4 Z" fill="url(#sp-gold-b4)" stroke="#fff3c0" stroke-width="0.8" stroke-linejoin="round"/>
+                <rect x="-16" y="-3" width="32" height="5" rx="2" fill="url(#sp-gold-b4)"/>
+                <text x="0" y="19" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="15" font-weight="800" fill="#ffe08a">★3</text>
+                <rect x="-20" y="22" width="12" height="6" rx="1.5" fill="#3b82f6"/><rect x="-6" y="22" width="12" height="6" rx="1.5" fill="#22c55e"/><rect x="8" y="22" width="12" height="6" rx="1.5" fill="#ef4444"/>
+              </g>
+
+              <!-- 보석 칩 5개 -->
+              <g class="sp-chips">
+                <g><ellipse cx="96" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="96" cy="152" r="17" fill="url(#sp-c-white-b4)" stroke="#fff" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="96" cy="152" r="12" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-dasharray="3 3"/><path d="M90 150 L96 144 L102 150 L96 160 Z" fill="#fff" opacity="0.9" stroke="#64748b" stroke-width="0.8"/></g>
+                <g><ellipse cx="138" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="138" cy="152" r="17" fill="url(#sp-c-blue-b4)" stroke="#dbeafe" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="138" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M132 150 L138 144 L144 150 L138 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="180" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="180" cy="152" r="17" fill="url(#sp-c-green-b4)" stroke="#d1fae5" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="180" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M174 150 L180 144 L186 150 L180 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="222" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="222" cy="152" r="17" fill="url(#sp-c-red-b4)" stroke="#ffe4e6" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="222" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M216 150 L222 144 L228 150 L222 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="264" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="264" cy="152" r="17" fill="url(#sp-c-black-b4)" stroke="#9ca3af" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="264" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-dasharray="3 3"/><path d="M258 150 L264 144 L270 150 L264 160 Z" fill="#e5e7eb" opacity="0.8"/></g>
+              </g>
+            </svg></div></div>
         <div class="modal-head">
           <div>
             <span class="brand-kicker">BOARDGAME SUITE · #04</span>
@@ -160,6 +220,65 @@
     <!-- 15초 룰북 모달 -->
     <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-panel">
+<div class="game-art-banner ga-splendor ga-slim" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="sp-gold-b6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset="0.5" stop-color="#e8b84a"/><stop offset="1" stop-color="#9a6a17"/></linearGradient>
+                <linearGradient id="sp-card-b6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16406b"/><stop offset="1" stop-color="#091d36"/></linearGradient>
+                <linearGradient id="sp-dia-b6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bfe6ff"/><stop offset="1" stop-color="#5aa9e6"/></linearGradient>
+                <linearGradient id="sp-c-white-b6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aab6c4"/></linearGradient>
+                <linearGradient id="sp-c-blue-b6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+                <linearGradient id="sp-c-green-b6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#047857"/></linearGradient>
+                <linearGradient id="sp-c-red-b6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#be123c"/></linearGradient>
+                <linearGradient id="sp-c-black-b6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7280"/><stop offset="1" stop-color="#0b1220"/></linearGradient>
+                <filter id="sp-blur-b6" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+              </defs>
+
+              <!-- 금고 아치 -->
+              <path d="M8 170 V84 Q8 30 58 30 Q108 30 108 84 V170" fill="none" stroke="#8fd3ff" stroke-opacity="0.2" stroke-width="2"/>
+              <path d="M252 170 V84 Q252 30 302 30 Q352 30 352 84 V170" fill="none" stroke="#8fd3ff" stroke-opacity="0.2" stroke-width="2"/>
+
+              <!-- 큰 다이아몬드 -->
+              <g class="sp-gem" transform="translate(80 82) rotate(-8)">
+                <circle r="34" fill="#7dd3fc" opacity="0.4" filter="url(#sp-blur-b6)"/>
+                <path d="M-18 -30 H18 L34 -10 L0 32 L-34 -10 Z" fill="url(#sp-dia-b6)" stroke="#e0f4ff" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M-34 -10 H34 M-18 -30 L-8 -10 L0 32 M18 -30 L8 -10 L0 32 M-8 -10 L0 -30 L8 -10" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="1"/>
+                <path d="M-18 -30 L-8 -10 L-34 -10 Z" fill="#ffffff" opacity="0.5"/>
+              </g>
+
+              <!-- 개발 카드 -->
+              <g transform="translate(180 78) rotate(-4)">
+                <rect x="-36" y="-54" width="72" height="104" rx="8" fill="#000" opacity="0.4" transform="translate(3 5)"/>
+                <rect x="-36" y="-54" width="72" height="104" rx="8" fill="url(#sp-card-b6)" stroke="url(#sp-gold-b6)" stroke-width="2.2"/>
+                <rect x="-33" y="-51" width="66" height="26" rx="5" fill="#0a2a4d"/>
+                <text x="-24" y="-31" font-family="Cinzel, Outfit, serif" font-size="22" font-weight="800" fill="#ffe08a">3</text>
+                <path d="M22 -46 L32 -36 L22 -28 L12 -36 Z" fill="url(#sp-c-red-b6)" stroke="#ffe4e6" stroke-width="1"/>
+                <path d="M-14 -4 L0 -20 L14 -4 L0 14 Z" fill="url(#sp-c-green-b6)" opacity="0.55" stroke="#a7f3d0" stroke-opacity="0.7"/>
+                <g font-family="Outfit, sans-serif" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">
+                  <circle cx="-20" cy="38" r="8" fill="url(#sp-c-blue-b6)" stroke="#fff" stroke-opacity="0.7"/><text x="-20" y="41.2">3</text>
+                  <circle cx="0" cy="38" r="8" fill="url(#sp-c-green-b6)" stroke="#fff" stroke-opacity="0.7"/><text x="0" y="41.2">2</text>
+                  <circle cx="20" cy="38" r="8" fill="url(#sp-c-white-b6)" stroke="#fff" stroke-opacity="0.7"/><text x="20" y="41.2" fill="#0f172a">1</text>
+                </g>
+              </g>
+
+              <!-- 귀족 타일 -->
+              <g transform="translate(274 74) rotate(6)">
+                <rect x="-30" y="-32" width="60" height="64" rx="6" fill="#000" opacity="0.4" transform="translate(3 4)"/>
+                <rect x="-30" y="-32" width="60" height="64" rx="6" fill="#3a2810" stroke="url(#sp-gold-b6)" stroke-width="2.2"/>
+                <path d="M-16 -4 L-12 -20 L-5 -10 L0 -23 L5 -10 L12 -20 L16 -4 Z" fill="url(#sp-gold-b6)" stroke="#fff3c0" stroke-width="0.8" stroke-linejoin="round"/>
+                <rect x="-16" y="-3" width="32" height="5" rx="2" fill="url(#sp-gold-b6)"/>
+                <text x="0" y="19" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="15" font-weight="800" fill="#ffe08a">★3</text>
+                <rect x="-20" y="22" width="12" height="6" rx="1.5" fill="#3b82f6"/><rect x="-6" y="22" width="12" height="6" rx="1.5" fill="#22c55e"/><rect x="8" y="22" width="12" height="6" rx="1.5" fill="#ef4444"/>
+              </g>
+
+              <!-- 보석 칩 5개 -->
+              <g class="sp-chips">
+                <g><ellipse cx="96" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="96" cy="152" r="17" fill="url(#sp-c-white-b6)" stroke="#fff" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="96" cy="152" r="12" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-dasharray="3 3"/><path d="M90 150 L96 144 L102 150 L96 160 Z" fill="#fff" opacity="0.9" stroke="#64748b" stroke-width="0.8"/></g>
+                <g><ellipse cx="138" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="138" cy="152" r="17" fill="url(#sp-c-blue-b6)" stroke="#dbeafe" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="138" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M132 150 L138 144 L144 150 L138 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="180" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="180" cy="152" r="17" fill="url(#sp-c-green-b6)" stroke="#d1fae5" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="180" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M174 150 L180 144 L186 150 L180 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="222" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="222" cy="152" r="17" fill="url(#sp-c-red-b6)" stroke="#ffe4e6" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="222" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M216 150 L222 144 L228 150 L222 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="264" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="264" cy="152" r="17" fill="url(#sp-c-black-b6)" stroke="#9ca3af" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="264" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-dasharray="3 3"/><path d="M258 150 L264 144 L270 150 L264 160 Z" fill="#e5e7eb" opacity="0.8"/></g>
+              </g>
+            </svg></div></div>
         <div class="modal-head">
           <h2 class="modal-title">스플렌더 15초 핵심 룰북</h2>
           <button type="button" id="close-rules-btn" class="close-btn">✕</button>
@@ -180,6 +299,65 @@
     <!-- 승리 정산 모달 -->
     <div id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="modal-panel victory-panel">
+<div class="game-art-banner ga-splendor" aria-hidden="true"><div class="art-svg-scene"><svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="sp-gold-b5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset="0.5" stop-color="#e8b84a"/><stop offset="1" stop-color="#9a6a17"/></linearGradient>
+                <linearGradient id="sp-card-b5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16406b"/><stop offset="1" stop-color="#091d36"/></linearGradient>
+                <linearGradient id="sp-dia-b5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#bfe6ff"/><stop offset="1" stop-color="#5aa9e6"/></linearGradient>
+                <linearGradient id="sp-c-white-b5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aab6c4"/></linearGradient>
+                <linearGradient id="sp-c-blue-b5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+                <linearGradient id="sp-c-green-b5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#047857"/></linearGradient>
+                <linearGradient id="sp-c-red-b5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#be123c"/></linearGradient>
+                <linearGradient id="sp-c-black-b5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b7280"/><stop offset="1" stop-color="#0b1220"/></linearGradient>
+                <filter id="sp-blur-b5" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+              </defs>
+
+              <!-- 금고 아치 -->
+              <path d="M8 170 V84 Q8 30 58 30 Q108 30 108 84 V170" fill="none" stroke="#8fd3ff" stroke-opacity="0.2" stroke-width="2"/>
+              <path d="M252 170 V84 Q252 30 302 30 Q352 30 352 84 V170" fill="none" stroke="#8fd3ff" stroke-opacity="0.2" stroke-width="2"/>
+
+              <!-- 큰 다이아몬드 -->
+              <g class="sp-gem" transform="translate(80 82) rotate(-8)">
+                <circle r="34" fill="#7dd3fc" opacity="0.4" filter="url(#sp-blur-b5)"/>
+                <path d="M-18 -30 H18 L34 -10 L0 32 L-34 -10 Z" fill="url(#sp-dia-b5)" stroke="#e0f4ff" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M-34 -10 H34 M-18 -30 L-8 -10 L0 32 M18 -30 L8 -10 L0 32 M-8 -10 L0 -30 L8 -10" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="1"/>
+                <path d="M-18 -30 L-8 -10 L-34 -10 Z" fill="#ffffff" opacity="0.5"/>
+              </g>
+
+              <!-- 개발 카드 -->
+              <g transform="translate(180 78) rotate(-4)">
+                <rect x="-36" y="-54" width="72" height="104" rx="8" fill="#000" opacity="0.4" transform="translate(3 5)"/>
+                <rect x="-36" y="-54" width="72" height="104" rx="8" fill="url(#sp-card-b5)" stroke="url(#sp-gold-b5)" stroke-width="2.2"/>
+                <rect x="-33" y="-51" width="66" height="26" rx="5" fill="#0a2a4d"/>
+                <text x="-24" y="-31" font-family="Cinzel, Outfit, serif" font-size="22" font-weight="800" fill="#ffe08a">3</text>
+                <path d="M22 -46 L32 -36 L22 -28 L12 -36 Z" fill="url(#sp-c-red-b5)" stroke="#ffe4e6" stroke-width="1"/>
+                <path d="M-14 -4 L0 -20 L14 -4 L0 14 Z" fill="url(#sp-c-green-b5)" opacity="0.55" stroke="#a7f3d0" stroke-opacity="0.7"/>
+                <g font-family="Outfit, sans-serif" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">
+                  <circle cx="-20" cy="38" r="8" fill="url(#sp-c-blue-b5)" stroke="#fff" stroke-opacity="0.7"/><text x="-20" y="41.2">3</text>
+                  <circle cx="0" cy="38" r="8" fill="url(#sp-c-green-b5)" stroke="#fff" stroke-opacity="0.7"/><text x="0" y="41.2">2</text>
+                  <circle cx="20" cy="38" r="8" fill="url(#sp-c-white-b5)" stroke="#fff" stroke-opacity="0.7"/><text x="20" y="41.2" fill="#0f172a">1</text>
+                </g>
+              </g>
+
+              <!-- 귀족 타일 -->
+              <g transform="translate(274 74) rotate(6)">
+                <rect x="-30" y="-32" width="60" height="64" rx="6" fill="#000" opacity="0.4" transform="translate(3 4)"/>
+                <rect x="-30" y="-32" width="60" height="64" rx="6" fill="#3a2810" stroke="url(#sp-gold-b5)" stroke-width="2.2"/>
+                <path d="M-16 -4 L-12 -20 L-5 -10 L0 -23 L5 -10 L12 -20 L16 -4 Z" fill="url(#sp-gold-b5)" stroke="#fff3c0" stroke-width="0.8" stroke-linejoin="round"/>
+                <rect x="-16" y="-3" width="32" height="5" rx="2" fill="url(#sp-gold-b5)"/>
+                <text x="0" y="19" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="15" font-weight="800" fill="#ffe08a">★3</text>
+                <rect x="-20" y="22" width="12" height="6" rx="1.5" fill="#3b82f6"/><rect x="-6" y="22" width="12" height="6" rx="1.5" fill="#22c55e"/><rect x="8" y="22" width="12" height="6" rx="1.5" fill="#ef4444"/>
+              </g>
+
+              <!-- 보석 칩 5개 -->
+              <g class="sp-chips">
+                <g><ellipse cx="96" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="96" cy="152" r="17" fill="url(#sp-c-white-b5)" stroke="#fff" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="96" cy="152" r="12" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-dasharray="3 3"/><path d="M90 150 L96 144 L102 150 L96 160 Z" fill="#fff" opacity="0.9" stroke="#64748b" stroke-width="0.8"/></g>
+                <g><ellipse cx="138" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="138" cy="152" r="17" fill="url(#sp-c-blue-b5)" stroke="#dbeafe" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="138" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M132 150 L138 144 L144 150 L138 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="180" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="180" cy="152" r="17" fill="url(#sp-c-green-b5)" stroke="#d1fae5" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="180" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M174 150 L180 144 L186 150 L180 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="222" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="222" cy="152" r="17" fill="url(#sp-c-red-b5)" stroke="#ffe4e6" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="222" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-dasharray="3 3"/><path d="M216 150 L222 144 L228 150 L222 160 Z" fill="#fff" opacity="0.85"/></g>
+                <g><ellipse cx="264" cy="160" rx="18" ry="5" fill="#000" opacity="0.5"/><circle cx="264" cy="152" r="17" fill="url(#sp-c-black-b5)" stroke="#9ca3af" stroke-opacity="0.9" stroke-width="1.5"/><circle cx="264" cy="152" r="12" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-dasharray="3 3"/><path d="M258 150 L264 144 L270 150 L264 160 Z" fill="#e5e7eb" opacity="0.8"/></g>
+              </g>
+            </svg></div></div>
         <div class="modal-head">
           <h2 id="victory-title" class="modal-title">🏆 승리 결과</h2>
         </div>
