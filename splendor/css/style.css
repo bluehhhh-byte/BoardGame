@@ -161,41 +161,43 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .opp-name {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
   color: #fff;
 }
 
 .opp-vp {
   font-family: 'Cinzel', serif;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
   color: var(--gold-primary);
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
 }
 
 .opp-stats {
-  font-size: 11.5px;
-  color: var(--text-muted);
+  font-size: 13px;
+  color: var(--text-sub);
   display: flex;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .opp-bonuses-row {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
 .opp-b-chip {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 /* Market Stage */
@@ -234,12 +236,12 @@ body {
 }
 
 .noble-tile {
-  width: 78px;
-  height: 78px;
+  width: 88px;
+  height: 88px;
   background: linear-gradient(135deg, #1e293b, #0f172a);
   border: 2px solid #eab308;
   border-radius: 10px;
-  padding: 6px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -248,24 +250,26 @@ body {
 
 .noble-vp {
   font-family: 'Cinzel', serif;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
-  color: #fff;
+  color: #fef08a;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.8);
 }
 
 .noble-costs {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .noble-chip {
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 800;
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 2px 6px;
+  border-radius: 4px;
   display: inline-block;
   align-self: flex-start;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 /* Market Rows */
@@ -282,8 +286,8 @@ body {
 }
 
 .deck-pile {
-  width: 90px;
-  height: 130px;
+  width: 96px;
+  height: 144px;
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -300,14 +304,14 @@ body {
 
 .deck-lvl {
   font-family: 'Cinzel', serif;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
 }
 
 .deck-cnt {
-  font-size: 11px;
-  font-weight: 700;
-  opacity: 0.85;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.95;
 }
 
 .cards-grid {
@@ -319,22 +323,23 @@ body {
 
 /* Dev Card */
 .dev-card {
-  height: 130px;
+  height: 144px;
   background: #1e293b;
-  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
   border-radius: 10px;
-  padding: 8px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
   transition: all 0.15s ease;
 }
 
 .dev-card.affordable {
   border-color: #22c55e;
-  box-shadow: 0 0 14px rgba(34, 197, 94, 0.45);
+  border-width: 2px;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.55);
 }
 
 .card-head {
@@ -345,49 +350,53 @@ body {
 
 .card-vp {
   font-family: 'Cinzel', serif;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 800;
   color: #fff;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
 }
 
 .card-bonus {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
 }
 
 .card-cost-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .cost-pill {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 1px 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 8px;
   border-radius: 4px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   align-self: flex-start;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .card-action-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(15, 23, 42, 0.92);
   border-radius: 10px;
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px;
+  gap: 10px;
+  padding: 12px;
 }
 
 .dev-card:hover .card-action-overlay {
@@ -397,12 +406,18 @@ body {
 .btn-card-buy,
 .btn-card-res {
   width: 100%;
-  padding: 5px 0;
+  padding: 8px 0;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   border: none;
+  transition: transform 0.15s ease;
+}
+
+.btn-card-buy:not(:disabled):hover,
+.btn-card-res:not(:disabled):hover {
+  transform: scale(1.03);
 }
 
 .btn-card-buy {
@@ -461,17 +476,17 @@ body {
 }
 
 .gem-token-btn {
-  width: 54px;
-  height: 54px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  border: 2.5px solid #fff;
+  border: 3px solid #fff;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
   position: relative;
   transition: all 0.15s ease;
 }
@@ -482,19 +497,23 @@ body {
 }
 
 .gem-token-btn.selected {
-  outline: 3px solid #facc15;
-  outline-offset: 2px;
-  transform: translateY(-4px) scale(1.06);
+  outline: 4px solid #facc15;
+  outline-offset: 3px;
+  transform: translateY(-4px) scale(1.08);
 }
 
 .token-count {
-  font-size: 14px;
-  line-height: 1;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
 }
 
 .token-name {
-  font-size: 9px;
-  opacity: 0.85;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
 }
 
 .sel-count-badge {
@@ -504,12 +523,14 @@ body {
   background: #facc15;
   color: #000;
   border-radius: 50%;
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
-  font-weight: 800;
+  width: 22px;
+  height: 22px;
+  font-size: 12.5px;
+  font-weight: 900;
   display: grid;
   place-items: center;
+  border: 2px solid #000;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.5);
 }
 
 .bank-actions-row {
@@ -519,27 +540,34 @@ body {
 
 .btn-take,
 .btn-clear {
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 12px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 800;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .btn-take {
   background: var(--gold-primary);
   color: #0f172a;
   border: none;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.4);
 }
 
 .btn-take:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .btn-clear {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
   color: #fff;
 }
 
@@ -558,8 +586,8 @@ body {
 
 /* My Dashboard */
 .my-dashboard {
-  background: rgba(15, 23, 42, 0.85);
-  border: 1.5px solid var(--border-gold);
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid var(--border-gold);
   border-radius: 16px;
   padding: 18px 24px;
   display: grid;
@@ -575,45 +603,53 @@ body {
 }
 
 .my-label {
-  font-size: 11.5px;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--text-muted);
 }
 
 .my-vp {
   font-family: 'Cinzel', serif;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 34px;
+  font-weight: 900;
   color: var(--gold-primary);
+  line-height: 1.1;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.5);
 }
 
 .my-sub {
-  font-size: 12px;
-  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
 }
 
 .dash-sec-label {
-  font-size: 11.5px;
-  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  color: #cbd5e1;
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
 }
 
 .tokens-badge-wrap,
 .bonuses-badge-wrap {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .my-token-badge,
 .my-bonus-badge {
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 11.5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
 }
 
 .reserved-badge-wrap {
@@ -623,6 +659,9 @@ body {
 }
 
 .empty-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
   font-size: 11.5px;
   color: var(--text-muted);
 }

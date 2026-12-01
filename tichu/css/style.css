@@ -231,59 +231,62 @@ body {
 }
 
 .seat-player-name {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 800;
   color: #fff;
 }
 
 .seat-card-count {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 800;
   color: var(--gold-bright);
 }
 
 .seat-mini-backs {
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 28px;
+  gap: 3px;
+  height: 30px;
   overflow: hidden;
 }
 
 .mini-card-back {
-  width: 14px;
-  height: 22px;
+  width: 16px;
+  height: 24px;
   background: linear-gradient(135deg, #78350f, #451a03);
-  border: 1px solid #d97706;
-  border-radius: 3px;
+  border: 1.5px solid #d97706;
+  border-radius: 4px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.5);
 }
 
 .tichu-badge-grand {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: #ef4444;
   color: #fff;
+  border: 1px solid #b91c1c;
 }
 
 .tichu-badge-small {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: #f59e0b;
   color: #000;
+  border: 1px solid #d97706;
 }
 
 .tichu-badge-finish {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: #10b981;
   color: #fff;
+  border: 1px solid #059669;
 }
 
 /* Center Trick Arena */
@@ -294,52 +297,55 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .top-combo-banner {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   color: var(--gold-bright);
-  background: rgba(0, 0, 0, 0.5);
-  padding: 4px 16px;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 6px 20px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1.5px solid var(--gold-bright);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.5);
 }
 
 .trick-cards-wrap {
-  min-height: 120px;
+  min-height: 130px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .empty-trick-hint {
-  font-size: 13.5px;
-  color: rgba(255, 255, 255, 0.4);
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.5);
   font-style: italic;
+  font-weight: 600;
 }
 
 .played-combo-cluster {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .cluster-player-tag {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   color: #a7f3d0;
-  background: rgba(0, 0, 0, 0.6);
-  padding: 2px 8px;
-  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(16, 185, 129, 0.4);
 }
 
 .cards-fan-cluster {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 /* South Player (Human Hand) */
@@ -349,24 +355,28 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .south-control-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .action-btn {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 800;
-  padding: 8px 18px;
+  min-height: 44px;
+  padding: 10px 22px;
   border-radius: var(--radius-sm);
   border: none;
   cursor: pointer;
   transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .action-btn:disabled {
@@ -387,29 +397,32 @@ body {
 }
 
 .btn-pass {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: var(--text-sub);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
 }
 
 .btn-pass:not(:disabled):hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   color: #fff;
 }
 
 .btn-grand {
   background: linear-gradient(135deg, #ef4444, #b91c1c);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
 }
 
 .btn-small {
   background: linear-gradient(135deg, #f59e0b, #d97706);
   color: #000;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
 }
 
 .btn-deal {
   background: #3b82f6;
   color: #fff;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
 }
 
 /* My Hand Cards Row */
@@ -418,8 +431,8 @@ body {
   align-items: center;
   justify-content: center;
   flex-wrap: nowrap;
-  gap: -14px;
-  padding: 8px 0;
+  gap: -10px;
+  padding: 10px 0;
   overflow-x: auto;
   max-width: 100%;
 }
@@ -427,16 +440,16 @@ body {
 /* Tichu Card Styles */
 .tc-card {
   position: relative;
-  width: 68px;
-  height: 98px;
+  width: 78px;
+  height: 114px;
   background: #fff;
-  border-radius: 7px;
-  border: 1.5px solid #334155;
+  border-radius: 9px;
+  border: 2px solid #334155;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 6px 7px;
+  padding: 7px 8px;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
   flex-shrink: 0;
 }
@@ -476,13 +489,13 @@ body {
 
 .tc-card-rank {
   font-family: var(--font-title);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 900;
   line-height: 1;
 }
 
 .tc-card-icon {
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .tc-card-center {
@@ -493,7 +506,7 @@ body {
 }
 
 .tc-card-center-icon {
-  font-size: 24px;
+  font-size: 32px;
 }
 
 .tc-card-bottom {
@@ -504,16 +517,17 @@ body {
 
 .tc-card-rank-sub {
   font-family: var(--font-title);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 900;
   line-height: 1;
 }
 
 .card-point-tag {
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 800;
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(0,0,0,0.15);
 }
 
 .card-point-tag.pos {

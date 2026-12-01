@@ -143,32 +143,36 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 14.5px;
   font-weight: 800;
 }
 
 .p-score {
   font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: 900;
   color: var(--gold-accent);
 }
 
 .p-meeples-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .meeple-count-label {
-  font-size: 10.5px;
-  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: 800;
+  color: #e2e8f0;
 }
 
 .mini-meeple-dot {
-  width: 9px;
-  height: 9px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  border: 1.5px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.6);
 }
 
 /* Board Container & Layer */
@@ -202,7 +206,7 @@ body {
   width: 72px;
   height: 72px;
   background: #15803d; /* lush meadow base */
-  border: 1px solid rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(0, 0, 0, 0.6);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
   border-radius: 4px;
   overflow: hidden;
@@ -215,26 +219,26 @@ body {
 }
 
 .edge-top {
-  top: 0; left: 0; right: 0; height: 18px;
+  top: 0; left: 0; right: 0; height: 20px;
 }
 .edge-right {
-  top: 0; right: 0; bottom: 0; width: 18px;
+  top: 0; right: 0; bottom: 0; width: 20px;
 }
 .edge-bottom {
-  bottom: 0; left: 0; right: 0; height: 18px;
+  bottom: 0; left: 0; right: 0; height: 20px;
 }
 .edge-left {
-  top: 0; left: 0; bottom: 0; width: 18px;
+  top: 0; left: 0; bottom: 0; width: 20px;
 }
 
 .edge-C {
   background: linear-gradient(135deg, #b45309, #78350f);
-  border: 1px solid #d97706;
+  border: 1.5px solid #d97706;
 }
 
 .edge-R {
-  background: #e7e5e4;
-  border: 2px dashed #78716c;
+  background: #f5f5f4;
+  border: 2px solid #57534e;
 }
 
 .edge-F {
@@ -251,26 +255,26 @@ body {
 }
 
 .tile-monastery-icon {
-  font-size: 22px;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+  font-size: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
 }
 
 .tile-pennant-badge {
-  font-size: 16px;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+  font-size: 18px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
 }
 
 .meeple-marker {
   position: absolute;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  border: 2px solid #fff;
+  border: 2.5px solid #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.8);
   z-index: 10;
   animation: meepleBounce 0.3s ease;
 }
@@ -287,7 +291,7 @@ body {
   width: 72px;
   height: 72px;
   border: 2px dashed #facc15;
-  background: rgba(250, 204, 21, 0.15);
+  background: rgba(250, 204, 21, 0.2);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -298,14 +302,15 @@ body {
 }
 
 .legal-spot-cell span {
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 30px;
+  font-weight: 900;
   color: #fef08a;
+  text-shadow: 0 2px 5px rgba(0,0,0,0.8);
 }
 
 .legal-spot-cell:hover {
-  background: rgba(250, 204, 21, 0.4);
-  transform: scale(1.06);
+  background: rgba(250, 204, 21, 0.45);
+  transform: scale(1.08);
 }
 
 /* Current Tile Dock */
@@ -313,14 +318,14 @@ body {
   position: absolute;
   bottom: 24px;
   right: 24px;
-  background: rgba(10, 16, 13, 0.92);
-  border: 2px solid var(--border-gold);
+  background: rgba(10, 16, 13, 0.95);
+  border: 2.5px solid var(--border-gold);
   border-radius: var(--radius-md);
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.8);
+  gap: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
   z-index: 30;
 }
 
@@ -330,14 +335,14 @@ body {
 }
 
 .dock-kicker {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.2px;
   color: var(--gold-accent);
 }
 
 .dock-tile-name {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 800;
   color: #fff;
 }
@@ -345,7 +350,7 @@ body {
 .dock-body {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .tile-preview-wrap {
@@ -355,20 +360,25 @@ body {
 }
 
 .btn-rotate-tile {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 800;
-  padding: 10px 14px;
+  min-height: 44px;
+  padding: 12px 20px;
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, #eab308, #ca8a04);
   border: none;
   color: #000;
   cursor: pointer;
   transition: all 0.18s ease;
+  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn-rotate-tile:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.4);
+  box-shadow: 0 6px 16px rgba(234, 179, 8, 0.5);
 }
 
 /* Meeple Placement Dialog Bar */
@@ -378,10 +388,10 @@ body {
   left: 50%;
   transform: translateX(-50%) translateY(100px);
   background: #18181b;
-  border: 2px solid var(--border-gold);
+  border: 2.5px solid var(--border-gold);
   border-radius: var(--radius-md);
-  padding: 14px 20px;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
+  padding: 16px 24px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.9);
   display: none;
   z-index: 40;
   transition: transform 0.25s ease;
@@ -395,41 +405,45 @@ body {
 .dialog-content {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
 }
 
 .dialog-title {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   color: #fef08a;
 }
 
 .meeple-options-wrap {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .btn-meeple-opt {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 800;
-  padding: 8px 14px;
+  min-height: 44px;
+  padding: 10px 20px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
   cursor: pointer;
   transition: all 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn-meeple-opt:hover {
-  background: rgba(234, 179, 8, 0.25);
+  background: rgba(234, 179, 8, 0.3);
   border-color: var(--gold-accent);
 }
 
 .btn-meeple-opt.btn-skip {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.25);
   border-color: #ef4444;
   color: #fca5a5;
 }
