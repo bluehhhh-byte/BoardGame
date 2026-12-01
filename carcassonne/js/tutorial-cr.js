@@ -6,11 +6,11 @@
     const STORAGE_KEY = 'boardgame-tutorial-carcassonne-v1';
     const ME = 0;
 
-    // 연습 판 시나리오 (좌표: 오른쪽 +x, 위쪽 +y, 시작 타일 D는 (0,0))
+    // 연습 판 시나리오 (좌표: 오른쪽 +x, 위쪽 +y, 시작 타일 J(성곽 + 직선 도로)는 (0,0))
     //  턴0 나   : E(성곽 입구)를 180° 돌려 (0,1)에 → 시작 타일과 성곽 완성(4점) + 기사
     //  턴1 동쪽 : U(직선 도로)를 90° 돌려 (1,0)에 + 도둑
     //  턴2 나   : J(성벽과 직선 도로)를 (2,0)에 → 도로는 동쪽이 차지, 성곽에만 기사
-    //  턴3 동쪽 : B(수도원)를 (-1,0)에 + 수도사
+    //  턴3 동쪽 : B(수도원)를 (0,-1)에 + 수도사
     const LOCK_BY_TURN = {
         0: { x: 0, y: 1, rot: 180 },
         2: { x: 2, y: 0, rot: 0 }
@@ -64,7 +64,7 @@
             chooseTilePlacement(g) {
                 const t = g.currentTile.typeId;
                 if (t === 'U') return { x: 1, y: 0, rotation: 90 };
-                if (t === 'B') return { x: -1, y: 0, rotation: 0 };
+                if (t === 'B') return { x: 0, y: -1, rotation: 0 };
                 return g.getLegalPlacements(g.currentTile)[0] || null;
             },
             chooseMeeplePlacement(g, id, x, y) {
@@ -80,24 +80,25 @@
             document.querySelectorAll('#meeple-options-wrap .btn-skip').forEach(b => { b.disabled = true; });
         }
 
-        // 연습 장면(x -1~2, y 0~1)을 보드 가운데에 둔다.
+        // 연습 장면(x 0~2, y -1~1, 세 줄)을 보드 가운데에 둔다.
         // 좁은 화면에서는 말풍선·미플 메뉴·타일 도크가 아래쪽을 차지하므로 장면을 보드 맨 위로 올린다.
         function placeScene() {
-            UI.centerOn(0.5, 0.5);
+            UI.centerOn(1, 0);
             const stage = el('board-container').getBoundingClientRect();
             const dock = document.querySelector('.current-tile-dock').getBoundingClientRect();
             let dy = 0;
             if (window.innerWidth <= 640) {
-                dy = Math.min(0, 12 + TILE - stage.height / 2);
+                dy = Math.min(0, 12 + 1.5 * TILE - stage.height / 2);
             } else {
-                dy = -Math.max(0, stage.top + stage.height / 2 + TILE - (dock.top - 10));
+                dy = -Math.max(0, stage.top + stage.height / 2 + 1.5 * TILE - (dock.top - 10));
             }
-            if (dy) UI.centerOn(0.5, 0.5, 0, Math.round(dy));
+            if (dy) UI.centerOn(1, 0, 0, Math.round(dy));
         }
 
         function setup() {
             const g = eng();
             saved = { game: g };
+            UI.setAutoPan(false); // 연습 장면은 직접 맞춰 둔 위치를 유지한다
             UI.loadGame(buildPracticeEngine(), [null, scriptedAI]);
             placeScene();
             const wrap = el('meeple-options-wrap');
@@ -112,6 +113,7 @@
             if (!saved) return;
             if (skipObserver) { skipObserver.disconnect(); skipObserver = null; }
             saved = null;
+            UI.setAutoPan(true);
             UI.newGame();
         }
 
@@ -140,7 +142,7 @@
                 target: '#board-layer .board-tile',
                 title: '① 시작 타일과 색깔',
                 text: '<p>가운데 타일이 <strong>시작 타일</strong>이에요. 변의 색으로 지형을 읽어요.</p>' +
-                      '<p><strong>갈색 = 성곽</strong>, <strong>흰색 = 도로</strong>, <strong>초록 = 들판</strong>. 이 타일은 위쪽이 성곽이고, 오른쪽과 아래쪽 도로가 이어져 있어요.</p>'
+                      '<p><strong>갈색 = 성곽</strong>, <strong>흰색 = 도로</strong>, <strong>초록 = 들판</strong>. 이 타일은 위쪽이 성곽이고, 왼쪽과 오른쪽을 잇는 직선 도로가 지나가요.</p>'
             },
             {
                 target: '.current-tile-dock',
@@ -209,9 +211,9 @@
                 waitFor: () => tileHasMeeple(2, 0)
             },
             {
-                target: () => tileSel(-1, 0),
+                target: () => tileSel(0, -1),
                 title: '⑩ 수도원',
-                text: '<p>동쪽이 <strong>수도원</strong> 타일(⛪)을 시작 타일 왼쪽에 놓고 <strong>수도사</strong>를 올렸어요.</p>' +
+                text: '<p>동쪽이 <strong>수도원</strong> 타일(⛪)을 시작 타일 아래에 놓고 <strong>수도사</strong>를 올렸어요.</p>' +
                       '<p>수도원은 <strong>주변 8칸이 모두 타일로 채워지면 9점</strong>(자기 칸 포함 9칸)이고 수도사도 돌아와요.</p>'
             },
             {

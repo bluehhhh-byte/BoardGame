@@ -27,12 +27,15 @@
         <span id="remaining-tiles-count" class="round-pill">남은 타일: 71 / 72장</span>
       </div>
       <div class="topbar-right">
-        <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
-        <a href="../high-society/" class="topbar-btn suite-link">#02 하이소사이어티</a>
-        <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스다이스</a>
-        <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
-        <a href="../modern-art/" class="topbar-btn suite-link">#05 모던아트</a>
-        <a href="../tichu/" class="topbar-btn suite-link">#06 티츄</a>
+        <button type="button" id="more-games-btn" class="topbar-btn more-games-btn" aria-expanded="false" aria-controls="suite-nav">다른 게임 ▾</button>
+        <nav id="suite-nav" class="suite-nav" aria-label="BoardGame Suite 게임 목록">
+          <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
+          <a href="../high-society/" class="topbar-btn suite-link">#02 하이소사이어티</a>
+          <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스다이스</a>
+          <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
+          <a href="../modern-art/" class="topbar-btn suite-link">#05 모던아트</a>
+          <a href="../tichu/" class="topbar-btn suite-link">#06 티츄</a>
+        </nav>
         <button type="button" id="recenter-btn" class="topbar-btn">🎯 중앙</button>
         <button type="button" id="tutorial-btn" class="topbar-btn">튜토리얼</button>
         <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
@@ -59,10 +62,11 @@
         </div>
         <div class="dock-body">
           <div id="drawn-tile-preview" class="tile-preview-wrap"></div>
-          <button type="button" id="rotate-tile-btn" class="btn-rotate-tile" title="타일 90도 시계방향 회전">
+          <button type="button" id="rotate-tile-btn" class="btn-rotate-tile" title="타일 90도 시계방향 회전 (키보드: R)">
             <span>↻ 90° 회전</span>
           </button>
         </div>
+        <div id="placement-hint" class="placement-hint" aria-live="polite"></div>
       </aside>
     </main>
   </div>

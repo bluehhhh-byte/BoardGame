@@ -18,6 +18,7 @@
   let isAiThinking = false;
   let currentRotation = 0;
   let gameGen = 0; // 게임이 바뀌면 이전 게임의 AI 타이머를 무효화한다 (튜토리얼 연습 판 전환용)
+  let autoPan = true; // 놓을 칸·상대가 둔 타일이 화면 밖이면 보드를 자동으로 옮긴다 (튜토리얼 연습 중엔 끈다)
 
   // Board pan state
   let panX = 0;
@@ -90,11 +91,22 @@
       window.addEventListener('touchend', () => { isDragging = false; });
     }
 
-    document.getElementById('rotate-tile-btn')?.addEventListener('click', () => {
-      currentRotation = (currentRotation + 90) % 360;
-      CarcassonneAudio.playTileRotate();
-      renderCurrentTilePreview();
-      renderLegalPlacementHighlights();
+    document.getElementById('rotate-tile-btn')?.addEventListener('click', rotateTile);
+
+    // 키보드: R = 타일 회전
+    document.addEventListener('keydown', (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'r' || e.key === 'R') rotateTile();
+    });
+
+    // 좁은 화면: 다른 게임 링크 접기/펼치기
+    document.getElementById('more-games-btn')?.addEventListener('click', () => {
+      const nav = document.getElementById('suite-nav');
+      const btn = document.getElementById('more-games-btn');
+      if (!nav) return;
+      const open = nav.classList.toggle('open');
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
 
     document.getElementById('recenter-btn')?.addEventListener('click', () => {
@@ -208,130 +220,148 @@
     layer.innerHTML = html;
   }
 
-  function buildBaseTerrainSvg(tile) {
-    const id = tile.typeId;
-    const base = tile.baseEdges || tile.edges; // [Top, Right, Bottom, Left]
-    const rot = tile.rotation || 0;
-    const parts = [];
+  // ---------- 타일 그림: 엔진이 알려 주는 '같은 도로/같은 성곽' 그룹 그대로 그린다 ----------
+  const MID = [[42, 0], [84, 42], [42, 84], [0, 42]]; // 위, 오른쪽, 아래, 왼쪽 변의 가운데
 
-    // Meadow base with subtle texture
+  function rotPt(x, y, k) {
+    for (let i = 0; i < k; i++) { const nx = 84 - y; y = x; x = nx; }
+    return [x, y];
+  }
+
+  function shapePath(segs, k) {
+    return segs.map(sg => {
+      if (sg[0] === 'Z') return 'Z';
+      const pts = [];
+      for (let i = 1; i < sg.length; i += 2) {
+        const [x, y] = rotPt(sg[i], sg[i + 1], k);
+        pts.push(`${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`);
+      }
+      return sg[0] + ' ' + pts.join(' ');
+    }).join(' ');
+  }
+
+  // 기본 도형 (위쪽 기준)과 회전 횟수 k
+  const SHAPE_CAP = [['M', 0, 0], ['L', 84, 0], ['Q', 42, 34, 0, 0], ['Z']];
+  const SHAPE_CORNER = [['M', 0, 0], ['L', 84, 0], ['Q', 52, 52, 0, 84], ['Z']]; // 위+왼쪽
+  const SHAPE_BAND = [['M', 0, 0], ['L', 84, 0], ['Q', 64, 42, 84, 84], ['L', 0, 84], ['Q', 20, 42, 0, 0], ['Z']]; // 위+아래
+  const SHAPE_THREE = [['M', 0, 0], ['L', 84, 0], ['L', 84, 84], ['Q', 42, 50, 0, 84], ['Z']]; // 아래만 빠짐
+
+  function cityPath(edges) {
+    const n = edges.length;
+    if (n === 4) return 'M 0,0 L 84,0 L 84,84 L 0,84 Z';
+    if (n === 1) return shapePath(SHAPE_CAP, edges[0]);
+    if (n === 2) {
+      if (Math.abs(edges[1] - edges[0]) === 2) return shapePath(SHAPE_BAND, edges[0] === 0 ? 0 : 1);
+      let first = edges[0];
+      for (let f = 0; f < 4; f++) { if (edges.includes(f) && edges.includes((f + 1) % 4)) { first = f; break; } }
+      return shapePath(SHAPE_CORNER, (first - 3 + 4) % 4);
+    }
+    let missing = 0;
+    for (let e = 0; e < 4; e++) if (!edges.includes(e)) missing = e;
+    return shapePath(SHAPE_THREE, (missing - 2 + 4) % 4);
+  }
+
+  function roadPath(edges) {
+    if (edges.length === 1) {
+      const [x, y] = MID[edges[0]];
+      return `M ${x},${y} L 42,42`;
+    }
+    const [a, b] = edges;
+    const [ax, ay] = MID[a];
+    const [bx, by] = MID[b];
+    return Math.abs(a - b) === 2 ? `M ${ax},${ay} L ${bx},${by}` : `M ${ax},${ay} Q 42,42 ${bx},${by}`;
+  }
+
+  // 아이콘/미플을 놓을 자리 (타일 좌표 0~84)
+  function cityAnchor(edges, pull) {
+    if (edges.length === 4) return [42, 42];
+    let sx = 0;
+    let sy = 0;
+    edges.forEach(e => { sx += MID[e][0]; sy += MID[e][1]; });
+    const ax = sx / edges.length;
+    const ay = sy / edges.length;
+    return [42 + (ax - 42) * pull, 42 + (ay - 42) * pull];
+  }
+
+  function roadAnchor(edges) {
+    if (edges.length === 1) {
+      const [x, y] = MID[edges[0]];
+      return [(x + 42) / 2, (y + 42) / 2];
+    }
+    const [a, b] = edges;
+    const [ax, ay] = MID[a];
+    const [bx, by] = MID[b];
+    if (Math.abs(a - b) === 2) return [42, 42];
+    return [0.25 * ax + 21 + 0.25 * bx, 0.25 * ay + 21 + 0.25 * by];
+  }
+
+  function buildBaseTerrainSvg(tile) {
+    const parts = [];
+    const cityFill = '#b45309';
+    const cityStroke = '#fde68a';
+
+    // 들판
     parts.push('<rect x="0" y="0" width="84" height="84" fill="#278c47" />');
     parts.push('<circle cx="20" cy="64" r="3" fill="#1f7a3c" opacity="0.6" />');
     parts.push('<circle cx="66" cy="22" r="2.5" fill="#1f7a3c" opacity="0.6" />');
 
-    // Helper for single-edge bastion path
-    const bastionPaths = {
-      0: 'M 0,0 L 84,0 Q 42,34 0,0 Z',
-      1: 'M 84,0 L 84,84 Q 50,42 84,0 Z',
-      2: 'M 0,84 L 84,84 Q 42,50 0,84 Z',
-      3: 'M 0,0 L 0,84 Q 34,42 0,0 Z'
-    };
-
-    const cityFill = '#b45309';
-    const cityStroke = '#fde68a';
-
-    // 1. Roads (drawn beneath overhanging city gates where needed)
-    const roadIndices = [];
-    for (let i = 0; i < 4; i++) {
-      if (base[i] === 'R') roadIndices.push(i);
-    }
-
-    const midPts = [
-      [42, 0],
-      [84, 42],
-      [42, 84],
-      [0, 42]
-    ];
-
-    function pushRoadPath(d) {
+    // 도로 (성곽보다 먼저 깔아 성문 아래로 들어가게)
+    for (const g of tile.roads) {
+      const d = roadPath(g);
       parts.push(`<path d="${d}" fill="none" stroke="#44403c" stroke-width="15" stroke-linecap="butt" />`);
       parts.push(`<path d="${d}" fill="none" stroke="#f5f5f4" stroke-width="10" stroke-linecap="butt" />`);
     }
-
-    if (roadIndices.length === 2) {
-      const [a, b] = roadIndices;
-      const [ax, ay] = midPts[a];
-      const [bx, by] = midPts[b];
-      if (Math.abs(a - b) === 2) {
-        pushRoadPath(`M ${ax},${ay} L ${bx},${by}`);
-      } else {
-        pushRoadPath(`M ${ax},${ay} Q 42,42 ${bx},${by}`);
-      }
-    } else if (roadIndices.length === 1) {
-      const [ax, ay] = midPts[roadIndices[0]];
-      pushRoadPath(`M ${ax},${ay} L 42,42`);
-    } else if (roadIndices.length >= 3) {
-      for (const rIdx of roadIndices) {
-        const [ax, ay] = midPts[rIdx];
-        pushRoadPath(`M ${ax},${ay} L 42,42`);
-      }
-      // Crossroads village hub
+    // 삼거리·사거리: 마을(교차점)
+    if (tile.roads.length >= 3) {
       parts.push('<rect x="33" y="33" width="18" height="18" rx="4" fill="#78350f" stroke="#fde68a" stroke-width="2" />');
     }
 
-    // 2. Cities (exact Carcassonne topology per tile type)
-    if (id === 'C') {
-      parts.push(`<rect x="0" y="0" width="84" height="84" fill="${cityFill}" />`);
-    } else if (id === 'O' || id === 'P' || id === 'Q' || id === 'R') {
-      // Top + Right + Left connected grand citadel
-      parts.push(`<path d="M 0,0 L 84,0 L 84,84 Q 42,50 0,84 Z" fill="${cityFill}" stroke="${cityStroke}" stroke-width="2.5" />`);
-    } else if (id === 'M' || id === 'N') {
-      // Top + Left connected corner city
-      parts.push(`<path d="M 0,0 L 84,0 Q 52,52 0,84 Z" fill="${cityFill}" stroke="${cityStroke}" stroke-width="2.5" />`);
-    } else if (id === 'S' || id === 'T') {
-      // Top + Right connected corner city
-      parts.push(`<path d="M 0,0 L 84,0 L 84,84 Q 32,52 0,0 Z" fill="${cityFill}" stroke="${cityStroke}" stroke-width="2.5" />`);
-    } else if (id === 'F') {
-      // Right + Left connected bridge city
-      parts.push(`<path d="M 0,0 Q 42,20 84,0 L 84,84 Q 42,64 0,84 Z" fill="${cityFill}" stroke="${cityStroke}" stroke-width="2.5" />`);
-    } else if (id === 'G') {
-      // Top + Bottom connected bridge city
-      parts.push(`<path d="M 0,0 L 84,0 Q 64,42 84,84 L 0,84 Q 20,42 0,0 Z" fill="${cityFill}" stroke="${cityStroke}" stroke-width="2.5" />`);
-    } else {
-      // Separate bastions (D, E, H, I, J, K, L)
-      for (let i = 0; i < 4; i++) {
-        if (base[i] === 'C') {
-          parts.push(`<path d="${bastionPaths[i]}" fill="${cityFill}" stroke="${cityStroke}" stroke-width="2.5" />`);
-        }
-      }
+    // 성곽 (그룹마다 하나의 덩어리)
+    for (const g of tile.cities) {
+      parts.push(`<path d="${cityPath(g)}" fill="${cityFill}" stroke="${cityStroke}" stroke-width="2.5" stroke-linejoin="round" />`);
     }
 
-    // 3. Monastery courtyard in center
+    // 수도원 안뜰
     if (tile.monastery) {
       parts.push('<rect x="24" y="24" width="36" height="36" rx="7" fill="#a16207" stroke="#fef08a" stroke-width="2.5" />');
     }
 
-    return `<svg class="tile-svg" viewBox="0 0 84 84" aria-hidden="true"><g transform="rotate(${rot} 42 42)">${parts.join('')}</g></svg>`;
+    return `<svg class="tile-svg" viewBox="0 0 84 84" aria-hidden="true">${parts.join('')}</svg>`;
+  }
+
+  function meepleSpot(tile) {
+    const m = tile.meeple;
+    if (!m) return [42, 42];
+    if (m.role === 'monk') return [42, 42];
+    if (m.role === 'knight') {
+      const g = tile.cities.find(gr => gr.includes(m.featureIndex));
+      return g ? cityAnchor(g, 0.4) : [42, 42];
+    }
+    const g = tile.roads.find(gr => gr.includes(m.featureIndex));
+    return g ? roadAnchor(g) : [42, 42];
   }
 
   function renderTileMarkup(tile, leftPx, topPx) {
     const svgArt = buildBaseTerrainSvg(tile);
 
-    let monasteryBadge = tile.monastery
+    const monasteryBadge = tile.monastery
       ? '<span class="tile-overlay-badge" style="left:42px; top:42px; font-size:24px;">⛪</span>'
       : '';
 
     let pennantBadge = '';
-    if (tile.pennant) {
-      // Place shield slightly toward top-left of city mass so it doesn't collide with center meeple
-      pennantBadge = '<span class="tile-overlay-badge" style="left:26px; top:24px; font-size:18px;">🛡️</span>';
+    if (tile.pennant && tile.cities.length > 0) {
+      const [px, py] = cityAnchor(tile.cities[0], 0.8);
+      pennantBadge = `<span class="tile-overlay-badge" style="left:${Math.round(px)}px; top:${Math.round(py)}px; font-size:18px;">🛡️</span>`;
     }
 
     let meepleMarker = '';
     if (tile.meeple) {
       const pColor = engine.players[tile.meeple.playerId].color;
-      const posMap = {
-        '-1': [42, 42],
-        '0': [42, 16],
-        '1': [68, 42],
-        '2': [42, 68],
-        '3': [16, 42]
-      };
-      const [mx, my] = posMap[String(tile.meeple.featureIndex)] || [42, 42];
+      const [mx, my] = meepleSpot(tile);
       const roleKo = tile.meeple.role === 'knight' ? '기사(성곽)' : (tile.meeple.role === 'thief' ? '도둑(도로)' : '수도사(수도원)');
       const icon = tile.meeple.role === 'knight' ? '🏰' : (tile.meeple.role === 'thief' ? '🛣️' : '⛪');
       meepleMarker = `
-        <div class="meeple-marker" style="left:${mx}px; top:${my}px; background:${pColor};" title="${engine.players[tile.meeple.playerId].name} · ${roleKo}">
+        <div class="meeple-marker" style="left:${Math.round(mx)}px; top:${Math.round(my)}px; background:${pColor};" title="${engine.players[tile.meeple.playerId].name} · ${roleKo}">
           ${icon}
         </div>
       `;
@@ -358,58 +388,123 @@
       return;
     }
 
-    const rotatedTile = createTileInstance({
-      id: engine.currentTile.typeId,
-      name: engine.currentTile.name,
-      edges: engine.currentTile.baseEdges,
-      monastery: engine.currentTile.monastery,
-      pennant: engine.currentTile.pennant
-    }, currentRotation);
-
+    const rotatedTile = createTileInstance(engine.currentTile, currentRotation);
     previewWrap.innerHTML = renderTileMarkup(rotatedTile, 0, 0);
     if (tileNameEl) {
       tileNameEl.textContent = `${rotatedTile.name} (${currentRotation}°)`;
     }
   }
 
+  function setPlacementHint(text, tone) {
+    const el = document.getElementById('placement-hint');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'placement-hint' + (tone ? ' ' + tone : '');
+  }
+
+  function clearLegalHighlights() {
+    document.querySelectorAll('#board-layer .legal-spot-cell').forEach(n => n.remove());
+  }
+
+  // 지금 방향으로 놓을 수 있는 칸만 다시 그린다. 이전에 그린 칸은 항상 먼저 지운다.
   function renderLegalPlacementHighlights() {
+    clearLegalHighlights();
     const layer = document.getElementById('board-layer');
-    if (!layer || engine.currentPlayer !== 0 || engine.phase !== 'place_tile' || !engine.currentTile) return;
+    if (!layer) return [];
 
-    const rotatedTile = createTileInstance({
-      id: engine.currentTile.typeId,
-      name: engine.currentTile.name,
-      edges: engine.currentTile.baseEdges,
-      monastery: engine.currentTile.monastery,
-      pennant: engine.currentTile.pennant
-    }, currentRotation);
-
-    const spots = [];
-    const checked = new Set();
-    for (const key of engine.board.keys()) {
-      const [bx, by] = key.split(',').map(Number);
-      const adj = [[bx, by + 1], [bx + 1, by], [bx, by - 1], [bx - 1, by]];
-      for (const [x, y] of adj) {
-        const spotKey = `${x},${y}`;
-        if (engine.board.has(spotKey) || checked.has(spotKey)) continue;
-        checked.add(spotKey);
-        if (engine.canPlaceTileAt(x, y, rotatedTile)) {
-          spots.push({ x, y });
-        }
-      }
+    if (!engine.currentTile || engine.phase === 'game_over') { setPlacementHint(''); return []; }
+    if (engine.currentPlayer !== 0) {
+      setPlacementHint(`${engine.players[engine.currentPlayer].name}이(가) 두는 중…`);
+      return [];
     }
+    if (engine.phase !== 'place_tile') { setPlacementHint(''); return []; }
 
-    for (const s of spots) {
-      const px = s.x * TILE_SIZE;
-      const py = -s.y * TILE_SIZE;
+    const spots = engine.getLegalSpots(engine.currentTile, currentRotation);
+
+    for (const sp of spots) {
       const cell = document.createElement('div');
       cell.className = 'legal-spot-cell';
-      cell.style.left = `${px}px`;
-      cell.style.top = `${py}px`;
+      cell.style.left = `${sp.x * TILE_SIZE}px`;
+      cell.style.top = `${-sp.y * TILE_SIZE}px`;
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('tabindex', '0');
+      cell.setAttribute('aria-label', `타일 놓기: 좌표 ${sp.x}, ${sp.y}`);
       cell.innerHTML = '<span>+</span>';
-      cell.addEventListener('click', () => onHumanPlaceTile(s.x, s.y));
+      cell.addEventListener('click', () => onHumanPlaceTile(sp.x, sp.y));
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onHumanPlaceTile(sp.x, sp.y); }
+      });
       layer.appendChild(cell);
     }
+
+    if (spots.length > 0) {
+      setPlacementHint(`놓을 수 있는 칸 ${spots.length}곳 · 노란 + 칸을 눌러 놓으세요`, 'ok');
+      if (autoPan) focusSpotsIfHidden(spots);
+    } else {
+      const total = engine.getLegalPlacements(engine.currentTile).length;
+      setPlacementHint(`이 방향으론 놓을 칸이 없어요 · ↻ 회전해 보세요 (다른 방향 ${total}곳)`, 'warn');
+    }
+    return spots;
+  }
+
+  // ---------- 보드 시야: 놓을 칸이 화면 밖이면 자동으로 보이는 곳으로 옮긴다 ----------
+  function visibleArea() {
+    const el = document.getElementById('board-container');
+    let w = el ? el.clientWidth : 0;
+    let h = el ? el.clientHeight : 0;
+    const dock = document.querySelector('.current-tile-dock');
+    if (dock && window.innerWidth <= 640) h -= dock.offsetHeight + 14; // 좁은 화면에선 도크가 아래를 덮는다
+    return { w, h };
+  }
+
+  function panToShow(cells, margin = 24) {
+    if (!cells || cells.length === 0) return;
+    const area = visibleArea();
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    cells.forEach(c => {
+      const px = c.x * TILE_SIZE;
+      const py = -c.y * TILE_SIZE;
+      minX = Math.min(minX, px); maxX = Math.max(maxX, px + TILE_SIZE);
+      minY = Math.min(minY, py); maxY = Math.max(maxY, py + TILE_SIZE);
+    });
+    let nx = panX;
+    let ny = panY;
+    const left = minX + panX;
+    const right = maxX + panX;
+    const top = minY + panY;
+    const bottom = maxY + panY;
+    if (right - left > area.w - 2 * margin) nx = Math.round(area.w / 2 - (minX + maxX) / 2);
+    else if (left < margin) nx += margin - left;
+    else if (right > area.w - margin) nx -= right - (area.w - margin);
+    if (bottom - top > area.h - 2 * margin) ny = Math.round(area.h / 2 - (minY + maxY) / 2);
+    else if (top < margin) ny += margin - top;
+    else if (bottom > area.h - margin) ny -= bottom - (area.h - margin);
+    if (nx !== panX || ny !== panY) {
+      panX = nx;
+      panY = ny;
+      updateBoardTransform();
+    }
+  }
+
+  function focusSpotsIfHidden(spots) {
+    const area = visibleArea();
+    const anyVisible = spots.some(sp => {
+      const l = sp.x * TILE_SIZE + panX;
+      const tp = -sp.y * TILE_SIZE + panY;
+      return l >= 0 && tp >= 0 && l + TILE_SIZE <= area.w && tp + TILE_SIZE <= area.h;
+    });
+    if (!anyVisible) panToShow(spots.slice(0, 4));
+  }
+
+  function rotateTile() {
+    if (engine.currentPlayer !== 0 || engine.phase !== 'place_tile' || !engine.currentTile) return;
+    currentRotation = (currentRotation + 90) % 360;
+    CarcassonneAudio.playTileRotate();
+    renderCurrentTilePreview();
+    renderLegalPlacementHighlights();
   }
 
   function onHumanPlaceTile(x, y) {
@@ -429,44 +524,27 @@
     }
   }
 
+  const EDGE_KO = ['상단', '우측', '하단', '좌측'];
+
+  function describeEdges(edges) {
+    return edges.map(e => EDGE_KO[e]).join('·');
+  }
+
   function promptHumanMeeplePlacement() {
     const dialog = document.getElementById('meeple-dialog');
-    const { x, y, tile } = engine.lastPlacedPos;
+    const { x, y } = engine.lastPlacedPos;
     if (!dialog) return;
 
     const optionsWrap = document.getElementById('meeple-options-wrap');
-    const edgeNames = ['상단(북)', '우측(동)', '하단(남)', '좌측(서)'];
     let html = '';
 
-    if (tile.monastery) {
-      html += `<button type="button" class="btn-meeple-opt" data-role="monk" data-idx="-1">⛪ 수도원에 수도사 (+9점 잠재)</button>`;
-    }
-
-    // Offer unoccupied city features
-    const separateCityTypes = new Set(['H', 'I']);
-    let offeredConnectedCity = false;
-    for (let e = 0; e < 4; e++) {
-      if (tile.edges[e] === 'C') {
-        if (offeredConnectedCity && !separateCityTypes.has(tile.typeId)) continue;
-        const existing = engine.findMeeplesOnConnectedCity(x, y, e);
-        if (existing.length === 0) {
-          html += `<button type="button" class="btn-meeple-opt" data-role="knight" data-idx="${e}">🏰 ${edgeNames[e]} 성곽에 기사</button>`;
-          offeredConnectedCity = true;
-        }
-      }
-    }
-
-    // Offer unoccupied road features
-    const multiRoadTypes = new Set(['L', 'W', 'X']);
-    let offeredConnectedRoad = false;
-    for (let e = 0; e < 4; e++) {
-      if (tile.edges[e] === 'R') {
-        if (offeredConnectedRoad && !multiRoadTypes.has(tile.typeId)) continue;
-        const existing = engine.findMeeplesOnConnectedRoad(x, y, e);
-        if (existing.length === 0) {
-          html += `<button type="button" class="btn-meeple-opt" data-role="thief" data-idx="${e}">🛣️ ${edgeNames[e]} 도로에 도둑</button>`;
-          offeredConnectedRoad = true;
-        }
+    for (const o of engine.getMeepleOptions(x, y)) {
+      if (o.role === 'monk') {
+        html += `<button type="button" class="btn-meeple-opt" data-role="monk" data-idx="-1">⛪ 수도원에 수도사 (+9점 잠재)</button>`;
+      } else if (o.role === 'knight') {
+        html += `<button type="button" class="btn-meeple-opt" data-role="knight" data-idx="${o.featureIndex}">🏰 ${describeEdges(o.edges)} 성곽에 기사</button>`;
+      } else {
+        html += `<button type="button" class="btn-meeple-opt" data-role="thief" data-idx="${o.featureIndex}">🛣️ ${describeEdges(o.edges)} 도로에 도둑</button>`;
       }
     }
 
@@ -538,6 +616,7 @@
     }
 
     renderAll();
+    if (autoPan && engine.lastPlacedPos) panToShow([engine.lastPlacedPos]);
     isAiThinking = false;
 
     if (engine.phase === 'game_over') {
@@ -599,6 +678,7 @@
     tileSize: TILE_SIZE,
     getEngine: () => engine,
     getRotation: () => currentRotation,
+    setAutoPan(flag) { autoPan = Boolean(flag); },
     // 준비된 엔진과 AI 목록으로 판을 통째로 교체한다
     loadGame(eng, aiList) {
       gameGen++;

@@ -126,35 +126,24 @@
       const player = engine.players[playerId];
       if (player.meeples <= 0) return null;
 
-      const tile = engine.getTileAt(placedX, placedY);
-      if (!tile) return null;
+      // 엔진이 알려 주는 '아직 비어 있는' 도로·성곽·수도원 자리만 고른다
+      const options = engine.getMeepleOptions(placedX, placedY);
+      if (options.length === 0) return null;
 
       // 1. Monk on Monastery (High priority if available)
-      if (tile.monastery && player.meeples >= this.profile.meepleConserveThreshold) {
+      const monk = options.find(o => o.role === 'monk');
+      if (monk && player.meeples >= this.profile.meepleConserveThreshold) {
         return { role: 'monk', featureIndex: -1 };
       }
 
       // 2. Knight on City
-      for (let e = 0; e < 4; e++) {
-        if (tile.edges[e] === EDGES.CITY) {
-          const existingMeeples = engine.findMeeplesOnConnectedCity(placedX, placedY, e);
-          if (existingMeeples.length === 0) {
-            // Unoccupied city!
-            return { role: 'knight', featureIndex: e };
-          }
-        }
-      }
+      const knight = options.find(o => o.role === 'knight');
+      if (knight) return { role: 'knight', featureIndex: knight.featureIndex };
 
       // 3. Thief on Road (if meeples plentiful)
       if (player.meeples >= this.profile.meepleConserveThreshold + 1) {
-        for (let e = 0; e < 4; e++) {
-          if (tile.edges[e] === EDGES.ROAD) {
-            const existingMeeples = engine.findMeeplesOnConnectedRoad(placedX, placedY, e);
-            if (existingMeeples.length === 0) {
-              return { role: 'thief', featureIndex: e };
-            }
-          }
-        }
+        const thief = options.find(o => o.role === 'thief');
+        if (thief) return { role: 'thief', featureIndex: thief.featureIndex };
       }
 
       return null; // Skip placing meeple to conserve

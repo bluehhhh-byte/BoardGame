@@ -1,16 +1,18 @@
 /**
- * Carcassonne (카르카손) Official Engine
- * Klaus-Jürgen Wrede's Legendary Tile Placement & Meeple Scoring
- * Designed by Codex, Claude & Gemini; Coded by Hermes
- * 
+ * Carcassonne (카르카손) Engine
+ * Klaus-Jürgen Wrede's tile placement & meeple scoring (base game rules)
+ *
  * Features:
- * - Official 72-tile base game deck (Starting tile at (0, 0) + 71 draw tiles)
+ * - Official 72-tile base game deck (starting tile = city cap + straight road, 71 drawn)
+ * - Every tile lists which edges belong to the SAME city / SAME road (`cities`, `roads` groups),
+ *   so crossroads split into separate roads and a tile can hold two separate cities
  * - 4-direction edge matching (Road, City, Field) & rotation (0°, 90°, 180°, 270°)
- * - Meeple placement on valid uninhabited features (Knight, Thief, Monk, Farmer)
- * - Dynamic BFS connected-component evaluator for Roads, Cities, and Monasteries
- * - Immediate feature completion scoring (Road 1pt/tile, City 2pts/tile + 2pts/pennant, Monastery 9pts)
- * - Meeple return upon feature completion
- * - Final scoring for incomplete roads/cities/monasteries
+ * - Meeple placement (knight / thief / monk) only on a free feature of the just-placed tile
+ * - Feature evaluator over (tile, group) nodes: completeness, tile count, pennants, meeples
+ * - Immediate scoring when a feature completes (Road 1pt/tile, City 2pts/tile + 2pts/pennant, Monastery 9pts),
+ *   majority wins and ties share the full score; meeples return to their owners
+ * - Final scoring of incomplete features with the same majority rule
+ * - Not implemented: farmers / field scoring
  * - 2~5 player support (default 4 players, 7 meeples each)
  * - Seeded deterministic PRNG & headless eval
  */
@@ -30,58 +32,40 @@
     FIELD: 'F'
   };
 
-  // 72 Tile Definitions (Klaus-Jürgen Wrede official base set distribution)
-  // Edges: [Top, Right, Bottom, Left]
+  // 72 official base-game tiles. Edges: [Top, Right, Bottom, Left]
+  // cities / roads: arrays of edge-index groups. Edges in one group belong to ONE connected feature on that tile.
+  // (road groups with a single edge end inside the tile: village / cloister)
   const TILE_DEFINITIONS = [
-    // Type A: Monastery with road
-    { id: 'A', edges: ['F', 'F', 'R', 'F'], monastery: true, pennant: false, count: 2, name: '수도원과 길' },
-    // Type B: Monastery alone
-    { id: 'B', edges: ['F', 'F', 'F', 'F'], monastery: true, pennant: false, count: 4, name: '수도원' },
-    // Type C: All City with pennant
-    { id: 'C', edges: ['C', 'C', 'C', 'C'], monastery: false, pennant: true, count: 1, name: '사방 성벽' },
-    // Type D: City top, Road right & bottom (Starting tile)
-    { id: 'D', edges: ['C', 'R', 'R', 'F'], monastery: false, pennant: false, count: 4, name: '성곽과 꺾인 길' },
-    // Type E: City top alone
-    { id: 'E', edges: ['C', 'F', 'F', 'F'], monastery: false, pennant: false, count: 5, name: '성곽 입구' },
-    // Type F: Curved city with pennant
-    { id: 'F', edges: ['F', 'C', 'F', 'C'], monastery: false, pennant: true, count: 2, name: '관통 성곽' },
-    // Type G: City straight
-    { id: 'G', edges: ['C', 'F', 'C', 'F'], monastery: false, pennant: false, count: 1, name: '직선 성곽' },
-    // Type H: 2 separate small cities
-    { id: 'H', edges: ['C', 'F', 'F', 'C'], monastery: false, pennant: false, count: 3, name: '외곽 성벽 2개' },
-    // Type I: 2 adjacent separate cities
-    { id: 'I', edges: ['C', 'C', 'F', 'F'], monastery: false, pennant: false, count: 2, name: '모퉁이 성벽 2개' },
-    // Type J: City top with straight road
-    { id: 'J', edges: ['C', 'R', 'F', 'R'], monastery: false, pennant: false, count: 3, name: '성벽과 직선 도로' },
-    // Type K: City top with curved road right
-    { id: 'K', edges: ['C', 'R', 'R', 'F'], monastery: false, pennant: false, count: 3, name: '성벽과 곡선 도로' },
-    // Type L: City top with 3-way road
-    { id: 'L', edges: ['C', 'R', 'R', 'R'], monastery: false, pennant: false, count: 3, name: '성벽과 삼거리 도로' },
-    // Type M: Curved connected city with pennant
-    { id: 'M', edges: ['C', 'F', 'F', 'C'], monastery: false, pennant: true, count: 2, name: '성곽 코너(문장)' },
-    // Type N: Curved connected city
-    { id: 'N', edges: ['C', 'F', 'F', 'C'], monastery: false, pennant: false, count: 3, name: '성곽 코너' },
-    // Type O: 3-sided city with road and pennant
-    { id: 'O', edges: ['C', 'C', 'R', 'C'], monastery: false, pennant: true, count: 2, name: '대성곽과 도로(문장)' },
-    // Type P: 3-sided city with road
-    { id: 'P', edges: ['C', 'C', 'R', 'C'], monastery: false, pennant: false, count: 3, name: '대성곽과 도로' },
-    // Type Q: 3-sided city with pennant
-    { id: 'Q', edges: ['C', 'C', 'F', 'C'], monastery: false, pennant: true, count: 1, name: '대성곽(문장)' },
-    // Type R: 3-sided city
-    { id: 'R', edges: ['C', 'C', 'F', 'C'], monastery: false, pennant: false, count: 3, name: '대성곽' },
-    // Type S: Corner city with roads and pennant
-    { id: 'S', edges: ['C', 'C', 'R', 'R'], monastery: false, pennant: true, count: 2, name: '성벽 요새와 도로' },
-    // Type T: Corner city with roads
-    { id: 'T', edges: ['C', 'C', 'R', 'R'], monastery: false, pennant: false, count: 1, name: '성벽 요새' },
-    // Type U: Straight road
-    { id: 'U', edges: ['R', 'F', 'R', 'F'], monastery: false, pennant: false, count: 8, name: '직선 도로' },
-    // Type V: Curved road
-    { id: 'V', edges: ['F', 'F', 'R', 'R'], monastery: false, pennant: false, count: 9, name: '곡선 도로' },
-    // Type W: 3-way crossroads
-    { id: 'W', edges: ['F', 'R', 'R', 'R'], monastery: false, pennant: false, count: 4, name: '삼거리 마을' },
-    // Type X: 4-way crossroads
-    { id: 'X', edges: ['R', 'R', 'R', 'R'], monastery: false, pennant: false, count: 1, name: '사거리 광장' }
+    { id: 'A', name: '수도원과 길', edges: ['F', 'F', 'R', 'F'], cities: [], roads: [[2]], monastery: true, pennant: false, count: 2 },
+    { id: 'B', name: '수도원', edges: ['F', 'F', 'F', 'F'], cities: [], roads: [], monastery: true, pennant: false, count: 4 },
+    { id: 'C', name: '사방 성벽(문장)', edges: ['C', 'C', 'C', 'C'], cities: [[0, 1, 2, 3]], roads: [], monastery: false, pennant: true, count: 1 },
+    { id: 'D', name: '성곽과 오른쪽 굽은 길', edges: ['C', 'R', 'R', 'F'], cities: [[0]], roads: [[1, 2]], monastery: false, pennant: false, count: 3 },
+    { id: 'E', name: '성곽 입구', edges: ['C', 'F', 'F', 'F'], cities: [[0]], roads: [], monastery: false, pennant: false, count: 5 },
+    { id: 'F', name: '관통 성곽(문장)', edges: ['F', 'C', 'F', 'C'], cities: [[1, 3]], roads: [], monastery: false, pennant: true, count: 2 },
+    { id: 'G', name: '관통 성곽', edges: ['C', 'F', 'C', 'F'], cities: [[0, 2]], roads: [], monastery: false, pennant: false, count: 1 },
+    { id: 'H', name: '마주 보는 성벽 2개', edges: ['C', 'F', 'C', 'F'], cities: [[0], [2]], roads: [], monastery: false, pennant: false, count: 3 },
+    { id: 'I', name: '모퉁이 성벽 2개', edges: ['C', 'C', 'F', 'F'], cities: [[0], [1]], roads: [], monastery: false, pennant: false, count: 2 },
+    // 시작 타일: 성곽 + 왼쪽-오른쪽 직선 도로
+    { id: 'J', name: '성벽과 직선 도로', edges: ['C', 'R', 'F', 'R'], cities: [[0]], roads: [[1, 3]], monastery: false, pennant: false, count: 4 },
+    { id: 'K', name: '성곽과 왼쪽 굽은 길', edges: ['C', 'F', 'R', 'R'], cities: [[0]], roads: [[2, 3]], monastery: false, pennant: false, count: 3 },
+    { id: 'L', name: '성곽과 삼거리', edges: ['C', 'R', 'R', 'R'], cities: [[0]], roads: [[1], [2], [3]], monastery: false, pennant: false, count: 3 },
+    { id: 'M', name: '성곽 코너(문장)', edges: ['C', 'F', 'F', 'C'], cities: [[0, 3]], roads: [], monastery: false, pennant: true, count: 2 },
+    { id: 'N', name: '성곽 코너', edges: ['C', 'F', 'F', 'C'], cities: [[0, 3]], roads: [], monastery: false, pennant: false, count: 3 },
+    { id: 'O', name: '대성곽과 도로(문장)', edges: ['C', 'C', 'R', 'C'], cities: [[0, 1, 3]], roads: [[2]], monastery: false, pennant: true, count: 2 },
+    { id: 'P', name: '대성곽과 도로', edges: ['C', 'C', 'R', 'C'], cities: [[0, 1, 3]], roads: [[2]], monastery: false, pennant: false, count: 1 },
+    { id: 'Q', name: '대성곽(문장)', edges: ['C', 'C', 'F', 'C'], cities: [[0, 1, 3]], roads: [], monastery: false, pennant: true, count: 1 },
+    { id: 'R', name: '대성곽', edges: ['C', 'C', 'F', 'C'], cities: [[0, 1, 3]], roads: [], monastery: false, pennant: false, count: 3 },
+    { id: 'S', name: '성벽 코너와 도로(문장)', edges: ['C', 'C', 'R', 'R'], cities: [[0, 1]], roads: [[2, 3]], monastery: false, pennant: true, count: 2 },
+    { id: 'T', name: '성벽 코너와 도로', edges: ['C', 'C', 'R', 'R'], cities: [[0, 1]], roads: [[2, 3]], monastery: false, pennant: false, count: 3 },
+    { id: 'U', name: '직선 도로', edges: ['R', 'F', 'R', 'F'], cities: [], roads: [[0, 2]], monastery: false, pennant: false, count: 8 },
+    { id: 'V', name: '굽은 도로', edges: ['F', 'F', 'R', 'R'], cities: [], roads: [[2, 3]], monastery: false, pennant: false, count: 9 },
+    { id: 'W', name: '삼거리 마을', edges: ['F', 'R', 'R', 'R'], cities: [], roads: [[1], [2], [3]], monastery: false, pennant: false, count: 4 },
+    { id: 'X', name: '사거리 광장', edges: ['R', 'R', 'R', 'R'], cities: [], roads: [[0], [1], [2], [3]], monastery: false, pennant: false, count: 1 }
   ];
+
+  const START_TILE_ID = 'J';
+  const DEF_BY_ID = {};
+  for (const d of TILE_DEFINITIONS) DEF_BY_ID[d.id] = d;
 
   // Seeded PRNG
   function Mulberry32(seed) {
@@ -107,20 +91,46 @@
     return res;
   }
 
+  // 변 인덱스 그룹을 시계 방향 회전에 맞게 옮긴다 (edge e -> e + steps)
+  function rotateGroups(groups, rotation = 0) {
+    const steps = ((rotation / 90) % 4 + 4) % 4;
+    return groups.map(g => g.map(e => (e + steps) % 4).sort((a, b) => a - b));
+  }
+
   let _tileInstanceCounter = 0;
+  // def는 정의 객체이거나 { id, ... } 형태 (id 로 공식 정의를 찾아 쓴다)
   function createTileInstance(def, rotation = 0) {
+    const base = DEF_BY_ID[def.id || def.typeId] || def;
     _tileInstanceCounter++;
     return {
-      uid: `tile_${_tileInstanceCounter}_${def.id}`,
-      typeId: def.id,
-      name: def.name,
-      baseEdges: def.edges.slice(),
-      edges: rotateEdges(def.edges, rotation),
+      uid: `tile_${_tileInstanceCounter}_${base.id}`,
+      typeId: base.id,
+      name: base.name,
+      baseEdges: base.edges.slice(),
+      edges: rotateEdges(base.edges, rotation),
+      cities: rotateGroups(base.cities || [], rotation),
+      roads: rotateGroups(base.roads || [], rotation),
       rotation, // 0, 90, 180, 270
-      monastery: def.monastery,
-      pennant: def.pennant,
-      meeple: null // { playerId, role, feature }
+      monastery: Boolean(base.monastery),
+      pennant: Boolean(base.pennant),
+      meeple: null // { playerId, role, featureIndex }  featureIndex = 해당 그룹에 속한 변 번호, 수도원은 -1
     };
+  }
+
+  const OPP = [2, 3, 0, 1];
+  const OFFSETS = [
+    { dx: 0, dy: 1 },  // Top 0
+    { dx: 1, dy: 0 },  // Right 1
+    { dx: 0, dy: -1 }, // Bottom 2
+    { dx: -1, dy: 0 }  // Left 3
+  ];
+
+  function groupIndexOf(tile, kind, edge) {
+    const groups = kind === 'city' ? tile.cities : tile.roads;
+    for (let i = 0; i < groups.length; i++) {
+      if (groups[i].includes(edge)) return i;
+    }
+    return -1;
   }
 
   class CarcassonneEngine {
@@ -149,6 +159,7 @@
       this.currentPlayer = 0;
       this.phase = 'place_tile'; // 'place_tile' -> 'place_meeple' -> 'game_over'
       this.lastPlacedPos = null;
+      this.winner = null;
       this.logs = [];
 
       this.initGame();
@@ -162,17 +173,17 @@
       _tileInstanceCounter = 0;
       this.board.clear();
 
-      // 1. Place starting tile D at (0, 0)
-      const startDef = TILE_DEFINITIONS.find(t => t.id === 'D');
+      // 1. Place the official starting tile at (0, 0)
+      const startDef = DEF_BY_ID[START_TILE_ID];
       const startTile = createTileInstance(startDef, 0);
       this.board.set('0,0', startTile);
-      this.log('시작 타일(D: 성곽과 꺾인 길)이 중앙 (0, 0)에 배치되었습니다.');
+      this.log(`시작 타일(${startDef.id}: ${startDef.name})이 중앙 (0, 0)에 배치되었습니다.`);
 
       // 2. Build full deck of 71 remaining tiles
       const fullList = [];
       for (const def of TILE_DEFINITIONS) {
         let count = def.count;
-        if (def.id === 'D') count -= 1; // 1 used as starting tile
+        if (def.id === START_TILE_ID) count -= 1; // 1 used as starting tile
         for (let i = 0; i < count; i++) {
           fullList.push(def);
         }
@@ -216,23 +227,13 @@
     canPlaceTileAt(x, y, tileInstance) {
       if (this.getTileAt(x, y) !== null) return false;
 
-      // Must be adjacent to at least one placed tile
-      const neighbors = [
-        { x: x, y: y + 1, edgeIndex: 0, oppIndex: 2 }, // Top
-        { x: x + 1, y: y, edgeIndex: 1, oppIndex: 3 }, // Right
-        { x: x, y: y - 1, edgeIndex: 2, oppIndex: 0 }, // Bottom
-        { x: x - 1, y: y, edgeIndex: 3, oppIndex: 1 }  // Left
-      ];
-
       let hasAdjacent = false;
-      for (const n of neighbors) {
-        const adj = this.getTileAt(n.x, n.y);
+      for (let e = 0; e < 4; e++) {
+        const adj = this.getTileAt(x + OFFSETS[e].dx, y + OFFSETS[e].dy);
         if (adj !== null) {
           hasAdjacent = true;
           // Edges must match!
-          if (tileInstance.edges[n.edgeIndex] !== adj.edges[n.oppIndex]) {
-            return false;
-          }
+          if (tileInstance.edges[e] !== adj.edges[OPP[e]]) return false;
         }
       }
 
@@ -240,44 +241,36 @@
     }
 
     /**
+     * 빈 칸 중 이 타일을 (rotation 으로) 놓을 수 있는 칸 목록. UI 하이라이트와 AI가 함께 쓴다.
+     */
+    getLegalSpots(tileInstance, rotation) {
+      const probe = createTileInstance(tileInstance, rotation);
+      const spots = [];
+      const checked = new Set();
+      for (const key of this.board.keys()) {
+        const [bx, by] = key.split(',').map(Number);
+        for (let e = 0; e < 4; e++) {
+          const x = bx + OFFSETS[e].dx;
+          const y = by + OFFSETS[e].dy;
+          const spotKey = `${x},${y}`;
+          if (this.board.has(spotKey) || checked.has(spotKey)) continue;
+          checked.add(spotKey);
+          if (this.canPlaceTileAt(x, y, probe)) spots.push({ x, y });
+        }
+      }
+      return spots;
+    }
+
+    /**
      * Finds all legal placement spots {x, y, rotation} for the given tile.
      */
     getLegalPlacements(tileInstance) {
       const validPlacements = [];
-      const checkedSpots = new Set();
-
-      // Scan empty adjacent spots around all placed tiles
-      for (const key of this.board.keys()) {
-        const [bx, by] = key.split(',').map(Number);
-        const adjSpots = [
-          [bx, by + 1],
-          [bx + 1, by],
-          [bx, by - 1],
-          [bx - 1, by]
-        ];
-
-        for (const [x, y] of adjSpots) {
-          const spotKey = `${x},${y}`;
-          if (this.board.has(spotKey) || checkedSpots.has(spotKey)) continue;
-          checkedSpots.add(spotKey);
-
-          // Test all 4 rotations (0, 90, 180, 270)
-          for (let rot of [0, 90, 180, 270]) {
-            const rotatedTile = createTileInstance({
-              id: tileInstance.typeId,
-              name: tileInstance.name,
-              edges: tileInstance.baseEdges,
-              monastery: tileInstance.monastery,
-              pennant: tileInstance.pennant
-            }, rot);
-
-            if (this.canPlaceTileAt(x, y, rotatedTile)) {
-              validPlacements.push({ x, y, rotation: rot });
-            }
-          }
+      for (const rot of [0, 90, 180, 270]) {
+        for (const s of this.getLegalSpots(tileInstance, rot)) {
+          validPlacements.push({ x: s.x, y: s.y, rotation: rot });
         }
       }
-
       return validPlacements;
     }
 
@@ -293,13 +286,7 @@
         return { success: false, reason: '타일 배치 단계가 아닙니다.' };
       }
 
-      const rotatedTile = createTileInstance({
-        id: this.currentTile.typeId,
-        name: this.currentTile.name,
-        edges: this.currentTile.baseEdges,
-        monastery: this.currentTile.monastery,
-        pennant: this.currentTile.pennant
-      }, rotation);
+      const rotatedTile = createTileInstance(this.currentTile, rotation);
 
       if (!this.canPlaceTileAt(x, y, rotatedTile)) {
         return { success: false, reason: '지정한 위치나 회전 각도에 타일을 놓을 수 없습니다.' };
@@ -322,9 +309,31 @@
     }
 
     /**
+     * 방금 놓은 타일에서 미플을 올릴 수 있는 자리 목록 (이미 점유된 도로·성곽은 제외).
+     * [{ role, featureIndex, kind, edges }]  — 수도원은 featureIndex -1
+     */
+    getMeepleOptions(x, y) {
+      const tile = this.getTileAt(x, y);
+      if (!tile) return [];
+      const out = [];
+      if (tile.monastery) out.push({ role: 'monk', featureIndex: -1, kind: 'monastery', edges: [] });
+      tile.cities.forEach(edges => {
+        if (this.evaluateCityAt(x, y, edges[0]).meeples.length === 0) {
+          out.push({ role: 'knight', featureIndex: edges[0], kind: 'city', edges: edges.slice() });
+        }
+      });
+      tile.roads.forEach(edges => {
+        if (this.evaluateRoadAt(x, y, edges[0]).meeples.length === 0) {
+          out.push({ role: 'thief', featureIndex: edges[0], kind: 'road', edges: edges.slice() });
+        }
+      });
+      return out;
+    }
+
+    /**
      * Action 2: Place meeple on just-placed tile feature or skip.
-     * role: 'knight' (City), 'thief' (Road), 'monk' (Monastery), 'farmer' (Field), or null (skip)
-     * featureIndex: 0..3 (for Road/City/Field edge) or -1 (Monastery)
+     * role: 'knight' (City), 'thief' (Road), 'monk' (Monastery), or null (skip)
+     * featureIndex: 해당 도로·성곽 그룹에 속한 변 번호(0..3), 수도원은 -1
      */
     placeMeeple(role = null, featureIndex = 0) {
       if (this.phase !== 'place_meeple') {
@@ -339,8 +348,7 @@
           return { success: false, reason: '보유한 미플이 없습니다.' };
         }
 
-        // Validate meeple placement rule:
-        // A meeple can only be placed if no other meeple is already present in this connected feature!
+        // 규칙: 이어진 같은 도로/성곽에 이미 미플이 있으면 놓을 수 없다
         if (role === 'monk') {
           if (!tile.monastery) {
             return { success: false, reason: '수도원이 없는 타일에는 수도사를 놓을 수 없습니다.' };
@@ -349,29 +357,27 @@
           player.meeples--;
           this.log(`${player.name}: (${x}, ${y}) 수도원에 수도사를 배치했습니다.`);
         } else if (role === 'thief') {
-          if (tile.edges[featureIndex] !== EDGES.ROAD) {
+          if (groupIndexOf(tile, 'road', featureIndex) < 0) {
             return { success: false, reason: '선택한 위치가 도로가 아닙니다.' };
           }
-          // Check connected road occupancy
-          const existingMeeples = this.findMeeplesOnConnectedRoad(x, y, featureIndex);
-          if (existingMeeples.length > 0) {
+          if (this.evaluateRoadAt(x, y, featureIndex).meeples.length > 0) {
             return { success: false, reason: '이미 다른 미플이 점유하고 있는 도로입니다.' };
           }
           tile.meeple = { playerId: this.currentPlayer, role: 'thief', featureIndex };
           player.meeples--;
           this.log(`${player.name}: (${x}, ${y}) 도로에 도둑을 배치했습니다.`);
         } else if (role === 'knight') {
-          if (tile.edges[featureIndex] !== EDGES.CITY) {
+          if (groupIndexOf(tile, 'city', featureIndex) < 0) {
             return { success: false, reason: '선택한 위치가 성곽이 아닙니다.' };
           }
-          // Check connected city occupancy
-          const existingMeeples = this.findMeeplesOnConnectedCity(x, y, featureIndex);
-          if (existingMeeples.length > 0) {
+          if (this.evaluateCityAt(x, y, featureIndex).meeples.length > 0) {
             return { success: false, reason: '이미 다른 미플이 점유하고 있는 성곽입니다.' };
           }
           tile.meeple = { playerId: this.currentPlayer, role: 'knight', featureIndex };
           player.meeples--;
           this.log(`${player.name}: (${x}, ${y}) 성곽에 기사를 배치했습니다.`);
+        } else {
+          return { success: false, reason: '알 수 없는 미플 역할입니다.' };
         }
       } else {
         this.log(`${this.players[this.currentPlayer].name}: 미플을 배치하지 않고 차례를 마칩니다.`);
@@ -387,8 +393,7 @@
     /**
      * Resolves completions for:
      * 1. Monasteries (placed tile + 8 adjacent tiles)
-     * 2. Roads connected to placed tile
-     * 3. Cities connected to placed tile
+     * 2. Roads and cities that contain the placed tile (each group of the tile)
      */
     resolveCompletedFeatures(x, y) {
       // 1. Monasteries check (surrounding 3x3 window)
@@ -398,16 +403,14 @@
           const my = y + dy;
           const mTile = this.getTileAt(mx, my);
           if (mTile && mTile.monastery && mTile.meeple && mTile.meeple.role === 'monk') {
-            // Count surrounding 8 neighbors
             let isSurrounded = true;
-            for (let sx = -1; sx <= 1; sx++) {
+            for (let sx = -1; sx <= 1 && isSurrounded; sx++) {
               for (let sy = -1; sy <= 1; sy++) {
                 if (this.getTileAt(mx + sx, my + sy) === null) {
                   isSurrounded = false;
                   break;
                 }
               }
-              if (!isSurrounded) break;
             }
 
             if (isSurrounded) {
@@ -421,32 +424,41 @@
         }
       }
 
-      // 2. Road completions
-      const scoredRoadKeys = new Set();
-      for (let e = 0; e < 4; e++) {
-        const roadInfo = this.evaluateRoadAt(x, y, e);
-        if (roadInfo && roadInfo.isComplete && roadInfo.meeples.length > 0) {
-          const key = Array.from(roadInfo.tiles).sort().join(';');
-          if (!scoredRoadKeys.has(key)) {
-            scoredRoadKeys.add(key);
-            this.scoreFeature(roadInfo, 1, '도로');
-          }
+      const placed = this.getTileAt(x, y);
+      if (!placed) return;
+
+      // 2. Road completions (각 도로 그룹마다)
+      const scoredKeys = new Set();
+      for (const group of placed.roads) {
+        const info = this.evaluateRoadAt(x, y, group[0]);
+        if (info && info.isComplete && info.meeples.length > 0 && !scoredKeys.has(info.key)) {
+          scoredKeys.add(info.key);
+          this.scoreFeature(info, 1, '도로');
         }
       }
 
-      // 3. City completions
-      const scoredCityKeys = new Set();
-      for (let e = 0; e < 4; e++) {
-        const cityInfo = this.evaluateCityAt(x, y, e);
-        if (cityInfo && cityInfo.isComplete && cityInfo.meeples.length > 0) {
-          const key = Array.from(cityInfo.tiles).sort().join(';');
-          if (!scoredCityKeys.has(key)) {
-            scoredCityKeys.add(key);
-            // City scores 2 points per tile + 2 points per pennant!
-            this.scoreFeature(cityInfo, 2, '성곽', 2);
-          }
+      // 3. City completions (각 성곽 그룹마다). 성곽은 타일 2점 + 문장 2점
+      for (const group of placed.cities) {
+        const info = this.evaluateCityAt(x, y, group[0]);
+        if (info && info.isComplete && info.meeples.length > 0 && !scoredKeys.has(info.key)) {
+          scoredKeys.add(info.key);
+          this.scoreFeature(info, 2, '성곽', 2);
         }
       }
+    }
+
+    // 다수결: 미플이 가장 많은 사람이 전액, 동률이면 모두 전액을 받는다
+    awardMajority(featureInfo, totalPoints, label) {
+      const counts = {};
+      for (const m of featureInfo.meeples) counts[m.playerId] = (counts[m.playerId] || 0) + 1;
+      let maxCount = 0;
+      for (const p in counts) if (counts[p] > maxCount) maxCount = counts[p];
+      const winners = Object.keys(counts).filter(p => counts[p] === maxCount).map(Number);
+      for (const w of winners) {
+        this.players[w].score += totalPoints;
+        this.log(`${label} ${totalPoints}점을 ${this.players[w].name}이(가) 획득했습니다!`);
+      }
+      return winners;
     }
 
     scoreFeature(featureInfo, ptsPerTile, featureName, ptsPerPennant = 0) {
@@ -454,22 +466,7 @@
       const pennantCount = featureInfo.pennants || 0;
       const totalPoints = (tileCount * ptsPerTile) + (pennantCount * ptsPerPennant);
 
-      // Majority meeple check
-      const meepleCounts = {};
-      for (const m of featureInfo.meeples) {
-        meepleCounts[m.playerId] = (meepleCounts[m.playerId] || 0) + 1;
-      }
-
-      let maxCount = 0;
-      for (const p in meepleCounts) {
-        if (meepleCounts[p] > maxCount) maxCount = meepleCounts[p];
-      }
-
-      const winners = Object.keys(meepleCounts).filter(p => meepleCounts[p] === maxCount).map(Number);
-      for (const w of winners) {
-        this.players[w].score += totalPoints;
-        this.log(`🏰 [${featureName} 완성!] ${tileCount}개 타일(+${pennantCount}개 문장) = ${totalPoints}점을 ${this.players[w].name}이(가) 획득했습니다!`);
-      }
+      this.awardMajority(featureInfo, totalPoints, `🏰 [${featureName} 완성!] ${tileCount}개 타일(+${pennantCount}개 문장) =`);
 
       // Return meeples to owners
       for (const m of featureInfo.meeples) {
@@ -489,174 +486,65 @@
       return city ? city.meeples : [];
     }
 
-    /**
-     * BFS road evaluator: returns { tiles: Set of coords, isComplete, meeples }
-     */
     evaluateRoadAt(startX, startY, edgeIndex) {
-      const startTile = this.getTileAt(startX, startY);
-      if (!startTile || startTile.edges[edgeIndex] !== EDGES.ROAD) return null;
+      return this.evaluateFeature(startX, startY, 'road', edgeIndex);
+    }
 
-      const visited = new Set();
-      const visitedTilesForMeeple = new Set();
-      const meeples = [];
-      const queue = [{ x: startX, y: startY, edge: edgeIndex }];
-      let isComplete = true;
-
-      while (queue.length > 0) {
-        const curr = queue.shift();
-        const coordKey = `${curr.x},${curr.y}`;
-        const stateKey = `${curr.x},${curr.y},${curr.edge}`;
-        if (visited.has(stateKey)) continue;
-        visited.add(stateKey);
-
-        const tile = this.getTileAt(curr.x, curr.y);
-        if (!tile) {
-          isComplete = false; // Open end!
-          continue;
-        }
-
-        if (!visitedTilesForMeeple.has(coordKey)) {
-          visitedTilesForMeeple.add(coordKey);
-          if (tile.meeple && tile.meeple.role === 'thief') {
-            meeples.push({ x: curr.x, y: curr.y, playerId: tile.meeple.playerId });
-          }
-        }
-
-        // 같은 타일 안에서 이어진 다른 도로 변도 같은 도로로 취급한다 (직선 도로의 반대쪽 끝 등)
-        for (let se = 0; se < 4; se++) {
-          if (se !== curr.edge && tile.edges[se] === EDGES.ROAD && !visited.has(`${curr.x},${curr.y},${se}`)) {
-            queue.push({ x: curr.x, y: curr.y, edge: se });
-          }
-        }
-
-        // Trace across matching adjacent neighbor
-        const oppMap = [2, 3, 0, 1];
-        const offsetMap = [
-          { dx: 0, dy: 1 },  // Top 0
-          { dx: 1, dy: 0 },  // Right 1
-          { dx: 0, dy: -1 }, // Bottom 2
-          { dx: -1, dy: 0 }  // Left 3
-        ];
-
-        const opp = oppMap[curr.edge];
-        const off = offsetMap[curr.edge];
-        const nx = curr.x + off.dx;
-        const ny = curr.y + off.dy;
-
-        const nextTile = this.getTileAt(nx, ny);
-        if (!nextTile) {
-          isComplete = false; // Dead end into empty space!
-        } else {
-          // Inside nextTile, find which other edges connect to opp
-          // Road connects straight or curve if tile has road edges
-          for (let ne = 0; ne < 4; ne++) {
-            if (nextTile.edges[ne] === EDGES.ROAD) {
-              const nextStateKey = `${nx},${ny},${ne}`;
-              if (!visited.has(nextStateKey)) {
-                queue.push({ x: nx, y: ny, edge: ne });
-              }
-            }
-          }
-        }
-      }
-
-      // Unique tiles visited
-      const uniqueTiles = new Set();
-      for (const v of visited) {
-        const [x, y] = v.split(',');
-        uniqueTiles.add(`${x},${y}`);
-      }
-
-      return {
-        tiles: uniqueTiles,
-        isComplete,
-        meeples
-      };
+    evaluateCityAt(startX, startY, edgeIndex) {
+      return this.evaluateFeature(startX, startY, 'city', edgeIndex);
     }
 
     /**
-     * BFS city evaluator: returns { tiles, isComplete, pennants, meeples }
+     * (타일, 그룹) 노드를 따라 이어진 하나의 도로/성곽을 모은다.
+     * 반환: { tiles:Set<'x,y'>, isComplete, pennants, meeples:[{x,y,playerId}], key }
      */
-    evaluateCityAt(startX, startY, edgeIndex) {
+    evaluateFeature(startX, startY, kind, edgeIndex) {
       const startTile = this.getTileAt(startX, startY);
-      if (!startTile || startTile.edges[edgeIndex] !== EDGES.CITY) return null;
+      if (!startTile) return null;
+      const startGroup = groupIndexOf(startTile, kind, edgeIndex);
+      if (startGroup < 0) return null;
 
+      const role = kind === 'city' ? 'knight' : 'thief';
       const visited = new Set();
-      const visitedTilesForMeeple = new Set();
+      const tiles = new Set();
       const meeples = [];
-      const queue = [{ x: startX, y: startY, edge: edgeIndex }];
+      const queue = [{ x: startX, y: startY, g: startGroup }];
       let isComplete = true;
-      let pennants = 0;
 
       while (queue.length > 0) {
-        const curr = queue.shift();
-        const coordKey = `${curr.x},${curr.y}`;
-        const stateKey = `${curr.x},${curr.y},${curr.edge}`;
-        if (visited.has(stateKey)) continue;
-        visited.add(stateKey);
+        const cur = queue.shift();
+        const nodeKey = `${cur.x},${cur.y},${cur.g}`;
+        if (visited.has(nodeKey)) continue;
+        visited.add(nodeKey);
 
-        const tile = this.getTileAt(curr.x, curr.y);
-        if (!tile) {
-          isComplete = false;
-          continue;
+        const tile = this.getTileAt(cur.x, cur.y);
+        const group = (kind === 'city' ? tile.cities : tile.roads)[cur.g];
+        tiles.add(`${cur.x},${cur.y}`);
+
+        if (tile.meeple && tile.meeple.role === role && group.includes(tile.meeple.featureIndex)) {
+          meeples.push({ x: cur.x, y: cur.y, playerId: tile.meeple.playerId });
         }
 
-        if (!visitedTilesForMeeple.has(coordKey)) {
-          visitedTilesForMeeple.add(coordKey);
-          if (tile.meeple && tile.meeple.role === 'knight') {
-            meeples.push({ x: curr.x, y: curr.y, playerId: tile.meeple.playerId });
-          }
-        }
-
-        // 같은 타일 안에서 이어진 다른 성곽 변도 같은 성곽으로 취급한다
-        for (let se = 0; se < 4; se++) {
-          if (se !== curr.edge && tile.edges[se] === EDGES.CITY && !visited.has(`${curr.x},${curr.y},${se}`)) {
-            queue.push({ x: curr.x, y: curr.y, edge: se });
-          }
-        }
-
-        const oppMap = [2, 3, 0, 1];
-        const offsetMap = [
-          { dx: 0, dy: 1 },
-          { dx: 1, dy: 0 },
-          { dx: 0, dy: -1 },
-          { dx: -1, dy: 0 }
-        ];
-
-        const opp = oppMap[curr.edge];
-        const off = offsetMap[curr.edge];
-        const nx = curr.x + off.dx;
-        const ny = curr.y + off.dy;
-
-        const nextTile = this.getTileAt(nx, ny);
-        if (!nextTile) {
-          isComplete = false;
-        } else {
-          for (let ne = 0; ne < 4; ne++) {
-            if (nextTile.edges[ne] === EDGES.CITY) {
-              const nextStateKey = `${nx},${ny},${ne}`;
-              if (!visited.has(nextStateKey)) {
-                queue.push({ x: nx, y: ny, edge: ne });
-              }
-            }
-          }
+        for (const e of group) {
+          const nx = cur.x + OFFSETS[e].dx;
+          const ny = cur.y + OFFSETS[e].dy;
+          const next = this.getTileAt(nx, ny);
+          if (!next) { isComplete = false; continue; } // 열린 끝
+          const ng = groupIndexOf(next, kind, OPP[e]);
+          if (ng < 0) { isComplete = false; continue; }
+          if (!visited.has(`${nx},${ny},${ng}`)) queue.push({ x: nx, y: ny, g: ng });
         }
       }
 
-      const uniqueTiles = new Set();
-      for (const v of visited) {
-        const [x, y] = v.split(',');
-        const t = this.getTileAt(Number(x), Number(y));
-        if (t && t.pennant) pennants++;
-        uniqueTiles.add(`${x},${y}`);
+      let pennants = 0;
+      if (kind === 'city') {
+        for (const k of tiles) {
+          const [tx, ty] = k.split(',').map(Number);
+          if (this.getTileAt(tx, ty).pennant) pennants++;
+        }
       }
 
-      return {
-        tiles: uniqueTiles,
-        isComplete,
-        pennants,
-        meeples
-      };
+      return { tiles, isComplete, pennants, meeples, key: `${kind}:${Array.from(visited).sort().join(';')}` };
     }
 
     finishTurn() {
@@ -686,33 +574,17 @@
         }
       }
 
-      // Incomplete roads (1 pt per tile)
-      const scoredRoads = new Set();
+      // Incomplete roads (1 pt per tile) and cities (1 pt per tile + 1 pt per pennant), majority rule
+      const done = new Set();
       for (const [key, tile] of this.board.entries()) {
-        if (tile.meeple && tile.meeple.role === 'thief') {
-          const [x, y] = key.split(',').map(Number);
-          const road = this.evaluateRoadAt(x, y, tile.meeple.featureIndex);
-          if (road && !scoredRoads.has(Array.from(road.tiles).sort().join(';'))) {
-            scoredRoads.add(Array.from(road.tiles).sort().join(';'));
-            this.players[tile.meeple.playerId].score += road.tiles.size;
-            this.log(`미완성 도로 정산: ${this.players[tile.meeple.playerId].name} +${road.tiles.size}점`);
-          }
-        }
-      }
-
-      // Incomplete cities (1 pt per tile + 1 pt per pennant)
-      const scoredCities = new Set();
-      for (const [key, tile] of this.board.entries()) {
-        if (tile.meeple && tile.meeple.role === 'knight') {
-          const [x, y] = key.split(',').map(Number);
-          const city = this.evaluateCityAt(x, y, tile.meeple.featureIndex);
-          if (city && !scoredCities.has(Array.from(city.tiles).sort().join(';'))) {
-            scoredCities.add(Array.from(city.tiles).sort().join(';'));
-            const pts = city.tiles.size + (city.pennants || 0);
-            this.players[tile.meeple.playerId].score += pts;
-            this.log(`미완성 성곽 정산: ${this.players[tile.meeple.playerId].name} +${pts}점`);
-          }
-        }
+        if (!tile.meeple || (tile.meeple.role !== 'thief' && tile.meeple.role !== 'knight')) continue;
+        const [x, y] = key.split(',').map(Number);
+        const isRoad = tile.meeple.role === 'thief';
+        const info = this.evaluateFeature(x, y, isRoad ? 'road' : 'city', tile.meeple.featureIndex);
+        if (!info || done.has(info.key)) continue;
+        done.add(info.key);
+        const pts = isRoad ? info.tiles.size : info.tiles.size + (info.pennants || 0);
+        this.awardMajority(info, pts, isRoad ? '미완성 도로 정산:' : '미완성 성곽 정산:');
       }
 
       // Determine winner
@@ -739,7 +611,9 @@
     CarcassonneEngine,
     EDGES,
     TILE_DEFINITIONS,
+    START_TILE_ID,
     rotateEdges,
+    rotateGroups,
     createTileInstance
   };
 }));
