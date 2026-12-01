@@ -1,5 +1,7 @@
 # Modern Art painting generator
 
+현재 게임에서 쓰는 이미지는 생성형 이미지로 교체됨.
+
 Run `node tools/modern-art-paintings/paint.mjs` from the repository root. It uses seeded random brushwork and the installed Chrome canvas encoder to recreate the same 15 480×600 JPEGs without external image or font dependencies. Each stroke has a soft shadow edge and a narrow upper highlight; layered dabs create canvas grain and raised paint texture. Each of the three variants also changes its artist's composition and scene elements, not only its random seed.
 
 - `lite`: gestural black ink on pale plaster with one vermilion mark, framed in silver.
