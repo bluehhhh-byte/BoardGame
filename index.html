@@ -513,56 +513,74 @@
           <span class="card-stage-kicker kicker-tichu">#06 PARTNERSHIP &amp; BOMBS</span>
           <span class="card-stage-specs">4인 전용 · 45분</span>
 
+          <img class="stage-photo" src="assets/hub/tichu.jpg" alt="" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
           <div class="art-svg-scene">
-            <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="마작, 용, 봉황, 개 특수 카드 부채와 폭탄, 1-2위 완승 리본">
+            <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="비취빛 펠트 원탁 위에 펼쳐진 마작, 용, 봉황, 개 특수 카드 부채와 폭탄, 1-2위 완승 리본">
               <defs>
                 <linearGradient id="tc-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="0.5" stop-color="#dba43a"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
                 <radialGradient id="tc-bomb" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6b7280"/><stop offset="0.5" stop-color="#1f2937"/><stop offset="1" stop-color="#030712"/></radialGradient>
+                <radialGradient id="tc-felt" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#14997a"/><stop offset="0.55" stop-color="#0b6a4e"/><stop offset="1" stop-color="#063a2d"/></radialGradient>
+                <radialGradient id="tc-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.6"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+                <pattern id="tc-weave" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0 H6" stroke="#000" stroke-opacity="0.14" stroke-width="1"/></pattern>
                 <filter id="tc-blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
               </defs>
 
-              <ellipse cx="180" cy="162" rx="120" ry="9" fill="#000" opacity="0.45" filter="url(#tc-blur)"/>
+              <!-- 비취 펠트 원탁 + 황금 테두리 -->
+              <ellipse cx="180" cy="98" rx="170" ry="62" fill="url(#tc-felt)"/>
+              <ellipse cx="180" cy="98" rx="170" ry="62" fill="url(#tc-weave)"/>
+              <ellipse cx="180" cy="98" rx="170" ry="62" fill="none" stroke="url(#tc-gold)" stroke-width="2.4"/>
+              <ellipse cx="180" cy="98" rx="160" ry="55" fill="none" stroke="#e8b84a" stroke-opacity="0.35" stroke-width="1"/>
 
-              <!-- 특수 카드 부채 (기준점 180,160) -->
+              <!-- 2:2 파트너: 마주 보는 자리끼리 이은 선과 네 자리 -->
+              <path d="M180 44 V152" stroke="#e8b84a" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="3 4"/>
+              <path d="M26 98 H334" stroke="#86efac" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4"/>
+              <circle cx="180" cy="42" r="7" fill="#e8b84a" stroke="#fff3c0" stroke-width="1.2"/>
+              <circle cx="180" cy="154" r="7" fill="#e8b84a" stroke="#fff3c0" stroke-width="1.2"/>
+              <circle cx="22" cy="98" r="7" fill="#7dd3a8" stroke="#e7fff3" stroke-width="1.2"/>
+              <circle cx="338" cy="98" r="7" fill="#7dd3a8" stroke="#e7fff3" stroke-width="1.2"/>
+
+              <!-- 중앙 조명 + 그림자 -->
+              <ellipse cx="180" cy="94" rx="96" ry="64" fill="url(#tc-glow)"/>
+              <ellipse cx="180" cy="148" rx="74" ry="8" fill="#000" opacity="0.45" filter="url(#tc-blur)"/>
+
+              <!-- 특수 카드 부채 (회전 기준점 180,146) -->
               <g class="tc-fan">
-              <g transform="rotate(-40 180 160)">
-                <rect x="148" y="66" width="64" height="94" rx="7" fill="#fef3c7" stroke="#b91c1c" stroke-width="2.4"/>
-                <text x="154" y="82" font-family="Cinzel, Outfit, serif" font-size="12" font-weight="800" fill="#b91c1c">1</text>
-                <text x="180" y="122" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="44" font-weight="800" fill="#b91c1c">1</text>
-                <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#7f1d1d">MAH JONG</text>
-              </g>
-              <g transform="rotate(40 180 160)">
-                <rect x="148" y="66" width="64" height="94" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="2.4"/>
-                <text x="180" y="120" text-anchor="middle" font-family="'Noto Serif KR', 'Noto Serif CJK KR', serif" font-size="44" font-weight="800" fill="#9a3412">犬</text>
-                <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#9a3412">DOG</text>
-              </g>
-              <g transform="rotate(-13 180 160)">
-                <rect x="148" y="66" width="64" height="94" rx="7" fill="#150808" stroke="url(#tc-gold)" stroke-width="2.4"/>
-                <text x="180" y="120" text-anchor="middle" font-family="'Noto Serif KR', 'Noto Serif CJK KR', serif" font-size="44" font-weight="800" fill="#e8b84a">龍</text>
-                <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#e8b84a">DRAGON</text>
-              </g>
-              <g transform="rotate(13 180 160)">
-                <rect x="148" y="66" width="64" height="94" rx="7" fill="#04302b" stroke="url(#tc-gold)" stroke-width="2.4"/>
-                <text x="180" y="120" text-anchor="middle" font-family="'Noto Serif KR', 'Noto Serif CJK KR', serif" font-size="44" font-weight="800" fill="#fde68a">鳳</text>
-                <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#fde68a">PHOENIX</text>
-              </g>
+                <g transform="rotate(-36 180 146)"><g transform="translate(0 -14)">
+                  <rect x="148" y="66" width="64" height="94" rx="7" fill="#fef3c7" stroke="#b91c1c" stroke-width="2.4"/>
+                  <text x="154" y="82" font-family="Cinzel, Outfit, serif" font-size="12" font-weight="800" fill="#b91c1c">1</text>
+                  <text x="180" y="122" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="44" font-weight="800" fill="#b91c1c">1</text>
+                  <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#7f1d1d">MAH JONG</text>
+                </g></g>
+                <g transform="rotate(36 180 146)"><g transform="translate(0 -14)">
+                  <rect x="148" y="66" width="64" height="94" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="2.4"/>
+                  <text x="180" y="120" text-anchor="middle" font-family="'Noto Serif KR', 'Noto Serif CJK KR', serif" font-size="44" font-weight="800" fill="#9a3412">犬</text>
+                  <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#9a3412">DOG</text>
+                </g></g>
+                <g transform="rotate(-12 180 146)"><g transform="translate(0 -14)">
+                  <rect x="148" y="66" width="64" height="94" rx="7" fill="#150808" stroke="url(#tc-gold)" stroke-width="2.4"/>
+                  <text x="180" y="120" text-anchor="middle" font-family="'Noto Serif KR', 'Noto Serif CJK KR', serif" font-size="44" font-weight="800" fill="#e8b84a">龍</text>
+                  <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#e8b84a">DRAGON</text>
+                </g></g>
+                <g transform="rotate(12 180 146)"><g transform="translate(0 -14)">
+                  <rect x="148" y="66" width="64" height="94" rx="7" fill="#04302b" stroke="url(#tc-gold)" stroke-width="2.4"/>
+                  <text x="180" y="120" text-anchor="middle" font-family="'Noto Serif KR', 'Noto Serif CJK KR', serif" font-size="44" font-weight="800" fill="#fde68a">鳳</text>
+                  <text x="180" y="148" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="#fde68a">PHOENIX</text>
+                </g></g>
               </g>
 
-              <!-- 폭탄 -->
-              <g transform="translate(314 132)">
+              <!-- 좌우 대칭 장식: 1-2 완승 리본(왼쪽) / 폭탄(오른쪽) -->
+              <g transform="translate(58 100)">
+                <rect x="-34" y="-17" width="68" height="34" rx="8" fill="#2a1306" fill-opacity="0.92" stroke="url(#tc-gold)" stroke-width="1.6"/>
+                <text x="0" y="-5" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1" fill="#e8b84a">1-2 FINISH</text>
+                <text x="0" y="11" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="16" font-weight="800" fill="#ffe08a">+200</text>
+              </g>
+              <g transform="translate(302 104)">
                 <ellipse cx="2" cy="19" rx="16" ry="4" fill="#000" opacity="0.5"/>
                 <circle r="17" fill="url(#tc-bomb)" stroke="#4b5563" stroke-width="1"/>
                 <ellipse cx="-6" cy="-7" rx="5" ry="3" fill="#fff" opacity="0.35" transform="rotate(-30 -6 -7)"/>
                 <rect x="-5" y="-21" width="10" height="6" rx="1.5" fill="#374151"/>
                 <path d="M0 -21 Q6 -30 14 -28" fill="none" stroke="#d6b36a" stroke-width="2" stroke-linecap="round"/>
                 <g class="tc-spark" transform="translate(16 -29)"><circle r="6" fill="#fb923c" opacity="0.6" filter="url(#tc-blur)"/><path d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8 Z" fill="#fde047"/></g>
-              </g>
-
-              <!-- 1-2 완승 리본 -->
-              <g transform="translate(48 128)">
-                <rect x="-34" y="-17" width="68" height="34" rx="8" fill="#2a1306" fill-opacity="0.92" stroke="url(#tc-gold)" stroke-width="1.6"/>
-                <text x="0" y="-5" text-anchor="middle" font-family="Outfit, sans-serif" font-size="7.5" font-weight="800" letter-spacing="1" fill="#e8b84a">1-2 FINISH</text>
-                <text x="0" y="11" text-anchor="middle" font-family="Cinzel, Outfit, serif" font-size="16" font-weight="800" fill="#ffe08a">+200</text>
               </g>
             </svg>
           </div>

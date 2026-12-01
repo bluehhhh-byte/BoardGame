@@ -103,8 +103,9 @@
 /* ---- #06 티츄 ---- */
 .ga-tichu {
   background:
-    radial-gradient(75% 65% at 50% 70%, rgba(16, 185, 129, 0.35) 0%, rgba(16, 185, 129, 0) 72%),
-    linear-gradient(180deg, #064e3b 0%, #04362a 55%, #021d16 100%);
+    radial-gradient(70% 55% at 50% 0%, rgba(253, 230, 138, 0.2) 0%, rgba(253, 230, 138, 0) 70%),
+    radial-gradient(80% 60% at 50% 70%, rgba(16, 185, 129, 0.28) 0%, rgba(16, 185, 129, 0) 72%),
+    linear-gradient(180deg, #06382c 0%, #042a21 55%, #021710 100%);
   border-bottom-color: rgba(52, 211, 153, 0.5);
 }
 
