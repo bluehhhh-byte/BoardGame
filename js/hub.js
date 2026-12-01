@@ -54,11 +54,23 @@
         '🏆 <strong>4. 15점 선착승 & 동점 타이브레이크</strong>: 누군가 15점에 도달하면 해당 라운드 종료 후 게임이 마감됩니다. 점수가 같으면 <strong>카드를 가장 적게 구매한 사람</strong>이 최종 승리합니다!'
       ],
       details: 'Space Cowboys 공식 규칙 90장 카드 및 10개 귀족 타일을 완비하였으며, 4종 성향(귀족러시, 3티어엔진, 스피드바이어, 카드예약견제) AI와 1,000판 시뮬레이션을 통과했습니다.'
+    },
+    'modern-art': {
+      title: '모던아트 (Modern Art) 15초 룰북',
+      playUrl: 'modern-art/',
+      tutUrl: 'modern-art/?tutorial=1',
+      highlights: [
+        '🎨 <strong>1. 5대 경매 시스템</strong>: 출품 카드의 아이콘에 따라 <strong>공개 경매</strong>(자유 호가), <strong>일주 경매</strong>(한 바퀴 기회), <strong>비공개 경매</strong>(동시 밀봉 입찰), <strong>고정가 경매</strong>(경매사가 가격 지정), <strong>더블 경매</strong>(같은 화가 2장 동시 출품)가 펼쳐집니다.',
+        '🛑 <strong>2. 5번째 출품 즉시 라운드 마감</strong>: 어떤 화가의 그림이든 <strong>5번째로 출품되는 순간 해당 카드는 경매되지 않고 즉시 라운드가 종료</strong>됩니다!',
+        '📈 <strong>3. 시세 누적 ($30k · $20k · $10k)</strong>: 이번 라운드 출품작이 가장 많은 1~3위 화가만 시세 토큰($30k, $20k, $10k)을 획득하며, 순위 밖 화가는 0원입니다. 시세는 4라운드 내내 <strong>영구 누적</strong>됩니다.',
+        '🏛️ <strong>4. 미술관 최고가 매각</strong>: 이번 라운드 톱3에 오른 화가의 그림만 <strong>지금까지 누적된 모든 시세 합계</strong>로 미술관에 판매할 수 있습니다.',
+        '🏆 <strong>5. 최고 부자 승리</strong>: 4라운드 종료 후 미술관 매각 대금과 남은 현금의 총합이 가장 많은 플레이어가 최종 승리합니다!'
+      ],
+      details: '라이너 크니지아의 불후의 경매 명작 70장 카드 5인의 화가 덱을 완비하였으며, 4종 AI(평가사, 펌퍼, 덤퍼, 스나이퍼)와 1,000판 시뮬레이션을 통과했습니다.'
     }
   };
 
   const CANDIDATES = [
-    { id: 'modern-art', name: '모던아트', defaultVotes: 128 },
     { id: 'tichu', name: '티츄', defaultVotes: 119 },
     { id: 'carcassonne', name: '카르카손', defaultVotes: 135 }
   ];

@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1a0b2e" />
-  <title>모던아트 (Modern Art) — BoardGame Suite 차기작 프리뷰</title>
+  <meta name="description" content="모던아트(Modern Art) — 라이너 크니지아의 5대 경매와 미술품 시세 조작 명작. BoardGame Suite #05" />
+  <title>모던아트 (Modern Art) — BoardGame Suite #05</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%236b21a8'/><circle cx='40' cy='40' r='18' fill='%23f43f5e'/><rect x='45' y='45' width='35' height='35' fill='%23eab308'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,130 +17,135 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-left">
-        <a href="../" class="back-link">← 허브 홈</a>
+        <a href="../" class="topbar-btn suite-link" style="color:#fae39c;font-weight:700;">🏠 허브</a>
         <div class="brand-group">
-          <span class="brand-kicker">BOARDGAME SUITE · UPCOMING #05</span>
+          <span class="brand-kicker">BOARDGAME SUITE · #05</span>
           <span class="brand-title">MODERN ART</span>
         </div>
-        <span class="status-pill">얼리 아키텍처 프리뷰</span>
+        <span id="round-pill" class="round-pill">라운드 1 / 4</span>
+        <span id="turn-indicator" class="turn-pill">내 차례</span>
       </div>
       <div class="topbar-right">
-        <a href="../las-vegas/" class="topbar-link">#01 라스베가스</a>
-        <a href="../high-society/" class="topbar-link">#02 하이소사이어티</a>
-        <a href="../liars-dice/" class="topbar-link">#03 라이어스다이스</a>
+        <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
+        <a href="../high-society/" class="topbar-btn suite-link">#02 하이소사이어티</a>
+        <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스다이스</a>
+        <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
+        <button type="button" id="tutorial-btn" class="topbar-btn" onclick="ModernArtTutorial.start()">튜토리얼</button>
+        <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
+        <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
+        <button type="button" id="log-toggle-btn" class="topbar-btn">기록</button>
+        <button type="button" id="speed-btn" class="topbar-btn">보통</button>
+        <button type="button" id="mute-btn" class="topbar-btn">사운드 ON</button>
       </div>
     </header>
 
-    <main class="preview-stage">
-      <section class="hero-section">
-        <div class="hero-content">
-          <span class="hero-badge">🎨 라이너 크니지아 경매의 정점</span>
-          <h1 class="hero-title">모던아트 (Modern Art)</h1>
-          <p class="hero-desc">
-            5명의 유명 화가 작품을 <strong>5가지 경매 방식</strong>으로 거래하고 미술관에 팔아 치우세요. 많이 팔린 작가의 그림일수록 시세가 폭등하고, 외면받은 작가의 그림은 휴지조각이 됩니다!
-          </p>
-        </div>
+    <main class="table-stage">
+      <!-- 상대 AI 현황 띠 -->
+      <section id="opponents-strip" class="opponents-strip" aria-label="상대 플레이어"></section>
+
+      <!-- 화가별 시세 트랙 보드 -->
+      <section class="price-board-wrap">
+        <div id="price-board-grid" class="price-board-grid"></div>
       </section>
 
-      <!-- 인터랙티브 옥션 하우스 시뮬레이터 -->
-      <section class="demo-section">
-        <div class="demo-card">
-          <div class="demo-header">
-            <h3>🏛️ 인터랙티브 옥션 하우스 &amp; 시세 변동판</h3>
-            <span class="demo-sub">원하는 경매 방식을 선택하고 입찰을 진행하여 화가별 시세 형성 과정을 체험해 보세요.</span>
-          </div>
+      <!-- 중앙 활성 경매 무대 -->
+      <section id="auction-active-stage" class="auction-active-stage"></section>
 
-          <!-- 5대 화가 시세판 -->
-          <div class="price-board-wrap">
-            <span class="section-label">화가별 판매량 &amp; 시세 트랙 (1~3위만 가치 인정: $30k / $20k / $10k):</span>
-            <div id="artists-board" class="artists-grid"></div>
-          </div>
-
-          <!-- 현재 경매장 쇼케이스 -->
-          <div class="auction-stage">
-            <div class="auction-artwork">
-              <div class="frame-canvas" id="canvas-preview">
-                <span id="auction-artist-name" class="art-artist">Karl Gitter</span>
-                <span id="auction-art-title" class="art-title">#04 Geometric Void</span>
-                <div id="auction-mode-badge" class="mode-badge">공개 경매 (Open)</div>
-              </div>
-            </div>
-
-            <div class="auction-control-panel">
-              <span class="panel-kicker">AUCTION CONTROLS</span>
-              <h4 id="current-bid-display">현재 최고 입찰: $14,000 (AI 찰스)</h4>
-
-              <div class="bid-stepper">
-                <button type="button" id="btn-bid-down" class="step-btn">-$1,000</button>
-                <span id="my-bid-input" class="bid-input-display">$15,000</span>
-                <button type="button" id="btn-bid-up" class="step-btn">+$1,000</button>
-              </div>
-
-              <div class="auction-actions">
-                <button type="button" id="btn-submit-bid" class="btn-primary-bid">🔨 입찰하기</button>
-                <button type="button" id="btn-pass-bid" class="btn-sub-pass">패스</button>
-                <button type="button" id="btn-hammer-drop" class="btn-hammer">낙찰 선언 (봉!) ⚖️</button>
-              </div>
-
-              <div class="mode-selector-wrap">
-                <span class="sub-label">경매 방식 변경 테스트:</span>
-                <div class="modes-pill-group">
-                  <button type="button" class="mode-pill active" data-mode="open">공개</button>
-                  <button type="button" class="mode-pill" data-mode="once">일주</button>
-                  <button type="button" class="mode-pill" data-mode="sealed">비공개</button>
-                  <button type="button" class="mode-pill" data-mode="fixed">고정가</button>
-                  <button type="button" class="mode-pill" data-mode="double">더블</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 라운드 정산 요약 -->
-          <div class="settlement-summary">
-            <div class="summary-col">
-              <span class="summary-label">내 보유 현금</span>
-              <span id="my-money" class="summary-value">$100,000</span>
-            </div>
-            <div class="summary-col">
-              <span class="summary-label">내 갤러리 소장품</span>
-              <span id="my-gallery-count" class="summary-value">3점 ($40k 예상)</span>
-            </div>
-            <div class="summary-col">
-              <button type="button" id="btn-settle-round" class="settle-cta">💰 라운드 종료 &amp; 미술관 매각</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 15초 룰북 & AI 설계 명세 -->
-      <section class="specs-grid">
-        <div class="spec-card">
-          <h3>⚡ 15초 핵심 룰북</h3>
-          <ul class="rule-list">
-            <li><strong>1. 5대 경매 방식</strong>: 공개 경매(자유 호가), 일주 경매(1번씩만 기회), 비공개 경매(손에 쥐고 동시 공개), 고정가 경매(경매사가 가격 제시), 더블 경매(2장 연속 출품).</li>
-            <li><strong>2. 경매사의 수익</strong>: 다른 사람이 낙찰받으면 돈이 경매사에게 들어가며, 경매사가 직접 사려면 은행에 돈을 냅니다!</li>
-            <li><strong>3. 시세 누적의 법칙</strong>: 라운드 종료 시 가장 많이 팔린 작가 1위(+30), 2위(+20), 3위(+10). 이전 라운드의 시세가 다음 라운드에도 영구 누적!</li>
-            <li><strong>4. 4라운드 후 최고 자산가 승리</strong>: 현금 + 최종 작품 매각 대금 합계가 가장 큰 갤러리가 우승합니다.</li>
-          </ul>
+      <!-- 하단 내 갤러리 & 손패 대시보드 -->
+      <section class="my-gallery-dash">
+        <div class="my-summary-col">
+          <span class="my-label">내 보유 현금</span>
+          <div id="my-money-val" class="my-cash-val">$100,000</div>
         </div>
 
-        <div class="spec-card">
-          <h3>🤖 AI 4종 아키텍처 (Claude &amp; Codex 설계)</h3>
-          <ul class="ai-list">
-            <li><strong>📊 밸류에이터 (Strict Calculator)</strong>: 기대 시세(EV) = 누적시세 + P(top3) × 가중치를 계산하여 수학적으로 마진이 남는 가격에만 입찰.</li>
-            <li><strong>🚀 작가 펌퍼 (Hype Maker)</strong>: 본인이 많이 보유한 작가의 작품을 집중 출품하여 억지로 1위(+$30k)로 밀어 올리는 시세 조작형.</li>
-            <li><strong>💥 덤핑 투기꾼 (Dumper)</strong>: 비인기 작가 카드를 상대에게 비싼 값에 떠넘기고, 자신은 저평가된 알짜 카드를 헐값에 매집.</li>
-            <li><strong>🎯 비공개 스나이퍼 (Sealed Bid Sniper)</strong>: 비공개 경매 및 일주 경매에서 상대방의 남은 현금을 예측하여 딱 1달러 차이로 가로채는 암살형.</li>
-          </ul>
+        <div class="my-paintings-col">
+          <span class="dash-sec-label">이번 라운드 소장품 (라운드 종료 시 미술관 매각)</span>
+          <div id="my-gallery-row" class="my-gallery-row"></div>
+        </div>
+
+        <div class="my-hand-col">
+          <span class="dash-sec-label">내 손패 (내 경매 차례 시 클릭하여 출품)</span>
+          <div id="my-hand-row" class="my-hand-row"></div>
         </div>
       </section>
     </main>
 
-    <footer class="preview-footer">
-      <p>BoardGame Suite — Modern Art Architecture Blueprint · Designed by Gemini, Codex &amp; Claude, Coded by Hermes</p>
-    </footer>
+    <!-- 사이드 기록 서랍 -->
+    <aside id="log-drawer" class="log-drawer" aria-hidden="true">
+      <div class="log-drawer-head">
+        <h3>경매장 기록</h3>
+        <button type="button" id="close-log-btn" class="close-btn" aria-label="기록 닫기">✕</button>
+      </div>
+      <div id="game-log-list" class="log-list"></div>
+    </aside>
+
+    <!-- 새 게임 설정 모달 -->
+    <div id="setup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <div>
+            <span class="brand-kicker">BOARDGAME SUITE · #05</span>
+            <h2 id="setup-title" class="modal-title">모던아트 (Modern Art)</h2>
+          </div>
+          <button type="button" id="close-setup-btn" class="close-btn" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="setup-intro">
+            5명의 유명 화가 작품을 <strong>5가지 경매 방식</strong>으로 거래하고 미술관에 팔아 치우세요. 많이 팔린 작가의 그림일수록 시세가 폭등하고, 외면받은 작가의 그림은 휴지조각이 됩니다!
+          </p>
+          <div class="setup-section">
+            <span class="setup-label">참가 인원 선택:</span>
+            <div id="player-count-picker" class="segmented">
+              <button type="button" class="seg-btn" data-count="3">3인 (10장/6장/6장)</button>
+              <button type="button" class="seg-btn active" data-count="4">4인 (9장/4장/4장)</button>
+              <button type="button" class="seg-btn" data-count="5">5인 (8장/3장/3장)</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" id="start-game-btn" class="primary-cta">경매장 입장 ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 15초 룰북 모달 -->
+    <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 class="modal-title">모던아트 15초 핵심 룰북</h2>
+          <button type="button" id="close-rules-btn" class="close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-box">
+            <ul>
+              <li><strong>1. 5대 경매 방식</strong>: 공개 경매(자유 호가), 일주 경매(1번씩만 기회), 비공개 경매(손에 쥐고 동시 공개), 고정가 경매(경매사가 가격 제시), 더블 경매(2장 연속 출품).</li>
+              <li><strong>2. 경매사의 수익</strong>: 다른 사람이 낙찰받으면 돈이 경매사에게 전액 지급되며, 경매사가 직접 사려면 은행에 돈을 냅니다!</li>
+              <li><strong>3. 시세 누적의 법칙</strong>: 라운드 종료 시 가장 많이 팔린 작가 1위(+30), 2위(+20), 3위(+10). 이전 라운드의 시세가 다음 라운드에도 영구 누적!</li>
+              <li><strong>4. 4라운드 후 최고 자산가 승리</strong>: 현금 + 최종 작품 매각 대금 합계가 가장 큰 갤러리가 우승합니다.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 승리 정산 모달 -->
+    <div id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel victory-panel">
+        <div class="modal-head">
+          <h2 id="victory-title" class="modal-title">🏆 옥션 하우스 결과</h2>
+        </div>
+        <div id="victory-table" class="modal-body"></div>
+        <div class="modal-foot">
+          <button type="button" id="btn-play-again" class="primary-cta">새 게임 시작</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script src="js/preview.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/tutorial-ma.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>

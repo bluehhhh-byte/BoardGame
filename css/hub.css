@@ -216,7 +216,7 @@ a {
 
 .game-shelf-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 18px;
   margin-bottom: 36px;
 }
@@ -594,6 +594,84 @@ a {
   text-shadow: 0 1px 3px rgba(0,0,0,0.8);
 }
 
+/* Modern Art Stage: Fine Art Gallery & Easel */
+.stage-modern-art {
+  background: radial-gradient(circle at 50% 30%, #581c87 0%, #2e1065 65%, #0f0728 100%);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+.kicker-modern-art {
+  background: rgba(168, 85, 247, 0.2);
+  border: 1px solid rgba(168, 85, 247, 0.55);
+  color: #f3e8ff;
+}
+
+.modern-art-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.modern-easel-frame {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.25), rgba(168, 85, 247, 0.35));
+  border: 1.5px solid #d8b4fe;
+  border-radius: 999px;
+  padding: 4px 14px;
+}
+
+.easel-crest {
+  font-family: "Cinzel", serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f5d0fe;
+  letter-spacing: 0.08em;
+}
+
+.modern-art-paintings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mini-art-thumb {
+  width: 32px;
+  height: 44px;
+  border-radius: 5px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  transition: transform 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.mini-art-thumb:hover {
+  transform: translateY(-4px) scale(1.15);
+}
+
+.art-krypto   { background: linear-gradient(135deg, #a855f7, #6d28d9); border-color: #d8b4fe; }
+.art-yoko     { background: linear-gradient(135deg, #f43f5e, #be185d); border-color: #fecdd3; }
+.art-christin { background: linear-gradient(135deg, #f59e0b, #b45309); border-color: #fde68a; }
+.art-lite     { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: #bfdbfe; }
+.art-karl     { background: linear-gradient(135deg, #10b981, #047857); border-color: #a7f3d0; }
+
+.modern-gavel-badge {
+  font-family: "Cinzel", "Pretendard", sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.6);
+  color: #fef08a;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
 .card-stage-specs {
   position: absolute;
   top: 14px;
@@ -838,6 +916,10 @@ a {
 
 .roadmap-grid-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.roadmap-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .roadmap-card {
@@ -1163,6 +1245,7 @@ a {
 
 @media (max-width: 900px) {
   .roadmap-grid,
+  .roadmap-grid-2,
   .roadmap-grid-3 {
     grid-template-columns: 1fr;
     gap: 16px;
