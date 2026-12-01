@@ -134,9 +134,10 @@
     } else if (selectedGems.length === 2 && selectedGems[0] === selectedGems[1]) {
       msgEl.textContent = `[${SplendorEngine.GEM_NAMES[selectedGems[0]]}] 2개 선택됨`;
       takeBtn.disabled = !game.canTake2Same(selectedGems[0]);
-    } else if (selectedGems.length === 3 && (new Set(selectedGems)).size === 3) {
-      msgEl.textContent = `[${selectedGems.map(g => SplendorEngine.GEM_NAMES[g].split('(')[0]).join(', ')}] 3개 선택됨`;
-      takeBtn.disabled = !game.canTake3Different(selectedGems);
+    } else if ((new Set(selectedGems)).size === selectedGems.length && game.canTake3Different(selectedGems)) {
+      // 서로 다른 색 선택. 은행에 3색 미만이 남았다면 남은 색만큼만 가져갈 수 있다(공식 FAQ, 엔진과 동일 조건)
+      msgEl.textContent = `[${selectedGems.map(g => SplendorEngine.GEM_NAMES[g].split('(')[0]).join(', ')}] ${selectedGems.length}개 선택됨`;
+      takeBtn.disabled = false;
     } else {
       msgEl.textContent = `선택 중: ${selectedGems.map(g => SplendorEngine.GEM_NAMES[g].split('(')[0]).join(', ')}`;
       takeBtn.disabled = true;
