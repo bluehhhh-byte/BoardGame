@@ -130,4 +130,4 @@ UMD: 전역 `TriadAI`. `TriadAI.chooseAllocation(game, playerIdx, personaId, rng
 
 ## 8. 범위 밖
 
-웹 UI, 허브 등록·배포, 기존 게임 수정, 강화학습·신경망 학습, 3인 이상.
+웹 UI(→ 2026-12-03 사용자 요청으로 **시연용 화면 `triad/index.html`을 추가**함. 허브 등록·배포는 여전히 범위 밖), 허브 등록·배포, 기존 게임 수정, 강화학습·신경망 학습, 3인 이상.

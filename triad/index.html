@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1424" />
+  <meta name="description" content="Triad(삼각 대치) — 공격·방어·투자를 동시에 몰래 정하는 2인 전략 게임. 상대의 작전을 읽어 보세요." />
+  <title>Triad (삼각 대치) — BoardGame Suite 시연</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d1424'/><polygon points='50,14 88,80 12,80' fill='none' stroke='%23e5c07b' stroke-width='7'/><circle cx='50' cy='14' r='8' fill='%23e5484d'/><circle cx='88' cy='80' r='8' fill='%233b82f6'/><circle cx='12' cy='80' r='8' fill='%2322c55e'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261203-tri1" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="kicker">BOARDGAME SUITE · 시연</span>
+        <span class="title">TRIAD</span>
+      </div>
+      <nav class="actions" aria-label="메뉴">
+        <a href="../" class="btn ghost">🏠 허브</a>
+        <button type="button" id="rules-btn" class="btn ghost">룰북</button>
+        <button type="button" id="new-btn" class="btn">새 게임</button>
+      </nav>
+    </header>
+
+    <section class="setup" aria-label="상대와 옵션">
+      <label class="field">
+        <span>상대</span>
+        <select id="opp-select"></select>
+      </label>
+      <label class="check"><input type="checkbox" id="events-check" /> 사건 카드 (운 요소)</label>
+      <label class="check"><input type="checkbox" id="hint-check" /> 작전 힌트</label>
+    </section>
+    <p id="opp-desc" class="opp-desc"></p>
+    <div id="hint" class="hint" hidden>
+      <strong>삼각 상성</strong>
+      <span class="chip a">공격 위주</span> → 이김 → <span class="chip i">투자 먼저</span> → 이김 → <span class="chip d">방어 위주</span> → 이김 → <span class="chip a">공격 위주</span>
+    </div>
+
+    <main class="stage">
+      <section class="duel" aria-label="체력과 자원">
+        <div class="side me">
+          <div class="who">나</div>
+          <div class="hpbar"><div id="hp-me-bar" class="fill"></div><span id="hp-me" class="hpnum"></span></div>
+          <div class="meta">자원 <b id="inc-me"></b> · 투자 이월 <span id="carry-me" class="dots"></span></div>
+        </div>
+        <div class="center">
+          <div class="round" id="round-label">라운드 1 / 10</div>
+          <div class="vs">VS</div>
+        </div>
+        <div class="side opp">
+          <div class="who" id="opp-name">상대</div>
+          <div class="hpbar"><div id="hp-opp-bar" class="fill"></div><span id="hp-opp" class="hpnum"></span></div>
+          <div class="meta">자원 <b id="inc-opp"></b> · 투자 이월 <span id="carry-opp" class="dots"></span></div>
+        </div>
+      </section>
+
+      <div id="event-banner" class="event" hidden></div>
+
+      <section id="panel-alloc" class="panel" aria-label="이번 라운드 배분">
+        <div class="panel-head">
+          <h2>이번 라운드 자원 <b id="E"></b>을 나눠 놓으세요 <span class="secret">(상대에게는 안 보여요)</span></h2>
+          <div class="remain">남은 자원 <b id="remain"></b></div>
+        </div>
+        <div class="steppers">
+          <div class="stepper a"><div class="lab">공격</div><div class="desc">상대에게 주는 피해</div>
+            <div class="ctl"><button type="button" data-k="a" data-d="-1" aria-label="공격 줄이기">−</button><output id="v-a">0</output><button type="button" data-k="a" data-d="1" aria-label="공격 늘리기">+</button></div></div>
+          <div class="stepper d"><div class="lab">방어</div><div class="desc">상대 공격을 막음</div>
+            <div class="ctl"><button type="button" data-k="d" data-d="-1" aria-label="방어 줄이기">−</button><output id="v-d">0</output><button type="button" data-k="d" data-d="1" aria-label="방어 늘리기">+</button></div></div>
+          <div class="stepper i"><div class="lab">투자</div><div class="desc">4가 쌓이면 자원 +1</div>
+            <div class="ctl"><button type="button" data-k="i" data-d="-1" aria-label="투자 줄이기">−</button><output id="v-i">0</output><button type="button" data-k="i" data-d="1" aria-label="투자 늘리기">+</button></div></div>
+        </div>
+        <div class="presets">
+          <span>빠른 배분</span>
+          <button type="button" data-p="a">공격 올인</button>
+          <button type="button" data-p="d">방어 올인</button>
+          <button type="button" data-p="i">투자 올인</button>
+          <button type="button" data-p="even">균등</button>
+          <button type="button" data-p="clear">비우기</button>
+        </div>
+        <button type="button" id="commit" class="btn primary wide" disabled>확정하고 동시에 공개</button>
+      </section>
+
+      <section id="panel-reveal" class="panel" aria-label="공개 결과" hidden>
+        <h2 id="reveal-title">공개!</h2>
+        <table class="reveal">
+          <thead><tr><th></th><th class="a">공격</th><th class="d">방어</th><th class="i">투자</th><th>입은 피해</th></tr></thead>
+          <tbody>
+            <tr><th>나</th><td id="r-me-a"></td><td id="r-me-d"></td><td id="r-me-i"></td><td id="r-me-dmg" class="dmg"></td></tr>
+            <tr><th id="r-opp-name">상대</th><td id="r-opp-a"></td><td id="r-opp-d"></td><td id="r-opp-i"></td><td id="r-opp-dmg" class="dmg"></td></tr>
+          </tbody>
+        </table>
+        <p id="reveal-text" class="reveal-text"></p>
+        <button type="button" id="next" class="btn primary wide">다음 라운드</button>
+      </section>
+
+      <section class="panel history" aria-label="공개 기록">
+        <h2>공개 기록 <span class="secret">(상대의 지난 배분이 단서예요)</span></h2>
+        <div class="table-wrap">
+          <table id="history">
+            <thead><tr><th>R</th><th>사건</th><th>나 (공/방/투)</th><th>상대 (공/방/투)</th><th>나 피해</th><th>상대 피해</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="end-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+    <div class="modal-card">
+      <h2 id="end-title"></h2>
+      <p id="end-detail"></p>
+      <div class="modal-actions">
+        <button type="button" id="end-new" class="btn primary">한 판 더</button>
+        <button type="button" id="end-close" class="btn ghost">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rules-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="modal-card">
+      <h2 id="rules-title">Triad 룰북</h2>
+      <ol class="rules">
+        <li>두 사람이 체력 16, 자원 5로 시작하고 최대 10라운드를 둡니다. 체력이 0 이하가 되면 바로 끝나요.</li>
+        <li>매 라운드 자원을 <b class="ta">공격</b>·<b class="td">방어</b>·<b class="ti">투자</b> 세 칸에 <b>전부</b> 나눠 놓습니다. 서로에게 안 보이게 정하고 <b>동시에</b> 공개해요.</li>
+        <li>내 공격이 상대 방어보다 크면 <b>넘친 만큼</b> 상대 체력이 깎여요.</li>
+        <li>막힌 공격의 <b>75%</b>는 튕겨서 <b>공격한 사람</b>에게 피해를 줘요. 무작정 때리면 손해예요.</li>
+        <li>투자가 4 쌓일 때마다 자원이 +1 (다음 라운드부터, 영구).</li>
+        <li>끝났을 때 체력이 높은 쪽이 승리, 같으면 자원이 많은 쪽, 그것도 같으면 무승부예요.</li>
+        <li>지난 라운드의 양쪽 배분은 <b>공개 기록</b>에 남아요. 상대의 버릇을 읽으세요.</li>
+        <li><b>사건 카드</b>(선택): 매 라운드 시작에 카드 한 장이 공개돼요. 자원 +1 / −1, 튕김 없음, 방어 +2 중 하나가 두 사람에게 똑같이 적용돼요.</li>
+      </ol>
+      <p class="triangle">공격 위주는 투자 먼저를 이기고, 투자 먼저는 방어 위주를 이기고, 방어 위주는 공격 위주를 이겨요.</p>
+      <div class="modal-actions"><button type="button" id="rules-close" class="btn primary">닫기</button></div>
+    </div>
+  </div>
+
+  <script src="js/engine.js?v=20261203-tri1"></script>
+  <script src="js/ai.js?v=20261203-tri1"></script>
+  <script src="js/adaptive.js?v=20261203-tri1"></script>
+  <script src="js/ui.js?v=20261203-tri1"></script>
+</body>
+</html>
