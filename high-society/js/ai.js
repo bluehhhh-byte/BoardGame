@@ -1,3 +1,10 @@
+const HS_TUNING = window.HS_AI_TUNING = {
+    showoff:    { reserve: 12000, guardFactor: 1.0, guardCap: 65000, guardFrom: 0 },
+    survivor:   { reserve: 26000, guardFactor: 1.0, guardCap: 38000, guardFrom: 2 },
+    bluffer:    { reserve: 18000, guardFactor: 1.0, guardCap: 38000, guardFrom: 2 },
+    calculator: { reserve: 18000, guardFactor: 1.0, guardCap: 38000, guardFrom: 2, hiMult: 0.9, midMult: 0.6, loMult: 0.3 }
+};
+
 window.HighSocietyAI = class {
     constructor() {
         // Initialization code if needed
@@ -73,15 +80,21 @@ window.HighSocietyAI = class {
                 break;
             case "calculator":
                 baseWillingness *= (1 - game.getNextTriggerRisk().immediateEndProb * 0.25);
+                // 점수 효율: 큰 명품·명예 카드에 집중하고, 싼 명품은 헐값일 때만 가진다
+                if (card.kind === "luxury") {
+                    const t = window.HS_AI_TUNING.calculator;
+                    baseWillingness *= card.value >= 7 ? t.hiMult : (card.value <= 3 ? t.loMult : t.midMult);
+                }
                 break;
         }
 
         // Cash reserve floor
         const myTotalLeft = 106000 - player.spentTotal;
         const minOtherCash = Math.min(...game.players.filter(p => p.id !== player.id).map(p => 106000 - p.spentTotal - game.getCommittedBid(p)));
-        let reserveFloor = player.personality === "survivor" ? 26000 : (player.personality === "showoff" ? 12000 : 18000);
-        if (game.triggersRevealed >= 2 && player.personality !== "showoff") {
-            reserveFloor = Math.max(reserveFloor, Math.min(38000, minOtherCash));
+        const tune = HS_TUNING[player.personality] || HS_TUNING.calculator;
+        let reserveFloor = tune.reserve;
+        if (game.triggersRevealed >= tune.guardFrom) {
+            reserveFloor = Math.max(reserveFloor, Math.min(tune.guardCap, minOtherCash * tune.guardFactor));
         }
         const maxAffordableBid = Math.max(0, myTotalLeft - reserveFloor);
         const maxWillingTotalBid = Math.min(baseWillingness + (Math.random() * 2000 - 1000), maxAffordableBid);

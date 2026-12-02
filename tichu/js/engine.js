@@ -733,6 +733,14 @@
         this.log(`🐕 ${this.players[playerId].name}이(가) 개(Dog)를 내어 선을 파트너에게 넘깁니다!`);
         this.checkPlayerFinished(playerId);
 
+        if (this.phase === 'round_end') {
+          return { success: true, action: 'dog_passed', roundEnded: true };
+        }
+        if (this.finishOrder.length >= 3) {
+          this.resolveRoundEnd();
+          return { success: true, action: 'dog_passed', roundEnded: true };
+        }
+
         // Partner is (playerId + 2) % 4. If partner is out, pass clockwise
         let nextLeader = (playerId + 2) % 4;
         while (this.hands[nextLeader].length === 0 && this.finishOrder.length < 3) {

@@ -7,10 +7,14 @@ window.LiarsDiceAI = class {
         // bluffRate: 허세 입찰 빈도
         // calzaAt: 정확히(Calza)를 외치는 최소 정확도 확률
         this.profiles = {
-            calculator: { challengeBelow: 0.40, raiseTarget: 0.50, openTarget: 0.62, bluffRate: 0.04, calzaAt: 0.42, track: false },
-            bluffer:    { challengeBelow: 0.28, raiseTarget: 0.30, openTarget: 0.38, bluffRate: 0.30, calzaAt: 0.50, track: false },
-            cautious:   { challengeBelow: 0.55, raiseTarget: 0.62, openTarget: 0.72, bluffRate: 0.00, calzaAt: 0.55, track: false },
-            hunter:     { challengeBelow: 0.40, raiseTarget: 0.50, openTarget: 0.58, bluffRate: 0.08, calzaAt: 0.40, track: true }
+            // 계산형: 확률 계산이 중심, 허세 거의 없음, 공개 입찰 기록을 약하게 반영
+            calculator: { challengeBelow: 0.40, raiseTarget: 0.50, openTarget: 0.62, bluffRate: 0.04, calzaAt: 0.42, track: 0.4 },
+            // 허세형: 넓게 올리고, 가진 눈으로 미끼 입찰을 던짐(상대가 따라 부르게 유도). 추적은 하지 않음
+            bluffer:    { challengeBelow: 0.28, raiseTarget: 0.30, openTarget: 0.38, bluffRate: 0.30, calzaAt: 0.50, track: 0 },
+            // 수비형: 주사위 보존 우선. 도전은 신중히, 정확히(Calza)는 거의 안 부르고, 기록은 방어적으로 반영
+            cautious:   { challengeBelow: 0.42, raiseTarget: 0.50, openTarget: 0.60, bluffRate: 0.00, calzaAt: 0.70, track: 0.35 },
+            // 추적형: 상대가 부른 눈을 그 상대의 컵 속 정보로 보고 강하게 반영
+            hunter:     { challengeBelow: 0.40, raiseTarget: 0.50, openTarget: 0.58, bluffRate: 0.08, calzaAt: 0.40, track: 0.7 }
         };
     }
 
@@ -20,12 +24,12 @@ window.LiarsDiceAI = class {
 
     // 추적형: 이번 라운드에 다른 사람이 그 눈을 불렀다면 그 사람 컵에 그 눈이 있을 가능성이 높다고 본다
     inferredBonus(game, player, face, profile) {
-        if (!profile.track) return 0;
+        if (!profile.track) return 0; // track: 입찰자 1명당 가산 기대 개수(0이면 추적 안 함)
         const bidders = new Set();
         game.bidHistory.forEach(h => {
             if (h.type === 'BID' && h.playerId !== player.id && h.face === face) bidders.add(h.playerId);
         });
-        return bidders.size * 0.7;
+        return bidders.size * profile.track;
     }
 
     truthProb(game, player, quantity, face, profile) {
@@ -72,12 +76,14 @@ window.LiarsDiceAI = class {
             return { type: 'CHALLENGE' };
         }
 
-        // 허세: 내가 가진 눈 쪽으로 크게 올려 본다
-        if (profile.bluffRate > 0 && Math.random() < profile.bluffRate) {
-            const held = raises.filter(b => LD.countFace(player.dice, b.face) > 0 && b.p >= 0.15);
+        // 허세: 내가 가진 눈 쪽으로 "그럴듯하지만 한 칸 공격적인" 입찰을 던진다.
+        // 주사위가 많을 때(잃어도 버틸 때)만, 그리고 상대가 그 눈을 따라 부르게 만드는 미끼로 쓴다.
+        const bluffRate = profile.bluffRate * Math.min(1, player.dice.length / 4);
+        if (bluffRate > 0 && Math.random() < bluffRate) {
+            const held = raises.filter(b => LD.countFace(player.dice, b.face) > 0 && b.p >= (profile.bluffFloor || 0.3));
             if (held.length > 0) {
-                const bold = held[Math.min(held.length - 1, Math.floor(held.length * 0.6))];
-                return { type: 'BID', quantity: bold.quantity, face: bold.face };
+                held.sort((a, b) => b.quantity - a.quantity || b.p - a.p);
+                return { type: 'BID', quantity: held[0].quantity, face: held[0].face };
             }
         }
 

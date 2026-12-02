@@ -12,40 +12,44 @@
 }(typeof self !== 'undefined' ? self : this, function (EnginePkg) {
   'use strict';
 
-  const { EDGES, rotateEdges, createTileInstance } = EnginePkg;
+  const { EDGES, createTileInstance } = EnginePkg;
 
   const AI_PROFILES = {
     builder: {
       id: 'builder',
-      name: '건설가 (Builder)',
-      cityWeight: 3.5,
-      roadWeight: 1.0,
-      monasteryWeight: 2.5,
-      meepleConserveThreshold: 1
+      name: '성곽 공격형 (Builder)',
+      cityWeight: 4.0,
+      roadWeight: 0.9,
+      monasteryWeight: 2.2,
+      meepleConserveThreshold: 1,
+      rolePriority: ['knight', 'monk', 'thief']
     },
     monk_rusher: {
       id: 'monk_rusher',
-      name: '수도사 (Monk Rusher)',
+      name: '수도원 집중형 (Monk Rusher)',
       cityWeight: 1.8,
       roadWeight: 1.2,
-      monasteryWeight: 4.5,
-      meepleConserveThreshold: 2
+      monasteryWeight: 4.8,
+      meepleConserveThreshold: 2,
+      rolePriority: ['monk', 'knight', 'thief']
     },
     road_master: {
       id: 'road_master',
-      name: '도로왕 (Road Master)',
-      cityWeight: 2.0,
-      roadWeight: 2.5,
+      name: '도로 속공형 (Road Master)',
+      cityWeight: 1.8,
+      roadWeight: 3.2,
       monasteryWeight: 2.0,
-      meepleConserveThreshold: 1
+      meepleConserveThreshold: 1,
+      rolePriority: ['thief', 'knight', 'monk']
     },
     balanced: {
       id: 'balanced',
-      name: '밸런스 (Balanced)',
-      cityWeight: 2.5,
-      roadWeight: 1.5,
+      name: '수비·균형형 (Balanced)',
+      cityWeight: 2.8,
+      roadWeight: 1.6,
       monasteryWeight: 2.8,
-      meepleConserveThreshold: 2
+      meepleConserveThreshold: 2,
+      rolePriority: ['monk', 'knight', 'thief']
     }
   };
 
@@ -54,9 +58,6 @@
       this.profile = AI_PROFILES[profileId] || AI_PROFILES.balanced;
     }
 
-    /**
-     * Choose best legal { x, y, rotation } for current tile.
-     */
     chooseTilePlacement(engine, playerId) {
       const tile = engine.currentTile;
       const legalPlacements = engine.getLegalPlacements(tile);
@@ -64,6 +65,13 @@
 
       let bestSpot = legalPlacements[0];
       let bestScore = -99999;
+
+      const dirs = [
+        { dx: 0, dy: 1, opp: 2 },
+        { dx: 1, dy: 0, opp: 3 },
+        { dx: 0, dy: -1, opp: 0 },
+        { dx: -1, dy: 0, opp: 1 }
+      ];
 
       for (const spot of legalPlacements) {
         let score = 0;
@@ -75,7 +83,7 @@
           pennant: tile.pennant
         }, spot.rotation);
 
-        // Check monastery placement: adjacent to existing placed tiles
+        // Monastery placement: prefer denser neighborhoods
         if (rotatedTile.monastery) {
           let adjCount = 0;
           for (let dx = -1; dx <= 1; dx++) {
@@ -84,31 +92,54 @@
               if (engine.getTileAt(spot.x + dx, spot.y + dy) !== null) adjCount++;
             }
           }
-          score += adjCount * this.profile.monasteryWeight * 3;
+          score += adjCount * this.profile.monasteryWeight * 3.5;
         }
 
-        // Check if adjacent to own monastery to help finish it
+        // Surround own monastery, slightly avoid helping opponent monastery
         for (let dx = -1; dx <= 1; dx++) {
           for (let dy = -1; dy <= 1; dy++) {
             const adj = engine.getTileAt(spot.x + dx, spot.y + dy);
-            if (adj && adj.monastery && adj.meeple && adj.meeple.playerId === playerId) {
-              score += 15 * this.profile.monasteryWeight;
+            if (adj && adj.monastery && adj.meeple) {
+              if (adj.meeple.playerId === playerId) {
+                score += 18 * this.profile.monasteryWeight;
+              } else {
+                score -= 6;
+              }
             }
           }
         }
 
-        // Check city connections
+        // Check connected cities & roads on neighboring tiles
         for (let e = 0; e < 4; e++) {
-          if (rotatedTile.edges[e] === EDGES.CITY) {
+          const edgeType = rotatedTile.edges[e];
+          const d = dirs[e];
+          const nx = spot.x + d.dx;
+          const ny = spot.y + d.dy;
+          const neighbor = engine.getTileAt(nx, ny);
+
+          if (edgeType === EDGES.CITY) {
             score += 4 * this.profile.cityWeight;
             if (rotatedTile.pennant) score += 6 * this.profile.cityWeight;
-          } else if (rotatedTile.edges[e] === EDGES.ROAD) {
+            if (neighbor) {
+              const meeples = engine.findMeeplesOnConnectedCity(nx, ny, d.opp);
+              const myCount = meeples.filter(m => m.playerId === playerId).length;
+              const oppCount = meeples.length - myCount;
+              if (myCount > 0) score += 16 * this.profile.cityWeight;
+              else if (oppCount > 0) score -= 8;
+            }
+          } else if (edgeType === EDGES.ROAD) {
             score += 2 * this.profile.roadWeight;
+            if (neighbor) {
+              const meeples = engine.findMeeplesOnConnectedRoad(nx, ny, d.opp);
+              const myCount = meeples.filter(m => m.playerId === playerId).length;
+              const oppCount = meeples.length - myCount;
+              if (myCount > 0) score += 9 * this.profile.roadWeight;
+              else if (oppCount > 0) score -= 4;
+            }
           }
         }
 
-        // Prefer compact clustering
-        score -= (Math.abs(spot.x) + Math.abs(spot.y)) * 0.5;
+        score -= (Math.abs(spot.x) + Math.abs(spot.y)) * 0.4;
 
         if (score > bestScore) {
           bestScore = score;
@@ -119,34 +150,29 @@
       return bestSpot;
     }
 
-    /**
-     * Choose meeple role and feature index on the just placed tile.
-     */
     chooseMeeplePlacement(engine, playerId, placedX, placedY) {
       const player = engine.players[playerId];
       if (player.meeples <= 0) return null;
 
-      // 엔진이 알려 주는 '아직 비어 있는' 도로·성곽·수도원 자리만 고른다
       const options = engine.getMeepleOptions(placedX, placedY);
       if (options.length === 0) return null;
 
-      // 1. Monk on Monastery (High priority if available)
-      const monk = options.find(o => o.role === 'monk');
-      if (monk && player.meeples >= this.profile.meepleConserveThreshold) {
-        return { role: 'monk', featureIndex: -1 };
+      for (const role of this.profile.rolePriority) {
+        const opt = options.find(o => o.role === role);
+        if (!opt) continue;
+
+        if (role === 'monk' && player.meeples >= this.profile.meepleConserveThreshold) {
+          return { role: 'monk', featureIndex: -1 };
+        }
+        if (role === 'knight' && player.meeples >= this.profile.meepleConserveThreshold) {
+          return { role: 'knight', featureIndex: opt.featureIndex };
+        }
+        if (role === 'thief' && player.meeples >= (this.profile.id === 'road_master' ? 1 : this.profile.meepleConserveThreshold + 1)) {
+          return { role: 'thief', featureIndex: opt.featureIndex };
+        }
       }
 
-      // 2. Knight on City
-      const knight = options.find(o => o.role === 'knight');
-      if (knight) return { role: 'knight', featureIndex: knight.featureIndex };
-
-      // 3. Thief on Road (if meeples plentiful)
-      if (player.meeples >= this.profile.meepleConserveThreshold + 1) {
-        const thief = options.find(o => o.role === 'thief');
-        if (thief) return { role: 'thief', featureIndex: thief.featureIndex };
-      }
-
-      return null; // Skip placing meeple to conserve
+      return null;
     }
   }
 
