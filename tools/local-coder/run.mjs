@@ -5,7 +5,7 @@
 //
 // 사용법:
 //   node tools/local-coder/run.mjs --dir <작업폴더> --task <지시서.md> --files a.mjs,b.mjs \
-//        --test "node a.test.mjs" [--context x.mjs,y.mjs] [--model qwen2.5-coder:14b] [--retries 3] [--host http://localhost:11434]
+//        --test "node a.test.mjs" [--context x.mjs,y.mjs] [--model qwen2.5-coder:14b] [--retries 3] [--ctx 8192] [--host http://localhost:11434]
 //
 // 안전장치: 모델은 --files에 적힌 파일만 쓸 수 있다(작업폴더 밖·다른 파일 쓰기 거부).
 // 성공(테스트 통과) 종료 코드 0, 실패 1. 테스트를 고치거나 건너뛰지 않는다(테스트 파일은 쓰기 금지).
@@ -63,7 +63,7 @@ async function ask(prompt) {
     body: JSON.stringify({
       model,
       stream: false,
-      options: { temperature: 0.2, num_ctx: 8192 },
+      options: { temperature: 0.2, num_ctx: Number(args.ctx || 8192) },
       messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
     }),
   });
@@ -91,11 +91,14 @@ for (let attempt = 1; attempt <= retries + 1; attempt++) {
   console.log(`[시도 ${attempt}/${retries + 1}] ${model} 호출 중...`);
   let text;
   try { text = await ask(buildPrompt(feedback)); } catch (e) { console.error(String(e)); process.exit(1); }
+  try { fs.writeFileSync(path.join(dir, '.local-coder-last.txt'), text); } catch { /* 무시 */ }
   const files = extractFiles(text);
   const names = Object.keys(files);
   if (!names.length) { feedback = '출력에서 `### FILE: 이름` 다음 코드 블록을 찾지 못했다. 형식을 지켜라.'; console.log('  형식 오류: 파일을 못 찾음'); continue; }
   let rejected = false;
-  for (const n of names) {
+  for (const raw of names) {
+    const n = writable.has(raw) ? raw : path.basename(raw);
+    files[n] = files[raw];
     const target = path.resolve(dir, n);
     if (!writable.has(n) || path.dirname(target) !== dir) { console.log(`  거부: 허용되지 않은 파일 ${n}`); rejected = true; continue; }
     fs.writeFileSync(target, files[n].endsWith('\n') ? files[n] : files[n] + '\n');

@@ -76,7 +76,8 @@
 UMD: 브라우저 전역 `TriadEngine`, Node에서는 `module.exports`. 시드 난수는 mulberry32.
 
 ```js
-const game = new TriadEngine.TriadGame({ seed, events=false, hp=16, income=5, rounds=10, reflect=0.75, investCost=4 });
+const game = new TriadEngine.TriadGame({ seed, events=false, eventSequence=null, hp=16, income=5, rounds=10, reflect=0.75, investCost=4 });
+// eventSequence: 테스트용. 사건 id 배열이면 난수 대신 이 순서로(라운드 1부터, 모자라면 'none') 사건을 정한다. events:true일 때만 의미.
 game.round        // 지금 진행할 라운드 번호(1부터). 종료 후엔 마지막으로 해결한 번호.
 game.event        // 이번 라운드 사건 id ('none' 포함)
 game.players      // [{hp, income, carry}, {hp, income, carry}]
@@ -85,6 +86,7 @@ game.effectiveIncome(p)           // 이번 라운드 p의 유효 소득 E
 game.legalAllocation(p, alloc)    // 합법이면 true
 game.playRound([alloc0, alloc1])  // 두 배분을 동시에 해결. 불법이면 {success:false, error}를 반환하고 상태 불변.
                                   // 성공: {success:true, damage:[..], reflected:[..], gain:[..], over:boolean}
+                                  // damage[k] = 이번 라운드 플레이어 k가 입은 총 피해(막히지 않은 공격 + 반사), reflected[k] = 그중 반사로 입은 몫
 game.isOver, game.winner          // winner: 0 | 1 | null(무승부)
 game.clone()                      // 깊은 복사(난수 진행 상태 포함)
 game.getStateSnapshot()
