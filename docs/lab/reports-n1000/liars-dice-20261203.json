@@ -1,0 +1,507 @@
+{
+  "game": "liars-dice",
+  "name": "라이어스 다이스",
+  "seats": 4,
+  "personas": [
+    "calculator",
+    "bluffer",
+    "cautious",
+    "hunter"
+  ],
+  "randomPersona": "random",
+  "randomNote": null,
+  "seed": 20261203,
+  "gamesPerCell": 1000,
+  "cellSizes": {
+    "pre": 50,
+    "baseline": 1000,
+    "random": 1000,
+    "pairs": [
+      {
+        "soloX": 1000,
+        "soloY": 1000,
+        "pivots": {
+          "0.25": 1000,
+          "0.5": 1000,
+          "0.75": 1000
+        }
+      },
+      {
+        "soloX": 1000,
+        "soloY": 1000,
+        "pivots": {
+          "0.25": 1000,
+          "0.5": 1000,
+          "0.75": 1000
+        }
+      }
+    ],
+    "ceilings": {}
+  },
+  "totalGames": 12050,
+  "preplayL": 51,
+  "baselinePersonas": [],
+  "anchorPersonas": [],
+  "baselines": {},
+  "diversity": {
+    "stats": {
+      "calculator": {
+        "n": 1000,
+        "points": 268,
+        "rate": 0.268,
+        "rel": 1.072,
+        "ci": [
+          0.9658948860894259,
+          1.1852078376869155
+        ],
+        "rateCi": [
+          0.24147372152235647,
+          0.2963019594217289
+        ]
+      },
+      "bluffer": {
+        "n": 1000,
+        "points": 132,
+        "rate": 0.132,
+        "rel": 0.528,
+        "ci": [
+          0.44968520724065414,
+          0.6175811821976798
+        ],
+        "rateCi": [
+          0.11242130181016353,
+          0.15439529554941994
+        ]
+      },
+      "cautious": {
+        "n": 1000,
+        "points": 201,
+        "rate": 0.201,
+        "rel": 0.804,
+        "ci": [
+          0.7093072067422134,
+          0.9078467346764331
+        ],
+        "rateCi": [
+          0.17732680168555334,
+          0.22696168366910827
+        ]
+      },
+      "hunter": {
+        "n": 1000,
+        "points": 399,
+        "rate": 0.399,
+        "rel": 1.596,
+        "ci": [
+          1.4763628438123875,
+          1.7187292902454168
+        ],
+        "rateCi": [
+          0.36909071095309687,
+          0.4296823225613542
+        ]
+      }
+    },
+    "core": [
+      "calculator",
+      "bluffer",
+      "cautious",
+      "hunter"
+    ],
+    "anchors": [],
+    "dominance": 1.596,
+    "dominanceCi": [
+      1.472,
+      1.716
+    ],
+    "dominant": "hunter",
+    "weakest": 0.528,
+    "weakestCi": [
+      0.448,
+      0.612
+    ],
+    "weakestPersona": "bluffer",
+    "viableCount": 3,
+    "viableCi": [
+      3,
+      4
+    ],
+    "entropy": 0.9444466191922039,
+    "indistinct": false,
+    "matchupMatrix": {
+      "calculator": {
+        "calculator": null,
+        "bluffer": {
+          "rate": 0.67,
+          "n": 400,
+          "ci": [
+            0.6224932007707696,
+            0.7142725014253389
+          ]
+        },
+        "cautious": {
+          "rate": 0.5714285714285714,
+          "n": 469,
+          "ci": [
+            0.526238728562583,
+            0.6154577719145323
+          ]
+        },
+        "hunter": {
+          "rate": 0.4017991004497751,
+          "n": 667,
+          "ci": [
+            0.3652571745667067,
+            0.43946572872372724
+          ]
+        }
+      },
+      "bluffer": {
+        "calculator": {
+          "rate": 0.33,
+          "n": 400,
+          "ci": [
+            0.285727498574661,
+            0.3775067992292304
+          ]
+        },
+        "bluffer": null,
+        "cautious": {
+          "rate": 0.3963963963963964,
+          "n": 333,
+          "ci": [
+            0.3453269190204175,
+            0.4498290237134966
+          ]
+        },
+        "hunter": {
+          "rate": 0.24858757062146894,
+          "n": 531,
+          "ci": [
+            0.21372012740299093,
+            0.28706664759730816
+          ]
+        }
+      },
+      "cautious": {
+        "calculator": {
+          "rate": 0.42857142857142855,
+          "n": 469,
+          "ci": [
+            0.3845422280854677,
+            0.473761271437417
+          ]
+        },
+        "bluffer": {
+          "rate": 0.6036036036036037,
+          "n": 333,
+          "ci": [
+            0.5501709762865035,
+            0.6546730809795824
+          ]
+        },
+        "cautious": null,
+        "hunter": {
+          "rate": 0.335,
+          "n": 600,
+          "ci": [
+            0.29838831160153756,
+            0.37371112639677206
+          ]
+        }
+      },
+      "hunter": {
+        "calculator": {
+          "rate": 0.5982008995502249,
+          "n": 667,
+          "ci": [
+            0.5605342712762728,
+            0.6347428254332933
+          ]
+        },
+        "bluffer": {
+          "rate": 0.751412429378531,
+          "n": 531,
+          "ci": [
+            0.7129333524026917,
+            0.786279872597009
+          ]
+        },
+        "cautious": {
+          "rate": 0.665,
+          "n": 600,
+          "ci": [
+            0.626288873603228,
+            0.7016116883984626
+          ]
+        },
+        "hunter": null
+      }
+    },
+    "cycles": 0,
+    "cycleList": [],
+    "ranking": [
+      "hunter",
+      "calculator",
+      "cautious",
+      "bluffer"
+    ]
+  },
+  "recovery": [
+    {
+      "x": "bluffer",
+      "y": "hunter",
+      "role": "최저→최고",
+      "usable": true,
+      "naReason": null,
+      "rateXSolo": 0.156,
+      "rateXCi": [
+        0.13483095057810354,
+        0.17980195564933318
+      ],
+      "rateYSolo": 0.362,
+      "rateYCi": [
+        0.3327938877472058,
+        0.392262336262638
+      ],
+      "byF": {
+        "0.25": {
+          "n": 1000,
+          "rate": 0.275,
+          "ci": [
+            0.24822539918582381,
+            0.303496705178052
+          ],
+          "recovery": 0.5776699029126215,
+          "recoveryCi": [
+            0.44660194174757284,
+            0.7352941176470589
+          ],
+          "rawRatio": 0.7596685082872929
+        },
+        "0.5": {
+          "n": 1000,
+          "rate": 0.253,
+          "ci": [
+            0.22703534099919023,
+            0.28085514690248675
+          ],
+          "recovery": 0.470873786407767,
+          "recoveryCi": [
+            0.3397129186602871,
+            0.6275510204081632
+          ],
+          "rawRatio": 0.6988950276243094
+        },
+        "0.75": {
+          "n": 1000,
+          "rate": 0.215,
+          "ci": [
+            0.19065300972996616,
+            0.2415283224642765
+          ],
+          "recovery": 0.28640776699029125,
+          "recoveryCi": [
+            0.18226600985221675,
+            0.4166666666666667
+          ],
+          "rawRatio": 0.5939226519337016
+        }
+      },
+      "lossVsY": 0.08699999999999997,
+      "gainOverX": 0.11900000000000002
+    },
+    {
+      "x": "bluffer",
+      "y": "calculator",
+      "role": "최저→중간 상위",
+      "usable": false,
+      "naReason": "|rate(Y)−rate(X)| = 0.090 < CI 폭 합 0.099 (X≈Y, 회복 판정 불가)",
+      "rateXSolo": 0.162,
+      "rateXCi": [
+        0.14046373996425415,
+        0.18612324348014586
+      ],
+      "rateYSolo": 0.252,
+      "rateYCi": [
+        0.22607425342832418,
+        0.2798238882705255
+      ],
+      "byF": {
+        "0.25": {
+          "n": 1000,
+          "rate": 0.181,
+          "ci": [
+            0.15837154743410886,
+            0.2060700138640083
+          ],
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 0.7182539682539683
+        },
+        "0.5": {
+          "n": 1000,
+          "rate": 0.162,
+          "ci": [
+            0.14046373996425415,
+            0.18612324348014586
+          ],
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 0.6428571428571429
+        },
+        "0.75": {
+          "n": 1000,
+          "rate": 0.163,
+          "ci": [
+            0.14140362461572464,
+            0.1871757050315026
+          ],
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 0.6468253968253969
+        }
+      },
+      "lossVsY": 0.07100000000000001,
+      "gainOverX": 0.01899999999999999
+    }
+  ],
+  "random": {
+    "n": 1000,
+    "randomRel": 0,
+    "ci": [
+      0,
+      0.015307594345562088
+    ],
+    "skillGap": 1
+  },
+  "comeback": null,
+  "criteria": [
+    {
+      "id": "dominance",
+      "label": "A dominance",
+      "value": 1.596,
+      "ci": [
+        1.472,
+        1.716
+      ],
+      "op": "<=",
+      "threshold": 1.6,
+      "verdict": "inconclusive",
+      "pass": false
+    },
+    {
+      "id": "weakest",
+      "label": "A weakest",
+      "value": 0.528,
+      "ci": [
+        0.448,
+        0.612
+      ],
+      "op": ">=",
+      "threshold": 0.4,
+      "verdict": "pass",
+      "pass": true
+    },
+    {
+      "id": "viableCount",
+      "label": "A viableCount",
+      "value": 3,
+      "ci": [
+        3,
+        4
+      ],
+      "op": ">=",
+      "threshold": 3,
+      "verdict": "pass",
+      "pass": true
+    },
+    {
+      "id": "recovery@0.5",
+      "label": "B recovery(0.5)",
+      "value": 0.470873786407767,
+      "ci": [
+        0.3397129186602871,
+        0.6275510204081632
+      ],
+      "op": ">=",
+      "threshold": 0.5,
+      "verdict": "inconclusive",
+      "note": "쌍 bluffer→hunter (사용 가능 1/2쌍 중 최솟값)",
+      "pass": false
+    },
+    {
+      "id": "recovery@0.75",
+      "label": "B recovery(0.75)",
+      "value": 0.28640776699029125,
+      "ci": [
+        0.18226600985221675,
+        0.4166666666666667
+      ],
+      "op": ">=",
+      "threshold": 0.25,
+      "verdict": "inconclusive",
+      "note": "쌍 bluffer→hunter (사용 가능 1/2쌍 중 최솟값)",
+      "pass": false
+    },
+    {
+      "id": "randomRel",
+      "label": "C randomRel",
+      "value": 0,
+      "ci": [
+        0,
+        0.015307594345562088
+      ],
+      "op": "<=",
+      "threshold": 0.5,
+      "verdict": "pass",
+      "pass": true
+    },
+    {
+      "id": "invariantFailures",
+      "label": "불변식 실패 수",
+      "value": 0,
+      "ci": null,
+      "op": "<=",
+      "threshold": 0,
+      "verdict": "pass",
+      "pass": true
+    }
+  ],
+  "info": [
+    {
+      "id": "entropy",
+      "label": "A entropy (정보용)",
+      "value": 0.9444466191922039,
+      "note": "합격 기준에서 제외: 5개 휴리스틱이 2개 성향으로 쏠려도 0.9를 넘는 등 변별력이 없다(전 게임 0.94~1.00)."
+    },
+    {
+      "id": "skillGap",
+      "label": "C skillGap (정보용)",
+      "value": 1,
+      "note": "휴리스틱 평균 rel − randomRel. 균형이 좋을수록 1.0에 가까워지는 구조라 합격 기준에서 제외. C의 기준은 randomRel ≤ 0.5뿐."
+    },
+    {
+      "id": "comeback",
+      "label": "B comeback (정보용)",
+      "value": null,
+      "note": "midRank 없음"
+    },
+    {
+      "id": "cycles",
+      "label": "A cycles (정보용)",
+      "value": 0,
+      "note": "0.5를 CI로 벗어난 변만으로 센 상성 순환"
+    }
+  ],
+  "verdict": "inconclusive",
+  "pass": false,
+  "interpretation": "판정 보류 — A dominance 1.60 CI [1.47, 1.72]이 기준 <= 1.60를 걸침; 판정 보류 — B recovery(0.5) 0.47 CI [0.34, 0.63]이 기준 >= 0.50를 걸침; 판정 보류 — B recovery(0.75) 0.29 CI [0.18, 0.42]이 기준 >= 0.25를 걸침",
+  "invariantFailures": {
+    "total": 0,
+    "byCell": {},
+    "reasons": {},
+    "samples": []
+  },
+  "warnings": []
+}

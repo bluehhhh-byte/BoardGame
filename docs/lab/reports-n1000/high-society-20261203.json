@@ -1,0 +1,516 @@
+{
+  "game": "high-society",
+  "name": "하이소사이어티",
+  "seats": 4,
+  "personas": [
+    "showoff",
+    "survivor",
+    "bluffer",
+    "calculator"
+  ],
+  "randomPersona": "random",
+  "randomNote": null,
+  "seed": 20261203,
+  "gamesPerCell": 1000,
+  "cellSizes": {
+    "pre": 50,
+    "baseline": 1000,
+    "random": 1000,
+    "pairs": [
+      {
+        "soloX": 1000,
+        "soloY": 1000,
+        "pivots": {
+          "0.25": 1000,
+          "0.5": 1000,
+          "0.75": 1000
+        }
+      },
+      {
+        "soloX": 1000,
+        "soloY": 1000,
+        "pivots": {
+          "0.25": 1000,
+          "0.5": 1000,
+          "0.75": 1000
+        }
+      }
+    ],
+    "ceilings": {}
+  },
+  "totalGames": 12050,
+  "preplayL": 92,
+  "baselinePersonas": [],
+  "anchorPersonas": [],
+  "baselines": {},
+  "diversity": {
+    "stats": {
+      "showoff": {
+        "n": 1000,
+        "points": 147,
+        "rate": 0.147,
+        "rel": 0.588,
+        "ci": [
+          0.5056144189681242,
+          0.6811927426398428
+        ],
+        "rateCi": [
+          0.12640360474203105,
+          0.1702981856599607
+        ]
+      },
+      "survivor": {
+        "n": 1000,
+        "points": 314.5,
+        "rate": 0.3145,
+        "rel": 1.258,
+        "ci": [
+          1.14591042908353,
+          1.3757686884186737
+        ],
+        "rateCi": [
+          0.2864776072708825,
+          0.34394217210466843
+        ]
+      },
+      "bluffer": {
+        "n": 1000,
+        "points": 304.5,
+        "rate": 0.3045,
+        "rel": 1.218,
+        "ci": [
+          1.1070790276195759,
+          1.334906241769539
+        ],
+        "rateCi": [
+          0.27676975690489397,
+          0.33372656044238475
+        ]
+      },
+      "calculator": {
+        "n": 1000,
+        "points": 234,
+        "rate": 0.234,
+        "rel": 0.936,
+        "ci": [
+          0.8352302373036075,
+          1.0449134028882319
+        ],
+        "rateCi": [
+          0.20880755932590186,
+          0.26122835072205797
+        ]
+      }
+    },
+    "core": [
+      "showoff",
+      "survivor",
+      "bluffer",
+      "calculator"
+    ],
+    "anchors": [],
+    "dominance": 1.258,
+    "dominanceCi": [
+      1.2,
+      1.376
+    ],
+    "dominant": "survivor",
+    "weakest": 0.588,
+    "weakestCi": [
+      0.5,
+      0.676
+    ],
+    "weakestPersona": "showoff",
+    "viableCount": 3,
+    "viableCi": [
+      3,
+      4
+    ],
+    "entropy": 0.9720855451363052,
+    "indistinct": false,
+    "matchupMatrix": {
+      "showoff": {
+        "showoff": null,
+        "survivor": {
+          "rate": 0.4606741573033708,
+          "n": 979,
+          "ci": [
+            0.4296646629633169,
+            0.491991074848351
+          ]
+        },
+        "bluffer": {
+          "rate": 0.4317948717948718,
+          "n": 975,
+          "ci": [
+            0.4010307260613396,
+            0.46309437855211366
+          ]
+        },
+        "calculator": {
+          "rate": 0.36960985626283366,
+          "n": 974,
+          "ci": [
+            0.33986269825497645,
+            0.40038152943997934
+          ]
+        }
+      },
+      "survivor": {
+        "showoff": {
+          "rate": 0.5393258426966292,
+          "n": 979,
+          "ci": [
+            0.5080089251516491,
+            0.5703353370366833
+          ]
+        },
+        "survivor": null,
+        "bluffer": {
+          "rate": 0.49291497975708504,
+          "n": 988,
+          "ci": [
+            0.4618280179539385,
+            0.524056824948396
+          ]
+        },
+        "calculator": {
+          "rate": 0.460431654676259,
+          "n": 973,
+          "ci": [
+            0.429329695109725,
+            0.49184483308399646
+          ]
+        }
+      },
+      "bluffer": {
+        "showoff": {
+          "rate": 0.5682051282051283,
+          "n": 975,
+          "ci": [
+            0.5369056214478863,
+            0.5989692739386604
+          ]
+        },
+        "survivor": {
+          "rate": 0.507085020242915,
+          "n": 988,
+          "ci": [
+            0.47594317505160405,
+            0.5381719820460615
+          ]
+        },
+        "bluffer": null,
+        "calculator": {
+          "rate": 0.4784394250513347,
+          "n": 974,
+          "ci": [
+            0.4472136823722951,
+            0.5098345757504927
+          ]
+        }
+      },
+      "calculator": {
+        "showoff": {
+          "rate": 0.6303901437371663,
+          "n": 974,
+          "ci": [
+            0.5996184705600206,
+            0.6601373017450235
+          ]
+        },
+        "survivor": {
+          "rate": 0.539568345323741,
+          "n": 973,
+          "ci": [
+            0.5081551669160035,
+            0.5706703048902749
+          ]
+        },
+        "bluffer": {
+          "rate": 0.5215605749486653,
+          "n": 974,
+          "ci": [
+            0.4901654242495071,
+            0.5527863176277047
+          ]
+        },
+        "calculator": null
+      }
+    },
+    "cycles": 0,
+    "cycleList": [],
+    "ranking": [
+      "survivor",
+      "bluffer",
+      "calculator",
+      "showoff"
+    ]
+  },
+  "recovery": [
+    {
+      "x": "showoff",
+      "y": "survivor",
+      "role": "최저→최고",
+      "usable": true,
+      "naReason": null,
+      "rateXSolo": 0.162,
+      "rateXCi": [
+        0.14046373996425415,
+        0.18612324348014586
+      ],
+      "rateYSolo": 0.365,
+      "rateYCi": [
+        0.3357299509340308,
+        0.39530331168429467
+      ],
+      "byF": {
+        "0.25": {
+          "n": 1000,
+          "rate": 0.215,
+          "ci": [
+            0.19065300972996616,
+            0.2415283224642765
+          ],
+          "recovery": 0.2610837438423645,
+          "recoveryCi": [
+            0.10899182561307902,
+            0.4085510688836104
+          ],
+          "rawRatio": 0.589041095890411
+        },
+        "0.5": {
+          "n": 1000,
+          "rate": 0.194,
+          "ci": [
+            0.17068102312568378,
+            0.21966103880918725
+          ],
+          "recovery": 0.15763546798029557,
+          "recoveryCi": [
+            0.020460358056265986,
+            0.3024390243902439
+          ],
+          "rawRatio": 0.5315068493150685
+        },
+        "0.75": {
+          "n": 1000,
+          "rate": 0.199,
+          "ci": [
+            0.17542679438654374,
+            0.2248769985624634
+          ],
+          "recovery": 0.18226600985221678,
+          "recoveryCi": [
+            0.062370062370062374,
+            0.2958904109589041
+          ],
+          "rawRatio": 0.5452054794520549
+        }
+      },
+      "lossVsY": 0.15,
+      "gainOverX": 0.05299999999999999
+    },
+    {
+      "x": "showoff",
+      "y": "bluffer",
+      "role": "최저→중간 상위",
+      "usable": true,
+      "naReason": null,
+      "rateXSolo": 0.157,
+      "rateXCi": [
+        0.1357689609765772,
+        0.18085629145368676
+      ],
+      "rateYSolo": 0.275,
+      "rateYCi": [
+        0.24822539918582381,
+        0.303496705178052
+      ],
+      "byF": {
+        "0.25": {
+          "n": 1000,
+          "rate": 0.159,
+          "ci": [
+            0.13764593437383232,
+            0.18296401046208605
+          ],
+          "recovery": 0.01694915254237289,
+          "recoveryCi": [
+            -0.29906542056074764,
+            0.2711864406779661
+          ],
+          "rawRatio": 0.5781818181818181
+        },
+        "0.5": {
+          "n": 1000,
+          "rate": 0.165,
+          "ci": [
+            0.14328430451009733,
+            0.1892797175427844
+          ],
+          "recovery": 0.06779661016949157,
+          "recoveryCi": [
+            -0.17647058823529413,
+            0.28346456692913385
+          ],
+          "rawRatio": 0.6
+        },
+        "0.75": {
+          "n": 1000,
+          "rate": 0.173,
+          "ci": [
+            0.15081885011185353,
+            0.19768394156364588
+          ],
+          "recovery": 0.1355932203389829,
+          "recoveryCi": [
+            -0.05825242718446602,
+            0.3181818181818182
+          ],
+          "rawRatio": 0.629090909090909
+        }
+      },
+      "lossVsY": 0.11600000000000002,
+      "gainOverX": 0.0020000000000000018
+    }
+  ],
+  "random": {
+    "n": 1000,
+    "randomRel": 0,
+    "ci": [
+      0,
+      0.015307594345562088
+    ],
+    "skillGap": 1
+  },
+  "comeback": null,
+  "criteria": [
+    {
+      "id": "dominance",
+      "label": "A dominance",
+      "value": 1.258,
+      "ci": [
+        1.2,
+        1.376
+      ],
+      "op": "<=",
+      "threshold": 1.6,
+      "verdict": "pass",
+      "pass": true
+    },
+    {
+      "id": "weakest",
+      "label": "A weakest",
+      "value": 0.588,
+      "ci": [
+        0.5,
+        0.676
+      ],
+      "op": ">=",
+      "threshold": 0.4,
+      "verdict": "pass",
+      "pass": true
+    },
+    {
+      "id": "viableCount",
+      "label": "A viableCount",
+      "value": 3,
+      "ci": [
+        3,
+        4
+      ],
+      "op": ">=",
+      "threshold": 3,
+      "verdict": "pass",
+      "pass": true
+    },
+    {
+      "id": "recovery@0.5",
+      "label": "B recovery(0.5)",
+      "value": 0.06779661016949157,
+      "ci": [
+        -0.17647058823529413,
+        0.28346456692913385
+      ],
+      "op": ">=",
+      "threshold": 0.5,
+      "verdict": "fail",
+      "note": "쌍 showoff→bluffer (사용 가능 2/2쌍 중 최솟값)",
+      "pass": false
+    },
+    {
+      "id": "recovery@0.75",
+      "label": "B recovery(0.75)",
+      "value": 0.1355932203389829,
+      "ci": [
+        -0.05825242718446602,
+        0.3181818181818182
+      ],
+      "op": ">=",
+      "threshold": 0.25,
+      "verdict": "inconclusive",
+      "note": "쌍 showoff→bluffer (사용 가능 2/2쌍 중 최솟값)",
+      "pass": false
+    },
+    {
+      "id": "randomRel",
+      "label": "C randomRel",
+      "value": 0,
+      "ci": [
+        0,
+        0.015307594345562088
+      ],
+      "op": "<=",
+      "threshold": 0.5,
+      "verdict": "pass",
+      "pass": true
+    },
+    {
+      "id": "invariantFailures",
+      "label": "불변식 실패 수",
+      "value": 0,
+      "ci": null,
+      "op": "<=",
+      "threshold": 0,
+      "verdict": "pass",
+      "pass": true
+    }
+  ],
+  "info": [
+    {
+      "id": "entropy",
+      "label": "A entropy (정보용)",
+      "value": 0.9720855451363052,
+      "note": "합격 기준에서 제외: 5개 휴리스틱이 2개 성향으로 쏠려도 0.9를 넘는 등 변별력이 없다(전 게임 0.94~1.00)."
+    },
+    {
+      "id": "skillGap",
+      "label": "C skillGap (정보용)",
+      "value": 1,
+      "note": "휴리스틱 평균 rel − randomRel. 균형이 좋을수록 1.0에 가까워지는 구조라 합격 기준에서 제외. C의 기준은 randomRel ≤ 0.5뿐."
+    },
+    {
+      "id": "comeback",
+      "label": "B comeback (정보용)",
+      "value": null,
+      "note": "midRank 없음"
+    },
+    {
+      "id": "cycles",
+      "label": "A cycles (정보용)",
+      "value": 0,
+      "note": "0.5를 CI로 벗어난 변만으로 센 상성 순환"
+    }
+  ],
+  "verdict": "fail",
+  "pass": false,
+  "interpretation": "전략 전환 회복 부족 — B recovery(0.5) 0.07 CI [-0.18, 0.28]; 판정 보류 — B recovery(0.75) 0.14 CI [-0.06, 0.32]이 기준 >= 0.25를 걸침",
+  "invariantFailures": {
+    "total": 0,
+    "byCell": {},
+    "reasons": {},
+    "samples": []
+  },
+  "warnings": []
+}
