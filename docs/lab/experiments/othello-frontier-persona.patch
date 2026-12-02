@@ -1,0 +1,50 @@
+--- othello/js/ai.js	2026-12-02 22:02:01.743706300 +0900
++++ othello/js/ai.js	2026-12-02 23:10:37.059008100 +0900
+@@ -9,7 +9,7 @@
+     else root.OthelloAI = factory();
+ })(typeof self !== 'undefined' ? self : this, function () {
+     const EMPTY = 0;
+-    const PERSONAS = ['random', 'greedy', 'positional', 'mobility', 'corner_hunter', 'stable', 'minimax'];
++    const PERSONAS = ['random', 'greedy', 'positional', 'mobility', 'corner_hunter', 'stable', 'frontier', 'minimax'];
+ 
+     // ---------- 보드 기초 (Int8Array 64, idx = r*8+c) ----------
+     const DR = [-1, -1, -1, 0, 0, 1, 1, 1], DC = [-1, 0, 1, -1, 1, -1, 0, 1];
+@@ -168,6 +168,29 @@
+     }
+ 
+     // 1수 앞: 착수 직후 내 기동력(다시 둘 수 있는 곳)과 상대 기동력의 차.
++    // 프런티어: 빈칸과 맞닿은 내 돌의 수. 프런티어가 적을수록 상대에게 줄 수 있는 착수 기회가 적다.
++    function frontierCount(b, p) {
++        let n = 0;
++        for (let i = 0; i < 64; i++) {
++            if (b[i] !== p) continue;
++            for (let d = 0; d < 8; d++) {
++                const ray = RAYS[i][d];
++                if (ray.length && b[ray[0]] === EMPTY) { n++; break; }
++            }
++        }
++        return n;
++    }
++
++    // 프런티어 형: 착수 후 (내 프런티어 − 상대 프런티어)가 가장 작은 수. 모서리·기동력 평가와 무관한 별개 계획.
++    function pickFrontier(b, me, moves, rng) {
++        const opp = 3 - me;
++        const scores = moves.map((m) => {
++            const nb = applyMove(b, m, me);
++            return -(frontierCount(nb, me) - frontierCount(nb, opp));
++        });
++        return pickBest(moves, scores, rng);
++    }
++
+     function pickMobility(b, me, moves, rng) {
+         const opp = 3 - me;
+         const scores = moves.map((m) => {
+@@ -332,7 +355,7 @@
+ 
+     const PICKERS = {
+         random: pickRandom, greedy: pickGreedy, positional: pickPositional, mobility: pickMobility,
+-        corner_hunter: pickCornerHunter, stable: pickStable, minimax: pickMinimax,
++        corner_hunter: pickCornerHunter, stable: pickStable, frontier: pickFrontier, minimax: pickMinimax,
+     };
+ 
+     function chooseMove(game, personaId, rng, options) {
