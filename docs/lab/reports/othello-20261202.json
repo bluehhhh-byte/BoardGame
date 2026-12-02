@@ -1,0 +1,377 @@
+{
+  "game": "othello",
+  "name": "오델로",
+  "seats": 2,
+  "personas": [
+    "greedy",
+    "positional",
+    "mobility",
+    "corner_hunter",
+    "stable"
+  ],
+  "randomPersona": "random",
+  "seed": 20261202,
+  "gamesPerCell": 400,
+  "cellSizes": {
+    "pre": 50,
+    "baseline": 400,
+    "random": 400,
+    "pairs": [
+      {
+        "soloX": 400,
+        "soloY": 400,
+        "pivots": {
+          "0.25": 400,
+          "0.5": 400,
+          "0.75": 400
+        }
+      },
+      {
+        "soloX": 400,
+        "soloY": 400,
+        "pivots": {
+          "0.25": 400,
+          "0.5": 400,
+          "0.75": 400
+        }
+      }
+    ],
+    "ceilings": {
+      "minimax": 400
+    }
+  },
+  "totalGames": 5250,
+  "preplayL": 60,
+  "baselinePersonas": [
+    "minimax"
+  ],
+  "baselines": {
+    "minimax": {
+      "n": 400,
+      "ceilingRel": 1.945,
+      "ci": [
+        1.902868061423652,
+        1.969153047842952
+      ],
+      "ceilingGap": 0.33107594936708873,
+      "vs": {
+        "greedy": 0.9859154929577465,
+        "positional": 0.9482758620689655,
+        "mobility": 0.9775280898876404,
+        "corner_hunter": 0.9666666666666667,
+        "stable": 0.9871794871794872
+      }
+    }
+  },
+  "diversity": {
+    "stats": {
+      "greedy": {
+        "n": 153,
+        "points": 27,
+        "rate": 0.17647058823529413,
+        "rel": 0.35294117647058826,
+        "ci": [
+          0.24841707776307553,
+          0.4891627479974371
+        ]
+      },
+      "positional": {
+        "n": 161,
+        "points": 124.5,
+        "rate": 0.7732919254658385,
+        "rel": 1.546583850931677,
+        "ci": [
+          1.4053753810408733,
+          1.6623162696104186
+        ]
+      },
+      "mobility": {
+        "n": 166,
+        "points": 56.5,
+        "rate": 0.34036144578313254,
+        "rel": 0.6807228915662651,
+        "ci": [
+          0.5452379445852232,
+          0.8306511191070641
+        ]
+      },
+      "corner_hunter": {
+        "n": 158,
+        "points": 127.5,
+        "rate": 0.8069620253164557,
+        "rel": 1.6139240506329113,
+        "ci": [
+          1.4768660010352133,
+          1.7218369282487285
+        ]
+      },
+      "stable": {
+        "n": 162,
+        "points": 64.5,
+        "rate": 0.39814814814814814,
+        "rel": 0.7962962962962963,
+        "ci": [
+          0.6519333158590919,
+          0.9500965729022324
+        ]
+      }
+    },
+    "dominance": 1.6139240506329113,
+    "dominant": "corner_hunter",
+    "weakest": 0.35294117647058826,
+    "weakestPersona": "greedy",
+    "viableCount": 4,
+    "entropy": 0.919609863430281,
+    "matchupMatrix": {
+      "greedy": {
+        "greedy": null,
+        "positional": 0.1,
+        "mobility": 0.3235294117647059,
+        "corner_hunter": 0.10416666666666667,
+        "stable": 0.22580645161290322
+      },
+      "positional": {
+        "greedy": 0.9,
+        "positional": null,
+        "mobility": 0.851063829787234,
+        "corner_hunter": 0.5535714285714286,
+        "stable": 0.717391304347826
+      },
+      "mobility": {
+        "greedy": 0.6764705882352942,
+        "positional": 0.14893617021276595,
+        "mobility": null,
+        "corner_hunter": 0.12195121951219512,
+        "stable": 0.48863636363636365
+      },
+      "corner_hunter": {
+        "greedy": 0.8958333333333334,
+        "positional": 0.44642857142857145,
+        "mobility": 0.8780487804878049,
+        "corner_hunter": null,
+        "stable": 0.8780487804878049
+      },
+      "stable": {
+        "greedy": 0.7741935483870968,
+        "positional": 0.2826086956521739,
+        "mobility": 0.5113636363636364,
+        "corner_hunter": 0.12195121951219512,
+        "stable": null
+      }
+    },
+    "cycles": 0,
+    "ranking": [
+      "corner_hunter",
+      "positional",
+      "stable",
+      "mobility",
+      "greedy"
+    ]
+  },
+  "recovery": [
+    {
+      "x": "greedy",
+      "y": "corner_hunter",
+      "role": "최저→최고",
+      "rateXSolo": 0.23625,
+      "rateYSolo": 0.78375,
+      "byF": {
+        "0.25": {
+          "n": 400,
+          "rate": 0.6075,
+          "ci": [
+            0.5588404787053632,
+            0.6541143035657054
+          ],
+          "recovery": 0.7751196172248805,
+          "recoveryCi": [
+            0.7130341036113088,
+            0.8345956026356689
+          ]
+        },
+        "0.5": {
+          "n": 400,
+          "rate": 0.44625,
+          "ci": [
+            0.39827482210045223,
+            0.49524778676401343
+          ],
+          "recovery": 0.569377990430622,
+          "recoveryCi": [
+            0.5081656422334319,
+            0.6318951027292038
+          ]
+        },
+        "0.75": {
+          "n": 400,
+          "rate": 0.2575,
+          "ci": [
+            0.2170975795094459,
+            0.30251605118139924
+          ],
+          "recovery": 0.32854864433811803,
+          "recoveryCi": [
+            0.2769985065511271,
+            0.38598539225696876
+          ]
+        }
+      },
+      "lossVsY": 0.1762499999999999,
+      "gainOverX": 0.3712500000000001
+    },
+    {
+      "x": "stable",
+      "y": "corner_hunter",
+      "role": "중간→최고",
+      "rateXSolo": 0.61375,
+      "rateYSolo": 0.78125,
+      "byF": {
+        "0.25": {
+          "n": 400,
+          "rate": 0.7125,
+          "ci": [
+            0.6662892984695526,
+            0.7546678292755832
+          ],
+          "recovery": 0.912,
+          "recoveryCi": [
+            0.8528503020410274,
+            0.9659748214727465
+          ]
+        },
+        "0.5": {
+          "n": 400,
+          "rate": 0.6025,
+          "ci": [
+            0.5537843145893452,
+            0.6492655940877204
+          ],
+          "recovery": 0.7712,
+          "recoveryCi": [
+            0.7088439226743618,
+            0.8310599604322821
+          ]
+        },
+        "0.75": {
+          "n": 400,
+          "rate": 0.575,
+          "ci": [
+            0.5260666333045342,
+            0.6225064706055136
+          ],
+          "recovery": 0.736,
+          "recoveryCi": [
+            0.6733652906298038,
+            0.7968082823750574
+          ]
+        }
+      },
+      "lossVsY": 0.06874999999999998,
+      "gainOverX": 0.09875
+    }
+  ],
+  "random": {
+    "n": 400,
+    "randomRel": 0.16,
+    "ci": [
+      0.11447079588592471,
+      0.22151044032153885
+    ],
+    "skillGap": 1.4539240506329114
+  },
+  "comeback": {
+    "n": 400,
+    "rate": 0.5175
+  },
+  "criteria": [
+    {
+      "id": "dominance",
+      "label": "A dominance",
+      "value": 1.6139240506329113,
+      "op": "<=",
+      "threshold": 1.6,
+      "pass": false
+    },
+    {
+      "id": "weakest",
+      "label": "A weakest",
+      "value": 0.35294117647058826,
+      "op": ">=",
+      "threshold": 0.4,
+      "pass": false
+    },
+    {
+      "id": "viableCount",
+      "label": "A viableCount",
+      "value": 4,
+      "op": ">=",
+      "threshold": 2,
+      "pass": true
+    },
+    {
+      "id": "entropy",
+      "label": "A entropy",
+      "value": 0.919609863430281,
+      "op": ">=",
+      "threshold": 0.9,
+      "pass": true
+    },
+    {
+      "id": "recovery@0.5",
+      "label": "B recovery(0.5)",
+      "value": 0.569377990430622,
+      "op": ">=",
+      "threshold": 0.6,
+      "pass": false
+    },
+    {
+      "id": "recovery@0.75",
+      "label": "B recovery(0.75)",
+      "value": 0.32854864433811803,
+      "op": ">=",
+      "threshold": 0.3,
+      "pass": true
+    },
+    {
+      "id": "randomRel",
+      "label": "C randomRel",
+      "value": 0.16,
+      "op": "<=",
+      "threshold": 0.5,
+      "pass": true
+    },
+    {
+      "id": "skillGap",
+      "label": "C skillGap",
+      "value": 1.4539240506329114,
+      "op": ">=",
+      "threshold": 1,
+      "pass": true
+    },
+    {
+      "id": "comeback",
+      "label": "B comeback",
+      "value": 0.5175,
+      "op": ">=",
+      "threshold": 0.25,
+      "pass": true
+    },
+    {
+      "id": "invariantFailures",
+      "label": "불변식 실패 수",
+      "value": 0,
+      "op": "<=",
+      "threshold": 0,
+      "pass": true
+    }
+  ],
+  "pass": false,
+  "interpretation": "corner_hunter 지배 — dominance 1.61; greedy 열세 — weakest 0.35; 전략 전환 회복 부족 — B recovery(0.5) 0.57",
+  "invariantFailures": {
+    "total": 0,
+    "byCell": {},
+    "reasons": {},
+    "samples": []
+  },
+  "warnings": []
+}

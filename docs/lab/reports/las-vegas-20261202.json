@@ -1,0 +1,322 @@
+{
+  "game": "las-vegas",
+  "name": "라스베가스",
+  "seats": 4,
+  "personas": [
+    "aggressive",
+    "greedy",
+    "tactical",
+    "balanced"
+  ],
+  "randomPersona": "random",
+  "seed": 20261202,
+  "gamesPerCell": 400,
+  "cellSizes": {
+    "pre": 50,
+    "baseline": 400,
+    "random": 400,
+    "pairs": [
+      {
+        "soloX": 400,
+        "soloY": 400,
+        "pivots": {
+          "0.25": 400,
+          "0.5": 400,
+          "0.75": 400
+        }
+      },
+      {
+        "soloX": 400,
+        "soloY": 400,
+        "pivots": {
+          "0.25": 400,
+          "0.5": 400,
+          "0.75": 400
+        }
+      }
+    ],
+    "ceilings": {}
+  },
+  "totalGames": 4850,
+  "preplayL": 101,
+  "baselinePersonas": [],
+  "baselines": {},
+  "diversity": {
+    "stats": {
+      "aggressive": {
+        "n": 400,
+        "points": 78.5,
+        "rate": 0.19625,
+        "rel": 0.785,
+        "ci": [
+          0.641182993506134,
+          0.9519327231510901
+        ]
+      },
+      "greedy": {
+        "n": 400,
+        "points": 93.5,
+        "rate": 0.23375,
+        "rel": 0.935,
+        "ci": [
+          0.7797111205919246,
+          1.1105508038853955
+        ]
+      },
+      "tactical": {
+        "n": 400,
+        "points": 108,
+        "rate": 0.27,
+        "rel": 1.08,
+        "ci": [
+          0.9153282906355387,
+          1.262174968067874
+        ]
+      },
+      "balanced": {
+        "n": 400,
+        "points": 120,
+        "rate": 0.3,
+        "rel": 1.2,
+        "ci": [
+          1.0286677021157355,
+          1.3865525228437534
+        ]
+      }
+    },
+    "dominance": 1.2,
+    "dominant": "balanced",
+    "weakest": 0.785,
+    "weakestPersona": "aggressive",
+    "viableCount": 4,
+    "entropy": 0.991156741769658,
+    "matchupMatrix": {
+      "aggressive": {
+        "aggressive": null,
+        "greedy": 0.48,
+        "tactical": 0.46125,
+        "balanced": 0.44875
+      },
+      "greedy": {
+        "aggressive": 0.52,
+        "greedy": null,
+        "tactical": 0.48125,
+        "balanced": 0.46875
+      },
+      "tactical": {
+        "aggressive": 0.53875,
+        "greedy": 0.51875,
+        "tactical": null,
+        "balanced": 0.4875
+      },
+      "balanced": {
+        "aggressive": 0.55125,
+        "greedy": 0.53125,
+        "tactical": 0.5125,
+        "balanced": null
+      }
+    },
+    "cycles": 0,
+    "ranking": [
+      "balanced",
+      "tactical",
+      "greedy",
+      "aggressive"
+    ]
+  },
+  "recovery": [
+    {
+      "x": "aggressive",
+      "y": "balanced",
+      "role": "최저→최고",
+      "rateXSolo": 0.25125,
+      "rateYSolo": 0.2575,
+      "byF": {
+        "0.25": {
+          "n": 400,
+          "rate": 0.25,
+          "ci": [
+            0.21007832849376823,
+            0.29467799180607207
+          ],
+          "recovery": 0.970873786407767,
+          "recoveryCi": [
+            0.8158381689078378,
+            1.1443805507031926
+          ]
+        },
+        "0.5": {
+          "n": 400,
+          "rate": 0.2175,
+          "ci": [
+            0.17986098131336697,
+            0.2605136606254526
+          ],
+          "recovery": 0.8446601941747572,
+          "recoveryCi": [
+            0.6984892478189009,
+            1.0117035364095246
+          ]
+        },
+        "0.75": {
+          "n": 400,
+          "rate": 0.245,
+          "ci": [
+            0.20540805053884156,
+            0.28944339616699555
+          ],
+          "recovery": 0.9514563106796116,
+          "recoveryCi": [
+            0.7977011671411323,
+            1.1240520239494973
+          ]
+        }
+      },
+      "lossVsY": 0.007500000000000007,
+      "gainOverX": -0.0012499999999999734
+    },
+    {
+      "x": "greedy",
+      "y": "balanced",
+      "role": "중간→최고",
+      "rateXSolo": 0.1925,
+      "rateYSolo": 0.27875,
+      "byF": {
+        "0.25": {
+          "n": 400,
+          "rate": 0.25,
+          "ci": [
+            0.21007832849376823,
+            0.29467799180607207
+          ],
+          "recovery": 0.8968609865470852,
+          "recoveryCi": [
+            0.7536442277803345,
+            1.0571407777796307
+          ]
+        },
+        "0.5": {
+          "n": 400,
+          "rate": 0.25625,
+          "ci": [
+            0.21592656824265,
+            0.3012108440496942
+          ],
+          "recovery": 0.9192825112107622,
+          "recoveryCi": [
+            0.7746244600633184,
+            1.080577019012356
+          ]
+        },
+        "0.75": {
+          "n": 400,
+          "rate": 0.21625,
+          "ci": [
+            0.17870564639235514,
+            0.2591927771479637
+          ],
+          "recovery": 0.7757847533632287,
+          "recoveryCi": [
+            0.6410964892999288,
+            0.929839559275206
+          ]
+        }
+      },
+      "lossVsY": 0.028749999999999998,
+      "gainOverX": 0.057499999999999996
+    }
+  ],
+  "random": {
+    "n": 400,
+    "randomRel": 0.18,
+    "ci": [
+      0.11460489353636183,
+      0.2800211182464758
+    ],
+    "skillGap": 1.02
+  },
+  "comeback": null,
+  "criteria": [
+    {
+      "id": "dominance",
+      "label": "A dominance",
+      "value": 1.2,
+      "op": "<=",
+      "threshold": 1.6,
+      "pass": true
+    },
+    {
+      "id": "weakest",
+      "label": "A weakest",
+      "value": 0.785,
+      "op": ">=",
+      "threshold": 0.4,
+      "pass": true
+    },
+    {
+      "id": "viableCount",
+      "label": "A viableCount",
+      "value": 4,
+      "op": ">=",
+      "threshold": 3,
+      "pass": true
+    },
+    {
+      "id": "entropy",
+      "label": "A entropy",
+      "value": 0.991156741769658,
+      "op": ">=",
+      "threshold": 0.9,
+      "pass": true
+    },
+    {
+      "id": "recovery@0.5",
+      "label": "B recovery(0.5)",
+      "value": 0.8446601941747572,
+      "op": ">=",
+      "threshold": 0.6,
+      "pass": true
+    },
+    {
+      "id": "recovery@0.75",
+      "label": "B recovery(0.75)",
+      "value": 0.7757847533632287,
+      "op": ">=",
+      "threshold": 0.3,
+      "pass": true
+    },
+    {
+      "id": "randomRel",
+      "label": "C randomRel",
+      "value": 0.18,
+      "op": "<=",
+      "threshold": 0.5,
+      "pass": true
+    },
+    {
+      "id": "skillGap",
+      "label": "C skillGap",
+      "value": 1.02,
+      "op": ">=",
+      "threshold": 1,
+      "pass": true
+    },
+    {
+      "id": "invariantFailures",
+      "label": "불변식 실패 수",
+      "value": 0,
+      "op": "<=",
+      "threshold": 0,
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "interpretation": "다양한 성향이 통하고 전환 후 회복하며 운보다 실력이 결과를 가른다",
+  "invariantFailures": {
+    "total": 0,
+    "byCell": {},
+    "reasons": {},
+    "samples": []
+  },
+  "warnings": []
+}
