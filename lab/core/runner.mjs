@@ -61,7 +61,9 @@ export async function runExperiment(adapter, cfg, opts = {}) {
   const seed = opts.seed ?? cfg.seed;
   const gamesPerCell = opts.games ?? cfg.gamesPerCell;
   const N = opts.seats ?? adapter.defaultSeats;
-  const P = adapter.personas;
+  const baselines = (adapter.baselinePersonas ?? []).filter((b) => adapter.personas.includes(b));
+  // P = 휴리스틱 성향 집합(기준선·random 제외). A·B 지표는 P 안에서만 계산한다.
+  const P = adapter.personas.filter((p) => !baselines.includes(p) && p !== (adapter.randomPersona ?? 'random'));
   const warnings = [];
   const failures = { total: 0, byCell: {}, reasons: {}, samples: [] };
   const clock = { start: Date.now(), playedMs: 0, played: 0 };
@@ -149,7 +151,7 @@ export async function runExperiment(adapter, cfg, opts = {}) {
     pairs.push({ role: '최저→최고', x: worst, y });
     if (P.length >= 3 && mid !== worst && mid !== y) pairs.push({ role: '중간→최고', x: mid, y });
   }
-  cellsLeft = pairs.length * (2 + cfg.pivotFractions.length) + 1;
+  cellsLeft = pairs.length * (2 + cfg.pivotFractions.length) + 1 + baselines.length;
 
   // 3) 쌍별 대조(solo)와 피벗. 같은 인덱스는 같은 시드·상대 배정을 공유(공통 난수)해 분산을 줄인다.
   const pairCells = [];
@@ -175,10 +177,16 @@ export async function runExperiment(adapter, cfg, opts = {}) {
   const top = ranked.slice(0, Math.max(1, N - 1));
   const random = await runCell('random', planGames(gamesPerCell, 'random'), (i, rng) => subjectSeats(i, rng, adapter.randomPersona ?? 'random', top));
 
+  // 5) 기준선(천장) 셀: 기준선 1명 + 휴리스틱 전체 풀에서 뽑은 상대
+  const ceilings = {};
+  for (const b of baselines) ceilings[b] = await runCell(`ceiling:${b}`, planGames(gamesPerCell, 'ceiling'), (i, rng) => subjectSeats(i, rng, b, P));
+
+  const cellSizes = { pre: pre.length, baseline: baseline.length, random: random.length, pairs: pairCells.map((c) => ({ soloX: c.soloX.length, soloY: c.soloY.length, pivots: Object.fromEntries(Object.entries(c.pivots).map(([f, r]) => [f, r.length])) })), ceilings: Object.fromEntries(Object.entries(ceilings).map(([b, r]) => [b, r.length])) };
+  const totalGames = clock.played - 0;
   return {
     gameId: adapter.id, name: adapter.name, seats: N, personas: P, randomPersona: adapter.randomPersona ?? 'random',
-    seed, gamesPerCell, L, pairs, topPersonas: top,
-    cells: { pre, baseline, pairs: pairCells, random },
+    seed, gamesPerCell, L, pairs, baselinePersonas: baselines, cellSizes, totalGames, topPersonas: top,
+    cells: { pre, baseline, pairs: pairCells, random, ceilings },
     failures, warnings,
   };
 }

@@ -58,6 +58,7 @@ export default {
   id: 'modern-art', name: '모던아트', seats: [3, 4, 5], defaultSeats: 4,
   personas: ['evaluator', 'pumper', 'dumper', 'sniper'],  // random 제외
   randomPersona: 'random',          // 합법 행동을 균등 무작위로 고르는 기준선. 어댑터가 구현
+  baselinePersonas: ['minimax'],    // (선택, 기본 []) 천장 기준선. random처럼 A·B 성향 집합 P에서 제외된다
   async runGame({ seed, seatPersonas, pivot }) {
     // seatPersonas: 좌석별 persona id 배열
     // pivot (선택): { seat, atDecision, toPersona } — 해당 좌석이 atDecision번째 결정부터 toPersona로 전환
@@ -68,11 +69,13 @@ export default {
 }
 ```
 
+`baselinePersonas`: 여기에 든 성향(예: 오델로의 깊은 탐색 `minimax`)은 `random`처럼 **기준선**으로 취급한다. 완전정보 게임에서 더 깊이 읽는 탐색이 이기는 것은 설계 결함이 아니라 AI 강도 문제이므로, 다양성(A)은 서로 다른 전략 성향(휴리스틱)끼리만 비교한다. `personas`에 들어 있어도 러너가 P에서 뺀다.
+
 규칙: 기존 게임의 **엔진·AI 코드는 수정하지 않는다.** 어댑터는 기존 `tests/*-sim-eval.mjs`가 쓰는 로드 방식(vm 샌드박스 등)을 재사용한다. 기존 AI가 외부에서 성향을 바꿀 수 없으면, 어댑터에서 좌석별 `personality`를 주입한다. `random` 기준선은 엔진의 합법 행동 열거를 이용해 어댑터가 직접 구현한다.
 
 ## 5. 지표 정의 (`lab/core/metrics.mjs`)
 
-기호: N = 좌석 수, P = `random`을 뺀 성향 집합. 한 판마다 P에서 N개를 (중복 없이, 좌석 회전하며) 뽑는다. P가 N보다 작으면 중복 허용.
+기호: N = 좌석 수, P = `random`과 `baselinePersonas`를 뺀 성향(휴리스틱) 집합. 한 판마다 P에서 N개를 (중복 없이, 좌석 회전하며) 뽑는다. P가 N보다 작으면 중복 허용.
 `fieldRate(p)` = p가 참가한 판에서의 승점 비율(공동 승자는 균등 분할). 기대값은 1/N. `rel(p) = fieldRate(p) × N`.
 
 **A. 전략 다양성**
@@ -91,13 +94,15 @@ export default {
 
 **C. 운 대비 실력**
 - `randomRel` = 1명의 `random`과 N−1명의 상위 성향이 앉았을 때 random의 `rel` — 합격: ≤ 0.5
-- `skillGap` = 최고 성향 `rel` − `randomRel` — 합격: ≥ 1.0
+- `skillGap` = 최고 휴리스틱 `rel` − `randomRel` — 합격: ≥ 1.0
+- (기준선이 있으면) `ceilingRel` = 기준선 1명이 P 전체 풀과 앉았을 때 기준선의 `rel`, `ceilingGap` = `ceilingRel` − `dominance` (기준선이 최고 휴리스틱보다 얼마나 강한가) — 정보 지표(합격 기준 없음). 상성 행렬에는 "기준선 대 휴리스틱" 표를 따로 낸다(A의 행렬·cycles에는 넣지 않는다).
+- B의 X/Y 쌍은 P(휴리스틱) 안에서만 고른다. 기준선은 쌍에 넣지 않는다.
 - 오델로 같은 무운 게임은 C가 항상 최상으로 나오므로, 오델로의 핵심 지표는 A와 B다.
 
 ## 6. 러너 규칙 (`lab/core/runner.mjs`)
 
 - 모든 난수는 시드에서 파생해 재현 가능하게 한다(`mulberry32`). 같은 인자면 같은 리포트.
-- 판수는 `lab/config.json`(`gamesPerCell` 기본 400, `--games`로 덮어쓰기). 표본이 작으면 리포트에 95% 신뢰구간을 함께 적는다.
+- 판수는 `lab/config.json`(`gamesPerCell` 기본 400, `--games`로 덮어쓰기). 시간 예산은 `--budget <초>`로 덮어쓴다(`run.mjs`, `run-all.mjs`; run-all은 `--games --budget --seed`를 각 게임에 전달). 예산 때문에 줄면 리포트에 실제 판수를 적는다. 표본이 작으면 리포트에 95% 신뢰구간을 함께 적는다.
 - 판마다 `try/catch`: 예외·무한 루프(결정 수 상한)·음수 자원 등은 `invariantFailures`로 센다. 지표 계산은 실패 판을 제외하고 실패 수를 리포트에 기록한다.
 - 시간 예산: 게임당 기본 60초 상한, 초과하면 판수를 줄이고 경고한다.
 

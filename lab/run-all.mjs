@@ -1,4 +1,4 @@
-// 사용법: node lab/run-all.mjs [--games N] [--seed S] [--adapter-dir DIR] [--out-dir DIR] [--date yyyymmdd]
+// 사용법: node lab/run-all.mjs [--games N] [--budget SEC] [--seed S] [--adapter-dir DIR] [--out-dir DIR] [--date yyyymmdd]
 // 어댑터 폴더의 *.mjs를 모두 동적 import해 측정하고 summary.md를 만든다. 없는 게임(config.games 기준)은 경고 후 건너뛴다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ for (const f of files) {
   try {
     const adapter = await loadAdapter(path.join(dir, f));
     const { analysis, files: out } = await runOne(adapter, cfg, {
-      games: a.games ? Number(a.games) : undefined, seed: a.seed ? Number(a.seed) : undefined, outDir, date: a.date,
+      games: a.games ? Number(a.games) : undefined, seed: a.seed ? Number(a.seed) : undefined, budget: a.budget ? Number(a.budget) : undefined, outDir, date: a.date,
     });
     analyses.push(analysis);
     console.log(`${analysis.pass ? '합격' : '불합격'} ${adapter.id}: ${analysis.interpretation} → ${path.relative(process.cwd(), out.md)}`);
