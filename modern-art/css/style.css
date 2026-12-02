@@ -812,3 +812,5 @@ body {
   .auction-card-art { min-height:220px; }
   .auction-painting { height:170px; }
 }
+
+.double-offer-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }

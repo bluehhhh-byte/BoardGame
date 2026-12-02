@@ -45,6 +45,7 @@
             seed: 20240501,
             playerNames: ['나 (플레이어)', 'AI 알렉스', 'AI 베아트리스']
         });
+        g.manualSeats.add(0);
         const pool = g.deck.concat(...g.players.map(p => p.hand));
         const used = new Set();
         const take = (artist, type) => {

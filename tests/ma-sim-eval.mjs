@@ -119,6 +119,51 @@ for (let i = 0; i < 600; i++) {
   }
 }
 
+// 더블 경매 공식 규칙 픽스처
+function doubleSetup(seed, manual = []) {
+  const g = new ModernArtEngine.ModernArtGame({ playerCount: 4, seed, playerNames: ['a', 'b', 'c', 'd'] });
+  manual.forEach(i => g.manualSeats.add(i));
+  g.players.forEach(p => { p.hand = p.hand.filter(c => c.artist !== 'yoko'); });
+  const find = type => g.deck.find(c => c.artist === 'yoko' && c.type === type);
+  g.auctioneerIndex = 0;
+  return { g, find };
+}
+const doubleFixtures = [
+  ['시계 방향 다음 사람이 카드를 더하면 그 사람이 경매사, 두 번째 카드 방식을 따름', () => {
+    const { g, find } = doubleSetup(1);
+    const d = find('double'), c = find('fixed');
+    g.players[0].hand.push(d); g.players[2].hand.push(c);
+    g.startAuction(0, d.id);
+    const a = g.currentAuction;
+    if (!a || a.auctioneerId !== 2 || a.cards.length !== 2 || a.type !== 'fixed') return false;
+    g.resolveAuction(1, 5000);
+    return g.players[2].money === 105000 && g.players[1].money === 95000 && g.auctioneerIndex === 1 && g.players[1].boughtPaintings.length === 2;
+  }],
+  ['아무도 더하지 않으면 출품자가 무료로 가져가고 순서가 넘어감', () => {
+    const { g, find } = doubleSetup(2);
+    const d = find('double');
+    g.players[0].hand.push(d);
+    g.startAuction(0, d.id);
+    return g.currentAuction === null && g.pendingDouble === null && g.players[0].money === 100000 && g.players[0].boughtPaintings.length === 1 && g.auctioneerIndex === 1;
+  }],
+  ['사람 좌석은 거절 가능하고 거절하면 다음 사람에게 넘어감', () => {
+    const { g, find } = doubleSetup(3, [2]);
+    const d = find('double'), c2 = find('once'), c3 = find('open');
+    g.players[0].hand.push(d); g.players[2].hand.push(c2); g.players[3].hand.push(c3);
+    g.startAuction(0, d.id);
+    if (!g.pendingDouble || g.pendingDouble.askIdx !== 2) return false;
+    g.declineDouble(2);
+    return g.currentAuction && g.currentAuction.auctioneerId === 3 && g.currentAuction.type === 'open';
+  }]
+];
+let doubleOk = 0;
+for (const [name, fn] of doubleFixtures) {
+  let ok = false;
+  try { ok = fn(); } catch (e) { ok = false; }
+  if (ok) doubleOk++; else { invariantFailures++; failureReasons.push(`더블 경매 픽스처 실패: ${name}`); }
+}
+console.log(`• 더블 경매 공식 규칙 픽스처 : ${doubleOk}/${doubleFixtures.length} PASS`);
+
 const elapsed = Date.now() - startTime;
 console.log(`• 총 실행 판수     : 1,000판 (Suite A 400판 + Suite B 600판)`);
 console.log(`• 소요 시간        : ${elapsed} ms`);

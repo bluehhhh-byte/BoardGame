@@ -87,6 +87,8 @@
       this.deck = shuffle(generateDeck(), this.rng);
       this.round = 1;
       this.auctioneerIndex = 0;
+      this.pendingDouble = null;
+      this.manualSeats = new Set();
       this.isGameOver = false;
       this.log = [];
 
@@ -175,36 +177,102 @@
         }
       }
 
-      // Increment played count for the artist
-      for (const c of cardsInAuction) {
-        this.roundPlayed[c.artist] += 1;
-        // Check if 5th card played -> round ends immediately!
-        if (this.roundPlayed[c.artist] >= 5) {
-          this.recordLog(`🚨 ${ARTISTS.find(a => a.id === c.artist).name}의 5번째 작품이 출품되어 라운드가 즉시 종료됩니다!`);
-          this.endRound();
-          return;
-        }
+      // 더블 카드 단독 출품: 공식 규칙에 따라 시계 방향으로 다른 플레이어에게 같은 화가의 카드를 더할 기회를 준다.
+      if (card.type === 'double' && cardsInAuction.length === 1) {
+        if (!this._countPlayed(card)) return;
+        this.pendingDouble = { originId: playerIdx, card, askIdx: (playerIdx + 1) % this.playerCount };
+        this.recordLog(`${player.name}: [${ARTISTS.find(a => a.id === card.artist).name}] 더블 카드를 출품했습니다. 시계 방향으로 두 번째 작품을 더할 사람을 찾습니다.`);
+        this.processPendingDouble();
+        return;
       }
 
-      // Determine active auction type
-      // If double with 2 cards, 2nd card's type governs; otherwise card.type (if solo double, it's open auction by default)
-      let effectiveType = cardsInAuction.length === 2 ? cardsInAuction[1].type : card.type;
+      for (const c of cardsInAuction) {
+        if (!this._countPlayed(c)) return;
+      }
+      this._beginAuction(playerIdx, cardsInAuction);
+    }
+
+    // 출품 장수를 올리고, 5번째 작품이면 라운드를 즉시 끝낸다. 라운드가 끝났으면 false.
+    _countPlayed(c) {
+      this.roundPlayed[c.artist] += 1;
+      if (this.roundPlayed[c.artist] >= 5) {
+        this.pendingDouble = null;
+        this.recordLog(`🚨 ${ARTISTS.find(a => a.id === c.artist).name}의 5번째 작품이 출품되어 라운드가 즉시 종료됩니다!`);
+        this.endRound();
+        return false;
+      }
+      return true;
+    }
+
+    // 경매 유형은 두 장이면 두 번째 카드의 유형을 따른다.
+    _beginAuction(auctioneerId, cards) {
+      let effectiveType = cards.length === 2 ? cards[1].type : cards[0].type;
       if (effectiveType === 'double') effectiveType = 'open';
 
       this.currentAuction = {
-        auctioneerId: playerIdx,
-        cards: cardsInAuction,
-        artist: card.artist,
+        auctioneerId,
+        cards,
+        artist: cards[0].artist,
         type: effectiveType,
         highestBid: 0,
         highestBidderId: null,
         bids: {}, // for sealed bid
-        onceTurn: (playerIdx + 1) % this.playerCount,
+        onceTurn: (auctioneerId + 1) % this.playerCount,
         oncePassedCount: 0,
         fixedPrice: 0
       };
 
-      this.recordLog(`${player.name}: [${ARTISTS.find(a => a.id === card.artist).name}] 작품 ${cardsInAuction.length}점 출품 (${effectiveType} 경매).`);
+      this.recordLog(`${this.players[auctioneerId].name}: [${ARTISTS.find(a => a.id === cards[0].artist).name}] 작품 ${cards.length}점 출품 (${effectiveType} 경매).`);
+    }
+
+    getDoubleCompanions(playerId) {
+      const pd = this.pendingDouble;
+      if (!pd) return [];
+      return this.players[playerId].hand.filter(c => c.artist === pd.card.artist && c.type !== 'double');
+    }
+
+    // 사람 좌석(manualSeats)이 아니면 자동으로 수락한다. 사람 차례에서는 멈추고 offerDouble/declineDouble을 기다린다.
+    processPendingDouble() {
+      while (this.pendingDouble) {
+        const pd = this.pendingDouble;
+        if (pd.askIdx === pd.originId) {
+          // 아무도 더하지 않음: 출품자가 공짜로 가져간다.
+          const origin = this.players[pd.originId];
+          origin.boughtPaintings.push(pd.card);
+          this.recordLog(`${origin.name}: 아무도 두 번째 작품을 더하지 않아 더블 카드를 무료로 가져갑니다.`);
+          this.pendingDouble = null;
+          this.advanceAuctioneer();
+          return;
+        }
+        const comps = this.getDoubleCompanions(pd.askIdx);
+        if (comps.length === 0) {
+          pd.askIdx = (pd.askIdx + 1) % this.playerCount;
+          continue;
+        }
+        if (this.manualSeats.has(pd.askIdx)) return; // 사람의 선택을 기다림
+        this.offerDouble(pd.askIdx, comps[0].id);
+        return;
+      }
+    }
+
+    offerDouble(playerId, cardId) {
+      const pd = this.pendingDouble;
+      if (!pd || pd.askIdx !== playerId) throw new Error('지금은 더블 경매에 카드를 더할 차례가 아닙니다.');
+      const hand = this.players[playerId].hand;
+      const idx = hand.findIndex(c => c.id === cardId && c.artist === pd.card.artist && c.type !== 'double');
+      if (idx === -1) throw new Error('더할 수 있는 카드가 아닙니다.');
+      const second = hand.splice(idx, 1)[0];
+      this.pendingDouble = null;
+      if (!this._countPlayed(second)) return;
+      // 두 번째 카드를 낸 사람이 경매사가 되어 대금을 받는다. 다음 출품 순서는 원래 출품자의 왼쪽이다.
+      this._beginAuction(playerId, [pd.card, second]);
+    }
+
+    declineDouble(playerId) {
+      const pd = this.pendingDouble;
+      if (!pd || pd.askIdx !== playerId) throw new Error('지금은 더블 경매에 카드를 더할 차례가 아닙니다.');
+      pd.askIdx = (pd.askIdx + 1) % this.playerCount;
+      this.processPendingDouble();
     }
 
     // Resolve an auction with winner and final price

@@ -83,6 +83,7 @@
       playerNames: names,
       seed: Date.now()
     });
+    game.manualSeats.add(0); // 더블 경매에 카드를 더할지는 사람이 직접 고른다
 
     renderAll();
     checkTurn();
@@ -240,9 +241,46 @@
     }).join('');
   }
 
+  // 더블 경매: 다른 사람이 낸 더블 카드에 내 같은 화가 카드를 더해 경매사가 될지 묻는다.
+  function renderDoubleOffer(stageEl) {
+    const pd = game.pendingDouble;
+    const origin = game.players[pd.originId];
+    const artistKo = ARTIST_KO[pd.card.artist] || pd.card.artist;
+    const comps = game.getDoubleCompanions(0);
+    stageEl.innerHTML = `
+      <div class="empty-stage-box double-offer-box">
+        <span class="gavel-icon">🖼️</span>
+        <h3>${origin.name}이(가) ${artistKo}의 더블 카드를 냈습니다</h3>
+        <p>같은 화가의 작품을 더해 두 점을 함께 경매하면 내가 경매사가 되어 낙찰 대금을 받습니다. 경매 방식은 내가 더한 카드의 방식을 따릅니다. 아무도 더하지 않으면 ${origin.name}이(가) 무료로 가져갑니다.</p>
+        <div class="double-offer-actions">
+          ${comps.map(c => `<button type="button" class="btn-bid-cta" data-double-add="${c.id}">${AUCTION_LABELS[c.type] || c.type} 카드 더하기</button>`).join('')}
+          <button type="button" class="btn-pass-cta" data-double-pass="1">더하지 않기</button>
+        </div>
+      </div>
+    `;
+    stageEl.querySelectorAll('[data-double-add]').forEach(btn => {
+      btn.onclick = () => {
+        ModernArtAudio.gavelBang();
+        game.offerDouble(0, btn.dataset.doubleAdd);
+        prepareAuctionAfterStart();
+        checkTurn();
+      };
+    });
+    stageEl.querySelector('[data-double-pass]').onclick = () => {
+      game.declineDouble(0);
+      if (game.currentAuction) prepareAuctionAfterStart();
+      checkTurn();
+    };
+  }
+
   function renderAuctionStage() {
     const stageEl = document.getElementById('auction-active-stage');
     const auc = game.currentAuction;
+
+    if (!auc && game.pendingDouble && game.pendingDouble.askIdx === 0) {
+      renderDoubleOffer(stageEl);
+      return;
+    }
 
     if (!auc) {
       const isMyTurn = game.auctioneerIndex === 0;
@@ -635,10 +673,10 @@
 
     renderAll();
 
-    if (!game.currentAuction && game.auctioneerIndex !== 0) {
+    if (!game.currentAuction && !game.pendingDouble && game.auctioneerIndex !== 0) {
       clearTimeout(aiTimer);
       aiTimer = setTimeout(() => {
-        if (!game || game.isGameOver || game.currentAuction) return;
+        if (!game || game.isGameOver || game.currentAuction || game.pendingDouble) return;
         const curA = game.auctioneerIndex;
         const persona = getPersona(curA);
         const card = ModernArtAI.pickCardToAuction(game, curA, persona);
