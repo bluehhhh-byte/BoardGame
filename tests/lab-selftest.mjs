@@ -152,6 +152,25 @@ await test('시간 예산: 초과 예상이면 판수를 줄이고 경고', asyn
   assert.ok(raw.cells.baseline.length >= 5);
 });
 
+await test('기준선 성향: 기준선이 지배해도 A 합격, P에서 제외, 리포트에 따로 표시', async () => {
+  const ad = makeStub({ id: 'ceil', seats: 2, strengths: { a: 1.2, b: 1.1, c: 1.0, ceil: 12 }, baselinePersonas: ['ceil'] });
+  const { raw, a } = await lab(ad);
+  assert.deepEqual(a.personas, ['a', 'b', 'c']);
+  assert.ok(!raw.cells.baseline.some((r) => r.seatPersonas.includes('ceil')), '기준선은 A 셀에 앉지 않음');
+  assert.ok(!raw.pairs.some((p) => [p.x, p.y].includes('ceil')), '기준선은 B 쌍에 없음');
+  assert.ok(!Object.keys(a.diversity.matchupMatrix).includes('ceil'));
+  assert.ok(crit(a, 'dominance').pass && crit(a, 'entropy').pass, a.interpretation);
+  const b = a.baselines.ceil;
+  assert.ok(b.ceilingRel > 1.5, `ceilingRel ${b.ceilingRel}`);
+  assert.ok(b.vs.a > 0.8 && b.ceilingGap > 0.3, JSON.stringify(b));
+  const md = renderMarkdown(a);
+  assert.ok(md.includes('기준선 대 휴리스틱') && md.includes('ceilingRel'));
+  assert.ok(md.includes(`실제 baseline ${raw.cells.baseline.length}판`));
+  // 기준선 없이 같은 게임이면(ceil을 일반 성향으로) 지배로 불합격해야 한다
+  const { a: a2 } = await lab(makeStub({ id: 'ceil2', seats: 2, strengths: { a: 1.2, b: 1.1, c: 1.0, ceil: 12 } }));
+  assert.equal(crit(a2, 'dominance').pass, false);
+});
+
 console.log('리포트');
 await test('JSON·마크다운 리포트 파일과 summary 생성', async () => {
   const { a } = await lab(balanced, { games: 60 });

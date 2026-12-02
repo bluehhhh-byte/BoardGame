@@ -1,4 +1,4 @@
-// 사용법: node lab/run.mjs --game <id> [--games N] [--seed S] [--seats N] [--adapter-dir DIR] [--out-dir DIR] [--date yyyymmdd]
+// 사용법: node lab/run.mjs --game <id> [--games N] [--seed S] [--budget SEC] [--seats N] [--adapter-dir DIR] [--out-dir DIR] [--date yyyymmdd]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,6 +17,7 @@ export async function loadAdapter(file) {
 
 /** 어댑터 하나를 측정하고 리포트를 쓴다 → { analysis, files } */
 export async function runOne(adapter, cfg, opts = {}) {
+  if (opts.budget) cfg = { ...cfg, timeBudgetSec: opts.budget };
   const raw = await runExperiment(adapter, cfg, opts);
   const analysis = analyze(raw, cfg);
   const outDir = path.resolve(opts.outDir ?? path.join(ROOT, cfg.reportDir));
@@ -44,6 +45,7 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
   const adapter = await loadAdapter(file);
   const { analysis, files } = await runOne(adapter, cfg, {
     games: a.games ? Number(a.games) : undefined, seed: a.seed ? Number(a.seed) : undefined,
+    budget: a.budget ? Number(a.budget) : undefined,
     seats: a.seats ? Number(a.seats) : undefined, outDir: a['out-dir'], date: a.date,
   });
   console.log(`${analysis.pass ? '합격' : '불합격'}: ${analysis.interpretation}`);

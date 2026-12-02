@@ -17,8 +17,8 @@ export function renderMarkdown(a) {
   const d = a.diversity, L = [];
   L.push(`# AI Lab 리포트 — ${a.name} (${a.game})`, '');
   L.push(`**판정: ${a.pass ? '합격' : '불합격'}** — ${a.interpretation}`, '');
-  L.push(`- 좌석 ${a.seats}, 시드 ${a.seed}, 셀당 목표 ${a.gamesPerCell}판, 사전 측정 결정 수 중앙값 L=${a.preplayL}`);
-  L.push(`- 성향: ${a.personas.join(', ')} (기준선 \`${a.randomPersona}\`)`);
+  L.push(`- 좌석 ${a.seats}, 시드 ${a.seed}, 셀당 목표 ${a.gamesPerCell}판 → **실제 baseline ${a.cellSizes.baseline}판**(총 ${a.totalGames}판 실행), 사전 측정 결정 수 중앙값 L=${a.preplayL}`);
+  L.push(`- 휴리스틱 성향(A·B 대상): ${a.personas.join(', ')} / random 기준선 \`${a.randomPersona}\`${a.baselinePersonas.length ? ` / 천장 기준선 ${a.baselinePersonas.join(', ')} (A 제외)` : ''}`);
   L.push(`- 불변식 실패 ${a.invariantFailures.total}판 (지표 계산에서 제외)`);
   for (const w of a.warnings) L.push(`- ⚠ ${w}`);
   L.push('', '## 지표별 합격/불합격', '', '| 지표 | 값 | 기준 | 결과 |', '|---|---|---|---|');
@@ -41,8 +41,13 @@ export function renderMarkdown(a) {
   if (a.comeback) L.push(`comeback(중반 최하위 좌석 승점 비율): ${pct(a.comeback.rate)} (표본 ${a.comeback.n})`, '');
   else L.push('comeback: 어댑터가 midRank를 주지 않아 생략', '');
 
+  if (a.baselinePersonas.length) {
+    L.push('### 기준선 대 휴리스틱 (A 지표에서 제외, 값 = 기준선이 열을 이긴 비율)', '', `| 기준선 | 표본 | ceilingRel | 95% CI | ceilingGap | ${a.personas.join(' | ')} |`, `|---|---|---|---|---|${a.personas.map(() => '---').join('|')}|`);
+    for (const [b, v] of Object.entries(a.baselines)) L.push(`| ${b} | ${v.n} | ${f2(v.ceilingRel)} | ${ci(v.ci)} | ${f2(v.ceilingGap)} | ${a.personas.map((h) => f2(v.vs[h])).join(' | ')} |`);
+    L.push('', 'ceilingRel = 기준선이 휴리스틱 풀과 앉았을 때 rel, ceilingGap = ceilingRel − dominance (기준선이 최고 휴리스틱보다 얼마나 강한가, 정보 지표)', '');
+  }
   L.push('## C. 운 대비 실력', '');
-  if (a.random) L.push('| randomRel | 95% CI | skillGap | 표본 |', '|---|---|---|---|', `| ${f2(a.random.randomRel)} | ${ci(a.random.ci)} | ${f2(a.random.skillGap)} | ${a.random.n} |`);
+  if (a.random) L.push('| randomRel | 95% CI | skillGap(최고 휴리스틱 − random) | 표본 |', '|---|---|---|---|', `| ${f2(a.random.randomRel)} | ${ci(a.random.ci)} | ${f2(a.random.skillGap)} | ${a.random.n} |`);
   else L.push('random 셀 없음');
   if (a.invariantFailures.total) {
     L.push('', '## 불변식 실패 샘플', '');

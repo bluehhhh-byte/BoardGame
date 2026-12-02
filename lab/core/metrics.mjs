@@ -124,7 +124,7 @@ export function recoveryForPair(pair, soloX, soloY, pivotByF, N) {
   };
 }
 
-/** C. randomRel = (random 1명 + 상위 N−1 성향) 판에서 random의 rel; skillGap = max rel − randomRel */
+/** C. randomRel = (random 1명 + 상위 N−1 성향) 판에서 random의 rel; skillGap = max rel − randomRel (max rel은 휴리스틱 성향 P 중 최고) */
 export function randomMetrics(records, N, maxRel) {
   const s = subjectStats(records, N);
   return { n: s.n, randomRel: s.rel, ci: s.ci ? [s.ci[0] * N, s.ci[1] * N] : null, skillGap: s.rel === null || maxRel === null ? null : maxRel - s.rel };
@@ -153,6 +153,13 @@ export function analyze(raw, cfg) {
   });
   const rnd = raw.cells.random ? randomMetrics(raw.cells.random, N, div.dominance) : null;
   const cb = comebackRate(raw.cells.baseline);
+  // 기준선(천장): ceilingRel = 기준선이 휴리스틱 전체 풀과 앉았을 때 rel, ceilingGap = ceilingRel − dominance, vs[h] = h를 이긴 비율(h2h)
+  const baselines = {};
+  for (const [b, recs] of Object.entries(raw.cells.ceilings || {})) {
+    const s = subjectStats(recs, N);
+    const m = matchupMatrix(recs, [b, ...P]);
+    baselines[b] = { n: s.n, ceilingRel: s.rel, ci: s.ci ? [s.ci[0] * N, s.ci[1] * N] : null, ceilingGap: s.rel === null || div.dominance === null ? null : s.rel - div.dominance, vs: Object.fromEntries(P.map((h) => [h, m[b][h]])) };
+  }
   const criteria = [];
   const add = (id, label, value, op, threshold) => criteria.push({ id, label, value, op, threshold, pass: passes(op, value, threshold) });
   add('dominance', 'A dominance', div.dominance, '<=', th.dominanceMax);
@@ -184,7 +191,7 @@ export function analyze(raw, cfg) {
   }
   return {
     game: raw.gameId, name: raw.name, seats: N, personas: P, randomPersona: raw.randomPersona, seed: raw.seed,
-    gamesPerCell: raw.gamesPerCell, preplayL: raw.L,
+    gamesPerCell: raw.gamesPerCell, cellSizes: raw.cellSizes, totalGames: raw.totalGames, preplayL: raw.L, baselinePersonas: raw.baselinePersonas, baselines,
     diversity: div, recovery, random: rnd, comeback: cb, criteria,
     pass: bad.length === 0,
     interpretation: bad.length ? notes.join('; ') : '다양한 성향이 통하고 전환 후 회복하며 운보다 실력이 결과를 가른다',
