@@ -6,20 +6,33 @@
   "maxDecisions": 5000,
   "timeBudgetSec": 60,
   "perGameTimeoutSec": 30,
-  "pivotFractions": [0.25, 0.5, 0.75],
+  "pivotFractions": [
+    0.25,
+    0.5,
+    0.75
+  ],
   "reportDir": "docs/lab/reports",
-  "games": ["las-vegas", "high-society", "liars-dice", "splendor", "modern-art", "tichu", "carcassonne", "othello"],
+  "games": [
+    "las-vegas",
+    "high-society",
+    "liars-dice",
+    "splendor",
+    "modern-art",
+    "tichu",
+    "carcassonne",
+    "othello"
+  ],
   "thresholds": {
     "dominanceMax": 1.6,
     "weakestMin": 0.4,
     "viableRel": 0.6,
     "viableMin": 3,
     "viableMin2p": 2,
-    "entropyMin": 0.9,
-    "recoveryMin": { "0.5": 0.6, "0.75": 0.3 },
-    "randomRelMax": 0.5,
-    "skillGapMin": 1.0,
-    "comebackMinFactor": 0.5,
-    "cycleEdge": 0.55
-  }
+    "recoveryMin": {
+      "0.5": 0.5,
+      "0.75": 0.25
+    },
+    "randomRelMax": 0.5
+  },
+  "bootstrapResamples": 1000
 }

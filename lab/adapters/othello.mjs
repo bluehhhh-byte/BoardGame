@@ -21,6 +21,7 @@ export default {
   defaultSeats: 2,
   personas: OthelloAI.PERSONAS.filter((p) => p !== 'random'),
   randomPersona: 'random',
+  anchorPersonas: ['greedy'], // 쉬움 난이도 앵커(의도적으로 약함): weakest·viableCount·dominance에서 제외
   baselinePersonas: ['minimax'], // 깊은 탐색은 휴리스틱과 같은 축이 아니라 천장 기준선
   async runGame({ seed, seatPersonas, pivot }) {
     const s = (Number.isFinite(seed) ? seed : 1) >>> 0;

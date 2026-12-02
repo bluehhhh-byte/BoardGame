@@ -22,7 +22,7 @@ for (const f of files) {
       games: a.games ? Number(a.games) : undefined, seed: a.seed ? Number(a.seed) : undefined, budget: a.budget ? Number(a.budget) : undefined, outDir, date: a.date,
     });
     analyses.push(analysis);
-    console.log(`${analysis.pass ? '합격' : '불합격'} ${adapter.id}: ${analysis.interpretation} → ${path.relative(process.cwd(), out.md)}`);
+    console.log(`${{ pass: "합격", fail: "불합격", inconclusive: "판정 보류" }[analysis.verdict]} ${adapter.id}: ${analysis.interpretation} → ${path.relative(process.cwd(), out.md)}`);
   } catch (e) {
     console.warn(`경고: ${f} 실행 실패 — ${e.message}`);
     skipped.push(f.replace(/\.mjs$/, ''));

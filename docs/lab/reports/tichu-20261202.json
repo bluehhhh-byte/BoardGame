@@ -9,6 +9,7 @@
     "balanced"
   ],
   "randomPersona": "random",
+  "randomNote": "random은 티츄(그랜드/스몰) 선언을 하지 않는다(선언 벌점으로 매치가 끝나지 않기 때문). randomRel은 \"무작위 행동\"이 아니라 \"선언 안 하는 무작위\" 대비다.",
   "seed": 20261202,
   "gamesPerCell": 400,
   "cellSizes": {
@@ -38,125 +39,225 @@
     "ceilings": {}
   },
   "totalGames": 4850,
-  "preplayL": 710,
+  "preplayL": 659,
   "baselinePersonas": [],
+  "anchorPersonas": [],
   "baselines": {},
   "diversity": {
     "stats": {
       "tactician": {
         "n": 400,
-        "points": 98.5,
-        "rate": 0.24625,
-        "rel": 0.985,
+        "points": 104.5,
+        "rate": 0.26125,
+        "rel": 1.045,
         "ci": [
-          0.826299672037187,
-          1.163010988380165
+          0.8824532057579361,
+          1.225715937787454
+        ],
+        "rateCi": [
+          0.22061330143948402,
+          0.3064289844468635
         ]
       },
       "bomber": {
         "n": 400,
-        "points": 102,
-        "rate": 0.255,
-        "rel": 1.02,
+        "points": 95.5,
+        "rate": 0.23875,
+        "rel": 0.955,
         "ci": [
-          0.8590240340644246,
-          1.1996207415109492
+          0.79832336713673,
+          1.1315580517166026
+        ],
+        "rateCi": [
+          0.1995808417841825,
+          0.28288951292915065
         ]
       },
       "controller": {
         "n": 400,
-        "points": 96.5,
-        "rate": 0.24125,
-        "rel": 0.965,
+        "points": 104.5,
+        "rate": 0.26125,
+        "rel": 1.045,
         "ci": [
-          0.8076411588048413,
-          1.1420500072364976
+          0.8824532057579361,
+          1.225715937787454
+        ],
+        "rateCi": [
+          0.22061330143948402,
+          0.3064289844468635
         ]
       },
       "balanced": {
         "n": 400,
-        "points": 103,
-        "rate": 0.2575,
-        "rel": 1.03,
+        "points": 95.5,
+        "rate": 0.23875,
+        "rel": 0.955,
         "ci": [
-          0.8683903180377835,
-          1.210064204725597
+          0.79832336713673,
+          1.1315580517166026
+        ],
+        "rateCi": [
+          0.1995808417841825,
+          0.28288951292915065
         ]
       }
     },
-    "dominance": 1.03,
-    "dominant": "balanced",
-    "weakest": 0.965,
-    "weakestPersona": "controller",
+    "core": [
+      "tactician",
+      "bomber",
+      "controller",
+      "balanced"
+    ],
+    "anchors": [],
+    "dominance": 1.045,
+    "dominanceCi": [
+      1,
+      1.14
+    ],
+    "dominant": "tactician",
+    "weakest": 0.955,
+    "weakestCi": [
+      0.86,
+      1
+    ],
+    "weakestPersona": "balanced",
     "viableCount": 4,
-    "entropy": 0.9997516605201289,
+    "viableCi": [
+      4,
+      4
+    ],
+    "entropy": 0.9992693889376967,
+    "indistinct": true,
     "matchupMatrix": {
       "tactician": {
         "tactician": null,
-        "bomber": 0.49125,
-        "controller": 0.505,
-        "balanced": 0.48875
+        "bomber": {
+          "rate": 0.5225,
+          "n": 400,
+          "ci": [
+            0.4735685130017636,
+            0.5710034181712508
+          ]
+        },
+        "controller": null,
+        "balanced": {
+          "rate": 0.5225,
+          "n": 400,
+          "ci": [
+            0.4735685130017636,
+            0.5710034181712508
+          ]
+        }
       },
       "bomber": {
-        "tactician": 0.50875,
+        "tactician": {
+          "rate": 0.4775,
+          "n": 400,
+          "ci": [
+            0.4289965818287492,
+            0.5264314869982364
+          ]
+        },
         "bomber": null,
-        "controller": 0.51375,
-        "balanced": 0.4975
+        "controller": {
+          "rate": 0.4775,
+          "n": 400,
+          "ci": [
+            0.4289965818287492,
+            0.5264314869982364
+          ]
+        },
+        "balanced": null
       },
       "controller": {
-        "tactician": 0.495,
-        "bomber": 0.48625,
+        "tactician": null,
+        "bomber": {
+          "rate": 0.5225,
+          "n": 400,
+          "ci": [
+            0.4735685130017636,
+            0.5710034181712508
+          ]
+        },
         "controller": null,
-        "balanced": 0.48375
+        "balanced": {
+          "rate": 0.5225,
+          "n": 400,
+          "ci": [
+            0.4735685130017636,
+            0.5710034181712508
+          ]
+        }
       },
       "balanced": {
-        "tactician": 0.51125,
-        "bomber": 0.5025,
-        "controller": 0.51625,
+        "tactician": {
+          "rate": 0.4775,
+          "n": 400,
+          "ci": [
+            0.4289965818287492,
+            0.5264314869982364
+          ]
+        },
+        "bomber": null,
+        "controller": {
+          "rate": 0.4775,
+          "n": 400,
+          "ci": [
+            0.4289965818287492,
+            0.5264314869982364
+          ]
+        },
         "balanced": null
       }
     },
     "cycles": 0,
+    "cycleList": [],
     "ranking": [
-      "balanced",
-      "bomber",
       "tactician",
-      "controller"
+      "controller",
+      "bomber",
+      "balanced"
     ]
   },
   "recovery": [
     {
-      "x": "controller",
-      "y": "balanced",
+      "x": "balanced",
+      "y": "tactician",
       "role": "최저→최고",
-      "rateXSolo": 0.22,
-      "rateYSolo": 0.24125,
+      "usable": false,
+      "naReason": "|rate(Y)−rate(X)| = 0.005 < CI 폭 합 0.168 (X≈Y, 회복 판정 불가)",
+      "rateXSolo": 0.24125,
+      "rateXCi": [
+        0.20191028970121033,
+        0.2855125018091244
+      ],
+      "rateYSolo": 0.24625,
+      "rateYCi": [
+        0.20657491800929675,
+        0.29075274709504123
+      ],
       "byF": {
         "0.25": {
           "n": 400,
-          "rate": 0.23875,
+          "rate": 0.240625,
           "ci": [
-            0.1995808417841825,
-            0.28288951292915065
+            0.2013277471783556,
+            0.28485693513272875
           ],
-          "recovery": 0.9896373056994818,
-          "recoveryCi": [
-            0.8272781006598239,
-            1.1725990173229044
-          ]
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 0.9771573604060914
         },
         "0.5": {
           "n": 400,
-          "rate": 0.24,
+          "rate": 0.24125,
           "ci": [
-            0.20074532480639665,
-            0.28420124830543736
+            0.20191028970121033,
+            0.2855125018091244
           ],
-          "recovery": 0.9948186528497409,
-          "recoveryCi": [
-            0.8321049732907634,
-            1.178036262405958
-          ]
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 0.9796954314720812
         },
         "0.75": {
           "n": 400,
@@ -165,169 +266,206 @@
             0.1972533316317694,
             0.2802645862845622
           ],
-          "recovery": 0.9792746113989637,
-          "recoveryCi": [
-            0.8176303901835001,
-            1.1617184923712423
-          ]
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 0.9593908629441624
         }
       },
-      "lossVsY": 0.0025000000000000022,
-      "gainOverX": 0.01874999999999999
+      "lossVsY": 0.005624999999999991,
+      "gainOverX": -0.0006249999999999867
     },
     {
-      "x": "tactician",
-      "y": "balanced",
-      "role": "중간→최고",
-      "rateXSolo": 0.27,
-      "rateYSolo": 0.26875,
+      "x": "balanced",
+      "y": "controller",
+      "role": "최저→중간 상위",
+      "usable": false,
+      "naReason": "|rate(Y)−rate(X)| = 0.016 < CI 폭 합 0.170 (X≈Y, 회복 판정 불가)",
+      "rateXSolo": 0.26,
+      "rateXCi": [
+        0.2194409481918117,
+        0.30512511929603503
+      ],
+      "rateYSolo": 0.24375,
+      "rateYCi": [
+        0.2042416550419151,
+        0.28813357326542127
+      ],
       "byF": {
         "0.25": {
           "n": 400,
-          "rate": 0.27125,
+          "rate": 0.25375,
           "ci": [
-            0.2300079164519474,
-            0.3168441166224064
+            0.2135859024825141,
+            0.2985990730128286
           ],
-          "recovery": 1.0093023255813953,
-          "recoveryCi": [
-            0.8558434100537579,
-            1.178954852548489
-          ]
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 1.0410256410256409
         },
         "0.5": {
           "n": 400,
-          "rate": 0.26875,
+          "rate": 0.2625,
           "ci": [
-            0.22765665847195493,
-            0.31424293780539736
+            0.2217860978907582,
+            0.30773240639409016
           ],
-          "recovery": 1,
-          "recoveryCi": [
-            0.8470945431514603,
-            1.1692760476479902
-          ]
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 1.076923076923077
         },
         "0.75": {
           "n": 400,
-          "rate": 0.26875,
+          "rate": 0.25625,
           "ci": [
-            0.22765665847195493,
-            0.31424293780539736
+            0.21592656824265,
+            0.3012108440496942
           ],
-          "recovery": 1,
-          "recoveryCi": [
-            0.8470945431514603,
-            1.1692760476479902
-          ]
+          "recovery": null,
+          "recoveryCi": null,
+          "rawRatio": 1.0512820512820513
         }
       },
-      "lossVsY": -0.0025000000000000022,
-      "gainOverX": 0.0012499999999999734
+      "lossVsY": -0.009999999999999981,
+      "gainOverX": -0.006250000000000033
     }
   ],
   "random": {
     "n": 400,
-    "randomRel": 0.005,
+    "randomRel": 0,
     "ci": [
-      0.0005220411498488078,
-      0.04743339484287706
+      0,
+      0.03805056239872267
     ],
-    "skillGap": 1.0250000000000001
+    "skillGap": 1
   },
   "comeback": {
-    "n": 400,
-    "rate": 0.18125
+    "n": 0,
+    "rate": null,
+    "excludedTies": 400
   },
   "criteria": [
     {
       "id": "dominance",
       "label": "A dominance",
-      "value": 1.03,
+      "value": 1.045,
+      "ci": [
+        1,
+        1.14
+      ],
       "op": "<=",
       "threshold": 1.6,
+      "verdict": "pass",
       "pass": true
     },
     {
       "id": "weakest",
       "label": "A weakest",
-      "value": 0.965,
+      "value": 0.955,
+      "ci": [
+        0.86,
+        1
+      ],
       "op": ">=",
       "threshold": 0.4,
+      "verdict": "pass",
       "pass": true
     },
     {
       "id": "viableCount",
       "label": "A viableCount",
       "value": 4,
+      "ci": [
+        4,
+        4
+      ],
       "op": ">=",
       "threshold": 3,
-      "pass": true
-    },
-    {
-      "id": "entropy",
-      "label": "A entropy",
-      "value": 0.9997516605201289,
-      "op": ">=",
-      "threshold": 0.9,
+      "verdict": "pass",
       "pass": true
     },
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
-      "value": 0.9948186528497409,
+      "value": null,
+      "ci": null,
       "op": ">=",
-      "threshold": 0.6,
-      "pass": true
+      "threshold": 0.5,
+      "verdict": "inconclusive",
+      "note": "모든 쌍이 X≈Y라 n/a — 판정 보류",
+      "pass": false
     },
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
-      "value": 0.9792746113989637,
+      "value": null,
+      "ci": null,
       "op": ">=",
-      "threshold": 0.3,
-      "pass": true
+      "threshold": 0.25,
+      "verdict": "inconclusive",
+      "note": "모든 쌍이 X≈Y라 n/a — 판정 보류",
+      "pass": false
     },
     {
       "id": "randomRel",
       "label": "C randomRel",
-      "value": 0.005,
+      "value": 0,
+      "ci": [
+        0,
+        0.03805056239872267
+      ],
       "op": "<=",
       "threshold": 0.5,
-      "pass": true
-    },
-    {
-      "id": "skillGap",
-      "label": "C skillGap",
-      "value": 1.0250000000000001,
-      "op": ">=",
-      "threshold": 1,
-      "pass": true
-    },
-    {
-      "id": "comeback",
-      "label": "B comeback",
-      "value": 0.18125,
-      "op": ">=",
-      "threshold": 0.125,
+      "verdict": "pass",
       "pass": true
     },
     {
       "id": "invariantFailures",
       "label": "불변식 실패 수",
       "value": 0,
+      "ci": null,
       "op": "<=",
       "threshold": 0,
+      "verdict": "pass",
       "pass": true
     }
   ],
-  "pass": true,
-  "interpretation": "다양한 성향이 통하고 전환 후 회복하며 운보다 실력이 결과를 가른다",
+  "info": [
+    {
+      "id": "entropy",
+      "label": "A entropy (정보용)",
+      "value": 0.9992693889376967,
+      "note": "합격 기준에서 제외: 5개 휴리스틱이 2개 성향으로 쏠려도 0.9를 넘는 등 변별력이 없다(전 게임 0.94~1.00)."
+    },
+    {
+      "id": "skillGap",
+      "label": "C skillGap (정보용)",
+      "value": 1,
+      "note": "휴리스틱 평균 rel − randomRel. 균형이 좋을수록 1.0에 가까워지는 구조라 합격 기준에서 제외. C의 기준은 randomRel ≤ 0.5뿐."
+    },
+    {
+      "id": "comeback",
+      "label": "B comeback (정보용)",
+      "value": null,
+      "note": "중반 최하위 좌석 승점 비율(표본 0판, 최하위 동률로 제외 400판). 게임별 중반 점수(돌 수·현금 등)가 형세를 뜻하지 않을 수 있어 판정에서 제외. 팀전(티츄)은 같은 팀 좌석이 같은 순위라 동률 판이 제외된다."
+    },
+    {
+      "id": "cycles",
+      "label": "A cycles (정보용)",
+      "value": 0,
+      "note": "0.5를 CI로 벗어난 변만으로 센 상성 순환"
+    }
+  ],
+  "verdict": "inconclusive",
+  "pass": false,
+  "interpretation": "판정 보류 — B recovery(0.5) n/a이 기준 >= 0.50를 걸침; 판정 보류 — B recovery(0.75) n/a이 기준 >= 0.25를 걸침; 성향 차별화 부족(구분 불가) — 성향 간 rel 차이가 95% CI 안",
   "invariantFailures": {
     "total": 0,
     "byCell": {},
     "reasons": {},
     "samples": []
   },
-  "warnings": []
+  "warnings": [
+    "recovery 경고: balanced→controller@0.5 recovery n/a, rawRatio 1.08 > 1.05 — 상대 풀·표본 차이나 잡음 가능성을 확인할 것",
+    "recovery 경고: balanced→controller@0.75 recovery n/a, rawRatio 1.05 > 1.05 — 상대 풀·표본 차이나 잡음 가능성을 확인할 것"
+  ]
 }

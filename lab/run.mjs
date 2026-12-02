@@ -48,7 +48,7 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     budget: a.budget ? Number(a.budget) : undefined,
     seats: a.seats ? Number(a.seats) : undefined, outDir: a['out-dir'], date: a.date,
   });
-  console.log(`${analysis.pass ? '합격' : '불합격'}: ${analysis.interpretation}`);
+  console.log(`${{ pass: "합격", fail: "불합격", inconclusive: "판정 보류" }[analysis.verdict]}: ${analysis.interpretation}`);
   console.log(`리포트: ${path.relative(process.cwd(), files.md)}`);
   console.log(`JSON: ${path.relative(process.cwd(), files.json)}`);
 }

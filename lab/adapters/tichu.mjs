@@ -28,6 +28,7 @@ export default {
   defaultSeats: 4,
   personas: ['tactician', 'bomber', 'controller', 'balanced'],
   randomPersona: 'random',
+  randomNote: 'random은 티츄(그랜드/스몰) 선언을 하지 않는다(선언 벌점으로 매치가 끝나지 않기 때문). randomRel은 "무작위 행동"이 아니라 "선언 안 하는 무작위" 대비다.',
 
   /**
    * 결정(decision) 정의: 매치 전체(모든 라운드)에서 순서대로 센다(0부터). 각 좌석의 다음 선택이 1회씩이다.
