@@ -15,6 +15,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="css/hub.css?v=20261201-shelf1" />
+  <style>
+    /* #08 오델로 카드 (hub.css는 수정 범위 밖이라 여기서 정의) */
+    .stage-othello {
+      background:
+        radial-gradient(80% 70% at 50% 30%, rgba(110, 231, 183, 0.18) 0%, rgba(110, 231, 183, 0) 70%),
+        linear-gradient(180deg, #14573d 0%, #0d3a29 55%, #061a12 100%);
+      border-bottom: 1px solid rgba(217, 194, 122, 0.45);
+    }
+    .kicker-othello {
+      background: rgba(217, 194, 122, 0.18);
+      border: 1px solid rgba(217, 194, 122, 0.55);
+      color: #f2e4a8;
+    }
+  </style>
 </head>
 <body>
   <!-- 슬림 상단 브랜드 바 -->
@@ -701,6 +715,70 @@
           </div>
         </div>
       </article>
+
+      <!-- #08 오델로 카드 -->
+      <article class="shelf-card" id="card-othello">
+        <div class="card-art-stage stage-othello">
+          <span class="card-stage-kicker kicker-othello">#08 FLIP &amp; CONTROL</span>
+          <span class="card-stage-specs">2인 · 10분</span>
+
+          <div class="art-svg-scene">
+            <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="녹색 보드 위에 흑백 돌이 놓인 오델로 판">
+              <defs>
+                <radialGradient id="ot-black" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#666"/><stop offset="0.55" stop-color="#1a1a1a"/><stop offset="1" stop-color="#000"/></radialGradient>
+                <radialGradient id="ot-white" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff"/><stop offset="0.55" stop-color="#ece8dc"/><stop offset="1" stop-color="#b3ae9e"/></radialGradient>
+                <filter id="ot-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+              </defs>
+              <ellipse cx="180" cy="152" rx="112" ry="10" fill="#000" opacity="0.45" filter="url(#ot-blur)"/>
+              <rect x="94" y="10" width="172" height="140" rx="8" fill="#0b3524" stroke="#d9c27a" stroke-width="2"/>
+              <!-- 5x4 칸 -->
+              <g stroke="#06241a" stroke-width="1.5" fill="#1b7050">
+                <rect x="100" y="16" width="32" height="32"/><rect x="134" y="16" width="32" height="32"/><rect x="168" y="16" width="32" height="32"/><rect x="202" y="16" width="32" height="32"/><rect x="236" y="16" width="24" height="32"/>
+                <rect x="100" y="50" width="32" height="32"/><rect x="134" y="50" width="32" height="32"/><rect x="168" y="50" width="32" height="32"/><rect x="202" y="50" width="32" height="32"/><rect x="236" y="50" width="24" height="32"/>
+                <rect x="100" y="84" width="32" height="32"/><rect x="134" y="84" width="32" height="32"/><rect x="168" y="84" width="32" height="32"/><rect x="202" y="84" width="32" height="32"/><rect x="236" y="84" width="24" height="32"/>
+                <rect x="100" y="118" width="32" height="26"/><rect x="134" y="118" width="32" height="26"/><rect x="168" y="118" width="32" height="26"/><rect x="202" y="118" width="32" height="26"/><rect x="236" y="118" width="24" height="26"/>
+              </g>
+              <!-- 돌 -->
+              <g class="ot-discs">
+                <circle cx="150" cy="66" r="13" fill="url(#ot-black)"/><circle cx="184" cy="66" r="13" fill="url(#ot-white)"/><circle cx="218" cy="66" r="13" fill="url(#ot-black)"/>
+                <circle cx="150" cy="100" r="13" fill="url(#ot-white)"/><circle cx="184" cy="100" r="13" fill="url(#ot-black)"/><circle cx="218" cy="100" r="13" fill="url(#ot-white)"/>
+                <circle cx="116" cy="32" r="13" fill="url(#ot-black)"/><circle cx="184" cy="32" r="13" fill="url(#ot-black)"/><circle cx="252" cy="134" r="10" fill="url(#ot-white)"/>
+                <circle cx="116" cy="132" r="13" fill="url(#ot-white)"/>
+              </g>
+              <!-- 합법수 힌트 -->
+              <g fill="#fff4b4" opacity="0.7"><circle cx="218" cy="32" r="4"/><circle cx="116" cy="100" r="4"/><circle cx="150" cy="134" r="4"/></g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">오델로</h3>
+            <span class="card-en-title">Othello: Flip &amp; Control</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2인 (vs AI)</span>
+            <span>⏱️ 10분</span>
+            <span>⚖️ 입문~고급 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            8×8 보드에서 상대 돌을 끼워 <strong>내 색으로 뒤집으세요.</strong> 모서리를 차지하고 둘 곳을 남기는 운영이 승부를 가릅니다. 쉬움·보통·어려움 3단계 AI와 겨뤄 보세요.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#뒤집기</span>
+            <span class="chip">#모서리전략</span>
+            <span class="chip">#AI3단계</span>
+            <span class="chip">#무운완전정보</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="othello/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -793,6 +871,8 @@
         <a href="tichu/">티츄</a>
         <span>·</span>
         <a href="carcassonne/">카르카손</a>
+        <span>·</span>
+        <a href="othello/">#08 오델로</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>

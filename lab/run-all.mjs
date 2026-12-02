@@ -9,7 +9,7 @@ const a = parseArgs(process.argv.slice(2));
 const cfg = loadConfig();
 const dir = path.resolve(a['adapter-dir'] || path.join(LAB_DIR, 'adapters'));
 const outDir = path.resolve(a['out-dir'] || path.join(ROOT, cfg.reportDir));
-const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort() : [];
+const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.startsWith('_')).sort() : [];
 const have = new Set(files.map((f) => f.replace(/\.mjs$/, '')));
 const skipped = [];
 for (const g of cfg.games) if (!have.has(g)) { console.warn(`경고: 어댑터 없음, 건너뜀 — ${g}`); skipped.push(g); }
