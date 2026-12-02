@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1a14" />
+  <meta name="description" content="오델로(Othello) — 8×8 보드에서 상대 돌을 끼워 뒤집는 고전 전략 게임. AI 3단계 난이도." />
+  <title>오델로 (Othello) — BoardGame Suite #08</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23123d2b' stroke='%23d9c27a' stroke-width='6'/><circle cx='36' cy='50' r='20' fill='%23111'/><circle cx='64' cy='50' r='20' fill='%23f4f1ea'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261202-oth1" />
+</head>
+<body class="theme-othello">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-group">
+          <span class="brand-kicker">BOARDGAME SUITE · #08</span>
+          <span class="brand-title">OTHELLO</span>
+        </div>
+      </div>
+      <nav class="topbar-right" aria-label="게임 이동">
+        <a href="../" class="topbar-btn suite-link suite-home">🏠 허브</a>
+        <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
+        <a href="../high-society/" class="topbar-btn suite-link">#02 하이 소사이어티</a>
+        <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스 다이스</a>
+        <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
+        <a href="../modern-art/" class="topbar-btn suite-link">#05 모던아트</a>
+        <a href="../tichu/" class="topbar-btn suite-link">#06 티츄</a>
+        <a href="../carcassonne/" class="topbar-btn suite-link">#07 카르카손</a>
+        <button type="button" id="new-btn" class="topbar-btn">새 게임</button>
+        <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
+      </nav>
+    </header>
+
+    <main class="stage">
+      <section class="scorebar" aria-label="점수와 차례">
+        <div id="side-black" class="side side-black">
+          <span class="side-disc disc-black" aria-hidden="true"></span>
+          <span class="side-name" id="name-black">흑</span>
+          <span class="side-score" id="score-black">2</span>
+        </div>
+        <div class="turn-box">
+          <span id="turn-label" class="turn-label">대기 중</span>
+        </div>
+        <div id="side-white" class="side side-white">
+          <span class="side-score" id="score-white">2</span>
+          <span class="side-name" id="name-white">백</span>
+          <span class="side-disc disc-white" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="오델로 보드 8×8"></div>
+      </div>
+
+      <p class="legend">
+        <span class="legend-dot"></span> 둘 수 있는 칸 ·
+        <span class="legend-last"></span> 마지막 수 ·
+        <span id="level-label" class="level-label"></span>
+      </p>
+    </main>
+  </div>
+
+  <div id="setup-modal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="setup-title">오델로 새 게임</h2>
+      </div>
+      <div class="modal-body">
+        <div class="opt-group">
+          <span class="opt-title">내 돌 (흑이 먼저 둡니다)</span>
+          <div class="seg" id="seg-side" role="radiogroup" aria-label="내 돌 색">
+            <button type="button" class="seg-btn active" data-side="1" role="radio" aria-checked="true">● 흑 · 선공</button>
+            <button type="button" class="seg-btn" data-side="2" role="radio" aria-checked="false">○ 백 · 후공</button>
+          </div>
+        </div>
+        <div class="opt-group">
+          <span class="opt-title">AI 난이도</span>
+          <div class="seg" id="seg-level" role="radiogroup" aria-label="AI 난이도">
+            <button type="button" class="seg-btn" data-level="easy" role="radio" aria-checked="false">쉬움</button>
+            <button type="button" class="seg-btn active" data-level="normal" role="radio" aria-checked="true">보통</button>
+            <button type="button" class="seg-btn" data-level="hard" role="radio" aria-checked="false">어려움</button>
+          </div>
+          <p class="opt-hint" id="level-hint"></p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="start-btn" class="cta">게임 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="end-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="modal-panel">
+      <div class="modal-head"><h2 id="end-title">게임 종료</h2></div>
+      <div class="modal-body">
+        <p id="end-result" class="end-result"></p>
+        <p id="end-score" class="end-score"></p>
+        <p id="end-detail" class="end-detail"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="end-new-btn" class="cta">새 게임</button>
+        <button type="button" id="end-close-btn" class="cta ghost">보드 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="rules-title">오델로 룰북</h2>
+        <button type="button" id="close-rules-btn" class="close-btn" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body rules-body">
+        <div class="rule-block"><h3>1. 준비</h3><p>8×8 보드 중앙 4칸에 <strong>흑 2개·백 2개</strong>를 대각선으로 놓고 시작해요. <strong>흑이 먼저</strong> 둡니다.</p></div>
+        <div class="rule-block"><h3>2. 두는 법</h3><p>내 돌을 놓아 <strong>상대 돌을 내 돌 사이에 끼울 수 있는 칸</strong>에만 둘 수 있어요. 가로·세로·대각선 8방향 모두 해당돼요. 끼인 상대 돌은 <strong>전부 내 색으로 뒤집힙니다.</strong></p></div>
+        <div class="rule-block rule-highlight"><h3>3. 패스</h3><p>둘 수 있는 칸이 없으면 <strong>자동으로 차례가 넘어가요(패스).</strong> 둘 중 누구도 둘 곳이 없으면 게임이 끝납니다.</p></div>
+        <div class="rule-block"><h3>4. 종료와 승패</h3><p>보드가 가득 차거나 둘 다 둘 수 없을 때 끝나요. <strong>돌이 더 많은 쪽이 승리</strong>, 같으면 무승부예요.</p></div>
+        <div class="rule-block"><h3>5. 팁</h3><p><strong>모서리</strong>는 절대 뒤집히지 않는 자리라 가장 강해요. 모서리 바로 옆 칸(X·C칸)은 모서리를 내줄 수 있어 조심하세요. 초반엔 돌을 많이 먹기보다 <strong>둘 곳을 많이 남기는 것</strong>이 유리해요.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/engine.js?v=20261202-oth1"></script>
+  <script src="js/ai.js?v=20261202-oth1"></script>
+  <script src="js/ui.js?v=20261202-oth1"></script>
+</body>
+</html>
