@@ -1,27 +1,7 @@
 // AI Lab 러너 (spec §6): 시드 파생, 좌석 회전 배정, 사전 L 측정, 피벗 실행, 판별 try/catch, 시간 예산.
 import { personaStats } from './metrics.mjs';
-
-/** mulberry32: 32비트 시드 → [0,1) 난수 함수 (결정적) */
-export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** deriveSeed: 마스터 시드와 이름 조각들을 FNV-1a로 섞어 uint32 시드를 만든다 (같은 인자 → 같은 시드) */
-export function deriveSeed(master, ...parts) {
-  let h = 0x811c9dc5;
-  for (const ch of [String(master), ...parts.map(String)].join('|')) {
-    h ^= ch.charCodeAt(0);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
+import { mulberry32, deriveSeed } from './rng.mjs';
+export { mulberry32, deriveSeed };
 
 /** sample: rng로 pool에서 k개 추출. pool이 k 이상이면 중복 없이, 아니면 중복 허용 */
 export function sample(pool, k, rng) {
@@ -63,6 +43,7 @@ export async function runExperiment(adapter, cfg, opts = {}) {
   const N = opts.seats ?? adapter.defaultSeats;
   const baselines = (adapter.baselinePersonas ?? []).filter((b) => adapter.personas.includes(b));
   // P = 휴리스틱 성향 집합(기준선·random 제외). A·B 지표는 P 안에서만 계산한다.
+  const anchors = (adapter.anchorPersonas ?? []).filter((a) => adapter.personas.includes(a));
   const P = adapter.personas.filter((p) => !baselines.includes(p) && p !== (adapter.randomPersona ?? 'random'));
   const warnings = [];
   const failures = { total: 0, byCell: {}, reasons: {}, samples: [] };
@@ -83,7 +64,7 @@ export async function runExperiment(adapter, cfg, opts = {}) {
     try {
       const res = await withTimeout(Promise.resolve().then(() => adapter.runGame({ ...args, maxDecisions: cfg.maxDecisions })), cfg.perGameTimeoutSec * 1000);
       validate(res, N, cfg.maxDecisions);
-      return { seatPersonas: args.seatPersonas, winners: [...new Set(res.winners)].sort((a, b) => a - b), decisions: res.decisions, midRank: Array.isArray(res.midRank) ? res.midRank : undefined, ...extra };
+      return { seatPersonas: args.seatPersonas, winners: [...new Set(res.winners)].sort((a, b) => a - b), decisions: res.decisions, scores: Array.isArray(res.scores) ? res.scores : undefined, midRank: Array.isArray(res.midRank) ? res.midRank : undefined, ...extra };
     } catch (e) {
       fail(cell, e);
       return null;
@@ -110,14 +91,19 @@ export async function runExperiment(adapter, cfg, opts = {}) {
     return n;
   }
 
-  // 판 배정. 부분집합은 rng 추출, 좌석은 i%N만큼 회전.
+  // 판 배정(좌석 균형).
+  //  - N=2: 성향 순서쌍(a,b) 전수를 i로 순환 → 성향별 좌석(흑/백) 비율이 같다.
+  //  - N≥3: P 순서로 정렬한 부분집합을 i%N만큼 회전 → 성향이 모든 좌석을 고르게 돈다.
+  const orderedPairs = P.flatMap((a) => P.filter((b) => b !== a).map((b) => [a, b]));
   const baselineSeats = (i, rng) => {
-    const set = sample(P, N, rng);
+    if (N === 2 && orderedPairs.length) return { seatPersonas: [...orderedPairs[i % orderedPairs.length]] };
+    const set = sample(P, N, rng).sort((x, y) => P.indexOf(x) - P.indexOf(y));
     const k = i % N;
     return { seatPersonas: set.slice(k).concat(set.slice(0, k)) };
   };
-  // 대상 좌석(i%N)이 persona를 맡고, 나머지는 pool에서 추출
-  const subjectSeats = (i, rng, subjectPersona, pool) => {
+  // 대상 좌석(i%N)이 start 성향을 맡고, 나머지는 baseline과 같은 방식(P에서 자신을 뺀 집합에서 중복 없이, 모자랄 때만 중복 허용)으로 추출
+  const fieldPool = (self) => { const f = P.filter((p) => p !== self); return f.length ? f : P; };
+  const subjectSeats = (i, rng, subjectPersona, pool = fieldPool(subjectPersona)) => {
     const subject = i % N;
     const others = sample(pool, N - 1, rng);
     const seatPersonas = [];
@@ -130,7 +116,7 @@ export async function runExperiment(adapter, cfg, opts = {}) {
     for (let i = 0; i < n; i++) {
       const rng = mulberry32(deriveSeed(seed, 'assign', tagSeed ?? cell, i));
       const { seatPersonas, subject, pivot } = build(i, rng);
-      const rec = await play(cell, { seed: deriveSeed(seed, 'game', tagSeed ?? cell, i), seatPersonas, ...(pivot ? { pivot } : {}) }, { ...(subject !== undefined ? { subject } : {}), ...(pivot ? { pivot } : {}) });
+      const rec = await play(cell, { seed: deriveSeed(seed, 'game', tagSeed ?? cell, i), seatPersonas, ...(pivot ? { pivot } : {}) }, { idx: i, ...(subject !== undefined ? { subject } : {}), ...(pivot ? { pivot } : {}) });
       if (rec) out.push(rec);
     }
     return out;
@@ -145,11 +131,12 @@ export async function runExperiment(adapter, cfg, opts = {}) {
   const baseline = await runCell('baseline', planGames(gamesPerCell, 'baseline'), baselineSeats);
   const stats = personaStats(baseline, P, N);
   const ranked = [...P].sort((a, b) => (stats[b].rate ?? -1) - (stats[a].rate ?? -1));
-  const y = ranked[0], worst = ranked[ranked.length - 1], mid = ranked[Math.floor(ranked.length / 2)];
+  // 전환 쌍: X≈Y면 회복을 잴 수 없으므로 차이가 뚜렷한 쌍을 고른다 — 최저→최고, 최저→중간 상위(순위 상위 1/3 지점)
+  const y = ranked[0], worst = ranked[ranked.length - 1], midUpper = ranked[Math.floor(ranked.length / 3)];
   const pairs = [];
   if (P.length >= 2) {
     pairs.push({ role: '최저→최고', x: worst, y });
-    if (P.length >= 3 && mid !== worst && mid !== y) pairs.push({ role: '중간→최고', x: mid, y });
+    if (P.length >= 3 && midUpper !== worst && midUpper !== y) pairs.push({ role: '최저→중간 상위', x: worst, y: midUpper });
   }
   cellsLeft = pairs.length * (2 + cfg.pivotFractions.length) + 1 + baselines.length;
 
@@ -157,16 +144,14 @@ export async function runExperiment(adapter, cfg, opts = {}) {
   const pairCells = [];
   for (let pi = 0; pi < pairs.length; pi++) {
     const { x, y: yy } = pairs[pi];
-    const pool = P.filter((p) => p !== x && p !== yy);
-    const opp = pool.length ? pool : P;
     const tag = `pair${pi}`;
-    const soloX = await runCell(`${tag}:soloX`, planGames(gamesPerCell, tag), (i, rng) => subjectSeats(i, rng, x, opp), tag);
-    const soloY = await runCell(`${tag}:soloY`, planGames(gamesPerCell, tag), (i, rng) => subjectSeats(i, rng, yy, opp), tag);
+    const soloX = await runCell(`${tag}:soloX`, planGames(gamesPerCell, tag), (i, rng) => subjectSeats(i, rng, x), tag);
+    const soloY = await runCell(`${tag}:soloY`, planGames(gamesPerCell, tag), (i, rng) => subjectSeats(i, rng, yy), tag);
     const pivots = {};
     for (const f of cfg.pivotFractions) {
       const atDecision = Math.max(1, Math.round(f * L));
       pivots[String(f)] = await runCell(`${tag}:pivot@${f}`, planGames(gamesPerCell, tag), (i, rng) => {
-        const b = subjectSeats(i, rng, x, opp);
+        const b = subjectSeats(i, rng, x);
         return { ...b, pivot: { seat: b.subject, atDecision, toPersona: yy } };
       }, tag);
     }
@@ -174,7 +159,8 @@ export async function runExperiment(adapter, cfg, opts = {}) {
   }
 
   // 4) random 기준선: random 1명 + 상위 N−1 성향
-  const top = ranked.slice(0, Math.max(1, N - 1));
+  const rankedCore = ranked.filter((p) => !anchors.includes(p));
+  const top = (rankedCore.length >= N - 1 ? rankedCore : ranked).slice(0, Math.max(1, N - 1));
   const random = await runCell('random', planGames(gamesPerCell, 'random'), (i, rng) => subjectSeats(i, rng, adapter.randomPersona ?? 'random', top));
 
   // 5) 기준선(천장) 셀: 기준선 1명 + 휴리스틱 전체 풀에서 뽑은 상대
@@ -184,7 +170,7 @@ export async function runExperiment(adapter, cfg, opts = {}) {
   const cellSizes = { pre: pre.length, baseline: baseline.length, random: random.length, pairs: pairCells.map((c) => ({ soloX: c.soloX.length, soloY: c.soloY.length, pivots: Object.fromEntries(Object.entries(c.pivots).map(([f, r]) => [f, r.length])) })), ceilings: Object.fromEntries(Object.entries(ceilings).map(([b, r]) => [b, r.length])) };
   const totalGames = clock.played - 0;
   return {
-    gameId: adapter.id, name: adapter.name, seats: N, personas: P, randomPersona: adapter.randomPersona ?? 'random',
+    gameId: adapter.id, name: adapter.name, seats: N, personas: P, randomPersona: adapter.randomPersona ?? 'random', randomNote: adapter.randomNote ?? null, anchorPersonas: anchors,
     seed, gamesPerCell, L, pairs, baselinePersonas: baselines, cellSizes, totalGames, topPersonas: top,
     cells: { pre, baseline, pairs: pairCells, random, ceilings },
     failures, warnings,

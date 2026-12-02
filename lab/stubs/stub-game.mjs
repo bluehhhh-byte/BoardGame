@@ -8,11 +8,11 @@ import { mulberry32 } from '../core/runner.mjs';
 export function makeStub({
   id = 'stub', name = '스텁', seats = 3, strengths, randomWeight = 0.02,
   pivotMode = 'recover', lockFrac = 0.2, baseDecisions = 40, delayMs = 0,
-  throwWhen = null, overrunWhen = null, baselinePersonas = [],
+  throwWhen = null, overrunWhen = null, baselinePersonas = [], anchorPersonas = [], randomNote = null,
 }) {
   const personas = Object.keys(strengths);
   return {
-    id, name, seats: [seats], defaultSeats: seats, personas, randomPersona: 'random', baselinePersonas,
+    id, name, seats: [seats], defaultSeats: seats, personas, randomPersona: 'random', baselinePersonas, anchorPersonas, randomNote,
     async runGame({ seed, seatPersonas, pivot }) {
       if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
       if (throwWhen && throwWhen(seed)) throw new Error('스텁 불변식 위반');
