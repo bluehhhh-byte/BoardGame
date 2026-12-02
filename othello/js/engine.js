@@ -11,12 +11,16 @@
 
     function mulberry32(seed) {
         let a = seed >>> 0;
-        return function () {
+        const next = function () {
             let t = (a += 0x6d2b79f5);
             t = Math.imul(t ^ (t >>> 15), t | 1);
             t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
             return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
+        // 진행 상태 읽기/쓰기 (clone이 난수열 위치를 그대로 복사하기 위함)
+        next.getState = () => a;
+        next.setState = (v) => { a = v >>> 0; };
+        return next;
     }
 
     const inBounds = (r, c) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
@@ -111,6 +115,7 @@
             const g = Object.create(OthelloGame.prototype);
             g.seed = this.seed;
             g.rng = mulberry32(this.seed);
+            if (typeof this.rng.getState === 'function') g.rng.setState(this.rng.getState()); // 진행 위치 복사
             g.board = this.board.map((row) => row.slice());
             g.turn = this.turn;
             g.isOver = this.isOver;
