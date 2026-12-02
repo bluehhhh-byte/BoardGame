@@ -132,6 +132,62 @@ fx('clone 독립성', () => {
   c.log.push({}); ok(g.log.length !== c.log.length, 'log 깊은 복사');
 });
 
+// 음성 픽스처: 기대 착수 가능 여부와 뒤집힌 칸을 직접 지정
+fx('음성: 가로줄 끝에서 반대편 줄로 래핑하지 않음', () => {
+  // (0,7)=백, (1,0)=흑. 1차원 인덱스로는 이어지지만 판에서는 이어지지 않는다. 흑이 (0,6)에 두어도 (0,7)은 뒤집히지 않음.
+  const g = setup([[0, 7, 2], [1, 0, 1]]);
+  eq(g.legalMoves().length, 0, '래핑으로 생기는 합법수 없음');
+  eq(g.play(0, 6).success, false, '(0,6) 래핑 착수 거부');
+  // 반대 방향: 백 (1,0), 흑 (0,7). 흑이 (1,1)에 두면 (1,0) 왼쪽은 판 밖이라 이어지지 않음
+  const h = setup([[1, 0, 2], [0, 7, 1]]);
+  eq(h.play(1, 1).success, false, '(1,1) 왼쪽 래핑 착수 거부');
+  eq(h.legalMoves().length, 0, '합법수 없음');
+});
+fx('음성: 사이에 빈칸이 있으면 뒤집지 않음', () => {
+  const g = setup([[3, 4, 2], [3, 6, 1]]); // 흑(3,3) 후보: (3,4)백 (3,5)빈 (3,6)흑
+  eq(g.play(3, 3).success, false, '빈칸 낀 줄은 불법');
+  const h = setup([[3, 4, 2], [3, 5, 2], [3, 7, 1], [5, 5, 2], [6, 6, 0], [7, 7, 1]]); // 가로는 (3,6) 빈칸에서 끊김, 대각선은 (6,6) 빈칸에서 끊김
+  eq(h.play(3, 3).success, false, '(3,3) 거부'); eq(h.play(4, 4).success, false, '(4,4): (5,5)백 (6,6)빈 (7,7)흑 → 거부');
+  eq(count(h, 2), 3, '백 돌 그대로');
+});
+fx('음성: 내 돌 바로 옆(사이에 상대 돌 없음)에는 놓을 수 없음', () => {
+  const g = setup([[3, 4, 1]]);
+  eq(g.legalMoves(1), [], '내 돌만 있으면 합법수 없음');
+  eq(g.play(3, 3).success, false, '내 돌 옆 거부');
+  const h = setup([[3, 4, 1], [3, 5, 2]]); // (3,3): 내 돌 바로 옆. 그 너머 백이 있어도 불가
+  eq(h.play(3, 3).success, false, '내 돌 너머 상대 돌이 있어도 거부');
+});
+fx('음성: 끝까지 상대 돌만 있고 내 돌로 닫히지 않으면 뒤집지 않음', () => {
+  const g = setup([[3, 4, 2], [3, 5, 2], [3, 6, 2], [3, 7, 2]]);
+  eq(g.play(3, 3).success, false, '판 끝까지 백이면 거부');
+});
+fx('방향마다 2칸 이상 연속 뒤집기', () => {
+  DIRS.forEach(([dr, dc]) => {
+    // 착수점이 판 안쪽에서 3칸 앞까지 닿도록 방향 반대쪽 모서리 근처에서 시작
+    const r0 = dr > 0 ? 1 : dr < 0 ? 6 : 3, c0 = dc > 0 ? 1 : dc < 0 ? 6 : 3;
+    const h = setup([[r0 + dr, c0 + dc, 2], [r0 + 2 * dr, c0 + 2 * dc, 2], [r0 + 3 * dr, c0 + 3 * dc, 1]]);
+    const res = h.play(r0, c0);
+    ok(res.success, `(${dr},${dc}) 착수 성공`);
+    eq(res.flipped.length, 2, `(${dr},${dc}) 2칸 뒤집힘`);
+    eq(h.board[r0 + dr][c0 + dc], 1, '첫 칸'); eq(h.board[r0 + 2 * dr][c0 + 2 * dc], 1, '둘째 칸');
+    eq(count(h, 1), 4, '흑 4개'); eq(count(h, 2), 0, '백 0개');
+  });
+});
+fx('clone: rng 진행 상태 복사 (같은 호출 수열 → 같은 난수)', () => {
+  const g = new OthelloGame({ seed: 11 });
+  for (let i = 0; i < 17; i++) g.rng();
+  const c = g.clone();
+  const seqC = Array.from({ length: 25 }, () => c.rng());
+  const seqG = Array.from({ length: 25 }, () => g.rng());
+  eq(seqC, seqG, '복제 후 같은 호출 수열은 같은 난수');
+  const fresh = new OthelloGame({ seed: 11 });
+  ok(g.clone().rng() !== fresh.rng(), '시드 처음으로 되돌아가지 않음');
+  // 복제본 진행이 원본에 영향 없음
+  const h = g.clone(); h.rng(); h.rng();
+  const peek = g.clone().rng();
+  eq(g.rng(), peek, '원본 위치 불변');
+});
+
 fx('getStateSnapshot 깊은 복사', () => {
   const g = new OthelloGame({ seed: 1 });
   const s = g.getStateSnapshot();
@@ -165,6 +221,76 @@ fx('같은 시드·수열 → 결정적 재현', () => {
 const failedFixtures = [];
 for (const f of fixtures) {
   try { f.fn(); } catch (e) { failedFixtures.push(f.name); fail(`픽스처 [${f.name}]: ${e.message}`); }
+}
+
+// ---------------- 독립 참조 구현 (엔진과 다른 방식: 10×10 테두리 1차원 배열 + 오프셋 순회) ----------------
+// 테두리(값 3)가 있어 줄바꿈 래핑이 구조적으로 불가능하다. 엔진의 board/DIRS/_flipsAt를 쓰지 않는다.
+const REF_OFFS = [-11, -10, -9, -1, 1, 9, 10, 11];
+const refIdx = (r, c) => (r + 1) * 10 + (c + 1);
+function refNew() {
+  const b = new Array(100).fill(3);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) b[refIdx(r, c)] = 0;
+  b[refIdx(3, 3)] = 2; b[refIdx(4, 4)] = 2; b[refIdx(3, 4)] = 1; b[refIdx(4, 3)] = 1;
+  return { b, turn: 1, over: false };
+}
+function refFlips(b, i, p) {
+  if (b[i] !== 0) return [];
+  const q = 3 - p, out = [];
+  for (const o of REF_OFFS) {
+    let j = i + o, n = 0;
+    while (b[j] === q) { j += o; n++; }
+    if (n > 0 && b[j] === p) for (let k = 1; k <= n; k++) out.push(i + k * o);
+  }
+  return out;
+}
+function refMoves(b, p) {
+  const res = new Map();
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const f = refFlips(b, refIdx(r, c), p);
+    if (f.length) res.set(refIdx(r, c), f);
+  }
+  return res;
+}
+function refPlay(s, i) {
+  const f = refMoves(s.b, s.turn).get(i);
+  const me = s.turn;
+  s.b[i] = me; for (const k of f) s.b[k] = me;
+  if (refMoves(s.b, 3 - me).size) s.turn = 3 - me;
+  else if (!refMoves(s.b, me).size) s.over = true;
+  return f;
+}
+function refCounts(b) { let x = 0, y = 0; for (const v of b) { if (v === 1) x++; else if (v === 2) y++; } return [x, y]; }
+const sortedNums = (a) => a.slice().sort((x, y) => x - y);
+let refMismatch = 0, refPlies = 0;
+const REF_GAMES = 300;
+for (let i = 0; i < REF_GAMES; i++) {
+  const g = new OthelloGame({ seed: 5000 + i });
+  const s = refNew();
+  const rng = mulberry32(i * 104729 + 7);
+  const bad = (m) => { refMismatch++; fail(`ref game ${i} ply ${refPlies}: ${m}`); };
+  for (let ply = 0; ; ply++) {
+    // 매 수마다 보드·턴·종료 일치
+    const flat = [];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (g.board[r][c] !== s.b[refIdx(r, c)]) flat.push([r, c]);
+    if (flat.length) { bad('보드 불일치'); break; }
+    if (g.turn !== s.turn || g.isOver !== s.over) { bad(`턴/종료 불일치 (${g.turn},${g.isOver}) vs (${s.turn},${s.over})`); break; }
+    if (s.over) {
+      const [bk, wh] = refCounts(s.b);
+      const w = bk > wh ? 1 : wh > bk ? 2 : 0;
+      if (g.winner !== w) bad(`승자 불일치 ${g.winner} vs ${w}`);
+      break;
+    }
+    const em = g.legalMoves().map((m) => m.r * 8 + m.c).sort((x, y) => x - y);
+    const rm = sortedNums([...refMoves(s.b, s.turn).keys()].map((k) => Math.floor(k / 10 - 1) * 8 + (k % 10 - 1)));
+    if (JSON.stringify(em) !== JSON.stringify(rm)) { bad(`합법수 집합 불일치 ${em} vs ${rm}`); break; }
+    const pick = em[Math.floor(rng() * em.length)];
+    const [pr, pc] = [Math.floor(pick / 8), pick % 8];
+    const res = g.play(pr, pc);
+    const rf = refPlay(s, refIdx(pr, pc));
+    const ef = sortedNums(res.flipped.map(([r, c]) => refIdx(r, c)));
+    if (JSON.stringify(ef) !== JSON.stringify(sortedNums(rf))) { bad(`뒤집힌 칸 불일치 (${pr},${pc})`); break; }
+    refPlies++;
+  }
 }
 
 // ---------------- 1,000판 헤드리스 불변식 ----------------
@@ -223,6 +349,7 @@ fixtures.forEach((f) => console.log(`    ${failedFixtures.includes(f.name) ? '�
 console.log(`• 총 실행 판수    : ${TOTAL_GAMES}판 (무작위 합법수)`);
 console.log(`• 결과 분포       : 흑 ${results.black} / 백 ${results.white} / 무승부 ${results.draw}`);
 console.log(`• 평균 착수 수    : ${(totalMoves / TOTAL_GAMES).toFixed(1)} (보드 가득 참 ${fullBoards}판, 패스 ${totalPasses}회)`);
+console.log(`• 독립 참조 구현 대조: ${REF_GAMES}판 ${refPlies}수, 불일치 ${refMismatch}건`);
 console.log(`• 합법수/play 불일치: ${mismatch}건`);
 console.log(`• 소요 시간       : ${elapsed} ms`);
 console.log(`• 불변식 실패 건수: ${failures}건 → ${failures === 0 ? '✅ PASS' : '❌ FAIL'}`);
