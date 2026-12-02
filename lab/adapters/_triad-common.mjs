@@ -14,7 +14,7 @@ const { TriadAI } = require(path.join(__dirname, '..', '..', 'triad', 'js', 'ai.
 export const NOISE = 0.1; // 성향이 규정 배분 대신 무작위 배분을 두는 확률(스펙 §5 기본값)
 const MAX_DECISIONS = 12;
 
-export function makeTriadAdapter({ id, name, events }) {
+export function makeTriadAdapter({ id, name, events, params = {}, noise = NOISE }) {
   return {
     id,
     name,
@@ -26,7 +26,7 @@ export function makeTriadAdapter({ id, name, events }) {
     anchorPersonas: [],
     async runGame({ seed, seatPersonas, pivot }) {
       const s = (Number.isFinite(seed) ? seed : 1) >>> 0;
-      const game = new TriadGame({ seed: s, events });
+      const game = new TriadGame({ seed: s, events, ...params });
       const rng = [mulberry32((s ^ 0x85ebca6b) >>> 0), mulberry32((s ^ 0xc2b2ae35) >>> 0)];
       const hpAfter = [];
       let decisions = 0;
@@ -36,7 +36,7 @@ export function makeTriadAdapter({ id, name, events }) {
         const allocs = [0, 1].map((seat) => {
           let persona = seatPersonas[seat];
           if (pivot && pivot.seat === seat && round >= pivot.atDecision) persona = pivot.toPersona;
-          return TriadAI.chooseAllocation(game, seat, persona, rng[seat], { noise: NOISE });
+          return TriadAI.chooseAllocation(game, seat, persona, rng[seat], { noise });
         });
         const res = game.playRound(allocs);
         if (!res.success) throw new Error(`triad: illegal allocation (${res.error})`);
