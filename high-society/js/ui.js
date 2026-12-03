@@ -1,437 +1,216 @@
-// high-society/js/ui.js
+﻿document.addEventListener("DOMContentLoaded", () => {
+  const game = new window.HighSocietyGame();
+  window.game = game;
+  window.gameSpeed = "normal";
+  const $ = id => document.getElementById(id);
+  const fmt = n => Number(n || 0).toLocaleString("en-US") + " F";
+  const selected = new Set();
+  let setupCount = 4;
+  let setupSeats = window.HS_PLAYER_PRESETS.map(p => ({ name: p.name, isHuman: p.personality === "human" }));
+  let lastConfig = null;
+  let resultTimer = null;
+  let inputLocked = false;
+  let avoidArmed = false;
+  let avoidTimer = null;
+  let soundEnabled = true;
+  let toastTimer = null;
+  let sweeping = false;
+  let suppressBanknoteClick = false;
 
-document.addEventListener("DOMContentLoaded", () => {
-    const game = new window.HighSocietyGame(); 
-    window.game = game; 
-    window.gameSpeed = "normal";
-
-    function formatFranc(n) { 
-        return Number(n || 0).toLocaleString("en-US") + " F"; 
+  function openModal(id) { $(id).classList.add("open"); }
+  function closeModal(id) { $(id).classList.remove("open"); }
+  function showToast(message) {
+    const el = $("toast-float"); el.textContent = message; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1250);
+  }
+  function openSheet(title, html) {
+    $("sheet-title").textContent = title; $("sheet-body").innerHTML = html;
+    $("sheet-backdrop").classList.add("open"); $("sheet-backdrop").setAttribute("aria-hidden", "false");
+  }
+  function closeSheet() { $("sheet-backdrop").classList.remove("open"); $("sheet-backdrop").setAttribute("aria-hidden", "true"); }
+  function renderSeatsConfig() {
+    const list = $("seats-config-list"); list.innerHTML = "";
+    for (let i = 0; i < setupCount; i++) {
+      const row = document.createElement("div"); row.className = "seat-row";
+      const swatch = document.createElement("span"); swatch.className = "player-swatch"; swatch.style.background = window.HS_PLAYER_PRESETS[i].color;
+      const input = document.createElement("input"); input.className = "seat-name-input"; input.value = setupSeats[i].name;
+      input.addEventListener("input", () => setupSeats[i].name = input.value);
+      const type = document.createElement("button"); type.className = "seat-type-btn" + (setupSeats[i].isHuman ? " is-human" : ""); type.textContent = setupSeats[i].isHuman ? "인간" : "AI";
+      type.addEventListener("click", () => { setupSeats[i].isHuman = !setupSeats[i].isHuman; renderSeatsConfig(); });
+      row.append(swatch, input, type); list.appendChild(row);
     }
+  }
+  document.querySelectorAll("#player-count-picker .seg-btn").forEach(btn => btn.addEventListener("click", () => {
+    setupCount = Number(btn.dataset.count);
+    document.querySelectorAll("#player-count-picker .seg-btn").forEach(b => b.classList.toggle("active", b === btn)); renderSeatsConfig();
+  }));
+  $("start-game-btn").addEventListener("click", () => {
+    const seats = setupSeats.slice(0, setupCount).map((s, i) => ({ name: s.name || window.HS_PLAYER_PRESETS[i].name, isHuman: s.isHuman, personality: window.HS_PLAYER_PRESETS[i].personality }));
+    lastConfig = { seats }; closeModal("setup-modal"); $("close-setup-btn").style.display = "inline-flex";
+    $("game-log-list").innerHTML = ""; selected.clear(); game.startNewGame(lastConfig);
+  });
 
-    let selectedDenoms = new Set();
-    let openTrackerMode = true;
-    let setupPlayerCount = 4;
-    let setupSeats = window.HS_PLAYER_PRESETS.map(p => ({ name: p.name, isHuman: p.personality === "human" }));
-    let lastConfig = null;
-    let lastSettledText = "";
+  // Keep the engine's turn flow, using the brief's shorter UI-selected AI timings.
+  game.scheduleAIIfNeeded = function() {
+    const active = this.getActivePlayer();
+    if (!active || active.isHuman || !["NORMAL_AUCTION", "AVOID_AUCTION"].includes(this.state)) return;
+    const delay = this.bidHistory.length && this.bidHistory[this.bidHistory.length - 1].type === "PASS" ? 180 : (window.gameSpeed === "fast" ? 160 : 340);
+    this.aiTimer = setTimeout(() => {
+      if (!["NORMAL_AUCTION", "AVOID_AUCTION"].includes(this.state) || this.getActivePlayer() !== active) return;
+      const action = window.hsAI.chooseAction(this, active);
+      if (action && action.type === "BID" && Array.isArray(action.cards) && action.cards.length) {
+        if (!this.placeBid(active.id, action.cards)) this.passTurn(active.id);
+      } else this.passTurn(active.id);
+    }, delay);
+  };
 
-    // Modals and Log Drawer
-    function openModal(modalId) {
-        document.getElementById(modalId).classList.add("open");
+  function playerCards(p) {
+    const cards = [...p.luxuryCards.map(c => ({ text: `${c.roman} +${c.value}`, type: "" })),
+      ...p.prestigeCards.map(() => ({ text: "×2", type: "is-red" })),
+      ...p.disgraceCards.map(c => ({ text: c.title, type: "is-disgrace" }))];
+    return cards;
+  }
+  function renderOpponents(me, active) {
+    const strip = $("opponents-strip"); strip.innerHTML = "";
+    game.players.filter(p => p.id !== me.id).forEach(p => {
+      const seat = document.createElement("button"); seat.type = "button";
+      seat.className = "opp-seat" + (active && active.id === p.id ? " is-active" : "") + (!game.inAuction[p.id] ? " is-passed" : "");
+      seat.style.setProperty("--seat-color", p.color);
+      const total = game.getCommittedBid(p);
+      const cards = playerCards(p).map(c => `<span class="mini-token ${c.type}">${c.text}</span>`).join("") || '<span class="mini-token-empty">카드 없음</span>';
+      seat.innerHTML = `<div class="opp-top"><span class="opp-name"><span class="seat-dot"></span>${(p.name.trim().split(/\s+/).pop() || p.name)}</span><span class="card-count-badge" aria-label="남은 지폐 ${p.hand.length}장"><span class="mini-card-icon"></span>${p.hand.length}</span></div><div class="opp-bid-row"><span class="bid-pill ${!game.inAuction[p.id] ? "passed" : total ? "leading" : ""}">${!game.inAuction[p.id] ? "패스" : total ? fmt(total) : "대기"}</span></div><div class="opp-cards-row">${cards}</div>`;
+      seat.addEventListener("click", () => {
+        const body = playerCards(p).map(c => `<span class="inspect-pill">${c.text}</span>`).join("") || "아직 획득한 카드가 없습니다.";
+        openSheet(`${p.name}의 공개 카드`, `<p>남은 지폐 <strong>${p.hand.length}장</strong> · 액면과 합계 비공개</p><div class="inspect-cards-list">${body}</div>`);
+      }); strip.appendChild(seat);
+    });
+  }
+  function renderDiscard() {
+    const fan = $("discard-fan"); fan.innerHTML = "";
+    const past = game.logs.filter(x => /낙찰|패스|공개/.test(x.text));
+    past.slice(0, 3).forEach((_, i) => { const card = document.createElement("span"); card.className = "past-card"; card.style.transform = `translate(${i * 2}px,${i}px) rotate(${(i - 1) * 7}deg)`; fan.appendChild(card); });
+    const red = Math.max(game.triggersRevealed, game.players.flatMap(p => p.prestigeCards).length + game.players.flatMap(p => p.disgraceCards).filter(c => c.effect === "SCANDALE").length) + (game.endCard ? 1 : 0);
+    for (let i = 0; i < Math.min(red, 4); i++) { const card = document.createElement("span"); card.className = "past-card red-edge"; card.style.transform = `translate(${i * 2}px,${i}px) rotate(${(i - 1.5) * 6}deg)`; fan.appendChild(card); }
+    $("deck-stack").classList.toggle("thin", game.deck.length < 6);
+  }
+  function renderNotes(me, myTurn, totalBid, selectedTotal) {
+    const low = $("row-low"), high = $("row-high"); low.innerHTML = ""; high.innerHTML = "";
+    window.HS_MONEY_DENOMS.forEach(v => {
+      const btn = document.createElement("button"); btn.type = "button";
+      const inBid = me.bidCards.includes(v), spent = !inBid && !me.hand.includes(v), chosen = selected.has(v);
+      btn.className = "banknote " + (v <= 4000 ? "tier-low" : v <= 12000 ? "tier-mid" : "tier-high") + (inBid ? " committed" : "") + (spent ? " spent" : "") + (chosen ? " selected" : "");
+      btn.disabled = inBid || spent || game.isGameOver || inputLocked;
+      btn.setAttribute("aria-pressed", String(chosen)); btn.innerHTML = `<span class="banknote-num">${v / 1000}k</span><span class="banknote-unit">${v.toLocaleString()} F</span>`;
+      btn.dataset.denom = String(v);
+      btn.addEventListener("click", () => { if (suppressBanknoteClick) return; toggleNote(v); });
+      (v <= 6000 ? low : high).appendChild(btn);
+    });
+    $("hand-count-label").textContent = `내 지폐 · ${me.hand.length}장 남음`;
+    $("hand-hint").textContent = myTurn ? "탭 또는 위로 밀어 선택" : game.isGameOver ? "정산 완료" : "내 차례 전 미리 선택 가능";
+    $("clear-btn").hidden = selected.size === 0;
+    const canBid = myTurn && selectedTotal > 0 && totalBid > game.highestBid && !inputLocked;
+    $("bid-btn").disabled = !canBid; $("bid-main").textContent = canBid ? `${fmt(totalBid)} 입찰` : `${fmt(game.highestBid)} 초과 입찰`;
+    $("bid-sub").textContent = selectedTotal ? `선택 지폐 ${fmt(selectedTotal)}` : "지폐를 골라 합계를 확인하세요";
+    const pass = $("pass-btn"); pass.disabled = !myTurn || inputLocked;
+    pass.classList.toggle("avoid-warn", game.state === "AVOID_AUCTION" && !avoidArmed);
+    pass.classList.toggle("avoid-armed", game.state === "AVOID_AUCTION" && avoidArmed);
+    $("pass-main").textContent = game.state === "AVOID_AUCTION" ? (avoidArmed ? "정말 인수?" : "패스") : "패스";
+    $("pass-sub").textContent = game.state === "AVOID_AUCTION" ? (avoidArmed ? "다시 탭해 확정" : "2회 탭으로 인수") : (me.bidCards.length ? `${fmt(game.getCommittedBid(me))} 회수` : "이번 경매 포기");
+  }
+  function toggleNote(v) { if (game.isGameOver || inputLocked) return; selected.has(v) ? selected.delete(v) : selected.add(v); if (navigator.vibrate && soundEnabled) navigator.vibrate(6); renderAll(); }  document.addEventListener("pointerdown", e => {
+    const note = e.target.closest(".banknote:not(:disabled)");
+    if (!note || game.isGameOver || inputLocked) return;
+    sweeping = true;
+    const value = Number(note.dataset.denom);
+    selected.has(value) ? selected.delete(value) : selected.add(value);
+  }, true);
+  document.addEventListener("pointermove", e => {
+    if (!sweeping) return;
+    const note = document.elementFromPoint(e.clientX, e.clientY)?.closest(".banknote:not(:disabled)");
+    if (note) selected.add(Number(note.dataset.denom));
+  }, true);
+  document.addEventListener("pointerup", () => {
+    if (!sweeping) return;
+    sweeping = false; suppressBanknoteClick = true; renderAll();
+    setTimeout(() => suppressBanknoteClick = false, 0);
+  }, true);
+  function renderAll() {
+    if (!game.players.length) return;
+    const active = game.getActivePlayer(); const me = game.players.find(p => p.isHuman) || game.players[0];
+    const myTurn = Boolean(active && active.id === me.id && ["NORMAL_AUCTION", "AVOID_AUCTION"].includes(game.state) && game.inAuction[me.id]);
+    const chosen = [...selected].reduce((a,b) => a+b,0); const total = game.getCommittedBid(me) + chosen;
+    $("salon-table").classList.toggle("avoid-mode", game.state === "AVOID_AUCTION");
+
+    renderOpponents(me, active); renderDiscard();
+    const c = game.currentCard;
+    if (c) {
+      const art = $("card-img"); art.src = c.art; art.alt = c.krTitle; art.onerror = () => { art.onerror = null; art.src = "../" + c.art.replace(/^\.\.\//, ""); };
+      $("auction-card").className = "auction-card" + (c.isTrigger ? " is-trigger" : "") + (c.kind === "disgrace" ? " is-disgrace" : "");
+      $("card-medal").textContent = c.roman; $("card-en").textContent = c.title;
+      $("card-kr").textContent = `${c.krTitle}${c.kind === "luxury" ? ` · ${c.value}` : ""}`;
     }
-
-    function closeModal(modalId) {
-        document.getElementById(modalId).classList.remove("open");
+    $("rule-ribbon").textContent = game.state === "AVOID_AUCTION" ? "역경매 · 먼저 패스 = 카드 인수" : game.isGameOver ? "사교계 정산 완료" : "일반 경매 · 최고가 낙찰";
+    $("high-bid-val").textContent = fmt(game.highestBid);
+    const lead = game.players.reduce((best, p) => game.getCommittedBid(p) > game.getCommittedBid(best) ? p : best, game.players[0]);
+    $("high-bid-who").textContent = game.highestBid ? (lead ? lead.name : "최고 입찰") : "아직 입찰 없음";
+    const chips = $("my-bid-chips"); chips.innerHTML = "";
+    me.bidCards.forEach(v => { const e = document.createElement("span"); e.className = "table-note-chip"; e.textContent = `${v/1000}k`; chips.appendChild(e); });
+    [...selected].forEach(v => { const e = document.createElement("span"); e.className = "table-note-chip preview"; e.textContent = `+${v/1000}k`; chips.appendChild(e); });
+    $("my-bid-sum").textContent = total ? fmt(total) : "—";
+    $("my-acquired-tokens").innerHTML = playerCards(me).map(c => `<span class="mini-token ${c.type}">${c.text}</span>`).join("") || "카드 없음";
+    $("feed-line").textContent = inputLocked ? "낙찰 카드가 새 주인에게 이동합니다…" : (active ? `${active.name} 차례` : "경매 대기");
+    renderNotes(me, myTurn, total, chosen);
+    const overlay = $("result-overlay"); overlay.classList.toggle("show", inputLocked);
+    if (inputLocked) { $("result-headline").textContent = "낙찰!"; $("result-sub").textContent = lastResult; }
+    if (game.state === "AWAITING_FAUX_PAS_DISCARD") {
+      openModal("fauxpas-modal"); const list = $("fauxpas-cards-list"); list.innerHTML = "";
+      game.players[game.starterIndex].luxuryCards.forEach(card => { const b = document.createElement("button"); b.className = "primary-cta"; b.textContent = `${card.roman} · ${card.krTitle} (+${card.value}) 폐기`; b.addEventListener("click", () => { closeModal("fauxpas-modal"); game.discardLuxuryForFauxPas(game.starterIndex, card.id); }); list.appendChild(b); });
     }
+  }
+  let lastResult = "";
+  window.onHSStateChange = renderAll;
+  window.onHSCardRevealed = card => { selected.clear(); avoidArmed = false; if (window.hsSound) card.kind === "disgrace" ? window.hsSound.playDisgraceAlert() : window.hsSound.playCardFlip(); };
+  window.onHSBidPlaced = (_p, added) => { if (window.hsSound) window.hsSound.playBillPlace(added.length); };
+  window.onHSAuctionSettled = ({recipient, card, paidAmount}) => {
+    selected.clear(); lastResult = `${recipient.name} · ${card.krTitle} · ${paidAmount ? fmt(paidAmount) + " 지불" : "무상 인수"}`;
+    if (window.hsSound) window.hsSound.playGavel();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) { inputLocked = true; renderAll(); clearTimeout(resultTimer); resultTimer = setTimeout(skipResult, 900); }
+  };
+  function skipResult() { clearTimeout(resultTimer); inputLocked = false; renderAll(); }
+  window.onHSGameOver = (ranking, g) => {
+    skipResult(); if (window.hsSound) window.hsSound.playFanfare();
+    $("end-trigger-banner").textContent = g.endCard ? `4번째 종료 카드 ${g.endCard.krTitle} 공개로 즉시 종료` : "모든 경매 카드 공개";
+    const winner = ranking.find(r => !r.castOut);
+    $("winner-spotlight").innerHTML = winner ? `<strong style="color:${winner.player.color}">${winner.player.name} 우승 · ${winner.scoreData.finalScore}점</strong>` : "전원 탈락 · 무승부";
+    const pod = $("podium-container"); pod.innerHTML = "";
+    ranking.forEach(r => { const row = document.createElement("div"); row.className = "podium-row"; row.innerHTML = `<span>#${r.rank} ${r.player.name} · ${r.scoreData.finalScore}점${r.castOut ? " · 최저 잔액 탈락" : ""}</span><span>${fmt(r.remainingCash)}</span>`; pod.appendChild(row); });
+    openModal("game-over-modal"); renderAll();
+  };
+  window.onHSLog = entry => { const item = document.createElement("div"); item.textContent = entry.text; $("game-log-list").prepend(item); };
 
-    function toggleLogDrawer() {
-        document.getElementById("log-drawer").classList.toggle("open");
-    }
-
-    // Render Seats Configuration
-    function renderSeatsConfig() {
-        const seatsConfigList = document.getElementById("seats-config-list");
-        seatsConfigList.innerHTML = "";
-        for (let i = 0; i < setupPlayerCount; i++) {
-            const seatRow = document.createElement("div");
-            seatRow.className = "seat-row";
-            seatRow.style.setProperty("--seat-color", window.HS_PLAYER_PRESETS[i].color);
-
-            const playerSwatch = document.createElement("span");
-            playerSwatch.className = "player-swatch";
-            playerSwatch.style.backgroundColor = window.HS_PLAYER_PRESETS[i].color;
-
-            const seatNameInput = document.createElement("input");
-            seatNameInput.className = "seat-name-input";
-            seatNameInput.value = setupSeats[i].name;
-            seatNameInput.addEventListener("input", () => {
-                setupSeats[i].name = seatNameInput.value;
-            });
-
-            const seatTypeBtn = document.createElement("button");
-            seatTypeBtn.className = "seat-type-btn" + (setupSeats[i].isHuman ? " is-human" : "");
-            seatTypeBtn.textContent = setupSeats[i].isHuman ? "인간" : "AI";
-            seatTypeBtn.addEventListener("click", () => {
-                setupSeats[i].isHuman = !setupSeats[i].isHuman;
-                renderSeatsConfig();
-            });
-
-            seatRow.appendChild(playerSwatch);
-            seatRow.appendChild(seatNameInput);
-            seatRow.appendChild(seatTypeBtn);
-            seatsConfigList.appendChild(seatRow);
-        }
-    }
-
-    // Player Count Picker
-    document.querySelectorAll("#player-count-picker .seg-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-            setupPlayerCount = Number(btn.dataset.count);
-            document.querySelectorAll("#player-count-picker .seg-btn").forEach(b => {
-                b.classList.toggle("active", b === btn);
-            });
-            renderSeatsConfig();
-        });
-    });
-
-    // Start Game Button
-    document.getElementById("start-game-btn").addEventListener("click", () => {
-        const seats = setupSeats.slice(0, setupPlayerCount).map((s, idx) => ({
-            name: s.name || window.HS_PLAYER_PRESETS[idx].name,
-            isHuman: Boolean(s.isHuman),
-            personality: window.HS_PLAYER_PRESETS[idx].personality
-        }));
-        lastConfig = { seats };
-        closeModal("setup-modal");
-        document.getElementById("close-setup-btn").style.display = "inline-flex";
-        document.getElementById("game-log-list").innerHTML = "";
-        lastSettledText = "";
-        selectedDenoms.clear();
-        game.startNewGame(lastConfig);
-    });
-
-    // Render All
-    function renderAll() {
-        const g = game;
-        if (!g.players || g.players.length === 0) return;
-        document.getElementById("salon-surface").classList.toggle("disgrace-mode", g.state === "AVOID_AUCTION");
-        document.getElementById("round-pill").textContent = "카드 " + g.roundNumber + " / 16";
-        const active = g.getActivePlayer();
-        document.getElementById("turn-indicator").textContent = g.isGameOver ? "최종 종료" : ("차례: " + (active ? active.name : ""));
-        const defaultMe = g.players.find(p => p.isHuman) || g.players[0];
-        const humanFocus = (active && active.isHuman) ? active : defaultMe;
-        const isMyTurn = Boolean(active && active.isHuman && (g.state === "NORMAL_AUCTION" || g.state === "AVOID_AUCTION") && g.inAuction[active.id]);
-        const addedSum = Array.from(selectedDenoms).reduce((s, x) => s + x, 0);
-        const projectedMyBid = g.getCommittedBid(humanFocus) + addedSum;
-
-        // Render Opponents Strip
-        const opponentsStrip = document.getElementById("opponents-strip");
-        opponentsStrip.innerHTML = "";
-        for (const p of g.players.filter(p => p.id !== humanFocus.id)) {
-            const oppCard = document.createElement("div");
-            oppCard.className = "opp-card" + (g.activePlayerIndex === p.id && !g.isGameOver ? " active-turn" : "");
-            oppCard.style.setProperty("--opp-color", p.color);
-
-            const oppRow1 = document.createElement("div");
-            oppRow1.className = "opp-row";
-            oppRow1.innerHTML = `<strong>${p.name}</strong> <span class="opp-bid-pill">${!g.inAuction[p.id] ? "패스" : (g.getCommittedBid(p) > 0 ? "입찰 " + formatFranc(g.getCommittedBid(p)) : "대기")}</span>`;
-
-            const oppRow2 = document.createElement("div");
-            oppRow2.className = "opp-row";
-            oppRow2.innerHTML = `지폐 ${p.hand.length}장 ${openTrackerMode ? formatFranc(g.getRemainingCash(p)) : "잔액 비공개"}`;
-
-            const oppChips = document.createElement("div");
-            oppChips.className = "opp-chips";
-            for (const c of p.luxuryCards) {
-                const chip = document.createElement("span");
-                chip.className = "mini-card-chip";
-                chip.textContent = `${c.roman} +${c.value}`;
-                oppChips.appendChild(chip);
-            }
-            for (const c of p.prestigeCards) {
-                const chip = document.createElement("span");
-                chip.className = "mini-card-chip pres";
-                chip.textContent = "×2";
-                oppChips.appendChild(chip);
-            }
-            for (const c of p.disgraceCards) {
-                const chip = document.createElement("span");
-                chip.className = "mini-card-chip dis";
-                chip.textContent = c.title;
-                oppChips.appendChild(chip);
-            }
-
-            oppCard.appendChild(oppRow1);
-            oppCard.appendChild(oppRow2);
-            oppCard.appendChild(oppChips);
-            opponentsStrip.appendChild(oppCard);
-        }
-
-        // Render Viz 1
-        const triggerSealsEl = document.getElementById("trigger-seals");
-        triggerSealsEl.innerHTML = "";
-        ["×2", "×2", "×2", "÷2"].forEach((lbl, i) => {
-            const seal = document.createElement("span");
-            seal.className = "wax-seal" + (i < g.triggersRevealed ? " revealed" : "");
-            seal.textContent = lbl;
-            triggerSealsEl.appendChild(seal);
-        });
-
-        const risk = g.getNextTriggerRisk();
-        const pct = Math.round(risk.immediateEndProb * 100);
-        document.getElementById("end-risk-badge").textContent = g.triggersRevealed < 3 ? ("봉인 " + g.triggersRevealed + "/4") : ("종료 위험 " + pct + "%");
-        document.getElementById("end-risk-bar").style.width = (g.triggersRevealed < 3 ? (g.triggersRevealed * 22) : Math.max(15, pct)) + "%";
-        document.getElementById("end-risk-text").textContent = "남은 덱 " + risk.deckRemaining + "장 · 미공개 트리거 " + risk.remainingTriggers + "장";
-
-        // Render Viz 3
-        const sc = g.computePlayerScore(humanFocus);
-        document.getElementById("my-formula-math").textContent = `(${sc.rawLuxury}${sc.hasPasse ? " - 5" : ""})${sc.prestigeCount > 0 ? " × " + Math.pow(2, sc.prestigeCount) : ""}${sc.hasScandale ? " ÷ 2" : ""} = ${sc.finalScore}점`;
-        const myCollectionList = document.getElementById("my-collection-list");
-        myCollectionList.innerHTML = "";
-        for (const c of humanFocus.luxuryCards) {
-            const chip = document.createElement("span");
-            chip.className = "mini-card-chip";
-            chip.textContent = `${c.roman} +${c.value}`;
-            myCollectionList.appendChild(chip);
-        }
-        for (const c of humanFocus.prestigeCards) {
-            const chip = document.createElement("span");
-            chip.className = "mini-card-chip pres";
-            chip.textContent = "×2";
-            myCollectionList.appendChild(chip);
-        }
-        for (const c of humanFocus.disgraceCards) {
-            const chip = document.createElement("span");
-            chip.className = "mini-card-chip dis";
-            chip.textContent = c.title;
-            myCollectionList.appendChild(chip);
-        }
-        if (humanFocus.pendingFauxPas) {
-            const chip = document.createElement("span");
-            chip.className = "mini-card-chip dis";
-            chip.textContent = "다음 명품 폐기 예약";
-            myCollectionList.appendChild(chip);
-        }
-        if (myCollectionList.children.length === 0) {
-            const emptySpan = document.createElement("span");
-            emptySpan.className = "viz-subtext";
-            emptySpan.textContent = "아직 획득한 카드가 없습니다.";
-            myCollectionList.appendChild(emptySpan);
-        }
-
-        // Render Center Easel
-        if (g.currentCard) {
-            const easelCard = document.getElementById("easel-card");
-            easelCard.className = "art-card kind-" + g.currentCard.kind;
-            document.getElementById("easel-img").src = g.currentCard.art;
-            document.getElementById("easel-medal").textContent = g.currentCard.roman;
-            document.getElementById("easel-title").textContent = g.currentCard.title;
-            document.getElementById("easel-subtitle").textContent = g.currentCard.krTitle;
-        }
-        document.getElementById("auction-mode-banner").textContent = g.state === "AVOID_AUCTION" ? "불명예 역경매: 가장 먼저 패스하는 사람이 공짜로 카드를 떠안고, 나머지는 입찰한 지폐를 잃습니다!" : "일반 상승 경매: 최고가보다 높게 지폐를 추가하거나 패스(지폐 회수)하세요.";
-        document.getElementById("highest-bid-value").textContent = formatFranc(g.highestBid);
-        const bidStepChart = document.getElementById("bid-step-chart");
-        bidStepChart.innerHTML = "";
-        const maxScale = Math.max(25000, g.highestBid, projectedMyBid);
-        for (const p of g.players) {
-            const stepCol = document.createElement("div");
-            stepCol.className = "step-col";
-            const stepBar = document.createElement("div");
-            stepBar.className = "step-bar";
-            const val = (p.id === humanFocus.id && selectedDenoms.size > 0) ? projectedMyBid : g.getCommittedBid(p);
-            stepBar.style.height = Math.max(6, Math.round((val / maxScale) * 100)) + "%";
-            stepBar.style.backgroundColor = !g.inAuction[p.id] ? "#64748b" : p.color;
-            const stepLbl = document.createElement("span");
-            stepLbl.className = "step-lbl";
-            stepLbl.textContent = p.name.slice(0, 4) + " " + Math.round(val / 1000) + "k";
-            stepCol.appendChild(stepBar);
-            stepCol.appendChild(stepLbl);
-            bidStepChart.appendChild(stepCol);
-        }
-        document.getElementById("last-auction-toast").textContent = lastSettledText;
-
-        // Render Viz 2
-        const castoutBars = document.getElementById("castout-bars");
-        castoutBars.innerHTML = "";
-        let opponentCashes = [];
-        for (const p of g.players) {
-            const cashVal = (p.id === humanFocus.id) ? (g.getRemainingCash(humanFocus) - addedSum) : (openTrackerMode ? g.getRemainingCash(p) : (106000 - p.spentTotal));
-            if (p.id !== humanFocus.id) opponentCashes.push(cashVal);
-            const cashRow = document.createElement("div");
-            cashRow.className = "cash-row";
-            const cashRowTop = document.createElement("div");
-            cashRowTop.className = "cash-row-top";
-            cashRowTop.innerHTML = `<span>${p.name}</span><span>${!openTrackerMode && p.id !== humanFocus.id ? "추정 " : ""}${formatFranc(cashVal)}</span>`;
-            const cashTrack = document.createElement("div");
-            cashTrack.className = "cash-track";
-            const cashFill = document.createElement("div");
-            cashFill.className = "cash-fill";
-            cashFill.style.width = Math.max(4, Math.round((cashVal / 106000) * 100)) + "%";
-            cashFill.style.backgroundColor = p.color;
-            cashTrack.appendChild(cashFill);
-            cashRow.appendChild(cashRowTop);
-            cashRow.appendChild(cashTrack);
-            castoutBars.appendChild(cashRow);
-        }
-        const myProj = g.getRemainingCash(humanFocus) - addedSum;
-        const minOpp = Math.min(...opponentCashes);
-        const castoutAlert = document.getElementById("castout-alert");
-        if (myProj <= minOpp) {
-            castoutAlert.className = "castout-alert danger";
-            castoutAlert.textContent = "최빈자 탈락 위기! 예상 잔액(" + formatFranc(myProj) + ")이 최저선(" + formatFranc(minOpp) + ") 이하입니다.";
-        } else {
-            castoutAlert.className = "castout-alert";
-            castoutAlert.textContent = "안전권: 최저 경쟁자 대비 +" + formatFranc(myProj - minOpp) + " 여유";
-        }
-
-        // Render Bottom Hand
-        document.getElementById("hand-status").textContent = humanFocus.name + " 보유 현금 " + formatFranc(g.getRemainingCash(humanFocus)) + (g.getCommittedBid(humanFocus) > 0 ? " · 입찰 중 " + formatFranc(g.getCommittedBid(humanFocus)) : "") + (addedSum > 0 ? " · 선택 +" + formatFranc(addedSum) : "");
-        const francFan = document.getElementById("franc-fan");
-        francFan.innerHTML = "";
-        for (const denom of window.HS_MONEY_DENOMS) {
-            const btn = document.createElement("button");
-            btn.className = "franc-note";
-            btn.type = "button";
-            btn.classList.add(denom <= 4000 ? "tier-1" : denom <= 12000 ? "tier-2" : "tier-3");
-            if (humanFocus.bidCards.includes(denom)) {
-                btn.classList.add("committed");
-                btn.disabled = true;
-                btn.innerHTML = (denom / 1000) + ",000F<span class=\"franc-sub\">입찰 중</span>";
-            } else if (!humanFocus.hand.includes(denom)) {
-                btn.classList.add("spent");
-                btn.disabled = true;
-                btn.innerHTML = (denom / 1000) + ",000F<span class=\"franc-sub\">사용됨</span>";
-            } else {
-                if (selectedDenoms.has(denom)) btn.classList.add("selected");
-                btn.innerHTML = (denom / 1000) + ",000F<span class=\"franc-sub\">" + (selectedDenoms.has(denom) ? "선택됨" : "보유") + "</span>";
-                btn.addEventListener("click", () => {
-                    if (selectedDenoms.has(denom)) selectedDenoms.delete(denom);
-                    else selectedDenoms.add(denom);
-                    if (window.hsSound) window.hsSound.playClick();
-                    renderAll();
-                });
-            }
-            francFan.appendChild(btn);
-        }
-        const bidBtn = document.getElementById("bid-btn");
-        const passBtn = document.getElementById("pass-btn");
-        const clearSelBtn = document.getElementById("clear-sel-btn");
-        const canBid = isMyTurn && addedSum > 0 && projectedMyBid > g.highestBid;
-        bidBtn.disabled = !canBid;
-        bidBtn.textContent = canBid ? (formatFranc(projectedMyBid) + " 입찰 확정") : ("최고가(" + formatFranc(g.highestBid) + ") 초과 필요");
-        passBtn.disabled = !isMyTurn;
-        passBtn.textContent = g.state === "AVOID_AUCTION" ? "패스 (불명예 공짜 인수)" : "패스 (지폐 회수)";
-        clearSelBtn.disabled = selectedDenoms.size === 0;
-
-        if (g.state === "AWAITING_FAUX_PAS_DISCARD") {
-            openModal("fauxpas-modal");
-            const list = document.getElementById("fauxpas-cards-list");
-            list.innerHTML = "";
-            for (const c of g.players[g.starterIndex].luxuryCards) {
-                const b = document.createElement("button");
-                b.type = "button";
-                b.className = "primary-cta";
-                b.textContent = c.roman + " · " + c.krTitle + " (+" + c.value + "점) 폐기";
-                b.addEventListener("click", () => {
-                    closeModal("fauxpas-modal");
-                    g.discardLuxuryForFauxPas(g.starterIndex, c.id);
-                    renderAll();
-                });
-                list.appendChild(b);
-            }
-        }
-    }
-
-    // Callbacks & Listeners
-    window.onHSStateChange = () => renderAll();
-    window.onHSCardRevealed = (card) => {
-        selectedDenoms.clear();
-        if (window.hsSound) {
-            if (card.kind === "disgrace") window.hsSound.playDisgraceAlert();
-            else window.hsSound.playCardFlip();
-        }
-    };
-    window.onHSBidPlaced = (_p, added) => {
-        if (window.hsSound) window.hsSound.playBillPlace(added.length);
-    };
-    window.onHSAuctionSettled = ({ recipient, card, paidAmount }) => {
-        selectedDenoms.clear();
-        if (window.hsSound) window.hsSound.playGavel();
-        lastSettledText = "직전 경매: " + recipient.name + " → [" + card.krTitle + "] (" + (paidAmount > 0 ? formatFranc(paidAmount) : "무상 인수") + ")";
-    };
-    window.onHSGameOver = (ranking, g) => {
-        if (window.hsSound) window.hsSound.playFanfare();
-        document.getElementById("end-trigger-banner").textContent = g.endCard ? ("4번째 종료 카드 [" + g.endCard.title + " · " + g.endCard.krTitle + "] 공개로 즉시 종료!") : "모든 카드 경매 종료!";
-        const winner = ranking.find(r => !r.castOut);
-        document.getElementById("winner-spotlight").innerHTML = winner ? (
-            `<div style="font-size:20px;font-weight:800;color:${winner.player.color}">${winner.player.name} 최종 우승!</div><div style="font-size:24px;font-weight:800;margin-top:4px">${winner.scoreData.finalScore}점 · 잔액 ${formatFranc(winner.remainingCash)}</div>`
-        ) : "<div>전원 최저 잔액 동률 무승부</div>";
-        const pod = document.getElementById("podium-container");
-        pod.innerHTML = "";
-        ranking.forEach(r => {
-            const row = document.createElement("div");
-            row.className = "podium-row";
-            row.style.setProperty("--row-color", r.player.color);
-            row.innerHTML = `<span><strong>#${r.rank} ${r.player.name}</strong> · ${r.scoreData.finalScore}점</span><span>${formatFranc(r.remainingCash)}${r.castOut ? " <span class=\"castout-badge\">최저 잔액 탈락</span>" : ""}</span>`;
-            pod.appendChild(row);
-        });
-        openModal("game-over-modal");
-    };
-    window.onHSLog = (entry) => {
-        const list = document.getElementById("game-log-list");
-        const item = document.createElement("div");
-        item.textContent = "[" + (entry.time ? entry.time.slice(11, 19) : "") + "] " + entry.text;
-        list.insertBefore(item, list.firstChild);
-    };
-
-    document.getElementById("bid-btn").addEventListener("click", () => {
-        const act = game.getActivePlayer();
-        if (act) {
-            const arr = Array.from(selectedDenoms);
-            selectedDenoms.clear();
-            game.placeBid(act.id, arr);
-            renderAll();
-        }
-    });
-
-    document.getElementById("pass-btn").addEventListener("click", () => {
-        const act = game.getActivePlayer();
-        if (act) {
-            if (window.hsSound) window.hsSound.playPass();
-            selectedDenoms.clear();
-            game.passTurn(act.id);
-            renderAll();
-        }
-    });
-
-    document.getElementById("clear-sel-btn").addEventListener("click", () => {
-        selectedDenoms.clear();
-        renderAll();
-    });
-
-    document.getElementById("tracker-mode-btn").addEventListener("click", () => {
-        openTrackerMode = !openTrackerMode;
-        document.getElementById("tracker-mode-btn").textContent = openTrackerMode ? "오픈 분석" : "살롱 암기";
-        renderAll();
-    });
-
-    document.getElementById("setup-btn").addEventListener("click", () => openModal("setup-modal"));
-    document.getElementById("close-setup-btn").addEventListener("click", () => closeModal("setup-modal"));
-    document.getElementById("rules-btn").addEventListener("click", () => openModal("rules-modal"));
-    document.getElementById("close-rules-btn").addEventListener("click", () => closeModal("rules-modal"));
-    document.getElementById("log-toggle-btn").addEventListener("click", () => toggleLogDrawer());
-    document.getElementById("close-log-btn").addEventListener("click", () => toggleLogDrawer());
-    document.getElementById("speed-btn").addEventListener("click", () => {
-        window.gameSpeed = window.gameSpeed === "normal" ? "fast" : "normal";
-        document.getElementById("speed-btn").textContent = window.gameSpeed === "fast" ? "고속" : "보통";
-    });
-    document.getElementById("mute-btn").addEventListener("click", () => {
-        const m = window.hsSound ? window.hsSound.toggleMute() : false;
-        document.getElementById("mute-btn").textContent = m ? "음소거" : "사운드 ON";
-    });
-    document.getElementById("restart-btn").addEventListener("click", () => {
-        closeModal("game-over-modal");
-        game.startNewGame(lastConfig);
-    });
-    document.getElementById("gameover-setup-btn").addEventListener("click", () => {
-        closeModal("game-over-modal");
-        openModal("setup-modal");
-    });
-
-    document.addEventListener("keydown", (e) => {
-        const isInput = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA";
-        const isModalOpen = document.querySelector(".modal-backdrop.open");
-        if (!isInput && !isModalOpen) {
-            if (e.key === "Enter") {
-                const bidBtn = document.getElementById("bid-btn");
-                if (!bidBtn.disabled) bidBtn.click();
-            } else if (e.key === " ") {
-                const passBtn = document.getElementById("pass-btn");
-                if (!passBtn.disabled) passBtn.click();
-            }
-        }
-    });
-
-    renderSeatsConfig();
+  $("bid-btn").addEventListener("click", () => { if (inputLocked) return; const active = game.getActivePlayer(); if (!active || !selected.size) return; const cards = [...selected]; selected.clear(); if (game.placeBid(active.id, cards)) renderAll(); });
+  $("pass-btn").addEventListener("click", () => {
+    const active = game.getActivePlayer(); if (!active || inputLocked) return;
+    if (game.state === "AVOID_AUCTION" && !avoidArmed) { avoidArmed = true; renderAll(); clearTimeout(avoidTimer); avoidTimer = setTimeout(() => { avoidArmed = false; renderAll(); }, 2500); return; }
+    avoidArmed = false; selected.clear(); if (window.hsSound) window.hsSound.playPass(); game.passTurn(active.id); renderAll();
+  });
+  $("clear-btn").addEventListener("click", () => { selected.clear(); renderAll(); });
+  $("result-overlay").addEventListener("click", skipResult);
+  $("result-overlay").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") skipResult(); });
+  $("my-acquired-btn").addEventListener("click", () => { const p = game.players.find(x=>x.isHuman) || game.players[0]; const body = playerCards(p).map(c=>`<span class="inspect-pill">${c.text}</span>`).join("") || "아직 획득한 카드가 없습니다."; openSheet("내 공개 카드", `<div class="inspect-cards-list">${body}</div>`); });
+  $("auction-card").addEventListener("click", () => openSheet("현재 경매 카드", `<p>${game.currentCard ? game.currentCard.krTitle : "카드"}</p><p>${game.state === "AVOID_AUCTION" ? "먼저 패스한 사람이 카드를 받고, 입찰한 사람은 돈을 잃습니다." : "최고 입찰자가 카드를 받고 낸 돈을 지불합니다."}</p>`));
+  $("auction-card").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") $("auction-card").click(); });
+  $("menu-btn").addEventListener("click", () => openSheet("살롱 메뉴", `<div class="sheet-menu-grid"><a class="sheet-action" href="../">허브</a><button class="sheet-action" data-action="setup">새 게임</button><button class="sheet-action" data-action="speed">속도: ${window.gameSpeed === "fast" ? "고속" : "보통"}</button><button class="sheet-action" data-action="log">기록</button><button class="sheet-action" data-action="sound">사운드 ${soundEnabled ? "ON" : "OFF"}</button><button class="sheet-action" data-action="tutorial">튜토리얼</button><button class="sheet-action" data-action="rules">룰북</button></div>`));
+  $("sheet-body").addEventListener("click", e => { const action=e.target.closest("[data-action]")?.dataset.action; if (!action) return; closeSheet(); if(action==="setup") openModal("setup-modal"); else if(action==="speed"){window.gameSpeed=window.gameSpeed==="fast"?"normal":"fast";showToast(`AI ${window.gameSpeed==="fast"?"160":"340"}ms`);} else if(action==="log") $("log-drawer").classList.add("open"); else if(action==="sound") $("sound-btn").click(); else if(action==="tutorial") $("tutorial-btn").click(); else if(action==="rules") openModal("rules-modal"); });
+  $("sheet-close").addEventListener("click", closeSheet); $("sheet-backdrop").addEventListener("click",e=>{if(e.target.id==="sheet-backdrop")closeSheet();});
+  $("sound-btn").addEventListener("click", () => { soundEnabled=!soundEnabled; const muted=window.hsSound?window.hsSound.toggleMute():!soundEnabled; $("sound-btn").setAttribute("aria-pressed",String(soundEnabled)); showToast(muted?"사운드 OFF":"사운드 ON"); });
+  $("rules-btn").addEventListener("click", () => openModal("rules-modal")); $("close-rules-btn").addEventListener("click",()=>closeModal("rules-modal"));
+  $("setup-btn")?.addEventListener("click",()=>openModal("setup-modal")); $("close-setup-btn").addEventListener("click",()=>closeModal("setup-modal"));
+  $("log-toggle-btn")?.addEventListener("click",()=>$("log-drawer").classList.toggle("open")); $("close-log-btn").addEventListener("click",()=>$("log-drawer").classList.remove("open"));
+  $("speed-btn")?.addEventListener("click",()=>{window.gameSpeed=window.gameSpeed==="fast"?"normal":"fast";});
+  $("mute-btn")?.addEventListener("click",()=>$("sound-btn").click());
+  $("restart-btn").addEventListener("click",()=>{closeModal("game-over-modal"); game.startNewGame(lastConfig);});
+  $("gameover-setup-btn").addEventListener("click",()=>{closeModal("game-over-modal");openModal("setup-modal");});
+  document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea")||document.querySelector(".modal-backdrop.open"))return;if(e.key==="Enter"&&!$("bid-btn").disabled)$("bid-btn").click(); else if(e.key===" "&&!$("pass-btn").disabled){e.preventDefault();$("pass-btn").click();}});
+  renderSeatsConfig();
 });

@@ -1,116 +1,150 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>하이 소사이어티 (High Society) — BoardGame Suite #02</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%235a1626' stroke='%23dfc06c' stroke-width='6'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23fae39c' font-family='serif'>X</text></svg>" />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&family=Pretendard&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261130-hs2">
-    <link rel="stylesheet" href="../css/tutorial.css?v=20261201-tut1">
+    <link rel="stylesheet" href="css/style.css?v=20261203-hs5">
+    <link rel="stylesheet" href="../css/tutorial.css?v=20261203-tut2">
 </head>
 <body>
-    <div class="app-shell">
+    <div class="app-viewport" id="app-viewport">
         <header class="topbar">
-            <div class="topbar-left">
-                <div class="brand-group">
-                    <span class="brand-kicker">BOARDGAME SUITE · #02</span>
-                    <span class="brand-title">HIGH SOCIETY</span>
-                </div>
-                <span id="round-pill" class="round-pill">카드 1 / 16</span>
-                <span id="turn-indicator" class="turn-pill">대기 중</span>
-            </div>
-            <div class="topbar-right">
-                <a href="../" class="topbar-btn suite-link" style="color:#fae39c;font-weight:700;">🏠 허브</a>
-                <a href="../las-vegas/" class="topbar-btn suite-link">#01 라스베가스</a>
-                <a href="../liars-dice/" class="topbar-btn suite-link">#03 라이어스 다이스</a>
-                <a href="../splendor/" class="topbar-btn suite-link">#04 스플렌더</a>
-                <a href="../modern-art/" class="topbar-btn suite-link">#05 모던아트</a>
-                <a href="../tichu/" class="topbar-btn suite-link">#06 티츄</a>
-                <a href="../carcassonne/" class="topbar-btn suite-link">#07 카르카손</a>
-                <button type="button" id="tracker-mode-btn" class="topbar-btn">오픈 분석</button>
-                <button type="button" id="setup-btn" class="topbar-btn">새 게임</button>
-                <button type="button" id="tutorial-btn" class="topbar-btn bgt-launch-btn">튜토리얼</button>
-                <button type="button" id="rules-btn" class="topbar-btn">룰북</button>
-                <button type="button" id="log-toggle-btn" class="topbar-btn">기록</button>
-                <button type="button" id="speed-btn" class="topbar-btn">보통</button>
-                <button type="button" id="mute-btn" class="topbar-btn">사운드 ON</button>
-            </div>
+          <div class="topbar-left">
+            <button type="button" class="icon-btn" id="menu-btn" aria-label="메뉴 열기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+            </button>
+            <span class="brand-title">HIGH SOCIETY</span>
+          </div>
+          <div class="topbar-right">
+            <button type="button" class="icon-btn" id="rules-btn" aria-label="간단 룰북">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2-2.5 3.6"></path><circle cx="12" cy="17.2" r="0.6" fill="currentColor"></circle></svg>
+            </button>
+            <button type="button" class="icon-btn" id="sound-btn" aria-label="사운드 전환" aria-pressed="true">
+              <svg id="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.5a9 9 0 0 1 0 13"></path></svg>
+            </button>
+          </div>
+        <button type="button" id="tutorial-btn" class="bgt-launch-btn" hidden>튜토리얼</button>
         </header>
-        <main class="table-stage">
-            <div class="wood-table-frame">
-                <div id="salon-surface" class="velvet-surface">
-                    <section id="opponents-strip" class="opponents-strip" aria-label="상대 귀족 현황"></section>
-                    <section class="salon-center-grid" aria-label="중앙 경매 살롱">
-                        <div class="viz-panel">
-                            <div class="viz-card">
-                                <div class="viz-head">
-                                    <span class="viz-title">① 종료 카드 트래커</span>
-                                    <span id="end-risk-badge" class="risk-badge">봉인 0/4</span>
-                                </div>
-                                <div id="trigger-seals" class="seals-row"></div>
-                                <div class="prob-meter">
-                                    <div id="end-risk-bar" class="prob-fill"></div>
-                                </div>
-                                <div id="end-risk-text" class="viz-subtext"></div>
-                            </div>
-                            <div class="viz-card">
-                                <div class="viz-head">
-                                    <span class="viz-title">③ 내 실시간 명성 &amp; 컬렉션</span>
-                                </div>
-                                <div id="my-formula-math" class="formula-math"></div>
-                                <div id="my-collection-list" class="my-collection-list"></div>
-                            </div>
-                        </div>
-                        <div id="easel-panel" class="easel-panel">
-                            <div id="easel-card" class="art-card kind-luxury">
-                                <div class="art-card-inner">
-                                    <img id="easel-img" src="../assets/high-society/cards/lux-10.jpg" alt="경매 카드 일러스트">
-                                    <span id="easel-medal" class="card-roman-medal">X</span>
-                                    <div class="card-plate">
-                                        <div id="easel-title" class="card-plate-title">DOMAINE ROYAL</div>
-                                        <div id="easel-subtitle" class="card-plate-sub">대저택 샤토</div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="auction-info-col">
-                                <div id="auction-mode-banner" class="auction-mode-banner"></div>
-                                <div class="high-bid-box">
-                                    <span class="viz-subtext">현재 테이블 최고 입찰액</span>
-                                    <div id="highest-bid-value" class="high-bid-num">0 F</div>
-                                </div>
-                                <div class="step-chart-wrap">
-                                    <div class="viz-title">④ 실시간 호가 계단 차트</div>
-                                    <div id="bid-step-chart" class="step-bars"></div>
-                                </div>
-                                <div id="last-auction-toast" class="last-auction-toast"></div>
-                            </div>
-                        </div>
-                        <div class="viz-panel">
-                            <div class="viz-card viz-card-grow">
-                                <div class="viz-head">
-                                    <span class="viz-title">② 최빈자 탈락(Cast Out) 감시</span>
-                                </div>
-                                <p class="viz-subtext">4번째 종료 카드 공개 순간 남은 현금이 가장 적은 사람은 점수와 무관하게 즉시 탈락합니다.</p>
-                                <div id="castout-bars" class="cash-bars"></div>
-                                <div id="castout-alert" class="castout-alert"></div>
-                            </div>
-                        </div>
-                    </section>
-                    <section id="hand-dock" class="hand-dock" aria-label="내 프랑 지폐 손패">
-                        <div class="hand-header">
-                            <div id="hand-status" class="hand-status"></div>
-                            <div class="hand-actions">
-                                <button type="button" id="clear-sel-btn" class="secondary-cta">초기화</button>
-                                <button type="button" id="bid-btn" class="bid-cta" disabled>입찰 확정</button>
-                                <button type="button" id="pass-btn" class="pass-cta">패스</button>
-                            </div>
-                        </div>
-                        <div id="franc-fan" class="franc-fan"></div>
-                    </section>
-                </div>
+
+        <!-- 2. OPPONENTS STRIP (92px) -->
+        <section class="opponents-strip" id="opponents-strip" aria-label="상대 귀족 좌석"></section>
+
+        <!-- 3. CENTRAL SALON TABLE -->
+        <main class="salon-table" id="salon-table" aria-label="중앙 경매 테이블">
+          <div class="table-stage-grid">
+            <!-- Left: Remaining Deck + Past Pile (Count Red Edges by Eye) -->
+            <div class="pile-col">
+              <div class="pile-group">
+                <div class="deck-stack" id="deck-stack" aria-label="남은 경매 카드 덱"></div>
+                <span class="pile-label">남은 덱</span>
+              </div>
+              <div class="pile-group">
+                <div class="discard-fan" id="discard-fan" aria-label="지나간 카드 더미"></div>
+                <span class="pile-label">지나간 카드</span>
+              </div>
             </div>
+
+            <!-- Center: Physical Auction Card -->
+            <div class="card-stage">
+              <div class="auction-card-wrap">
+                <div class="auction-card" id="auction-card" role="button" tabindex="0" aria-label="현재 경매 카드 상세 보기">
+                  <div class="auction-card-inner">
+                    <img id="card-img" src="../../../../assets/high-society/cards/lux-10.jpg" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.src.replace('../../../../','../../../');}" alt="대저택 샤토" />
+                    <span class="card-medal" id="card-medal">X</span>
+                    <div class="card-plate">
+                      <div class="card-plate-en" id="card-en">DOMAINE ROYAL</div>
+                      <div class="card-plate-kr" id="card-kr">대저택 샤토 · 10</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rule-ribbon" id="rule-ribbon">일반 경매 · 최고가 낙찰</div>
+            </div>
+
+            <!-- Right: Highest Bid + My Committed Banknotes on Felt -->
+            <div class="bid-col">
+              <div class="table-plaque">
+                <div class="plaque-label">현재 최고 입찰</div>
+                <div class="high-bid-val" id="high-bid-val">12,000 F</div>
+                <div class="high-bid-who" id="high-bid-who">
+                  <span class="seat-dot" style="background:#34d399"></span>모로
+                </div>
+              </div>
+              <div class="table-plaque">
+                <div class="plaque-label">내가 깐 돈</div>
+                <div class="my-bid-chips" id="my-bid-chips"></div>
+                <div class="my-bid-sum" id="my-bid-sum">10,000 F</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Footer: My Acquired Cards (No Score Formula!) + 1-Line Recent Action -->
+          <div class="table-footer-strip">
+            <button type="button" class="my-acquired-btn" id="my-acquired-btn" aria-label="내 획득 카드 보기">
+              <span class="my-acquired-label">내 카드</span>
+              <span id="my-acquired-tokens" style="display:inline-flex;gap:3px;"></span>
+            </button>
+            <div class="feed-line" id="feed-line">모로 12,000F 입찰</div>
+          </div>
+
+          <!-- Settled Result Overlay (Scene 4) -->
+          <div class="result-overlay" id="result-overlay" role="button" tabindex="0" aria-label="탭하여 다음 카드로 진행">
+            <div class="result-banner">
+              <div class="result-kicker">AUCTION SETTLED</div>
+              <div class="result-headline" id="result-headline">낙찰! · 플레이어 (나)</div>
+              <div class="result-sub" id="result-sub">명예 ×2 획득 · 18,000 F 지불</div>
+              <div class="auto-next-track"><div class="auto-next-fill"></div></div>
+              <div class="result-skip-hint">잠시 후 자동 진행 · 탭하여 바로 다음 카드</div>
+            </div>
+          </div>
         </main>
+
+        <!-- 4. HAND TRAY & THUMB ACTION DOCK -->
+        <section class="hand-dock" aria-label="내 프랑 지폐와 입찰 조작">
+          <div class="hand-meta-row">
+            <div class="hand-title">
+              <span id="hand-count-label">내 지폐 · 7장 남음</span>
+              <span class="hand-hint" id="hand-hint">탭/위로 밀어 선택</span>
+            </div>
+            <button type="button" class="clear-pill" id="clear-btn" hidden>초기화</button>
+          </div>
+
+          <div class="banknote-tray" id="banknote-tray">
+            <div class="banknote-row" id="row-low"></div>
+            <div class="banknote-row" id="row-high"></div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="pass-btn" id="pass-btn">
+              <span class="cta-main" id="pass-main">패스</span>
+              <span class="cta-sub" id="pass-sub">10k 회수</span>
+            </button>
+            <button type="button" class="bid-btn" id="bid-btn">
+              <span class="cta-main" id="bid-main">12,000 F 초과 선택</span>
+              <span class="cta-sub" id="bid-sub">지폐를 탭해 추가하세요</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Transient Feedback Toast -->
+        <div class="toast-float" id="toast-float" role="status" aria-live="polite"></div>
+
+        <!-- Bottom Sheet (Menu / Rules / Card Inspection) -->
+        <div class="sheet-backdrop" id="sheet-backdrop" aria-hidden="true">
+          <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+            <div class="sheet-head">
+              <div class="sheet-title" id="sheet-title">메뉴</div>
+              <button type="button" class="sheet-close" id="sheet-close" aria-label="닫기">
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+            <div class="sheet-body" id="sheet-body"></div>
+          </div>
+        </div>
+      </div>
     </div>
     <aside id="log-drawer" class="log-drawer" aria-hidden="true">
         <div class="log-drawer-head">
@@ -217,11 +251,11 @@
             </div>
         </div>
     </div>
-    <script src="js/audio.js?v=20261130-hs2"></script>
-    <script src="js/ai.js?v=20261130-hs2"></script>
-    <script src="js/engine.js?v=20261130-hs2"></script>
-    <script src="js/ui.js?v=20261130-hs2"></script>
+    <script src="js/audio.js?v=20261203-hs3"></script>
+    <script src="js/ai.js?v=20261203-hs3"></script>
+    <script src="js/engine.js?v=20261203-hs3"></script>
+    <script src="js/ui.js?v=20261203-hs5"></script>
     <script src="../js/tutorial.js?v=20261201-tut1"></script>
-    <script src="js/tutorial-hs.js?v=20261201-tut1"></script>
+    <script src="js/tutorial-hs.js?v=20261203-hs3"></script>
 </body>
 </html>
