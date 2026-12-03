@@ -414,10 +414,10 @@
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
-      "value": null,
-      "ci": null,
       "op": ">=",
       "threshold": 0.5,
+      "value": null,
+      "ci": null,
       "verdict": "inconclusive",
       "note": "모든 쌍이 X≈Y라 n/a — 판정 보류",
       "pass": false
@@ -425,10 +425,10 @@
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
-      "value": null,
-      "ci": null,
       "op": ">=",
       "threshold": 0.25,
+      "value": null,
+      "ci": null,
       "verdict": "inconclusive",
       "note": "모든 쌍이 X≈Y라 n/a — 판정 보류",
       "pass": false

@@ -428,29 +428,29 @@
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
-      "value": 0.018750000000000017,
-      "ci": [
-        -0.07874015748031496,
-        0.10897435897435898
-      ],
       "op": ">=",
       "threshold": 0.5,
+      "value": 0.08843537414965985,
+      "ci": [
+        -0.022388059701492536,
+        0.19658119658119658
+      ],
       "verdict": "fail",
-      "note": "쌍 speed_buyer→engine_builder (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 speed_buyer→noble_rusher (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 speed_buyer→engine_builder 0.02",
       "pass": false
     },
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
-      "value": 0.025000000000000026,
-      "ci": [
-        -0.009900990099009901,
-        0.07142857142857142
-      ],
       "op": ">=",
       "threshold": 0.25,
+      "value": 0.05442176870748303,
+      "ci": [
+        -0.027972027972027972,
+        0.14285714285714285
+      ],
       "verdict": "fail",
-      "note": "쌍 speed_buyer→engine_builder (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 speed_buyer→noble_rusher (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 speed_buyer→engine_builder 0.03",
       "pass": false
     },
     {
@@ -505,7 +505,7 @@
   ],
   "verdict": "fail",
   "pass": false,
-  "interpretation": "판정 보류 — A dominance 1.46 CI [1.28, 1.65]이 기준 <= 1.60를 걸침; 판정 보류 — A weakest 0.45 CI [0.33, 0.58]이 기준 >= 0.40를 걸침; 전략 전환 회복 부족 — B recovery(0.5) 0.02 CI [-0.08, 0.11]; 전략 전환 회복 부족 — B recovery(0.75) 0.03 CI [-0.01, 0.07]",
+  "interpretation": "판정 보류 — A dominance 1.46 CI [1.28, 1.65]이 기준 <= 1.60를 걸침; 판정 보류 — A weakest 0.45 CI [0.33, 0.58]이 기준 >= 0.40를 걸침; 전략 전환 회복 경로 없음 — B recovery(0.5) 최고 쌍 0.09 CI [-0.02, 0.20] (어느 쌍도 기준에 못 미침); 전략 전환 회복 경로 없음 — B recovery(0.75) 최고 쌍 0.05 CI [-0.03, 0.14] (어느 쌍도 기준에 못 미침)",
   "invariantFailures": {
     "total": 0,
     "byCell": {},

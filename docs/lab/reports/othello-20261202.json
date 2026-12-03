@@ -574,29 +574,29 @@
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
-      "value": 0.1791767554479419,
-      "ci": [
-        0.08943089430894309,
-        0.2601010101010101
-      ],
       "op": ">=",
       "threshold": 0.5,
+      "value": 0.31311154598825824,
+      "ci": [
+        0.24271844660194175,
+        0.38979591836734695
+      ],
       "verdict": "fail",
-      "note": "쌍 greedy→positional (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 greedy→corner_hunter (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 greedy→positional 0.18",
       "pass": false
     },
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
-      "value": -0.019370460048426113,
-      "ci": [
-        -0.09248554913294797,
-        0.04285714285714286
-      ],
       "op": ">=",
       "threshold": 0.25,
+      "value": 0.08023483365949118,
+      "ci": [
+        0.02531645569620253,
+        0.142
+      ],
       "verdict": "fail",
-      "note": "쌍 greedy→positional (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 greedy→corner_hunter (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 greedy→positional -0.02",
       "pass": false
     },
     {
@@ -651,7 +651,7 @@
   ],
   "verdict": "fail",
   "pass": false,
-  "interpretation": "판정 보류 — A dominance 1.64 CI [1.53, 1.77]이 기준 <= 1.60를 걸침; 전략 전환 회복 부족 — B recovery(0.5) 0.18 CI [0.09, 0.26]; 전략 전환 회복 부족 — B recovery(0.75) -0.02 CI [-0.09, 0.04]",
+  "interpretation": "판정 보류 — A dominance 1.64 CI [1.53, 1.77]이 기준 <= 1.60를 걸침; 전략 전환 회복 경로 없음 — B recovery(0.5) 최고 쌍 0.31 CI [0.24, 0.39] (어느 쌍도 기준에 못 미침); 전략 전환 회복 경로 없음 — B recovery(0.75) 최고 쌍 0.08 CI [0.03, 0.14] (어느 쌍도 기준에 못 미침)",
   "invariantFailures": {
     "total": 0,
     "byCell": {},

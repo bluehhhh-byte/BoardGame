@@ -1,6 +1,6 @@
 # AI Lab 리포트 — 하이소사이어티 (high-society)
 
-**판정: 불합격** — 전략 전환 회복 부족 — B recovery(0.5) 0.07 CI [-0.18, 0.28]; 판정 보류 — B recovery(0.75) 0.14 CI [-0.06, 0.32]이 기준 >= 0.25를 걸침
+**판정: 불합격** — 전략 전환 회복 경로 없음 — B recovery(0.5) 최고 쌍 0.16 CI [0.02, 0.30] (어느 쌍도 기준에 못 미침); 판정 보류 — B recovery(0.75) 0.18 CI [0.06, 0.30]이 기준 >= 0.25를 걸침
 
 - 좌석 4, 시드 20261203, 셀당 목표 1000판 → **실제 baseline 1000판**(전체 12050판 실행: 사전 50, random 1000, 쌍 셀 1000/1000/1000/1000/1000 · 1000/1000/1000/1000/1000), 사전 측정 결정 수 중앙값 L=92
 - 휴리스틱 성향: showoff, survivor, bluffer, calculator / random 기준선 `random`
@@ -14,8 +14,8 @@
 | A dominance | 1.26 | [1.20, 1.38] | <= 1.60 | 합격 |
 | A weakest | 0.59 | [0.50, 0.68] | >= 0.40 | 합격 |
 | A viableCount | 3 | [3, 4] | >= 3 | 합격 |
-| B recovery(0.5) | 0.07 | [-0.18, 0.28] | >= 0.50 | **불합격** (쌍 showoff→bluffer (사용 가능 2/2쌍 중 최솟값)) |
-| B recovery(0.75) | 0.14 | [-0.06, 0.32] | >= 0.25 | 판정 보류 (쌍 showoff→bluffer (사용 가능 2/2쌍 중 최솟값)) |
+| B recovery(0.5) | 0.16 | [0.02, 0.30] | >= 0.50 | **불합격** (최고 쌍 showoff→survivor (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 showoff→bluffer 0.07) |
+| B recovery(0.75) | 0.18 | [0.06, 0.30] | >= 0.25 | 판정 보류 (최고 쌍 showoff→survivor (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 showoff→bluffer 0.14) |
 | C randomRel | 0.00 | [0.00, 0.02] | <= 0.50 | 합격 |
 | 불변식 실패 수 | 0 | - | <= 0 | 합격 |
 
@@ -50,7 +50,7 @@ cycles 0개 (변이 0.5를 CI로 벗어난 경우만 셈)
 
 ## B. 회복력 (중간 전략 전환 X→Y)
 
-recovery = (rate(X→Y@f) − rate(X)) / (rate(Y) − rate(X)); 0=전환 효과 없음, 1=처음부터 Y와 같음. rawRatio = rate(X→Y@f)/rate(Y)는 정보용. |rate(Y)−rate(X)|가 두 CI 폭의 합보다 작으면 n/a(판정 제외).
+recovery = (rate(X→Y@f) − rate(X)) / (rate(Y) − rate(X)); 0=전환 효과 없음, 1=처음부터 Y와 같음. rawRatio = rate(X→Y@f)/rate(Y)는 정보용. |rate(Y)−rate(X)|가 두 CI 폭의 합보다 작으면 n/a(판정 제외). **판정은 "회복되는 경로가 있는가"(존재 기준)로, 사용 가능한 쌍 중 recovery가 가장 큰 쌍을 쓴다.**
 
 ### 최저→최고: showoff → survivor
 

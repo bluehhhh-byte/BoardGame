@@ -17,8 +17,8 @@
 | A dominance | 1.41 | [1.36, 1.63] | <= 1.60 | 판정 보류 |
 | A weakest | 0.52 | [0.40, 0.63] | >= 0.40 | 합격 |
 | A viableCount | 3 | [2, 4] | >= 3 | 판정 보류 |
-| B recovery(0.5) | 1.13 | [0.84, 1.61] | >= 0.50 | 합격 (쌍 pumper→evaluator (사용 가능 2/2쌍 중 최솟값)) |
-| B recovery(0.75) | 0.60 | [0.39, 0.94] | >= 0.25 | 합격 (쌍 pumper→evaluator (사용 가능 2/2쌍 중 최솟값)) |
+| B recovery(0.5) | 1.00 | [1.00, 1.00] | >= 0.50 | 합격 (최고 쌍 pumper→sniper (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 pumper→evaluator 1.13) |
+| B recovery(0.75) | 0.82 | [0.58, 1.00] | >= 0.25 | 합격 (최고 쌍 pumper→sniper (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 pumper→evaluator 0.60) |
 | C randomRel | 0.00 | [0.00, 0.04] | <= 0.50 | 합격 |
 | 불변식 실패 수 | 0 | - | <= 0 | 합격 |
 
@@ -53,7 +53,7 @@ cycles 0개 (변이 0.5를 CI로 벗어난 경우만 셈)
 
 ## B. 회복력 (중간 전략 전환 X→Y)
 
-recovery = (rate(X→Y@f) − rate(X)) / (rate(Y) − rate(X)); 0=전환 효과 없음, 1=처음부터 Y와 같음. rawRatio = rate(X→Y@f)/rate(Y)는 정보용. |rate(Y)−rate(X)|가 두 CI 폭의 합보다 작으면 n/a(판정 제외).
+recovery = (rate(X→Y@f) − rate(X)) / (rate(Y) − rate(X)); 0=전환 효과 없음, 1=처음부터 Y와 같음. rawRatio = rate(X→Y@f)/rate(Y)는 정보용. |rate(Y)−rate(X)|가 두 CI 폭의 합보다 작으면 n/a(판정 제외). **판정은 "회복되는 경로가 있는가"(존재 기준)로, 사용 가능한 쌍 중 recovery가 가장 큰 쌍을 쓴다.**
 
 ### 최저→최고: pumper → evaluator
 

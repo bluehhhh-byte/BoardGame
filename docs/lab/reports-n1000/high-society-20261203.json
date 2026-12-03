@@ -428,29 +428,29 @@
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
-      "value": 0.06779661016949157,
-      "ci": [
-        -0.17647058823529413,
-        0.28346456692913385
-      ],
       "op": ">=",
       "threshold": 0.5,
+      "value": 0.15763546798029557,
+      "ci": [
+        0.020460358056265986,
+        0.3024390243902439
+      ],
       "verdict": "fail",
-      "note": "쌍 showoff→bluffer (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 showoff→survivor (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 showoff→bluffer 0.07",
       "pass": false
     },
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
-      "value": 0.1355932203389829,
-      "ci": [
-        -0.05825242718446602,
-        0.3181818181818182
-      ],
       "op": ">=",
       "threshold": 0.25,
+      "value": 0.18226600985221678,
+      "ci": [
+        0.062370062370062374,
+        0.2958904109589041
+      ],
       "verdict": "inconclusive",
-      "note": "쌍 showoff→bluffer (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 showoff→survivor (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 showoff→bluffer 0.14",
       "pass": false
     },
     {
@@ -505,7 +505,7 @@
   ],
   "verdict": "fail",
   "pass": false,
-  "interpretation": "전략 전환 회복 부족 — B recovery(0.5) 0.07 CI [-0.18, 0.28]; 판정 보류 — B recovery(0.75) 0.14 CI [-0.06, 0.32]이 기준 >= 0.25를 걸침",
+  "interpretation": "전략 전환 회복 경로 없음 — B recovery(0.5) 최고 쌍 0.16 CI [0.02, 0.30] (어느 쌍도 기준에 못 미침); 판정 보류 — B recovery(0.75) 0.18 CI [0.06, 0.30]이 기준 >= 0.25를 걸침",
   "invariantFailures": {
     "total": 0,
     "byCell": {},

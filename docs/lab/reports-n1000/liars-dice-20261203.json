@@ -419,29 +419,29 @@
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
+      "op": ">=",
+      "threshold": 0.5,
       "value": 0.470873786407767,
       "ci": [
         0.3397129186602871,
         0.6275510204081632
       ],
-      "op": ">=",
-      "threshold": 0.5,
       "verdict": "inconclusive",
-      "note": "쌍 bluffer→hunter (사용 가능 1/2쌍 중 최솟값)",
+      "note": "최고 쌍 bluffer→hunter (사용 가능 1/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적)",
       "pass": false
     },
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
+      "op": ">=",
+      "threshold": 0.25,
       "value": 0.28640776699029125,
       "ci": [
         0.18226600985221675,
         0.4166666666666667
       ],
-      "op": ">=",
-      "threshold": 0.25,
       "verdict": "inconclusive",
-      "note": "쌍 bluffer→hunter (사용 가능 1/2쌍 중 최솟값)",
+      "note": "최고 쌍 bluffer→hunter (사용 가능 1/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적)",
       "pass": false
     },
     {

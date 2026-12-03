@@ -432,29 +432,29 @@
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
-      "value": 1.0778301886792454,
-      "ci": [
-        0.8995633187772926,
-        1.3088235294117647
-      ],
       "op": ">=",
       "threshold": 0.5,
+      "value": 1,
+      "ci": [
+        1,
+        1
+      ],
       "verdict": "pass",
-      "note": "쌍 pumper→evaluator (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 pumper→sniper (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 pumper→evaluator 1.08",
       "pass": true
     },
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
-      "value": 0.7971698113207548,
-      "ci": [
-        0.6518218623481782,
-        0.9725274725274725
-      ],
       "op": ">=",
       "threshold": 0.25,
+      "value": 0.8670886075949366,
+      "ci": [
+        0.6666666666666666,
+        1
+      ],
       "verdict": "pass",
-      "note": "쌍 pumper→evaluator (사용 가능 2/2쌍 중 최솟값)",
+      "note": "최고 쌍 pumper→sniper (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 pumper→evaluator 0.80",
       "pass": true
     },
     {
