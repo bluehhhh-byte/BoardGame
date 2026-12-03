@@ -1,17 +1,17 @@
 :root {
-  --bg: #0d1424; --bg2: #141d33; --card: #18233d; --line: #2a3a5e; --text: #e8edf7; --muted: #93a0bd; --gold: #e5c07b;
+  --bg: #11160f; --bg2: #1a2016; --card: #1f261a; --line: #46513a; --text: #ecefe4; --muted: #a3ad94; --gold: #e0b95c;
   --atk: #e5484d; --def: #3b82f6; --inv: #22c55e; --ok: #4ade80; --bad: #f87171;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Pretendard', 'Outfit', system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
-body { min-height: 100vh; background: radial-gradient(1100px 600px at 50% -10%, #1d2b52 0%, var(--bg) 60%); }
+body { min-height: 100vh; background: linear-gradient(180deg, rgba(10,13,8,.55) 0%, rgba(10,13,8,.88) 520px, rgba(10,13,8,.94) 100%), url('../assets/tank/battlefield.webp') center top / cover fixed, var(--bg); }
 .app { max-width: 880px; margin: 0 auto; padding: 12px 16px 48px; }
 [hidden] { display: none !important; }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0 12px; }
 .brand { display: flex; flex-direction: column; line-height: 1.1; }
 .kicker { font-size: 11px; letter-spacing: .12em; color: var(--muted); }
-.title { font-family: 'Cinzel', serif; font-weight: 800; font-size: 28px; color: var(--gold); letter-spacing: .08em; }
+.title { font-family: 'Black Ops One', 'Cinzel', serif; font-weight: 400; font-size: 28px; color: var(--gold); letter-spacing: .08em; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 700; padding: 10px 14px; border-radius: 10px; cursor: pointer; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .btn:hover { border-color: var(--gold); }
@@ -104,3 +104,76 @@ select { background: var(--card); color: var(--text); border: 1px solid var(--li
   .reveal td { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .hpbar .fill { transition: none; } }
+
+/* ===== 탱크 전장 테마 (규칙·엔진 무관, 화면만) ===== */
+.title { text-shadow: 0 2px 0 #000, 0 0 18px rgba(224,185,92,.35); }
+.btn { background: linear-gradient(180deg, #2f3a26, #202819); border-color: #56633f; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 0 #0a0d08; }
+.btn.ghost { background: rgba(20,26,16,.55); }
+.btn:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.btn.primary { background: linear-gradient(180deg, #ecc978, #c79a3d); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 #6e5116; }
+select { background: #202819; }
+
+/* 전장: 배경 그림 위에 두 탱크가 마주 본다 */
+.duel { --tw: min(100%, 300px); position: relative; min-height: 330px; padding: 14px 14px 0; align-items: end; border: 1px solid #56633f; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.6);
+  background: linear-gradient(180deg, rgba(8,10,6,.15), rgba(8,10,6,.45)), url('../assets/tank/battlefield.webp') center 62% / cover; }
+.side { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; background: none; border: 0; padding: 0; }
+.side .who { order: 1; align-self: flex-start; background: rgba(12,16,9,.78); border: 1px solid #56633f; border-radius: 8px; padding: 3px 12px; margin: 0 0 6px; letter-spacing: .04em; }
+.side.opp .who { align-self: flex-end; }
+.side .hpbar { order: 2; height: 24px; background: #0a0d08; border: 1px solid #56633f; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.hpbar .fill { background: repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, transparent 2px 10px), linear-gradient(90deg, #5da83a, #a5d86a); }
+.hpbar .fill.mid { background: repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, transparent 2px 10px), linear-gradient(90deg, #d19a1e, #f1d36a); }
+.hpbar .fill.low { background: repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 2px, transparent 2px 10px), linear-gradient(90deg, #c2392d, #f08a6e); animation: lowpulse 1s ease-in-out infinite; }
+.side .meta { order: 3; align-self: stretch; margin: 6px 0 0; padding: 4px 10px; background: rgba(12,16,9,.78); border: 1px solid #3d4630; border-radius: 8px; font-size: 13px; color: #c6cdb8; }
+.side .tank { order: 4; display: block; width: var(--tw); height: auto; margin: 4px auto 0; filter: drop-shadow(0 8px 6px rgba(0,0,0,.65)); transition: transform .3s ease; will-change: transform; }
+.side .tank::after { content: none; }
+.side.me .tank { animation: idle-me 3.2s ease-in-out infinite; }
+.side.opp .tank { animation: idle-opp 3.6s ease-in-out infinite; }
+.center { position: relative; z-index: 2; align-self: center; padding: 8px 10px; background: rgba(12,16,9,.72); border: 1px solid #56633f; border-radius: 12px; }
+.vs { font-family: 'Black Ops One', 'Cinzel', serif; font-size: 26px; text-shadow: 0 2px 0 #000; }
+
+/* 화염·폭발 겹침 층: 탱크 그림과 같은 크기의 상자 위에 위치를 잡는다 */
+.fx { position: absolute; left: 50%; bottom: 0; width: var(--tw); aspect-ratio: 8 / 5; transform: translateX(-50%); pointer-events: none; z-index: 3; }
+.fx img { position: absolute; opacity: 0; display: block; }
+.fx .flash { top: 14%; width: 34%; }
+.side.me .fx .flash { left: 92%; transform-origin: 0 50%; }
+.side.opp .fx .flash { right: 92%; transform: scaleX(-1); transform-origin: 100% 50%; }
+.fx .boom { top: 6%; left: 22%; width: 56%; mix-blend-mode: screen; }
+.side.firing .flash { animation: flash .55s ease-out; }
+.side.me.firing .tank { animation: recoil-me .5s ease-out; }
+.side.opp.firing .tank { animation: recoil-opp .5s ease-out; }
+.side.hit .boom { animation: boom .8s ease-out; }
+.side.hit .tank { animation: hitshake .5s linear; }
+.side.blocked .tank { animation: blocked .45s ease-out; }
+
+/* 패널: 강철판 질감 */
+.panel, .modal-card { background: linear-gradient(rgba(24,30,19,.86), rgba(24,30,19,.9)), url('../assets/tank/steel-plate.webp') 0 0 / 256px 256px; border: 1px solid #56633f; box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+.modal-card { border-color: var(--gold); }
+.panel h2 { font-family: 'Black Ops One', 'Cinzel', serif; font-weight: 400; letter-spacing: .03em; }
+.stepper { background: rgba(10,13,8,.45); border-color: #46513a; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.stepper .lab { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.stepper .lab img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+.ctl button { background: linear-gradient(180deg, #2f3a26, #202819); border-color: #56633f; }
+.presets button { background: rgba(10,13,8,.35); border-color: #46513a; }
+.tagline { background: rgba(224,185,92,.09); border-color: rgba(224,185,92,.35); }
+.hint, .triangle { background: rgba(10,13,8,.5); }
+
+@keyframes idle-me { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px) rotate(-.3deg); } }
+@keyframes idle-opp { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px) rotate(.3deg); } }
+@keyframes flash { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes recoil-me { 0% { transform: translateX(0); } 18% { transform: translateX(-12px); } 100% { transform: translateX(0); } }
+@keyframes recoil-opp { 0% { transform: translateX(0); } 18% { transform: translateX(12px); } 100% { transform: translateX(0); } }
+@keyframes boom { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes hitshake { 0%,100% { transform: translateX(0); filter: drop-shadow(0 8px 6px rgba(0,0,0,.65)); } 0%,30% { filter: drop-shadow(0 8px 6px rgba(0,0,0,.65)) brightness(1.5) sepia(.5); } 15% { transform: translateX(-7px); } 35% { transform: translateX(6px); } 55% { transform: translateX(-4px); } 75% { transform: translateX(3px); } }
+@keyframes blocked { 0% { filter: drop-shadow(0 8px 6px rgba(0,0,0,.65)) brightness(1.6) saturate(.5); } 100% { filter: drop-shadow(0 8px 6px rgba(0,0,0,.65)); } }
+@keyframes lowpulse { 50% { filter: brightness(1.35); } }
+
+@media (max-width: 560px) {
+  .duel { --tw: min(100%, 190px); min-height: 280px; padding: 10px 8px 0; gap: 8px; }
+  .side .meta { font-size: 12px; padding: 3px 6px; }
+  .side .who { font-size: 14px; }
+  .center { padding: 4px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side .tank, .side.firing .tank, .side.hit .tank, .side.blocked .tank, .hpbar .fill.low { animation: none !important; }
+  .side.firing .flash, .side.hit .boom { animation-duration: .01s !important; }
+}

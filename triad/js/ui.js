@@ -119,8 +119,26 @@
     showReveal(mine, theirs, res, eventBefore);
   }
 
+  // 탱크 연출: 공격한 쪽은 포격, 피해를 입은 쪽은 폭발, 공격을 완전히 막았으면 장갑 번쩍임.
+  // 순수 화면 효과이며 엔진 결과를 읽기만 한다.
+  function playBattleFx(mine, theirs, res) {
+    const sides = [['me', mine, theirs, res.damage[0]], ['opp', theirs, mine, res.damage[1]]];
+    const els = sides.map(([id]) => document.querySelector(`.side.${id}`));
+    els.forEach((el) => el && el.classList.remove('firing', 'hit', 'blocked'));
+    void document.body.offsetWidth; // 같은 클래스를 다시 붙여도 애니메이션이 처음부터 돈다
+    sides.forEach(([id, own, other, taken], i) => {
+      const el = els[i]; if (!el) return;
+      if (own.a > 0) { el.classList.add('firing'); }
+      if (taken > 0) el.classList.add('hit');
+      else if (other.a > 0 && own.d > 0) el.classList.add('blocked');
+    });
+    clearTimeout(playBattleFx.t);
+    playBattleFx.t = setTimeout(() => els.forEach((el) => el && el.classList.remove('firing', 'hit', 'blocked')), 1000);
+  }
+
   function showReveal(mine, theirs, res, ev) {
     phase = 'reveal';
+    playBattleFx(mine, theirs, res);
     const coarse = infoMode === 'coarse';
     for (const k of ['a', 'd', 'i']) { $(`r-me-${k}`).textContent = mine[k]; $(`r-opp-${k}`).textContent = coarse ? '?' : theirs[k]; }
     $('r-me-dmg').textContent = res.damage[0]; $('r-opp-dmg').textContent = res.damage[1];
