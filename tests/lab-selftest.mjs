@@ -128,7 +128,7 @@ await test('늦은 피벗이 회복 못 하는 스텁: recovery(0.5/0.75) 불합
   const w = a.recovery.find((r) => r.role === '최저→최고');
   assert.ok(w.usable && w.byF['0.5'].recovery < 0.3, `recovery ${w.byF['0.5'].recovery}`);
   assert.ok(w.byF['0.5'].rawRatio > w.byF['0.5'].recovery, 'rawRatio(정보용)는 X/Y 비율만큼 높게 나온다');
-  assert.ok(a.interpretation.includes('회복 부족'), a.interpretation);
+  assert.ok(a.interpretation.includes('회복 경로 없음'), a.interpretation);
 });
 await test('피벗 인자: atDecision=round(f×L), 대상 좌석은 X로 시작해 Y로 전환', async () => {
   const { raw } = await lab(balanced, { games: 20 });
@@ -291,6 +291,30 @@ await test('JSON·마크다운 리포트 파일과 summary 생성', async () => 
   const sum = renderSummary([a], ['othello']);
   assert.ok(sum.includes('bal') && sum.includes('othello'));
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// ---- 회복력 판정: 존재 기준(2026-12-03) ----
+const mkPair = (x, y, rec, ci) => ({ x, y, role: 't', usable: rec !== null, byF: { '0.5': { recovery: rec, recoveryCi: ci } } });
+await test('회복력 존재 기준: 한 경로만 회복돼도 합격(최저 쌍은 note에 참고로 남음)', () => {
+  const c = M.recoveryCriterion([mkPair('a', 'b', 0.9, [0.8, 0.95]), mkPair('a', 'c', 0.2, [0.1, 0.3])], '0.5', 0.5);
+  assert.equal(c.verdict, 'pass'); near(c.value, 0.9, 1e-12, 'value');
+  assert.ok(c.note.includes('a→b') && c.note.includes('최저 쌍 a→c 0.20'), c.note);
+});
+await test('회복력 존재 기준: 모든 경로가 약하면 불합격', () => {
+  const c = M.recoveryCriterion([mkPair('a', 'b', 0.25, [0.2, 0.3]), mkPair('a', 'c', 0.1, [0.0, 0.2])], '0.5', 0.5);
+  assert.equal(c.verdict, 'fail'); near(c.value, 0.25, 1e-12, 'value');
+});
+await test('회복력 존재 기준: 최고 쌍의 CI가 기준을 걸치면 판정 보류', () => {
+  const c = M.recoveryCriterion([mkPair('a', 'b', 0.55, [0.35, 0.75]), mkPair('a', 'c', 0.1, [0.0, 0.2])], '0.5', 0.5);
+  assert.equal(c.verdict, 'inconclusive');
+});
+await test('회복력 존재 기준: 1을 넘는 값은 1로 잘라 판정하고, 쌍이 하나뿐이면 최저 쌍 문구를 쓰지 않는다', () => {
+  const c = M.recoveryCriterion([mkPair('a', 'b', 1.3, [1.1, 1.6])], '0.5', 0.5);
+  assert.equal(c.value, 1); assert.deepEqual(c.ci, [1, 1]); assert.equal(c.verdict, 'pass'); assert.ok(!c.note.includes('최저 쌍'));
+});
+await test('회복력 존재 기준: 모든 쌍이 n/a면 값 없음·판정 보류', () => {
+  const c = M.recoveryCriterion([mkPair('a', 'b', null, null), mkPair('a', 'c', null, null)], '0.5', 0.5);
+  assert.equal(c.value, null); assert.equal(c.verdict, 'inconclusive'); assert.ok(c.note.includes('n/a'));
 });
 
 console.log(`\n${passed} 통과, ${failed} 실패`);

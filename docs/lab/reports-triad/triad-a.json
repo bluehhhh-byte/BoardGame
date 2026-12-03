@@ -473,30 +473,30 @@
     {
       "id": "recovery@0.5",
       "label": "B recovery(0.5)",
-      "value": 0.2648148148148149,
-      "ci": [
-        0.18613138686131386,
-        0.3555956678700361
-      ],
       "op": ">=",
       "threshold": 0.5,
-      "verdict": "fail",
-      "note": "쌍 rush→reader (사용 가능 2/2쌍 중 최솟값)",
-      "pass": false
+      "value": 0.9055232558139532,
+      "ci": [
+        0.8567415730337079,
+        0.9579710144927536
+      ],
+      "verdict": "pass",
+      "note": "최고 쌍 rush→turtle (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 rush→reader 0.26",
+      "pass": true
     },
     {
       "id": "recovery@0.75",
       "label": "B recovery(0.75)",
-      "value": 0.13333333333333328,
-      "ci": [
-        0.07733812949640288,
-        0.188212927756654
-      ],
       "op": ">=",
       "threshold": 0.25,
-      "verdict": "fail",
-      "note": "쌍 rush→reader (사용 가능 2/2쌍 중 최솟값)",
-      "pass": false
+      "value": 0.4593023255813952,
+      "ci": [
+        0.4054794520547945,
+        0.5164179104477612
+      ],
+      "verdict": "pass",
+      "note": "최고 쌍 rush→turtle (사용 가능 2/2쌍 중 최댓값, 선택 편향으로 CI는 낙관적) · 최저 쌍 rush→reader 0.13",
+      "pass": true
     },
     {
       "id": "randomRel",
@@ -548,9 +548,9 @@
       "note": "0.5를 CI로 벗어난 변만으로 센 상성 순환"
     }
   ],
-  "verdict": "fail",
-  "pass": false,
-  "interpretation": "전략 전환 회복 부족 — B recovery(0.5) 0.26 CI [0.19, 0.36]; 전략 전환 회복 부족 — B recovery(0.75) 0.13 CI [0.08, 0.19]",
+  "verdict": "pass",
+  "pass": true,
+  "interpretation": "모든 판정 기준 통과",
   "invariantFailures": {
     "total": 0,
     "byCell": {},

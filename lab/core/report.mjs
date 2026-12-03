@@ -48,7 +48,7 @@ export function renderMarkdown(a) {
     L.push('', 'ceilingRel = 기준선이 휴리스틱 풀과 앉았을 때 rel, ceilingGap = ceilingRel − dominance (정보 지표)');
   }
 
-  L.push('', '## B. 회복력 (중간 전략 전환 X→Y)', '', 'recovery = (rate(X→Y@f) − rate(X)) / (rate(Y) − rate(X)); 0=전환 효과 없음, 1=처음부터 Y와 같음. rawRatio = rate(X→Y@f)/rate(Y)는 정보용. |rate(Y)−rate(X)|가 두 CI 폭의 합보다 작으면 n/a(판정 제외).', '');
+  L.push('', '## B. 회복력 (중간 전략 전환 X→Y)', '', 'recovery = (rate(X→Y@f) − rate(X)) / (rate(Y) − rate(X)); 0=전환 효과 없음, 1=처음부터 Y와 같음. rawRatio = rate(X→Y@f)/rate(Y)는 정보용. |rate(Y)−rate(X)|가 두 CI 폭의 합보다 작으면 n/a(판정 제외). **판정은 "회복되는 경로가 있는가"(존재 기준)로, 사용 가능한 쌍 중 recovery가 가장 큰 쌍을 쓴다.**', '');
   if (!a.recovery.length) L.push('전환 쌍을 만들 수 없음(성향 1개).');
   for (const r of a.recovery) {
     L.push(`### ${r.role}: ${r.x} → ${r.y}`, '', `X 단독 fieldRate ${pct(r.rateXSolo)} ${ci(r.rateXCi)}, Y 단독 ${pct(r.rateYSolo)} ${ci(r.rateYCi)}${r.naReason ? `\n\n**n/a — ${r.naReason}**` : ''}`, '', '| f | 표본 | fieldRate | recovery | recovery 95% CI (쌍체 부트스트랩) | rawRatio |', '|---|---|---|---|---|---|');

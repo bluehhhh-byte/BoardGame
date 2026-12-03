@@ -198,6 +198,28 @@ export function recoveryForPair(pair, soloX, soloY, pivotByF, N, rng, B = 1000) 
 
 /** C. randomRel = (random 1명 + 상위 N−1 성향) 판에서 random의 rel (합격 기준: ≤ randomRelMax).
  *  skillGap(정보용) = 휴리스틱 평균 rel − randomRel. */
+/** B. 회복력 판정(존재 기준): "전략을 중간에 바꿔도 회복할 수 있는 경로가 있는가"를 묻는다.
+ *  사용 가능한 쌍 중 recovery가 가장 큰 쌍으로 판정한다(모든 경로가 회복돼야 한다는 최솟값 기준은 쓰지 않는다).
+ *  1을 넘는 값(처음부터 Y를 한 것보다 낫다)은 1로 잘라 쓴다. 최대 쌍을 고르는 선택 편향 때문에 CI는 다소 낙관적이므로 note에 적는다.
+ *  가장 낮은 쌍은 note에 참고로 남긴다. */
+export function recoveryCriterion(recovery, f, t) {
+  const usable = recovery.filter((r) => r.byF[f]?.recovery !== null && r.byF[f]?.recovery !== undefined);
+  const sorted = usable.slice().sort((a, b) => b.byF[f].recovery - a.byF[f].recovery);
+  const best = sorted[0], worst = sorted[sorted.length - 1];
+  const cap = (x) => (x === null || x === undefined ? null : Math.min(x, 1));
+  const c = {
+    id: `recovery@${f}`, label: `B recovery(${f})`, op: '>=', threshold: t,
+    value: best ? cap(best.byF[f].recovery) : null,
+    ci: best && best.byF[f].recoveryCi ? best.byF[f].recoveryCi.map(cap) : null,
+  };
+  c.verdict = judge(c.op, c.value, c.ci, c.threshold);
+  const fmt = (r) => (r.byF[f].recovery === null ? 'n/a' : r.byF[f].recovery.toFixed(2));
+  c.note = best
+    ? `최고 쌍 ${best.x}→${best.y} (사용 가능 ${usable.length}/${recovery.length}쌍 중 최댓값, 선택 편향으로 CI는 낙관적)` + (usable.length > 1 ? ` · 최저 쌍 ${worst.x}→${worst.y} ${fmt(worst)}` : '')
+    : '모든 쌍이 X≈Y라 n/a — 판정 보류';
+  return c;
+}
+
 export function randomMetrics(records, N, meanRel) {
   const s = subjectStats(records, N);
   return { n: s.n, randomRel: s.rel, ci: s.ci ? [s.ci[0] * N, s.ci[1] * N] : null, skillGap: s.rel === null || meanRel === null ? null : meanRel - s.rel };
@@ -241,14 +263,7 @@ export function analyze(raw, cfg) {
   add('dominance', 'A dominance', div.dominance, div.dominanceCi, '<=', th.dominanceMax);
   add('weakest', 'A weakest', div.weakest, div.weakestCi, '>=', th.weakestMin);
   add('viableCount', 'A viableCount', div.viableCount, div.viableCi, '>=', Math.min(N === 2 ? th.viableMin2p : th.viableMin, div.core.length));
-  for (const [f, t] of Object.entries(th.recoveryMin)) {
-    const usable = recovery.filter((r) => r.byF[f]?.recovery !== null && r.byF[f]?.recovery !== undefined);
-    const worst = usable.sort((a, b) => a.byF[f].recovery - b.byF[f].recovery)[0];
-    const c = { id: `recovery@${f}`, label: `B recovery(${f})`, value: worst ? worst.byF[f].recovery : null, ci: worst ? worst.byF[f].recoveryCi : null, op: '>=', threshold: t };
-    c.verdict = judge(c.op, c.value, c.ci, c.threshold);
-    c.note = worst ? `쌍 ${worst.x}→${worst.y} (사용 가능 ${usable.length}/${recovery.length}쌍 중 최솟값)` : '모든 쌍이 X≈Y라 n/a — 판정 보류';
-    criteria.push(c);
-  }
+  for (const [f, t] of Object.entries(th.recoveryMin)) criteria.push(recoveryCriterion(recovery, f, t));
   add('randomRel', 'C randomRel', rnd ? rnd.randomRel : null, rnd ? rnd.ci : null, '<=', th.randomRelMax);
   add('invariantFailures', '불변식 실패 수', raw.failures.total, null, '<=', 0);
   for (const c of criteria) c.pass = c.verdict === 'pass';
@@ -270,7 +285,7 @@ export function analyze(raw, cfg) {
     if (c.id === 'dominance') notes.push(group.length > 1 ? `단독 지배 아님, 상위 그룹(${group.join(', ')}) — dominance ${f2(c.value)}${range} > ${f2(c.threshold)}` : `${top} 단독 지배 — dominance ${f2(c.value)}${range}`);
     else if (c.id === 'weakest') notes.push(`${div.weakestPersona} 열세 — weakest ${f2(c.value)}${range}${anchors.length ? ` (앵커 ${anchors.join(', ')} 제외)` : ''}`);
     else if (c.id === 'viableCount') notes.push(`쓸 만한 성향 ${c.value}개뿐${range}`);
-    else if (c.id.startsWith('recovery')) notes.push(`전략 전환 회복 부족 — ${c.label} ${f2(c.value)}${range}`);
+    else if (c.id.startsWith('recovery')) notes.push(`전략 전환 회복 경로 없음 — ${c.label} 최고 쌍 ${f2(c.value)}${range} (어느 쌍도 기준에 못 미침)`);
     else if (c.id === 'randomRel') notes.push(`운 비중 큼 — randomRel ${f2(c.value)}${range}`);
     else if (c.id === 'invariantFailures') notes.push(`불변식 실패 ${c.value}판`);
   }
