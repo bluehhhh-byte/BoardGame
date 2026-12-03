@@ -17,7 +17,7 @@
     noreflect: '🛡️ 튕김 없음 — 이번 라운드는 막혀도 반사 피해가 없어요', wall: '🧱 성벽 — 이번 라운드 양쪽 방어 +2',
   };
 
-  let infoMode = 'full'; // 공개 기록 방식: full(배분 숫자 전부) | coarse(공격/방어/투자 위주 태그만)
+  let infoMode = 'coarse'; // 공개 기록 방식(기본 coarse): full(배분 숫자 전부) | coarse(공격/방어/투자 위주 태그만)
   let game = null, oppId = 'rush', eventsOn = false, draft = { a: 0, d: 0, i: 0 }, phase = 'alloc';
 
   const total = () => draft.a + draft.d + draft.i;
@@ -208,6 +208,6 @@
     setHint: (on) => { $('hint-check').checked = on; $('hint').hidden = !on; },
   };
 
-  setInfoMode('full');
+  setInfoMode('coarse');
   newGame();
 }());
