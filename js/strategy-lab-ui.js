@@ -191,7 +191,7 @@
         });
       }
     }
-    wrap.querySelector('.vr-list').addEventListener('click', (e) => {
+    if (wrap.querySelector('.vr-list')) wrap.querySelector('.vr-list').addEventListener('click', (e) => {
       const b = e.target.closest('.vr'); if (!b) return;
       variants[b.dataset.k] = !variants[b.dataset.k]; sync();
     });
