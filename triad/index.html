@@ -60,7 +60,7 @@
         <div class="side me">
           <div class="fx" aria-hidden="true"><img class="flash" src="assets/tank/muzzle-flash.png" alt="" /><img class="boom" src="assets/tank/explosion.png" alt="" /></div>
           <img class="tank" src="assets/tank/tank-me.png" alt="" width="640" height="400" />
-          <div class="who">나</div>
+          <div class="who" id="me-name">나</div>
           <div class="hpbar"><div id="hp-me-bar" class="fill"></div><span id="hp-me" class="hpnum"></span></div>
           <div class="meta">자원 <b id="inc-me"></b> · 투자 이월 <span id="carry-me" class="dots"></span></div>
         </div>
@@ -79,9 +79,16 @@
 
       <div id="event-banner" class="event" hidden></div>
 
+      <section id="panel-handoff" class="panel handoff" aria-label="기기 넘기기" hidden>
+        <div class="handoff-icon" aria-hidden="true">🙈</div>
+        <h2 id="handoff-title"></h2>
+        <p id="handoff-text"></p>
+        <button type="button" id="handoff-go" class="btn primary wide"></button>
+      </section>
+
       <section id="panel-alloc" class="panel" aria-label="이번 라운드 배분">
         <div class="panel-head">
-          <h2>이번 라운드 자원 <b id="E"></b>을 나눠 놓으세요 <span class="secret">(상대에게는 안 보여요)</span></h2>
+          <h2><span id="alloc-who"></span>이번 라운드 자원 <b id="E"></b>을 나눠 놓으세요 <span class="secret" id="alloc-secret">(상대에게는 안 보여요)</span></h2>
           <div class="remain">남은 자원 <b id="remain"></b></div>
         </div>
         <div class="steppers">
@@ -108,7 +115,7 @@
         <table class="reveal">
           <thead><tr><th></th><th class="a">공격</th><th class="d">방어</th><th class="i">투자</th><th>입은 피해</th></tr></thead>
           <tbody>
-            <tr><th>나</th><td id="r-me-a"></td><td id="r-me-d"></td><td id="r-me-i"></td><td id="r-me-dmg" class="dmg"></td></tr>
+            <tr><th id="r-me-name">나</th><td id="r-me-a"></td><td id="r-me-d"></td><td id="r-me-i"></td><td id="r-me-dmg" class="dmg"></td></tr>
             <tr><th id="r-opp-name">상대</th><td id="r-opp-a"></td><td id="r-opp-d"></td><td id="r-opp-i"></td><td id="r-opp-dmg" class="dmg"></td></tr>
           </tbody>
         </table>
@@ -120,7 +127,7 @@
         <h2>공개 기록 <span class="secret">(상대의 지난 배분이 단서예요)</span></h2>
         <div class="table-wrap">
           <table id="history">
-            <thead><tr><th>R</th><th>사건</th><th>나 (공/방/투)</th><th>상대 (공/방/투)</th><th>나 피해</th><th>상대 피해</th></tr></thead>
+            <thead><tr><th>R</th><th>사건</th><th id="h-me">나 (공/방/투)</th><th id="h-opp">상대 (공/방/투)</th><th id="h-me-dmg">나 피해</th><th id="h-opp-dmg">상대 피해</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -149,6 +156,7 @@
         <li>막힌 공격의 <b>75%</b>는 튕겨서 <b>공격한 사람</b>에게 피해를 줘요. 무작정 때리면 손해예요.</li>
         <li>투자가 4 쌓일 때마다 자원이 +1 (다음 라운드부터, 영구).</li>
         <li>끝났을 때 체력이 높은 쪽이 승리, 같으면 자원이 많은 쪽, 그것도 같으면 무승부예요.</li>
+        <li><b>👥 사람과 번갈아 두기</b>: 상대 선택에서 고르면 한 기기에서 두 사람이 차례로 정해요. 정하는 동안 다른 사람은 화면을 보지 마세요. 차례마다 화면을 가리는 안내가 나와요.</li>
         <li>지난 라운드의 양쪽 배분은 <b>공개 기록</b>에 남아요. 상대의 버릇을 읽으세요. (기본은 <b>태그만</b>: 상대의 배분이 &ldquo;공격 위주&rdquo; 같은 태그로만 보여요. &lsquo;공개 기록&rsquo; 옵션에서 <b>숫자 전부</b>로 바꿀 수 있어요.)</li>
         <li><b>사건 카드</b>(선택): 매 라운드 시작에 카드 한 장이 공개돼요. 자원 +1 / −1, 튕김 없음, 방어 +2 중 하나가 두 사람에게 똑같이 적용돼요.</li>
       </ol>
@@ -157,13 +165,13 @@
     </div>
   </div>
 
-  <script src="js/audio-core.js?v=20261203-snd1"></script>
-  <script src="js/audio.js?v=20261203-snd1"></script>
+  <script src="js/audio-core.js?v=20261203-hot1"></script>
+  <script src="js/audio.js?v=20261203-hot1"></script>
   <script src="js/engine.js?v=20261203-tri5"></script>
   <script src="js/ai.js?v=20261203-tri5"></script>
   <script src="js/adaptive.js?v=20261203-tri5"></script>
   <script src="../js/tutorial.js"></script>
-  <script src="js/ui.js?v=20261203-snd1"></script>
+  <script src="js/ui.js?v=20261203-hot1"></script>
   <script src="js/tutorial-triad.js?v=20261203-tri5"></script>
 </body>
 </html>

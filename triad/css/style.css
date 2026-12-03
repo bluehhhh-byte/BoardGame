@@ -177,3 +177,9 @@ select { background: #202819; }
   .side .tank, .side.firing .tank, .side.hit .tank, .side.blocked .tank, .hpbar .fill.low { animation: none !important; }
   .side.firing .flash, .side.hit .boom { animation-duration: .01s !important; }
 }
+
+/* 두 사람 번갈아 모드: 기기 넘기기 가림막 */
+.handoff { text-align: center; padding: 28px 16px; border: 2px dashed var(--gold, #e5c07b); }
+.handoff-icon { font-size: 44px; line-height: 1; margin-bottom: 8px; }
+.handoff h2 { font-size: 22px; margin: 0 0 8px; }
+.handoff p { color: var(--muted, #93a0bd); margin: 0 auto 6px; max-width: 460px; line-height: 1.7; }
