@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>High Society 모바일 목업</title>
+  <style>
+    :root{color-scheme:dark;--ink:#f6edda;--gold:#e5c875;--muted:#c6b99e;--felt:#3e101b;--felt2:#260912;--line:#9b7540;--panel:#1b0d10}
+    *{box-sizing:border-box} html,body{margin:0;min-height:100%;background:#0d0708;color:var(--ink);font-family:system-ui,"Noto Sans KR",sans-serif}
+    body{display:flex;justify-content:center;align-items:flex-start;padding:0}
+    .phone{width:min(100vw,390px);height:740px;overflow:hidden;position:relative;padding:10px 12px 12px;background:radial-gradient(ellipse at 50% 42%,#681b2b,var(--felt) 54%,var(--felt2));border:1px solid #593b29;display:flex;flex-direction:column;gap:8px}
+    header{height:42px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b18b4b;padding:0 1px 7px;flex:none}
+    .brand small{display:block;color:var(--gold);font-size:9px;letter-spacing:1.5px;font-weight:800}.brand strong{font:800 17px Georgia,serif;color:#ffe8a0;letter-spacing:1px}
+    .header-right{display:flex;align-items:center;gap:6px}.round{font-size:11px;color:#f4dfaa;border:1px solid #927340;border-radius:20px;padding:5px 8px}.icon{width:40px;height:40px;border:1px solid #8d7147;border-radius:10px;color:var(--ink);background:#261218;font-size:17px}
+    .seats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none;min-height:75px}.seat{background:#170b0d;border:1px solid #765332;border-top:3px solid var(--seat);border-radius:9px;padding:6px 7px;min-width:0;box-shadow:0 3px 8px #100609}.seat.active{box-shadow:0 0 0 1px #f7d77c,0 0 13px #efca6450}.seat b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seat span{font-size:10px;color:#dfd1b7;display:block;margin-top:3px}.seat em{font-style:normal;color:var(--gold);font-weight:800}
+    .table{flex:1;min-height:0;border:1px solid #b18b4b;border-radius:13px;background:linear-gradient(180deg,#290b13aa,#16080dbb);display:flex;flex-direction:column;align-items:center;position:relative;padding:10px 12px 8px;box-shadow:inset 0 0 25px #090307}
+    .caption{width:100%;display:flex;justify-content:space-between;color:var(--muted);font-size:10px;letter-spacing:.3px}.pill{border-radius:20px;padding:4px 8px;background:#4d1724;color:#f9d9a3;border:1px solid #965f41;font-weight:700}
+    .art{width:148px;height:188px;margin:12px auto 8px;padding:5px;border-radius:9px;background:linear-gradient(140deg,#f4e2aa,#bb8c37,#61421e);box-shadow:0 9px 22px #080406b8;position:relative}.art img{width:100%;height:100%;object-fit:cover;border-radius:5px;display:block}.medal{position:absolute;right:-8px;top:-8px;border:2px solid #fff1bc;border-radius:50%;background:#d4a53e;color:#241408;font:800 12px Georgia,serif;min-width:34px;height:34px;display:grid;place-items:center}.card-title{text-align:center}.card-title small{font-size:9px;color:var(--gold);letter-spacing:1.2px}.card-title h1{font:700 15px Georgia,serif;margin:3px 0}.card-title p{font-size:11px;color:#ded1b8;margin:0}
+    .bid{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:8px}.bid label{font-size:10px;color:var(--muted)}.bid strong{font-size:22px;color:#ffe8a0;font-variant-numeric:tabular-nums}.bid small{font-size:10px;color:#d8c8a9}
+    .discard{width:100%;border-top:1px solid #795434;margin-top:9px;padding-top:7px;display:flex;align-items:center;gap:6px}.discard label{font-size:10px;color:var(--muted);white-space:nowrap}.mini{width:34px;height:43px;border:1px solid #d7b66a;border-radius:5px;background:linear-gradient(150deg,#56303a,#211116);display:grid;place-items:center;color:#ffd8a2;font-size:11px;font-weight:800;box-shadow:0 3px 5px #090307}.mini.scandal{border-color:#dc6673;color:#ffc5ca}
+    .hand{flex:none;background:linear-gradient(#211216,#130a0c);border:1px solid #8c6738;border-radius:11px;padding:8px 9px 9px;box-shadow:0 -4px 18px #0a0507aa}.handtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.handtop b{font-size:12px}.handtop span{font-size:10px;color:#cbbd9f}.notes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.note{height:36px;min-width:0;border:1px solid #a1804e;border-radius:6px;background:linear-gradient(145deg,#604628,#322216);color:#f8edcf;font:800 10px Georgia,serif;position:relative}.note:nth-child(3n+2){background:linear-gradient(145deg,#315652,#193331)}.note:nth-child(3n){background:linear-gradient(145deg,#6b263b,#381321)}.note.selected{transform:translateY(-3px);outline:2px solid #ffe385;box-shadow:0 4px 9px #e6bd5c50}.note.spent{opacity:.35;text-decoration:line-through}.selection{height:25px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#d8c9ae}.selection b{color:#ffe69b}.actions{display:grid;grid-template-columns:1fr 1.25fr;gap:7px}.actions button{height:46px;border-radius:9px;font-weight:800;font-size:13px;border:1px solid #917444;color:var(--ink);background:#2c171b}.actions .primary{color:#241508;background:linear-gradient(135deg,#ffe995,#d99b36);border:0}.actions button:disabled{opacity:.45}
+    .switcher{position:absolute;z-index:4;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:20px;background:#080507d9;border:1px solid #785d39}.switcher button{border:0;background:transparent;color:#e6d7b7;font-size:9px;padding:5px 7px;border-radius:12px}.switcher button.on{background:#dfbf70;color:#211408;font-weight:800}
+    .toast{position:absolute;inset:0;background:#070406d9;display:none;align-items:center;justify-content:center;padding:18px}.toast.show{display:flex}.result{width:100%;background:#1b0d10;border:1px solid #c39d53;border-radius:14px;padding:18px;text-align:center;box-shadow:0 15px 40px #000}.result .stamp{font:700 11px Georgia,serif;color:var(--gold);letter-spacing:2px}.result h2{margin:9px 0 4px;font-size:22px;color:#ffe69b}.result p{font-size:12px;color:#e0d3b8;line-height:1.5}.result button{margin-top:6px;height:44px;padding:0 18px;border:0;border-radius:24px;background:linear-gradient(135deg,#ffe995,#d99b36);font-weight:800}
+    @media(max-height:739px){.phone{height:100dvh;min-height:640px}.art{height:clamp(130px,25dvh,188px);width:clamp(110px,39vw,148px);margin:7px auto}.seats{min-height:68px}.note{height:36px}.table{padding-top:8px}}
+    @media(prefers-reduced-motion:no-preference){.note{transition:transform .14s,box-shadow .14s}.art{animation:arrive .24s ease-out}@keyframes arrive{from{transform:translateY(7px);opacity:.7}to{transform:translateY(0);opacity:1}}}
+  </style>
+</head>
+<body>
+  <main class="phone" aria-label="High Society 모바일 게임 목업">
+    <nav class="switcher" aria-label="목업 화면 상태">
+      <button class="on" data-state="my">내 차례</button><button data-state="opponent">상대 차례</button><button data-state="result">경매 결과</button>
+    </nav>
+    <header><div class="brand"><small>BOARDGAME SUITE · #02</small><strong>HIGH SOCIETY</strong></div><div class="header-right"><span class="round">7 / 16</span><button class="icon" aria-label="규칙 보기">?</button></div></header>
+    <section class="seats" aria-label="상대 좌석">
+      <article class="seat active" style="--seat:#eab308"><b>나 · 살바엔</b><span>지폐 <em>6장</em></span></article>
+      <article class="seat" style="--seat:#60a5fa"><b>마담 보몽</b><span>지폐 <em>7장</em> · <em class="seatstatus">입찰 18,000F</em></span></article>
+      <article class="seat" style="--seat:#34d399"><b>모로 백작</b><span>지폐 <em>8장</em> · <em class="seatstatus">대기</em></span></article>
+    </section>
+    <section class="table" aria-label="현재 경매">
+      <div class="caption"><span class="pill mode">명품 · 상승 경매</span><span>살롱의 공개 카드</span></div>
+      <div class="art"><img src="../../../../assets/high-society/cards/lux-10.jpg" alt="대저택 샤토 경매 카드"><span class="medal">X</span></div>
+      <div class="card-title"><small>DOMAINE ROYAL</small><h1 class="cardname">대저택 샤토</h1><p>명품 · 10점</p></div>
+      <div class="bid"><div><label>현재 최고 입찰</label><br><strong class="bidvalue">18,000F</strong></div><small class="bidowner">마담 보몽</small></div>
+      <div class="discard"><label>공개된<br>버린 카드</label><span class="mini">×2</span><span class="mini scandal">÷2</span><span class="mini">×2</span></div>
+    </section>
+    <section class="hand" aria-label="내 지폐와 조작">
+      <div class="handtop"><b>내 지폐</b><span>손패 6장 · 입찰한 돈은 공개</span></div>
+      <div class="notes"><button class="note spent" data-value="1000" disabled>1,000</button><button class="note" data-value="2000">2,000</button><button class="note spent" data-value="3000" disabled>3,000</button><button class="note" data-value="4000">4,000</button><button class="note spent" data-value="6000" disabled>6,000</button><button class="note" data-value="8000">8,000</button><button class="note spent" data-value="10000" disabled>10,000</button><button class="note" data-value="12000">12,000</button><button class="note spent" data-value="15000" disabled>15,000</button><button class="note selected" data-value="20000">20,000</button><button class="note" data-value="25000">25,000</button></div>
+      <div class="selection"><span>선택한 지폐</span><b class="sum">2,000F</b></div>
+      <div class="actions"><button class="pass">패스 · 지폐 회수</button><button class="primary bidbutton">2,000F 입찰 확정</button></div>
+    </section>
+    <div class="toast" role="dialog" aria-modal="true" aria-label="경매 결과"><div class="result"><div class="stamp">SALON AUCTION · 07</div><h2>낙찰</h2><p>마담 보몽이 <b>대저택 샤토</b>를<br>18,000F에 가져갔습니다.</p><button class="close-result">테이블로 돌아가기</button></div></div>
+  </main>
+  <script>
+    const stateButtons=[...document.querySelectorAll('.switcher button')], seats=[...document.querySelectorAll('.seat')], toast=document.querySelector('.toast');
+    const selectNotes=()=>{const chosen=[...document.querySelectorAll('.note.selected')].reduce((n,b)=>n+Number(b.dataset.value),0);document.querySelector('.sum').textContent=chosen.toLocaleString('ko-KR')+'F';document.querySelector('.bidbutton').textContent=chosen.toLocaleString('ko-KR')+'F 입찰 확정'};
+    document.querySelectorAll('.note:not(.spent)').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('selected');selectNotes()}));
+    stateButtons.forEach(btn=>btn.addEventListener('click',()=>{stateButtons.forEach(x=>x.classList.toggle('on',x===btn));const state=btn.dataset.state;toast.classList.toggle('show',state==='result');seats.forEach((s,i)=>s.classList.toggle('active',state==='my'?i===0:state==='opponent'?i===1:false));document.querySelector('.pass').disabled=state==='opponent';document.querySelector('.bidbutton').disabled=state==='opponent';document.querySelector('.pass').textContent='패스 · 지폐 회수';document.querySelector('.bidbutton').textContent=state==='opponent'?'상대가 생각 중…':document.querySelector('.sum').textContent+' 입찰 확정'}));
+    document.querySelector('.close-result').addEventListener('click',()=>{toast.classList.remove('show');stateButtons.forEach((b,i)=>b.classList.toggle('on',i===0))});
+  </script>
+</body>
+</html>

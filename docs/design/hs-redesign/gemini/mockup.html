@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>High Society 모바일 재디자인 시안 (360×740)</title>
+  <style>
+    :root {
+      /* Semantic Palette — Belle Époque Salon */
+      --bg-outer: #0c080a;
+      --wood-dark: #160c09;
+      --wood-mid: #281610;
+      --felt-normal-top: #5e1828;
+      --felt-normal-mid: #3a0d18;
+      --felt-normal-edge: #1c060c;
+      --felt-avoid-top: #2c1839;
+      --felt-avoid-mid: #1a0f26;
+      --felt-avoid-edge: #0d0714;
+
+      --gold-bright: #f7df99;
+      --gold-mid: #d3ab55;
+      --gold-dim: #8a692b;
+      --ivory: #f6efe2;
+      --ivory-muted: #c8bca7;
+      --crimson: #dc2626;
+      --crimson-bright: #f87171;
+      --crimson-deep: #7f1d1d;
+      --emerald-soft: #4ade80;
+
+      /* Banknote Tiers */
+      --note-low-a: #6a4c32;
+      --note-low-b: #442d1b;
+      --note-mid-a: #1f5a55;
+      --note-mid-b: #103532;
+      --note-high-a: #73203b;
+      --note-high-b: #420e20;
+
+      /* Motion Tokens */
+      --t-tap: 110ms;
+      --t-bid: 180ms;
+      --t-card: 240ms;
+      --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+      /* Fonts (Zero external dependency) */
+      --font-serif: "Palatino Linotype", "Book Antiqua", Georgia, "Batang", serif;
+      --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 25%, #23141a 0%, #0b0709 70%);
+      color: var(--ivory);
+      font-family: var(--font-sans);
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    /* Desktop Preview Shell — centers exact 360x740 viewport */
+    .preview-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 18px 12px;
+    }
+
+    .mockup-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      max-width: 440px;
+    }
+
+    .mockup-toolbar-label {
+      width: 100%;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ivory-muted);
+      margin-bottom: 2px;
+    }
+
+    .state-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(211, 171, 85, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .state-btn:hover {
+      border-color: var(--gold-bright);
+      background: rgba(211, 171, 85, 0.14);
+    }
+
+    .state-btn.active {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold-mid));
+      color: #1c1005;
+      border-color: var(--gold-bright);
+    }
+
+    /* Exact 360x740 Mobile Canvas */
+    .phone-frame {
+      position: relative;
+      width: 360px;
+      height: 740px;
+      border-radius: 26px;
+      padding: 0;
+      overflow: hidden;
+      background: var(--wood-dark);
+      box-shadow:
+        0 0 0 6px #1f1410,
+        0 0 0 8px rgba(211, 171, 85, 0.25),
+        0 26px 70px rgba(0, 0, 0, 0.85);
+    }
+
+    .app-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 40px 92px minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+      background: var(--wood-dark);
+      user-select: none;
+    }
+
+    /* Mobile native fullscreen (<= 459px) */
+    @media (max-width: 459px) {
+      .preview-shell {
+        padding: 0;
+        gap: 0;
+        min-height: 100dvh;
+        height: 100dvh;
+      }
+      .mockup-toolbar {
+        display: none;
+      }
+      .phone-frame {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* ==================== 1. SLIM HEADER (40px) ==================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      background: linear-gradient(180deg, #21120d 0%, #150b08 100%);
+      border-bottom: 1px solid rgba(211, 171, 85, 0.24);
+      z-index: 10;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 40px;
+      padding: 0;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ivory);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background var(--t-tap) ease, color var(--t-tap) ease;
+    }
+
+    .icon-btn:active {
+      background: rgba(247, 223, 153, 0.14);
+      color: var(--gold-bright);
+    }
+
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    /* ==================== 2. OPPONENTS STRIP (92px) ==================== */
+    .opponents-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 5px 8px 4px;
+      background: linear-gradient(180deg, #160c09 0%, #1b090e 100%);
+    }
+
+    .opp-seat {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 83px;
+      padding: 6px 7px 5px;
+      border-radius: 10px;
+      border: 1px solid rgba(211, 171, 85, 0.22);
+      border-top: 2.5px solid var(--seat-color, #60a5fa);
+      background: linear-gradient(180deg, rgba(24, 14, 18, 0.94), rgba(14, 8, 11, 0.96));
+      color: var(--ivory);
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+    }
+
+    .opp-seat:active {
+      background: rgba(40, 22, 28, 0.96);
+    }
+
+    .opp-seat.is-active {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 1px rgba(247, 223, 153, 0.55), 0 0 14px rgba(247, 223, 153, 0.24);
+    }
+
+    .opp-seat.is-passed {
+      opacity: 0.62;
+    }
+
+    .opp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .opp-name {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--seat-color, #60a5fa);
+      flex-shrink: 0;
+    }
+
+    /* Remaining money card COUNT ONLY (never cash value!) */
+    .card-count-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ivory-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .mini-card-icon {
+      width: 9px;
+      height: 12px;
+      border-radius: 2px;
+      border: 1px solid rgba(211, 171, 85, 0.65);
+      background: linear-gradient(145deg, #4b2d1b, #2b180e);
+      display: inline-block;
+    }
+
+    .opp-bid-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 22px;
+    }
+
+    .bid-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      width: 100%;
+      height: 21px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--ivory);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .bid-pill.leading {
+      background: rgba(211, 171, 85, 0.22);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    .bid-pill.passed {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--ivory-muted);
+      font-weight: 600;
+    }
+
+    .bid-pill.thinking {
+      background: rgba(247, 223, 153, 0.16);
+      border-color: rgba(247, 223, 153, 0.6);
+      color: var(--gold-bright);
+      animation: pulse-soft 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.62; }
+    }
+
+    .opp-cards-row {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      overflow: hidden;
+      min-height: 18px;
+    }
+
+    .mini-token {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 17px;
+      min-width: 21px;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-family: var(--font-serif);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(211, 171, 85, 0.18);
+      border: 1px solid rgba(211, 171, 85, 0.52);
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    /* Red-border trigger card token — clearly visible on table! */
+    .mini-token.is-red {
+      background: rgba(153, 27, 27, 0.52);
+      border: 1.5px solid #ef4444;
+      color: #fecaca;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.35);
+    }
+
+    .mini-token.is-disgrace {
+      background: rgba(88, 28, 135, 0.45);
+      border: 1px solid #c084fc;
+      color: #f3e8ff;
+    }
+
+    .mini-token-empty {
+      font-size: 10px;
+      color: rgba(200, 188, 167, 0.45);
+    }
+
+    /* ==================== 3. CENTRAL SALON TABLE (1fr ~300px) ==================== */
+    .salon-table {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      margin: 2px 6px 4px;
+      border-radius: 14px;
+      background:
+        radial-gradient(ellipse at 50% 40%, var(--felt-normal-top) 0%, var(--felt-normal-mid) 58%, var(--felt-normal-edge) 100%);
+      border: 1.5px solid rgba(211, 171, 85, 0.38);
+      box-shadow:
+        inset 0 0 38px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 4px rgba(15, 5, 8, 0.35);
+      overflow: hidden;
+      transition: background 320ms ease, border-color 320ms ease;
+    }
+
+    .salon-table.avoid-mode {
+      background:
+        radial-gradient(ellipse at 50% 40%, var(--felt-avoid-top) 0%, var(--felt-avoid-mid) 58%, var(--felt-avoid-edge) 100%);
+      border-color: rgba(248, 113, 113, 0.5);
+    }
+
+    /* Subtle Art Nouveau corner ornaments */
+    .salon-table::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 10px;
+      border: 1px solid rgba(247, 223, 153, 0.14);
+      pointer-events: none;
+    }
+
+    .table-stage-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 70px minmax(0, 1fr) 92px;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 8px 2px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* --- Left Column: Physical Deck + Past/Discard Pile with Crimson Edges --- */
+    .pile-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      height: 100%;
+    }
+
+    .pile-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pile-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: rgba(246, 239, 226, 0.72);
+    }
+
+    /* Physical stacked deck — thickness scales with remaining cards */
+    .deck-stack {
+      position: relative;
+      width: 46px;
+      height: 62px;
+      border-radius: 6px;
+      background:
+        radial-gradient(circle at 50% 50%, #52202d 0%, #2b0f17 100%);
+      border: 1.5px solid var(--gold-mid);
+      box-shadow:
+        0 2px 0 #d9cbb0,
+        0 3px 0 #8a7352,
+        0 5px 0 #d9cbb0,
+        0 6px 0 #705c40,
+        0 8px 0 #c9baa0,
+        0 11px 14px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .deck-stack.thin {
+      box-shadow:
+        0 2px 0 #d9cbb0,
+        0 3px 0 #7c684a,
+        0 6px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .deck-stack::after {
+      content: "";
+      width: 26px;
+      height: 38px;
+      border-radius: 3px;
+      border: 1px solid rgba(247, 223, 153, 0.45);
+      background:
+        linear-gradient(45deg, transparent 46%, rgba(247, 223, 153, 0.28) 49%, rgba(247, 223, 153, 0.28) 51%, transparent 54%),
+        linear-gradient(-45deg, transparent 46%, rgba(247, 223, 153, 0.28) 49%, rgba(247, 223, 153, 0.28) 51%, transparent 54%);
+    }
+
+    /* Physical discard/past pile — red-border cards visibly fan out to count by eye! */
+    .discard-fan {
+      position: relative;
+      width: 56px;
+      height: 64px;
+    }
+
+    .past-card {
+      position: absolute;
+      width: 40px;
+      height: 54px;
+      border-radius: 5px;
+      left: 8px;
+      top: 5px;
+      background: linear-gradient(155deg, #3c2a21, #211510);
+      border: 1px solid rgba(211, 171, 85, 0.36);
+      box-shadow: 0 3px 7px rgba(0, 0, 0, 0.55);
+    }
+
+    .past-card.red-edge {
+      background: linear-gradient(155deg, #6b141c, #34080d);
+      border: 2px solid #ef4444;
+      box-shadow:
+        0 0 0 1px rgba(254, 202, 202, 0.45) inset,
+        0 3px 10px rgba(220, 38, 38, 0.42);
+    }
+
+    .past-card.red-edge::after {
+      content: attr(data-mark);
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-family: var(--font-serif);
+      font-size: 9px;
+      font-weight: 800;
+      color: #fecaca;
+    }
+
+    /* --- Center Column: Easel Art Card --- */
+    .card-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .auction-card-wrap {
+      position: relative;
+      transition: transform var(--t-card) var(--ease-snap);
+    }
+
+    .auction-card {
+      position: relative;
+      width: 132px;
+      padding: 4px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #f8e6b0 0%, #c99a3a 52%, #7d5717 100%);
+      box-shadow:
+        0 12px 24px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(255, 245, 214, 0.45) inset;
+      cursor: pointer;
+    }
+
+    /* Unmistakable Crimson Frame for the 4 Red-Border End-Trigger Cards */
+    .auction-card.is-trigger {
+      background: linear-gradient(145deg, #fca5a5 0%, #dc2626 42%, #7f1d1d 100%);
+      box-shadow:
+        0 12px 26px rgba(0, 0, 0, 0.78),
+        0 0 18px rgba(239, 68, 68, 0.48),
+        0 0 0 1px rgba(254, 226, 226, 0.6) inset;
+    }
+
+    .auction-card.is-disgrace:not(.is-trigger) {
+      background: linear-gradient(145deg, #d8b4fe 0%, #6b21a8 48%, #2e1065 100%);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.78);
+    }
+
+    .auction-card-inner {
+      position: relative;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #1a120d;
+    }
+
+    .auction-card-inner img {
+      display: block;
+      width: 100%;
+      height: 152px;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .card-medal {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      min-width: 29px;
+      height: 29px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #fef08a, #b45309);
+      border: 1.5px solid #fffbeb;
+      color: #1c1005;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.65);
+    }
+
+    .auction-card.is-trigger .card-medal {
+      background: radial-gradient(circle at 30% 30%, #fecaca, #b91c1c);
+      color: #fff;
+      border-color: #fee2e2;
+    }
+
+    .auction-card.is-disgrace:not(.is-trigger) .card-medal {
+      background: radial-gradient(circle at 30% 30%, #e9d5ff, #6b21a8);
+      color: #fff;
+    }
+
+    .card-plate {
+      padding: 4px 5px 5px;
+      text-align: center;
+      background: linear-gradient(180deg, #24160f, #130b07);
+      border-top: 1px solid rgba(247, 223, 153, 0.34);
+    }
+
+    .card-plate-en {
+      font-family: var(--font-serif);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-plate-kr {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ivory);
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    /* Compact 1-line mode ribbon under card */
+    .rule-ribbon {
+      max-width: 170px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(247, 223, 153, 0.25);
+      color: var(--gold-bright);
+    }
+
+    .salon-table.avoid-mode .rule-ribbon {
+      background: rgba(153, 27, 27, 0.45);
+      border-color: rgba(248, 113, 113, 0.6);
+      color: #fecaca;
+    }
+
+    /* Result Stamp Overlay (State 4: Auction Settled) */
+    .result-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      background: rgba(12, 5, 8, 0.56);
+      backdrop-filter: blur(2px);
+      cursor: pointer;
+    }
+
+    .result-overlay.show {
+      display: flex;
+      animation: fade-in 180ms ease-out;
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .result-banner {
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, #2b1710, #160a08);
+      border: 1.5px solid var(--gold-bright);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.8);
+      text-align: center;
+      min-width: 215px;
+    }
+
+    .result-kicker {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--gold-mid);
+    }
+
+    .result-headline {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      margin-top: 3px;
+    }
+
+    .result-sub {
+      font-size: 12px;
+      color: var(--ivory);
+      margin-top: 2px;
+    }
+
+    .auto-next-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin-top: 9px;
+    }
+
+    .auto-next-fill {
+      width: 68%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-mid), var(--gold-bright));
+      border-radius: 999px;
+    }
+
+    .result-skip-hint {
+      font-size: 11px;
+      color: var(--ivory-muted);
+      margin-top: 5px;
+    }
+
+    /* --- Right Column: High Bid Plaque + My Table Bid Stack --- */
+    .bid-col {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 10px;
+      height: 100%;
+    }
+
+    .table-plaque {
+      padding: 7px 6px;
+      border-radius: 9px;
+      background: rgba(10, 5, 8, 0.56);
+      border: 1px solid rgba(211, 171, 85, 0.3);
+      text-align: center;
+    }
+
+    .plaque-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ivory-muted);
+    }
+
+    .high-bid-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .high-bid-who {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ivory);
+      margin-top: 2px;
+    }
+
+    .my-bid-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 5px;
+      min-height: 24px;
+    }
+
+    .table-note-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: var(--font-serif);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--ivory);
+      background: linear-gradient(145deg, #27635c, #143a36);
+      border: 1px solid rgba(247, 223, 153, 0.55);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .table-note-chip.rot-l { transform: rotate(-3deg); }
+    .table-note-chip.rot-r { transform: rotate(3deg); }
+
+    .table-note-chip.preview {
+      background: rgba(247, 223, 153, 0.16);
+      border: 1px dashed var(--gold-bright);
+      color: var(--gold-bright);
+      animation: pop-in 120ms var(--ease-snap);
+    }
+
+    @keyframes pop-in {
+      from { transform: translateY(6px) scale(0.9); opacity: 0.4; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .my-bid-sum {
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ivory);
+      margin-top: 4px;
+    }
+
+    .my-bid-sum.valid {
+      color: var(--emerald-soft);
+    }
+
+    /* --- Bottom Strip inside Table: My Acquired Cards (No Score Formula!) + 1-Line Feed --- */
+    .table-footer-strip {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 31px;
+      padding: 0 10px;
+      background: rgba(10, 4, 7, 0.56);
+      border-top: 1px solid rgba(211, 171, 85, 0.2);
+    }
+
+    .my-acquired-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      padding: 2px 0;
+      color: var(--ivory);
+      font-family: inherit;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .my-acquired-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ivory-muted);
+      white-space: nowrap;
+    }
+
+    .feed-line {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gold-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+
+    /* ==================== 4. HAND TRAY & THUMB DOCK ==================== */
+    .hand-dock {
+      background: linear-gradient(180deg, #1f110c 0%, #120907 100%);
+      border-top: 1.5px solid rgba(211, 171, 85, 0.34);
+      padding: 7px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 8;
+    }
+
+    .hand-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 22px;
+      padding: 0 2px;
+    }
+
+    .hand-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ivory);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hand-hint {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ivory-muted);
+    }
+
+    .clear-pill {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 223, 153, 0.35);
+      background: rgba(247, 223, 153, 0.1);
+      color: var(--gold-bright);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .clear-pill[hidden] {
+      display: none;
+    }
+
+    /* 2-Row Full-Visibility Banknote Tray (Zero Horizontal Scroll!) */
+    .banknote-tray {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    .banknote-row {
+      display: flex;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .banknote {
+      position: relative;
+      flex: 1 1 0%;
+      min-width: 0;
+      height: 55px;
+      padding: 4px 2px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(247, 223, 153, 0.45);
+      color: var(--ivory);
+      font-family: var(--font-serif);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      transition:
+        transform var(--t-tap) var(--ease-snap),
+        box-shadow var(--t-tap) ease,
+        border-color var(--t-tap) ease;
+    }
+
+    /* Inner Belle Époque Guilloché Border */
+    .banknote::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 4px;
+      border: 1px dashed rgba(247, 223, 153, 0.28);
+      pointer-events: none;
+    }
+
+    .banknote.tier-low {
+      background: linear-gradient(155deg, var(--note-low-a), var(--note-low-b));
+    }
+
+    .banknote.tier-mid {
+      background: linear-gradient(155deg, var(--note-mid-a), var(--note-mid-b));
+    }
+
+    .banknote.tier-high {
+      background: linear-gradient(155deg, var(--note-high-a), var(--note-high-b));
+    }
+
+    .banknote-num {
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    }
+
+    .banknote-unit {
+      font-family: var(--font-sans);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: rgba(246, 239, 226, 0.78);
+      margin-top: 3px;
+    }
+
+    /* Selected Banknote — tactile lift */
+    .banknote.selected {
+      transform: translateY(-7px);
+      border-color: var(--gold-bright);
+      box-shadow:
+        0 7px 0 rgba(0, 0, 0, 0.55),
+        0 0 14px rgba(247, 223, 153, 0.52);
+      z-index: 3;
+    }
+
+    .banknote.selected::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      box-shadow: 0 0 5px var(--gold-bright);
+    }
+
+    /* Committed on Table — recessed pocket showing card moved up */
+    .banknote.committed {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1.5px dashed rgba(125, 211, 252, 0.5);
+      color: rgba(186, 230, 253, 0.82);
+      cursor: default;
+    }
+
+    .banknote.committed::before {
+      display: none;
+    }
+
+    /* Spent in Earlier Auction — ghosted spatial slot */
+    .banknote.spent {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(211, 171, 85, 0.14);
+      color: rgba(200, 188, 167, 0.24);
+      cursor: not-allowed;
+    }
+
+    .banknote.spent::before {
+      display: none;
+    }
+
+    /* Bottom Thumb Action Bar (>= 48px touch target) */
+    .action-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .pass-btn, .bid-btn {
+      height: 50px;
+      border-radius: 12px;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 90ms ease, background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+    }
+
+    .pass-btn:active:not(:disabled),
+    .bid-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .pass-btn {
+      flex: 0 0 36%;
+      border: 1.5px solid rgba(246, 239, 226, 0.26);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--ivory);
+    }
+
+    .pass-btn.avoid-warn {
+      border-color: #f87171;
+      background: rgba(153, 27, 27, 0.36);
+      color: #fee2e2;
+    }
+
+    .pass-btn.avoid-armed {
+      border-color: #fecaca;
+      background: #dc2626;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(220, 38, 38, 0.55);
+    }
+
+    .bid-btn {
+      flex: 1 1 0%;
+      border: none;
+      background: linear-gradient(135deg, #fae39c 0%, #d39c34 100%);
+      color: #1c1005;
+      box-shadow: 0 4px 14px rgba(211, 156, 52, 0.34);
+    }
+
+    .bid-btn:disabled {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(211, 171, 85, 0.2);
+      color: var(--ivory-muted);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .pass-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .cta-main {
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .cta-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.85;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== LIGHTWEIGHT OVERLAYS (Popover & Sheet) ==================== */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(7, 3, 5, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet-card {
+      width: 100%;
+      background: #1b0f13;
+      border: 1.5px solid rgba(211, 171, 85, 0.42);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .sheet-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .sheet-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ivory);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .sheet-body {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ivory);
+    }
+
+    .sheet-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .sheet-action {
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(211, 171, 85, 0.28);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sheet-action.accent {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      background: rgba(211, 171, 85, 0.14);
+    }
+
+    .inspect-cards-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .inspect-pill {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(211, 171, 85, 0.16);
+      border: 1px solid rgba(211, 171, 85, 0.45);
+      color: var(--gold-bright);
+    }
+
+    .inspect-pill.red {
+      background: rgba(153, 27, 27, 0.48);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    .inspect-pill.dis {
+      background: rgba(88, 28, 135, 0.45);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+
+    .toast-float {
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(22, 11, 9, 0.94);
+      border: 1px solid var(--gold-bright);
+      color: var(--gold-bright);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+
+    .toast-float.show {
+      opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-shell">
+    <!-- External Scenario Switcher (Desktop Preview Only; hidden on <= 459px mobile) -->
+    <div class="mockup-toolbar" role="tablist" aria-label="목업 화면 상태 전환">
+      <div class="mockup-toolbar-label">360×740 모바일 정적 목업 · 지폐를 직접 탭하거나 위로 밀어 체험해 보세요</div>
+      <button type="button" class="state-btn active" data-scene="myTurnNormal">내 차례 (일반 경매)</button>
+      <button type="button" class="state-btn" data-scene="oppTurnAvoid">상대 차례 (역경매·빨간3)</button>
+      <button type="button" class="state-btn" data-scene="myTurnAvoid">내 차례 (역경매)</button>
+      <button type="button" class="state-btn" data-scene="auctionResult">경매 결과 (낙찰)</button>
+    </div>
+
+    <!-- Exact 360x740 Mobile Game Viewport -->
+    <div class="phone-frame">
+      <div class="app-viewport" id="app-viewport">
+        <!-- 1. SLIM HEADER (40px) -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="icon-btn" id="menu-btn" aria-label="메뉴 열기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+            </button>
+            <span class="brand-title">HIGH SOCIETY</span>
+          </div>
+          <div class="topbar-right">
+            <button type="button" class="icon-btn" id="rules-btn" aria-label="간단 룰북">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2-2.5 3.6"></path><circle cx="12" cy="17.2" r="0.6" fill="currentColor"></circle></svg>
+            </button>
+            <button type="button" class="icon-btn" id="sound-btn" aria-label="사운드 전환" aria-pressed="true">
+              <svg id="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.5a9 9 0 0 1 0 13"></path></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- 2. OPPONENTS STRIP (92px) -->
+        <section class="opponents-strip" id="opponents-strip" aria-label="상대 귀족 좌석"></section>
+
+        <!-- 3. CENTRAL SALON TABLE -->
+        <main class="salon-table" id="salon-table" aria-label="중앙 경매 테이블">
+          <div class="table-stage-grid">
+            <!-- Left: Remaining Deck + Past Pile (Count Red Edges by Eye) -->
+            <div class="pile-col">
+              <div class="pile-group">
+                <div class="deck-stack" id="deck-stack" aria-label="남은 경매 카드 덱"></div>
+                <span class="pile-label">남은 덱</span>
+              </div>
+              <div class="pile-group">
+                <div class="discard-fan" id="discard-fan" aria-label="지나간 카드 더미"></div>
+                <span class="pile-label">지나간 카드</span>
+              </div>
+            </div>
+
+            <!-- Center: Physical Auction Card -->
+            <div class="card-stage">
+              <div class="auction-card-wrap">
+                <div class="auction-card" id="auction-card" role="button" tabindex="0" aria-label="현재 경매 카드 상세 보기">
+                  <div class="auction-card-inner">
+                    <img id="card-img" src="../../../../assets/high-society/cards/lux-10.jpg" alt="대저택 샤토" />
+                    <span class="card-medal" id="card-medal">X</span>
+                    <div class="card-plate">
+                      <div class="card-plate-en" id="card-en">DOMAINE ROYAL</div>
+                      <div class="card-plate-kr" id="card-kr">대저택 샤토 · 10</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rule-ribbon" id="rule-ribbon">일반 경매 · 최고가 낙찰</div>
+            </div>
+
+            <!-- Right: Highest Bid + My Committed Banknotes on Felt -->
+            <div class="bid-col">
+              <div class="table-plaque">
+                <div class="plaque-label">현재 최고 입찰</div>
+                <div class="high-bid-val" id="high-bid-val">12,000 F</div>
+                <div class="high-bid-who" id="high-bid-who">
+                  <span class="seat-dot" style="background:#34d399"></span>모로
+                </div>
+              </div>
+              <div class="table-plaque">
+                <div class="plaque-label">내가 깐 돈</div>
+                <div class="my-bid-chips" id="my-bid-chips"></div>
+                <div class="my-bid-sum" id="my-bid-sum">10,000 F</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Footer: My Acquired Cards (No Score Formula!) + 1-Line Recent Action -->
+          <div class="table-footer-strip">
+            <button type="button" class="my-acquired-btn" id="my-acquired-btn" aria-label="내 획득 카드 보기">
+              <span class="my-acquired-label">내 카드</span>
+              <span id="my-acquired-tokens" style="display:inline-flex;gap:3px;"></span>
+            </button>
+            <div class="feed-line" id="feed-line">모로 12,000F 입찰</div>
+          </div>
+
+          <!-- Settled Result Overlay (Scene 4) -->
+          <div class="result-overlay" id="result-overlay" role="button" tabindex="0" aria-label="탭하여 다음 카드로 진행">
+            <div class="result-banner">
+              <div class="result-kicker">AUCTION SETTLED</div>
+              <div class="result-headline" id="result-headline">낙찰! · 플레이어 (나)</div>
+              <div class="result-sub" id="result-sub">명예 ×2 획득 · 18,000 F 지불</div>
+              <div class="auto-next-track"><div class="auto-next-fill"></div></div>
+              <div class="result-skip-hint">잠시 후 자동 진행 · 탭하여 바로 다음 카드</div>
+            </div>
+          </div>
+        </main>
+
+        <!-- 4. HAND TRAY & THUMB ACTION DOCK -->
+        <section class="hand-dock" aria-label="내 프랑 지폐와 입찰 조작">
+          <div class="hand-meta-row">
+            <div class="hand-title">
+              <span id="hand-count-label">내 지폐 · 7장 남음</span>
+              <span class="hand-hint" id="hand-hint">탭/위로 밀어 선택</span>
+            </div>
+            <button type="button" class="clear-pill" id="clear-btn" hidden>초기화</button>
+          </div>
+
+          <div class="banknote-tray" id="banknote-tray">
+            <div class="banknote-row" id="row-low"></div>
+            <div class="banknote-row" id="row-high"></div>
+          </div>
+
+          <div class="action-bar">
+            <button type="button" class="pass-btn" id="pass-btn">
+              <span class="cta-main" id="pass-main">패스</span>
+              <span class="cta-sub" id="pass-sub">10k 회수</span>
+            </button>
+            <button type="button" class="bid-btn" id="bid-btn">
+              <span class="cta-main" id="bid-main">12,000 F 초과 선택</span>
+              <span class="cta-sub" id="bid-sub">지폐를 탭해 추가하세요</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Transient Feedback Toast -->
+        <div class="toast-float" id="toast-float" role="status" aria-live="polite"></div>
+
+        <!-- Bottom Sheet (Menu / Rules / Card Inspection) -->
+        <div class="sheet-backdrop" id="sheet-backdrop" aria-hidden="true">
+          <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+            <div class="sheet-head">
+              <div class="sheet-title" id="sheet-title">메뉴</div>
+              <button type="button" class="sheet-close" id="sheet-close" aria-label="닫기">
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+            <div class="sheet-body" id="sheet-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const LOW_DENOMS = [1, 2, 3, 4, 6];
+      const HIGH_DENOMS = [8, 10, 12, 15, 20, 25];
+      const CARD_BASE = "../../../../assets/high-society/cards/";
+
+      const SCENES = {
+        myTurnNormal: {
+          mode: "NORMAL",
+          isMyTurn: true,
+          isResult: false,
+          deckThin: false,
+          pastNormalCount: 4,
+          pastRedMarks: ["×2"],
+          card: {
+            img: CARD_BASE + "lux-10.jpg",
+            medal: "X",
+            en: "DOMAINE ROYAL",
+            kr: "대저택 샤토 · 10",
+            isTrigger: false,
+            isDisgrace: false
+          },
+          ribbon: "일반 경매 · 최고가 낙찰",
+          highestBid: 12,
+          highestBidder: { name: "모로", color: "#34d399" },
+          feed: "모로 12,000 F 입찰",
+          mySpent: [3, 15],
+          myCommitted: [4, 6],
+          mySelected: [8],
+          myAcquired: [
+            { label: "IV", full: "살롱 명화 (+4)", type: "lux" },
+            { label: "VIII", full: "순종 승마 (+8)", type: "lux" }
+          ],
+          opponents: [
+            {
+              name: "보몽", color: "#60a5fa", cardsLeft: 7, status: "passed", bidText: "패스",
+              acquired: [
+                { label: "III", full: "오리엔트 특급 (+3)", type: "lux" },
+                { label: "×2", full: "명예 ×2 (빨간 테두리)", type: "red" }
+              ]
+            },
+            {
+              name: "모로", color: "#34d399", cardsLeft: 6, status: "leading", bidText: "12,000 ★",
+              acquired: [{ label: "V", full: "왕실 보석 (+5)", type: "lux" }]
+            },
+            {
+              name: "뒤발", color: "#c084fc", cardsLeft: 8, status: "bid", bidText: "8,000",
+              acquired: [
+                { label: "VII", full: "리비에라 요트 (+7)", type: "lux" },
+                { label: "-5", full: "유행 지남 (-5점)", type: "dis" }
+              ]
+            }
+          ]
+        },
+
+        oppTurnAvoid: {
+          mode: "AVOID",
+          isMyTurn: false,
+          activeOppIndex: 1,
+          isResult: false,
+          deckThin: true,
+          pastNormalCount: 6,
+          pastRedMarks: ["×2", "×2", "÷2"],
+          card: {
+            img: CARD_BASE + "disgrace-scandale.jpg",
+            medal: "÷2",
+            en: "SCANDALE",
+            kr: "스캔들 · 점수 절반",
+            isTrigger: true,
+            isDisgrace: true
+          },
+          ribbon: "역경매 · 첫 패스 인수 / 입찰금 소멸",
+          highestBid: 6,
+          highestBidder: { name: "보몽", color: "#60a5fa" },
+          feed: "빨간 테두리 카드 공개! 보몽 6k",
+          mySpent: [1, 3, 10, 15],
+          myCommitted: [2],
+          mySelected: [],
+          myAcquired: [
+            { label: "IV", full: "살롱 명화 (+4)", type: "lux" },
+            { label: "X", full: "대저택 샤토 (+10)", type: "lux" },
+            { label: "×2", full: "명예 ×2 (빨간 테두리)", type: "red" }
+          ],
+          opponents: [
+            {
+              name: "보몽", color: "#60a5fa", cardsLeft: 5, status: "leading", bidText: "6,000 ★",
+              acquired: [
+                { label: "III", full: "오리엔트 특급 (+3)", type: "lux" },
+                { label: "×2", full: "명예 ×2 (빨간 테두리)", type: "red" }
+              ]
+            },
+            {
+              name: "모로", color: "#34d399", cardsLeft: 5, status: "thinking", bidText: "고민 중…",
+              acquired: [
+                { label: "V", full: "왕실 보석 (+5)", type: "lux" },
+                { label: "IX", full: "그랑 오페라 (+9)", type: "lux" }
+              ]
+            },
+            {
+              name: "뒤발", color: "#c084fc", cardsLeft: 6, status: "bid", bidText: "4,000",
+              acquired: [
+                { label: "VII", full: "리비에라 요트 (+7)", type: "lux" },
+                { label: "-5", full: "유행 지남 (-5점)", type: "dis" }
+              ]
+            }
+          ]
+        },
+
+        myTurnAvoid: {
+          mode: "AVOID",
+          isMyTurn: true,
+          isResult: false,
+          deckThin: false,
+          pastNormalCount: 5,
+          pastRedMarks: ["×2", "×2"],
+          card: {
+            img: CARD_BASE + "disgrace-passe.jpg",
+            medal: "-5",
+            en: "PASSÉ",
+            kr: "유행 지남 · -5점",
+            isTrigger: false,
+            isDisgrace: true
+          },
+          ribbon: "역경매 · 첫 패스 인수 / 입찰금 소멸",
+          highestBid: 4,
+          highestBidder: { name: "뒤발", color: "#c084fc" },
+          feed: "뒤발 4,000 F 회피 입찰",
+          mySpent: [3, 12, 15],
+          myCommitted: [2],
+          mySelected: [],
+          myAcquired: [
+            { label: "IV", full: "살롱 명화 (+4)", type: "lux" },
+            { label: "VIII", full: "순종 승마 (+8)", type: "lux" }
+          ],
+          opponents: [
+            {
+              name: "보몽", color: "#60a5fa", cardsLeft: 6, status: "bid", bidText: "3,000",
+              acquired: [
+                { label: "III", full: "오리엔트 특급 (+3)", type: "lux" },
+                { label: "×2", full: "명예 ×2 (빨간 테두리)", type: "red" }
+              ]
+            },
+            {
+              name: "모로", color: "#34d399", cardsLeft: 6, status: "bid", bidText: "1,000",
+              acquired: [
+                { label: "V", full: "왕실 보석 (+5)", type: "lux" },
+                { label: "×2", full: "명예 ×2 (빨간 테두리)", type: "red" }
+              ]
+            },
+            {
+              name: "뒤발", color: "#c084fc", cardsLeft: 7, status: "leading", bidText: "4,000 ★",
+              acquired: [{ label: "VII", full: "리비에라 요트 (+7)", type: "lux" }]
+            }
+          ]
+        },
+
+        auctionResult: {
+          mode: "NORMAL",
+          isMyTurn: false,
+          isResult: true,
+          deckThin: false,
+          pastNormalCount: 5,
+          pastRedMarks: ["×2", "×2"],
+          card: {
+            img: CARD_BASE + "prestige-x2.jpg",
+            medal: "×2",
+            en: "BELLE ÉPOQUE",
+            kr: "명예 · 점수 2배",
+            isTrigger: true,
+            isDisgrace: false
+          },
+          ribbon: "빨간 테두리 카드 · 낙찰 완료",
+          highestBid: 18,
+          highestBidder: { name: "나", color: "#eab308" },
+          feed: "나 → 명예 ×2 낙찰 (18,000 F)",
+          resultHeadline: "낙찰! · 플레이어 (나)",
+          resultSub: "명예 ×2 획득 · 18,000 F 지불",
+          mySpent: [3, 4, 6, 8, 15],
+          myCommitted: [],
+          mySelected: [],
+          myAcquired: [
+            { label: "IV", full: "살롱 명화 (+4)", type: "lux" },
+            { label: "VIII", full: "순종 승마 (+8)", type: "lux" },
+            { label: "×2", full: "명예 ×2 (빨간 테두리)", type: "red" }
+          ],
+          opponents: [
+            {
+              name: "보몽", color: "#60a5fa", cardsLeft: 7, status: "passed", bidText: "패스",
+              acquired: [
+                { label: "III", full: "오리엔트 특급 (+3)", type: "lux" },
+                { label: "×2", full: "명예 ×2 (빨간 테두리)", type: "red" }
+              ]
+            },
+            {
+              name: "모로", color: "#34d399", cardsLeft: 7, status: "passed", bidText: "패스",
+              acquired: [{ label: "V", full: "왕실 보석 (+5)", type: "lux" }]
+            },
+            {
+              name: "뒤발", color: "#c084fc", cardsLeft: 8, status: "passed", bidText: "패스",
+              acquired: [{ label: "VII", full: "리비에라 요트 (+7)", type: "lux" }]
+            }
+          ]
+        }
+      };
+
+      let currentSceneKey = "myTurnNormal";
+      let state = cloneScene(SCENES[currentSceneKey]);
+      let soundOn = true;
+      let avoidPassArmed = false;
+      let avoidPassTimer = null;
+      let toastTimer = null;
+
+      function cloneScene(src) {
+        return JSON.parse(JSON.stringify(src));
+      }
+
+      function fmtF(k) {
+        return (k * 1000).toLocaleString("en-US") + " F";
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast-float");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      function resetAvoidArm() {
+        avoidPassArmed = false;
+        clearTimeout(avoidPassTimer);
+      }
+
+      function renderOpponents() {
+        const strip = document.getElementById("opponents-strip");
+        strip.innerHTML = "";
+        state.opponents.forEach((opp, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "opp-seat" +
+            (state.activeOppIndex === idx ? " is-active" : "") +
+            (opp.status === "passed" ? " is-passed" : "");
+          btn.style.setProperty("--seat-color", opp.color);
+          btn.setAttribute("aria-label", `${opp.name}, 남은 지폐 ${opp.cardsLeft}장, ${opp.bidText}`);
+
+          const pillClass =
+            opp.status === "leading" ? "bid-pill leading" :
+            opp.status === "passed" ? "bid-pill passed" :
+            opp.status === "thinking" ? "bid-pill thinking" : "bid-pill";
+
+          const tokensHtml = opp.acquired.length
+            ? opp.acquired.map(c =>
+                `<span class="mini-token ${c.type === "red" ? "is-red" : c.type === "dis" ? "is-disgrace" : ""}">${c.label}</span>`
+              ).join("")
+            : `<span class="mini-token-empty">카드 없음</span>`;
+
+          btn.innerHTML = `
+            <div class="opp-top">
+              <span class="opp-name"><span class="seat-dot"></span>${opp.name}</span>
+              <span class="card-count-badge" title="남은 돈 카드 장수"><span class="mini-card-icon"></span>${opp.cardsLeft}</span>
+            </div>
+            <div class="opp-bid-row">
+              <span class="${pillClass}">${opp.bidText}</span>
+            </div>
+            <div class="opp-cards-row">${tokensHtml}</div>
+          `;
+
+          btn.addEventListener("click", () => openInspectSheet(opp.name, opp.acquired, opp.cardsLeft));
+          strip.appendChild(btn);
+        });
+      }
+
+      function renderDiscardFan() {
+        const fan = document.getElementById("discard-fan");
+        fan.innerHTML = "";
+
+        // Base neutral past cards (stacked quietly beneath)
+        const baseAngles = [-8, -2, 4];
+        const baseShown = Math.min(3, state.pastNormalCount);
+        for (let i = 0; i < baseShown; i++) {
+          const el = document.createElement("div");
+          el.className = "past-card";
+          el.style.transform = `translate(${i * 1.5 - 2}px, ${i * 1.2}px) rotate(${baseAngles[i]}deg)`;
+          fan.appendChild(el);
+        }
+
+        // Red-border trigger cards fan out visibly so players count them by eye
+        const redOffsets = [
+          { x: -6, y: 2, r: -14 },
+          { x: 2, y: -1, r: -2 },
+          { x: 10, y: 2, r: 12 }
+        ];
+        state.pastRedMarks.forEach((mark, i) => {
+          const off = redOffsets[i] || redOffsets[2];
+          const el = document.createElement("div");
+          el.className = "past-card red-edge";
+          el.dataset.mark = mark;
+          el.style.transform = `translate(${off.x}px, ${off.y}px) rotate(${off.r}deg)`;
+          fan.appendChild(el);
+        });
+      }
+
+      function renderTable() {
+        const table = document.getElementById("salon-table");
+        table.classList.toggle("avoid-mode", state.mode === "AVOID");
+        document.getElementById("deck-stack").classList.toggle("thin", Boolean(state.deckThin));
+        renderDiscardFan();
+
+        const cardEl = document.getElementById("auction-card");
+        cardEl.className = "auction-card" +
+          (state.card.isTrigger ? " is-trigger" : "") +
+          (state.card.isDisgrace ? " is-disgrace" : "");
+        document.getElementById("card-img").src = state.card.img;
+        document.getElementById("card-img").alt = state.card.kr;
+        document.getElementById("card-medal").textContent = state.card.medal;
+        document.getElementById("card-en").textContent = state.card.en;
+        document.getElementById("card-kr").textContent = state.card.kr;
+        document.getElementById("rule-ribbon").textContent = state.ribbon;
+
+        document.getElementById("high-bid-val").textContent = fmtF(state.highestBid);
+        document.getElementById("high-bid-who").innerHTML =
+          `<span class="seat-dot" style="background:${state.highestBidder.color}"></span>${state.highestBidder.name}`;
+
+        // My committed + preview chips on table
+        const chipsEl = document.getElementById("my-bid-chips");
+        chipsEl.innerHTML = "";
+        state.myCommitted.forEach((v, idx) => {
+          const span = document.createElement("span");
+          span.className = "table-note-chip " + (idx % 2 === 0 ? "rot-l" : "rot-r");
+          span.textContent = v + "k";
+          chipsEl.appendChild(span);
+        });
+        state.mySelected.forEach(v => {
+          const span = document.createElement("span");
+          span.className = "table-note-chip preview";
+          span.textContent = "+" + v + "k";
+          chipsEl.appendChild(span);
+        });
+        if (state.myCommitted.length === 0 && state.mySelected.length === 0) {
+          chipsEl.innerHTML = `<span class="mini-token-empty">없음</span>`;
+        }
+
+        const committedSum = state.myCommitted.reduce((s, x) => s + x, 0);
+        const selectedSum = state.mySelected.reduce((s, x) => s + x, 0);
+        const totalBid = committedSum + selectedSum;
+        const sumEl = document.getElementById("my-bid-sum");
+        sumEl.textContent = fmtF(totalBid);
+        sumEl.classList.toggle("valid", selectedSum > 0 && totalBid > state.highestBid);
+
+        // My acquired tokens (NO calculated score!)
+        const myTokens = document.getElementById("my-acquired-tokens");
+        myTokens.innerHTML = state.myAcquired.map(c =>
+          `<span class="mini-token ${c.type === "red" ? "is-red" : c.type === "dis" ? "is-disgrace" : ""}">${c.label}</span>`
+        ).join("");
+        document.getElementById("feed-line").textContent = state.feed;
+
+        // Result overlay
+        const overlay = document.getElementById("result-overlay");
+        overlay.classList.toggle("show", Boolean(state.isResult));
+        if (state.isResult) {
+          document.getElementById("result-headline").textContent = state.resultHeadline;
+          document.getElementById("result-sub").textContent = state.resultSub;
+        }
+      }
+
+      function toggleDenom(v) {
+        if (state.isResult) return;
+        const idx = state.mySelected.indexOf(v);
+        if (idx >= 0) {
+          state.mySelected.splice(idx, 1);
+        } else {
+          state.mySelected.push(v);
+          state.mySelected.sort((a, b) => a - b);
+        }
+        resetAvoidArm();
+        if (navigator.vibrate && soundOn) navigator.vibrate(6);
+        renderAll();
+      }
+
+      function createNoteButton(v) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const tier = v <= 4 ? "tier-low" : v <= 12 ? "tier-mid" : "tier-high";
+        const isSpent = state.mySpent.includes(v);
+        const isCommitted = state.myCommitted.includes(v);
+        const isSelected = state.mySelected.includes(v);
+
+        btn.className = "banknote " + tier +
+          (isSpent ? " spent" : "") +
+          (isCommitted ? " committed" : "") +
+          (isSelected ? " selected" : "");
+
+        if (isSpent) {
+          btn.disabled = true;
+          btn.innerHTML = `<span class="banknote-num">${v}k</span><span class="banknote-unit">지불됨</span>`;
+        } else if (isCommitted) {
+          btn.disabled = true;
+          btn.innerHTML = `<span class="banknote-num">${v}k</span><span class="banknote-unit">테이블</span>`;
+        } else {
+          btn.setAttribute("aria-pressed", String(isSelected));
+          btn.innerHTML = `<span class="banknote-num">${v}k</span><span class="banknote-unit">${v},000</span>`;
+
+          // Tap + Flick-Up Gesture (works cleanly on mobile & desktop pointer)
+          let startY = null;
+          let handledFlick = false;
+
+          btn.addEventListener("pointerdown", (e) => {
+            startY = e.clientY;
+            handledFlick = false;
+          });
+          btn.addEventListener("pointermove", (e) => {
+            if (startY === null || handledFlick) return;
+            const dy = e.clientY - startY;
+            if (dy < -22 && !isSelected) {
+              handledFlick = true;
+              startY = null;
+              toggleDenom(v);
+            } else if (dy > 22 && isSelected) {
+              handledFlick = true;
+              startY = null;
+              toggleDenom(v);
+            }
+          });
+          btn.addEventListener("pointerup", () => { startY = null; });
+          btn.addEventListener("pointercancel", () => { startY = null; });
+          btn.addEventListener("click", () => {
+            if (handledFlick) {
+              handledFlick = false;
+              return;
+            }
+            toggleDenom(v);
+          });
+        }
+        return btn;
+      }
+
+      function renderHandAndActions() {
+        const remainingCount = 11 - state.mySpent.length - state.myCommitted.length;
+        document.getElementById("hand-count-label").textContent = `내 지폐 · ${remainingCount}장 남음`;
+        document.getElementById("hand-hint").textContent = state.isMyTurn ? "탭/위로 밀어 선택" : (state.isResult ? "다음 라운드 준비" : "미리 선택 가능");
+        document.getElementById("clear-btn").hidden = state.mySelected.length === 0;
+
+        const rowLow = document.getElementById("row-low");
+        const rowHigh = document.getElementById("row-high");
+        rowLow.innerHTML = "";
+        rowHigh.innerHTML = "";
+        LOW_DENOMS.forEach(v => rowLow.appendChild(createNoteButton(v)));
+        HIGH_DENOMS.forEach(v => rowHigh.appendChild(createNoteButton(v)));
+
+        const committedSum = state.myCommitted.reduce((s, x) => s + x, 0);
+        const selectedSum = state.mySelected.reduce((s, x) => s + x, 0);
+        const totalBid = committedSum + selectedSum;
+        const canBid = state.isMyTurn && !state.isResult && selectedSum > 0 && totalBid > state.highestBid;
+
+        const passBtn = document.getElementById("pass-btn");
+        const passMain = document.getElementById("pass-main");
+        const passSub = document.getElementById("pass-sub");
+        const bidBtn = document.getElementById("bid-btn");
+        const bidMain = document.getElementById("bid-main");
+        const bidSub = document.getElementById("bid-sub");
+
+        passBtn.disabled = !state.isMyTurn || state.isResult;
+        passBtn.classList.toggle("avoid-warn", state.mode === "AVOID" && state.isMyTurn && !avoidPassArmed);
+        passBtn.classList.toggle("avoid-armed", state.mode === "AVOID" && state.isMyTurn && avoidPassArmed);
+
+        if (state.mode === "AVOID") {
+          passMain.textContent = avoidPassArmed ? "정말 인수?" : "패스";
+          passSub.textContent = avoidPassArmed ? "다시 탭해 확정" : "벌칙 공짜 인수";
+        } else {
+          passMain.textContent = "패스";
+          passSub.textContent = committedSum > 0 ? `${committedSum}k 회수` : "포기";
+        }
+
+        bidBtn.disabled = !canBid;
+        if (state.isResult) {
+          bidMain.textContent = "다음 카드 진행 중…";
+          bidSub.textContent = "위 결과 배너를 탭해 스킵";
+        } else if (!state.isMyTurn) {
+          const activeOpp = state.opponents[state.activeOppIndex];
+          bidMain.textContent = `${activeOpp ? activeOpp.name : "상대"} 차례`;
+          bidSub.textContent = selectedSum > 0 ? `예약 선택 +${selectedSum}k (총 ${totalBid}k)` : "내 차례 전 지폐 미리 선택 가능";
+        } else if (canBid) {
+          bidMain.textContent = `${fmtF(totalBid)} 입찰`;
+          bidSub.textContent = committedSum > 0 ? `깐 ${committedSum}k + 추가 ${selectedSum}k` : `지폐 ${state.mySelected.length}장 테이블에 투척`;
+        } else {
+          bidMain.textContent = `${fmtF(state.highestBid)} 초과 필요`;
+          bidSub.textContent = selectedSum > 0 ? `현재 합계 ${fmtF(totalBid)} (부족)` : "손패에서 지폐를 탭하세요";
+        }
+      }
+
+      function renderAll() {
+        renderOpponents();
+        renderTable();
+        renderHandAndActions();
+      }
+
+      function loadScene(key) {
+        currentSceneKey = key;
+        state = cloneScene(SCENES[key]);
+        resetAvoidArm();
+        document.querySelectorAll(".state-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.scene === key);
+        });
+        renderAll();
+      }
+
+      // Sheet Helpers
+      function openSheet(title, html) {
+        document.getElementById("sheet-title").textContent = title;
+        document.getElementById("sheet-body").innerHTML = html;
+        const backdrop = document.getElementById("sheet-backdrop");
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+      }
+
+      function closeSheet() {
+        const backdrop = document.getElementById("sheet-backdrop");
+        backdrop.classList.remove("open");
+        backdrop.setAttribute("aria-hidden", "true");
+      }
+
+      function openInspectSheet(name, cards, cardsLeft) {
+        const listHtml = cards.length
+          ? cards.map(c => `<span class="inspect-pill ${c.type === "red" ? "red" : c.type === "dis" ? "dis" : ""}">${c.full}</span>`).join("")
+          : `<span style="color:var(--ivory-muted)">아직 획득한 카드가 없습니다.</span>`;
+        const extra = typeof cardsLeft === "number"
+          ? `<div style="margin-bottom:8px;color:var(--ivory-muted)">남은 지폐 <strong>${cardsLeft}장</strong> (액면가 비공개)</div>`
+          : `<div style="margin-bottom:8px;color:var(--ivory-muted)">실물 테이블처럼 점수 합계는 직접 암산합니다.</div>`;
+        openSheet(`${name}의 공개 카드`, `${extra}<div class="inspect-cards-list">${listHtml}</div>`);
+      }
+
+      // Interactions
+      document.querySelectorAll(".state-btn").forEach(btn => {
+        btn.addEventListener("click", () => loadScene(btn.dataset.scene));
+      });
+
+      document.getElementById("clear-btn").addEventListener("click", () => {
+        state.mySelected = [];
+        renderAll();
+      });
+
+      document.getElementById("bid-btn").addEventListener("click", () => {
+        const added = [...state.mySelected];
+        if (!added.length) return;
+        state.myCommitted.push(...added);
+        state.myCommitted.sort((a, b) => a - b);
+        state.mySelected = [];
+        const newTotal = state.myCommitted.reduce((s, x) => s + x, 0);
+        state.highestBid = newTotal;
+        state.highestBidder = { name: "나", color: "#eab308" };
+        state.feed = `나 ${fmtF(newTotal)} 입찰!`;
+        if (navigator.vibrate && soundOn) navigator.vibrate(14);
+        showToast(`${fmtF(newTotal)} 테이블에 투척!`);
+        renderAll();
+      });
+
+      document.getElementById("pass-btn").addEventListener("click", () => {
+        if (state.mode === "AVOID" && !avoidPassArmed) {
+          avoidPassArmed = true;
+          renderHandAndActions();
+          clearTimeout(avoidPassTimer);
+          avoidPassTimer = setTimeout(() => {
+            avoidPassArmed = false;
+            renderHandAndActions();
+          }, 2500);
+          return;
+        }
+        resetAvoidArm();
+        const recovered = state.myCommitted.reduce((s, x) => s + x, 0);
+        state.myCommitted = [];
+        state.mySelected = [];
+        if (navigator.vibrate && soundOn) navigator.vibrate([8, 28, 8]);
+        if (state.mode === "AVOID") {
+          state.feed = "나 패스 · 불명예 카드 인수";
+          showToast("불명예 인수 · 내 지폐 회수!");
+        } else {
+          state.feed = recovered > 0 ? `나 패스 (${recovered}k 회수)` : "나 패스";
+          showToast(recovered > 0 ? `${recovered}k 손패로 회수!` : "경매 패스");
+        }
+        renderAll();
+      });
+
+      document.getElementById("result-overlay").addEventListener("click", () => {
+        loadScene("myTurnNormal");
+        showToast("다음 경매 카드 공개!");
+      });
+
+      document.getElementById("my-acquired-btn").addEventListener("click", () => {
+        openInspectSheet("플레이어 (나)", state.myAcquired);
+      });
+
+      document.getElementById("auction-card").addEventListener("click", () => {
+        const note = state.card.isTrigger
+          ? "빨간 테두리 카드(4장 중 1장)입니다. 4번째 빨간 카드가 공개되는 순간 경매 없이 즉시 게임이 끝납니다."
+          : state.card.isDisgrace
+          ? "불명예 역경매 카드입니다. 가장 먼저 패스하는 사람이 공짜로 떠안고, 나머지는 테이블에 낸 돈을 잃습니다."
+          : "명품 카드입니다. 최고 입찰자가 낙찰받고 낸 돈을 버리며, 패스한 사람은 돈을 돌려받습니다.";
+        openSheet(state.card.kr, `<p style="margin:0">${note}</p>`);
+      });
+
+      document.getElementById("menu-btn").addEventListener("click", () => {
+        openSheet("살롱 메뉴", `
+          <div style="font-size:11.5px;color:var(--ivory-muted);margin-bottom:8px">기존 상단 14개 버튼을 이곳으로 수납해 테이블을 넓혔습니다.</div>
+          <div class="sheet-menu-grid">
+            <button type="button" class="sheet-action accent" onclick="window._mockLoad('myTurnNormal')">시안: 내 차례(일반)</button>
+            <button type="button" class="sheet-action accent" onclick="window._mockLoad('oppTurnAvoid')">시안: 상대(역경매)</button>
+            <button type="button" class="sheet-action accent" onclick="window._mockLoad('myTurnAvoid')">시안: 내 차례(역경매)</button>
+            <button type="button" class="sheet-action accent" onclick="window._mockLoad('auctionResult')">시안: 낙찰 결과</button>
+            <button type="button" class="sheet-action" onclick="window._mockClose()">속도: 빠름 (340ms)</button>
+            <button type="button" class="sheet-action" onclick="window._mockClose()">새 게임 / 허브</button>
+          </div>
+        `);
+      });
+
+      document.getElementById("rules-btn").addEventListener("click", () => {
+        openSheet("10초 핵심 규칙", `
+          <ul style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:6px">
+            <li><strong>거스름돈 없음</strong>: 11장 지폐(1k~25k)를 추가해 최고가를 넘깁니다.</li>
+            <li><strong>빨간 테두리 4장 즉시 종료</strong>: 명예(×2) 3장 + 스캔들(÷2) 1장 중 4번째가 나오면 경매 없이 즉시 종료!</li>
+            <li><strong>꼴찌 부자 탈락</strong>: 종료 시 남은 돈이 가장 적은 사람(공동 최저 포함)은 점수와 무관하게 탈락합니다.</li>
+            <li><strong>불명예 역경매</strong>: 첫 패스자가 벌칙을 공짜로 받고, 입찰한 나머지는 돈을 모두 잃습니다.</li>
+          </ul>
+        `);
+      });
+
+      document.getElementById("sound-btn").addEventListener("click", () => {
+        soundOn = !soundOn;
+        const btn = document.getElementById("sound-btn");
+        btn.setAttribute("aria-pressed", String(soundOn));
+        document.getElementById("sound-icon").innerHTML = soundOn
+          ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.5a9 9 0 0 1 0 13"></path>`
+          : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>`;
+        showToast(soundOn ? "사운드 · 햅틱 ON" : "음소거");
+      });
+
+      document.getElementById("sheet-close").addEventListener("click", closeSheet);
+      document.getElementById("sheet-backdrop").addEventListener("click", (e) => {
+        if (e.target.id === "sheet-backdrop") closeSheet();
+      });
+
+      window._mockLoad = (k) => { closeSheet(); loadScene(k); };
+      window._mockClose = closeSheet;
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
