@@ -35,6 +35,9 @@
         linear-gradient(180deg, #1b2a52 0%, #111b36 55%, #0a1020 100%);
       border-bottom: 1px solid rgba(229, 192, 123, 0.45);
     }
+    .stage-triad.has-photo .art-svg-scene { display: none; }
+    .stage-triad.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-triad.has-photo .card-stage-kicker, .stage-triad.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
       border: 1px solid rgba(229, 192, 123, 0.55);
@@ -797,6 +800,7 @@
         <div class="card-art-stage stage-triad">
           <span class="card-stage-kicker kicker-triad">#09 TRIAD</span>
           <span class="card-stage-specs">2인 · 5분</span>
+          <img class="stage-photo" src="assets/triad/hub-card.webp" alt="진흙 전장에서 마주 선 두 대의 탱크 사이에 공격(빨강)·방어(파랑)·투자(초록)의 빛이 삼각 순환 고리를 이루는 Triad 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="art-svg-scene">
             <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="공격, 방어, 투자가 서로 이기는 삼각 상성 그림">
