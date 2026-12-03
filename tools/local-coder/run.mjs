@@ -57,18 +57,32 @@ function buildPrompt(feedback) {
 }
 
 async function ask(prompt) {
+  // 스트리밍으로 받는다: 비스트리밍은 생성이 길면 fetch 헤더 대기 제한(300초)에 걸려 끊긴다
   const res = await fetch(`${host}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model,
-      stream: false,
+      stream: true,
       options: { temperature: 0.2, num_ctx: Number(args.ctx || 8192) },
       messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
     }),
   });
   if (!res.ok) throw new Error(`Ollama 오류 ${res.status}: ${await res.text()}`);
-  return (await res.json()).message.content;
+  const dec = new TextDecoder();
+  let buf = '', out = '';
+  for await (const chunk of res.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf(String.fromCharCode(10))) >= 0) {
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+      if (!line) continue;
+      const j = JSON.parse(line);
+      if (j.error) throw new Error(`Ollama 오류: ${j.error}`);
+      if (j.message && j.message.content) out += j.message.content;
+    }
+  }
+  return out;
 }
 
 // `### FILE: name` 뒤의 첫 코드 블록을 꺼낸다.

@@ -38,6 +38,13 @@
     .stage-triad.has-photo .art-svg-scene { display: none; }
     .stage-triad.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-triad.has-photo .card-stage-kicker, .stage-triad.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    /* #10 아줄, #11 장미전쟁 카드 */
+    .stage-azul { background: radial-gradient(80% 70% at 50% 30%, rgba(47,111,214,.25) 0%, rgba(47,111,214,0) 70%), linear-gradient(180deg, #142a4a 0%, #0c1a30 100%); border-bottom: 1px solid rgba(232,196,106,.45); }
+    .stage-rose-king { background: radial-gradient(80% 70% at 50% 30%, rgba(179,32,46,.25) 0%, rgba(179,32,46,0) 70%), linear-gradient(180deg, #3a1d18 0%, #1a100d 100%); border-bottom: 1px solid rgba(227,181,71,.45); }
+    .stage-azul.has-photo::before, .stage-rose-king.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-azul.has-photo .card-stage-kicker, .stage-azul.has-photo .card-stage-specs, .stage-rose-king.has-photo .card-stage-kicker, .stage-rose-king.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-azul { background: rgba(47,111,214,.22); border: 1px solid rgba(120,170,240,.6); color: #cfe0ff; }
+    .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
       border: 1px solid rgba(229, 192, 123, 0.55);
@@ -63,7 +70,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>9개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>11개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -856,6 +863,84 @@
           </div>
         </div>
       </article>
+      <!-- #10 아줄 카드 -->
+      <article class="shelf-card" id="card-azul">
+        <div class="card-art-stage stage-azul">
+          <span class="card-stage-kicker kicker-azul">#10 AZUL</span>
+          <span class="card-stage-specs">2~4인 · 30분</span>
+          <img class="stage-photo" src="assets/azul/hub-card.webp" alt="도자기 공장 원판 위에 놓인 파랑·노랑·빨강·검정·흰색 아줄레주 타일과 궁전 벽 모자이크" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">아줄</h3>
+            <span class="card-en-title">Azul: Tiles of Évora</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2~4인 (vs AI)</span>
+            <span>⏱️ 30분</span>
+            <span>⚖️ 입문 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            공장에서 <strong>한 가지 색 타일을 모두</strong> 가져와 계단 줄을 채우고, 라운드가 끝나면 벽에 붙이며 점수를 얻으세요. 넘친 타일은 바닥에 떨어져 감점! <strong>남이 남긴 타일까지 계산하는</strong> 타일 놓기의 정석.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#타일놓기</span>
+            <span class="chip">#드래프트</span>
+            <span class="chip">#패턴완성</span>
+            <span class="chip">#2~4인</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="azul/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="azul" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
+      <!-- #11 장미전쟁 카드 -->
+      <article class="shelf-card" id="card-rose-king">
+        <div class="card-art-stage stage-rose-king">
+          <span class="card-stage-kicker kicker-rose-king">#11 ROSE KING</span>
+          <span class="card-stage-specs">2인 · 20분</span>
+          <img class="stage-photo" src="assets/rose-king/hub-card.webp" alt="붉은 장미와 흰 장미 가문이 금관을 사이에 두고 격자 전장에서 맞선 장미전쟁 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">장미전쟁</h3>
+            <span class="card-en-title">The Rose King</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2인 (vs AI)</span>
+            <span>⏱️ 20분</span>
+            <span>⚖️ 입문~중급 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            카드를 내면 <strong>왕관</strong>이 그 방향으로 움직이고, 도착한 칸에 내 장미를 심어요. 이어진 영토는 <strong>칸 수의 제곱</strong>으로 점수가 되고, 영웅 카드로 상대 장미를 빼앗을 수도! 서로의 카드가 모두 보이는 <strong>수읽기 대결</strong>.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#영역싸움</span>
+            <span class="chip">#완전정보</span>
+            <span class="chip">#제곱점수</span>
+            <span class="chip">#2인전용</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="rose-king/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="rose-king" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -864,7 +949,7 @@
         <div class="roadmap-title-col">
           <span class="roadmap-kicker">SUITE ALL-STARS COMPLETED</span>
           <h3 class="roadmap-heading">차기 확장팩 &amp; 커뮤니티 투표</h3>
-          <p class="roadmap-desc">#01 라스베가스부터 #07 카르카손까지 7종의 불후의 명작에 더해 #08 오델로와 #09 Triad까지, 9종이 모두 완비되었습니다! 다음에 만나보고 싶은 공식 확장팩에 투표해 주세요.</p>
+          <p class="roadmap-desc">#01 라스베가스부터 #07 카르카손까지 7종의 불후의 명작에 더해 #08 오델로, #09 Triad, #10 아줄, #11 장미전쟁까지 11종이 모두 완비되었습니다! 다음에 만나보고 싶은 공식 확장팩에 투표해 주세요.</p>
         </div>
         <div class="ballot-status-wrap">
           <span id="vote-thanks-msg" class="vote-thanks-msg">원하는 확장팩 카드의 [투표하기]를 눌러 차기 출시 우선순위를 결정하세요.</span>
@@ -953,11 +1038,15 @@
         <span>·</span>
         <a href="triad/">#09 Triad</a>
         <span>·</span>
+        <a href="azul/">#10 아줄</a>
+        <span>·</span>
+        <a href="rose-king/">#11 장미전쟁</a>
+        <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261203-triad2"></script>
+  <script src="js/hub.js?v=20261204-azrk1"></script>
 </body>
 </html>

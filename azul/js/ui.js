@@ -1,0 +1,252 @@
+/* 아줄 화면: 사람(좌석 0) vs AI 1~3명. 엔진 AzulEngine, AI AzulAI(없으면 간단한 대체 AI), 소리 AzulAudio(있으면). */
+(function () {
+  'use strict';
+  const E = window.AzulEngine;
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const AI_DELAY = reduced ? 250 : 520, AI_FLASH = reduced ? 150 : 420;
+  const NAMES = ['나', '로사', '마누엘', '이사벨'];
+  const COLOR_KO = E.COLOR_NAMES;
+
+  let game = null, players = 2, sel = null, busy = false, token = 0;
+  const sfx = (n) => { try { window.AzulAudio && window.AzulAudio.play(n); } catch (e) { /* 소리 실패 무시 */ } };
+
+  // ---- 이미지가 있으면 사용(없어도 색 타일로 동작) ----
+  function probe(src, onok) { const im = new Image(); im.onload = onok; im.src = src; }
+  probe('assets/tile-0.webp', () => $('app').classList.add('imgs'));
+  probe('assets/board-bg.webp', () => document.body.classList.add('has-bg'));
+  let factoryImg = false; probe('assets/factory.webp', () => { factoryImg = true; render(); });
+
+  function tileEl(color, tag) {
+    const el = document.createElement(tag || 'span');
+    if (color === 'F') { el.className = 'tile marker'; el.textContent = '1'; el.setAttribute('aria-label', '시작 마커'); }
+    else { el.className = 'tile c' + color; el.setAttribute('aria-label', COLOR_KO[color]); }
+    if (tag === 'button') el.type = 'button';
+    return el;
+  }
+
+  function fallbackChoose(g) {
+    const ms = g.legalMoves();
+    const notFloor = ms.filter((m) => m.line !== 'floor');
+    const pool = notFloor.length ? notFloor : ms;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  const aiChoose = (g) => (window.AzulAI && window.AzulAI.choose ? window.AzulAI.choose(g, Math.random) : fallbackChoose(g));
+
+  // ---- 렌더 ----
+  function render() {
+    if (!game) return;
+    const myTurn = !game.isOver && game.current === 0 && !busy;
+    $('round-label').textContent = `라운드 ${game.round}`;
+
+    // 상대
+    const opps = $('opps'); opps.innerHTML = '';
+    for (let i = 1; i < players; i++) {
+      const P = game.players[i];
+      const box = document.createElement('div');
+      box.className = 'opp' + (game.current === i && !game.isOver ? ' turn' : '');
+      const lines = document.createElement('div'); lines.className = 'mini lines-mini'; lines.setAttribute('aria-hidden', 'true');
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 5; k++) {
+        const c = document.createElement('i'); const L = P.lines[r];
+        if (k < 4 - r) c.style.background = 'transparent';
+        else if (k >= 5 - L.count && L.color >= 0) c.style.background = `var(--c${L.color})`;
+        else c.style.background = 'rgba(255,255,255,.13)';
+        lines.appendChild(c);
+      }
+      const wall = document.createElement('div'); wall.className = 'mini'; wall.setAttribute('aria-hidden', 'true');
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        const cell = document.createElement('i');
+        if (P.wall[r][c]) cell.style.background = `var(--c${E.wallColor(r, c)})`;
+        wall.appendChild(cell);
+      }
+      const info = document.createElement('div'); info.className = 'opp-info';
+      info.innerHTML = `<span class="opp-name">${NAMES[i]}${P.hasMarker ? ' ①' : ''}</span><span class="opp-score">${P.score}</span>${P.floor.length ? `<span class="opp-floor">바닥 ${P.floor.length}</span>` : ''}`;
+      const minis = document.createElement('div'); minis.className = 'opp-minis'; minis.append(lines, wall);
+      box.setAttribute('aria-label', `${NAMES[i]} ${P.score}점`);
+      box.append(info, minis);
+      opps.appendChild(box);
+    }
+
+    // 공장
+    const fs = $('factories'); fs.innerHTML = '';
+    game.factories.forEach((f, i) => {
+      const d = document.createElement('div');
+      d.className = 'factory' + (f.length ? '' : ' empty') + (factoryImg ? ' has-img' : '');
+      d.dataset.source = i;
+      f.slice().sort((a, b) => a - b).forEach((c) => {
+        const t = tileEl(c, myTurn ? 'button' : 'span');
+        if (sel && sel.source === i && sel.color === c) t.classList.add('sel');
+        if (myTurn) t.addEventListener('click', () => pick(i, c));
+        d.appendChild(t);
+      });
+      fs.appendChild(d);
+    });
+
+    // 가운데
+    const cp = $('center'); cp.innerHTML = '';
+    if (game.markerInCenter) cp.appendChild(tileEl('F'));
+    game.center.slice().sort((a, b) => a - b).forEach((c) => {
+      const t = tileEl(c, myTurn ? 'button' : 'span');
+      if (sel && sel.source === 'center' && sel.color === c) t.classList.add('sel');
+      if (myTurn) t.addEventListener('click', () => pick('center', c));
+      cp.appendChild(t);
+    });
+    if (!game.center.length && !game.markerInCenter) { const s = document.createElement('span'); s.className = 'empty-text'; s.textContent = '가운데'; cp.appendChild(s); }
+
+    // 내 판
+    const me = game.players[0];
+    $('my-score').textContent = me.score;
+    document.querySelector('.me').classList.toggle('turn', myTurn);
+    const legal = sel ? game.legalMoves().filter((m) => m.source === sel.source && m.color === sel.color) : [];
+    const lines = $('lines'); lines.innerHTML = '';
+    for (let r = 0; r < 5; r++) {
+      const L = me.lines[r];
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'line';
+      const ok = legal.some((m) => m.line === r);
+      if (sel) b.classList.add(ok ? 'ok' : 'no');
+      b.disabled = !(myTurn && ok);
+      b.setAttribute('aria-label', `${r + 1}번 줄 ${L.count}/${r + 1}` + (L.color >= 0 ? ` ${COLOR_KO[L.color]}` : ''));
+      for (let k = 0; k <= r; k++) {
+        const filled = k >= r + 1 - L.count;
+        if (filled) b.appendChild(tileEl(L.color)); else { const s = document.createElement('span'); s.className = 'slot'; b.appendChild(s); }
+      }
+      b.addEventListener('click', () => place(r));
+      lines.appendChild(b);
+    }
+    const wall = $('wall'); wall.innerHTML = '';
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+      const t = tileEl(E.wallColor(r, c));
+      if (!me.wall[r][c]) t.classList.add('ghost');
+      if (justPlaced.has(r * 5 + c)) t.classList.add('new');
+      wall.appendChild(t);
+    }
+    const floor = $('floor'); floor.innerHTML = '';
+    floor.classList.toggle('ok', !!sel && myTurn);
+    for (let k = 0; k < 7; k++) {
+      const s = document.createElement('div'); s.className = 'fslot';
+      if (me.floor[k] !== undefined) s.appendChild(tileEl(me.floor[k]));
+      else s.textContent = E.FLOOR_PENALTY[k];
+      floor.appendChild(s);
+    }
+
+    // 상태줄
+    const st = { set innerHTML(h) { $('status').innerHTML = '<span>' + h + '</span>'; } };
+    if (game.isOver) st.innerHTML = '<b>게임 끝</b>';
+    else if (game.current !== 0) st.innerHTML = `<b>${NAMES[game.current]}</b> 차례…`;
+    else if (!sel) st.innerHTML = '<b>내 차례</b> · 공장이나 가운데에서 타일을 누르세요';
+    else {
+      const n = sel.source === 'center' ? game.center.filter((c) => c === sel.color).length : game.factories[sel.source].filter((c) => c === sel.color).length;
+      st.innerHTML = `<b>${COLOR_KO[sel.color]} ${n}개</b> · 놓을 줄(노란 테두리)이나 아래 바닥을 누르세요`;
+    }
+  }
+  let justPlaced = new Set();
+
+  // ---- 사람 조작 ----
+  function pick(source, color) {
+    if (busy || game.current !== 0) return;
+    sel = sel && sel.source === source && sel.color === color ? null : { source, color };
+    sfx('pick');
+    render();
+  }
+  function place(line) {
+    if (!sel || busy || game.current !== 0) return;
+    doMove({ source: sel.source, color: sel.color, line });
+  }
+  $('floor').addEventListener('click', () => { if (sel && !busy && game.current === 0) doMove({ source: sel.source, color: sel.color, line: 'floor' }); });
+  $('floor').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('floor').click(); } });
+
+  function doMove(move) {
+    sel = null;
+    const ev = game.play(move);
+    sfx(move.line === 'floor' ? 'floor' : 'place');
+    afterEvents(ev).then(() => runAI());
+  }
+
+  async function afterEvents(ev) {
+    justPlaced = new Set();
+    const end = ev.find((e) => e.type === 'roundEnd');
+    if (!end) { render(); return; }
+    // 라운드 끝: 벽 타일링 결과 요약
+    const gain = Array(players).fill(0), pen = Array(players).fill(0);
+    for (const e of ev) {
+      if (e.type === 'wall') { gain[e.player] += e.points; if (e.player === 0) justPlaced.add(e.row * 5 + e.col); }
+      if (e.type === 'floor') pen[e.player] += e.points;
+    }
+    render();
+    sfx('roundEnd');
+    const parts = [];
+    for (let i = 0; i < players; i++) parts.push(`${NAMES[i]} +${gain[i]}${pen[i] ? ' ' + pen[i] : ''}`);
+    await toast(`<b>라운드 ${end.round} 벽 타일링</b><br>${parts.join(' · ')}`, 1700);
+    justPlaced = new Set();
+    if (game.isOver) return showEnd(ev);
+    render();
+  }
+
+  function toast(html, ms) {
+    const t = $('toast'); t.innerHTML = html; t.hidden = false;
+    return sleep(reduced ? Math.min(ms, 900) : ms).then(() => { t.hidden = true; });
+  }
+
+  async function runAI() {
+    const my = token;
+    while (game && !game.isOver && game.current !== 0) {
+      busy = true; render();
+      await sleep(AI_DELAY); if (my !== token) return;
+      const mv = aiChoose(game);
+      const el = mv.source === 'center' ? $('center') : document.querySelector(`.factory[data-source="${mv.source}"]`);
+      if (el) el.classList.add('ai-pick');
+      sfx('pick');
+      await sleep(AI_FLASH); if (my !== token) return;
+      const ev = game.play(mv);
+      busy = false;
+      await afterEvents(ev); if (my !== token) return;
+    }
+    busy = false;
+    render();
+  }
+
+  function showEnd() {
+    const rows = game.players.map((P, i) => ({ i, P })).sort((a, b) => b.P.score - a.P.score || b.P.bonus.rows - a.P.bonus.rows);
+    const won = game.winners.includes(0);
+    $('end-title').textContent = won ? (game.winners.length > 1 ? '공동 우승!' : '🏆 우승!') : `${NAMES[game.winners[0]]} 우승`;
+    $('result-table').innerHTML = '<tr><th></th><th>점수</th><th>가로</th><th>세로</th><th>색</th></tr>' + rows.map(({ i, P }) =>
+      `<tr class="${game.winners.includes(i) ? 'win' : ''}"><td>${NAMES[i]}</td><td>${P.score}</td><td>${P.bonus.rows}</td><td>${P.bonus.cols}</td><td>${P.bonus.colors}</td></tr>`).join('');
+    $('end-modal').hidden = false;
+    sfx(won ? 'win' : 'lose');
+    render();
+  }
+
+  // ---- 시작/설정 ----
+  function newGame(n) {
+    token++; busy = false; sel = null; justPlaced = new Set();
+    players = n || players;
+    game = new E.AzulGame({ players, seed: (Math.random() * 2 ** 32) >>> 0, startPlayer: 0 });
+    $('end-modal').hidden = true; $('setup-modal').hidden = true;
+    render();
+    runAI();
+  }
+  document.querySelectorAll('#count-seg button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#count-seg button').forEach((x) => x.classList.toggle('on', x === b));
+    players = +b.dataset.n; sfx('tick');
+  }));
+  $('start-btn').addEventListener('click', () => newGame(players));
+  $('again-btn').addEventListener('click', () => { $('end-modal').hidden = true; $('setup-modal').hidden = false; });
+  $('new-btn').addEventListener('click', () => { $('setup-modal').hidden = false; });
+  $('rules-btn').addEventListener('click', () => { $('rules-modal').hidden = false; });
+  $('rules-close').addEventListener('click', () => { $('rules-modal').hidden = true; });
+
+  // 소리 버튼
+  function syncSound() {
+    const A = window.AzulAudio;
+    $('sfx-btn').setAttribute('aria-pressed', String(!A || A.isSfxOn()));
+    $('music-btn').setAttribute('aria-pressed', String(!A || A.isMusicOn()));
+  }
+  $('sfx-btn').addEventListener('click', () => { if (window.AzulAudio) window.AzulAudio.toggleSfx(); syncSound(); });
+  $('music-btn').addEventListener('click', () => { if (window.AzulAudio) window.AzulAudio.toggleMusic(); syncSound(); });
+  syncSound();
+
+  game = new E.AzulGame({ players: 2, seed: 1 });
+  render();
+  window.AzulUI = { getGame: () => game, newGame, render, isBusy: () => busy };
+}());

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1726" />
+  <meta name="description" content="아줄(Azul) — 공장에서 타일을 가져와 궁전 벽을 장식하는 2~4인 타일 놓기 게임." />
+  <title>아줄 (Azul) — BoardGame Suite</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d1726'/><rect x='14' y='14' width='32' height='32' rx='6' fill='%232f6fd6'/><rect x='54' y='14' width='32' height='32' rx='6' fill='%23e8b923'/><rect x='14' y='54' width='32' height='32' rx='6' fill='%23d6453d'/><rect x='54' y='54' width='32' height='32' rx='6' fill='%23e9f1f7'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-a5" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="hdr">
+      <a href="../" class="icon-btn" aria-label="허브로">⌂</a>
+      <div class="brand"><span class="ttl">AZUL</span><span class="sub" id="round-label">라운드 1</span></div>
+      <div class="hdr-r">
+        <button type="button" class="icon-btn" id="music-btn" aria-label="배경음 켜기/끄기" aria-pressed="true">♪</button>
+        <button type="button" class="icon-btn" id="sfx-btn" aria-label="효과음 켜기/끄기" aria-pressed="true">🔊</button>
+        <button type="button" class="icon-btn" id="rules-btn" aria-label="규칙">?</button>
+        <button type="button" class="icon-btn" id="new-btn" aria-label="새 게임">↻</button>
+      </div>
+    </header>
+
+    <section class="opps" id="opps" aria-label="상대 판"></section>
+
+    <section class="market" aria-label="공장과 가운데">
+      <div class="factories" id="factories"></div>
+      <div class="center-pool" id="center" aria-label="가운데"></div>
+    </section>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <section class="me" aria-label="내 판">
+      <div class="me-head"><span class="me-name">나</span><span class="me-score">점수 <b id="my-score">0</b></span></div>
+      <div class="board">
+        <div class="lines" id="lines"></div>
+        <div class="wall" id="wall"></div>
+      </div>
+      <div class="floor" id="floor" role="button" tabindex="0" aria-label="바닥 줄"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="modal" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="card">
+      <h2 id="setup-title">아줄</h2>
+      <p class="lead">공장에서 한 가지 색의 타일을 <b>모두</b> 가져와 내 판의 줄을 채우세요. 줄이 다 차면 라운드 끝에 벽으로 옮겨지며 점수를 얻어요. 남는 타일은 바닥에 떨어져 감점돼요.</p>
+      <div class="seg" id="count-seg" role="group" aria-label="인원">
+        <button type="button" data-n="2" class="on">2인</button>
+        <button type="button" data-n="3">3인</button>
+        <button type="button" data-n="4">4인</button>
+      </div>
+      <p class="hint">상대는 모두 AI예요.</p>
+      <button type="button" class="cta" id="start-btn">시작</button>
+    </div>
+  </div>
+
+  <div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+    <div class="card">
+      <h2 id="end-title"></h2>
+      <table class="result" id="result-table"></table>
+      <button type="button" class="cta" id="again-btn">다시 하기</button>
+    </div>
+  </div>
+
+  <div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="card rules">
+      <h2 id="rules-title">아줄 규칙</h2>
+      <ol>
+        <li><b>가져오기</b>: 공장 하나에서 한 색을 모두 가져오고, 그 공장의 나머지는 가운데로 가요. 또는 가운데에서 한 색을 모두 가져와요. 그 라운드에 가운데에서 처음 가져간 사람은 <b>시작 마커</b>도 받아 바닥에 놓아요(다음 라운드 선).</li>
+        <li><b>놓기</b>: 줄 하나에 오른쪽부터 놓아요. 한 줄에는 한 색만, 벽의 같은 줄에 이미 있는 색은 놓을 수 없어요. 넘친 타일은 바닥으로.</li>
+        <li><b>벽 타일링</b>: 공장과 가운데가 비면 라운드 끝. 다 찬 줄에서 타일 1개가 벽의 같은 색 칸으로 옮겨져요. 떨어져 있으면 1점, 가로·세로로 이어지면 이어진 개수만큼 점수.</li>
+        <li><b>바닥</b>: −1, −1, −2, −2, −2, −3, −3점. 점수는 0 아래로 내려가지 않아요.</li>
+        <li><b>끝</b>: 누군가 벽의 가로 한 줄을 채운 라운드로 끝나요. 보너스: 가로줄 +2, 세로줄 +7, 한 색 5개 +10. 동점이면 가로줄이 많은 사람이 이겨요.</li>
+      </ol>
+      <button type="button" class="cta" id="rules-close">닫기</button>
+    </div>
+  </div>
+
+  <script src="js/engine.js?v=20261204-a5"></script>
+  <script src="js/ai.js?v=20261204-a5"></script>
+  <script src="js/audio-core.js?v=20261204-a5"></script>
+  <script src="js/audio.js?v=20261204-a5"></script>
+  <script src="js/ui.js?v=20261204-a5"></script>
+</body>
+</html>

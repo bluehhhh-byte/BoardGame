@@ -106,6 +106,28 @@
         '🃏 <strong>5. 사건 카드(선택)</strong>: 켜면 매 라운드 자원 +1/−1, 튕김 없음, 방어 +2 같은 카드가 두 사람에게 똑같이 적용되어 운 요소가 더해집니다.'
       ],
       details: '6종 상대(무작위, 공격형, 성장형, 철벽형, 읽는 상대, 적응형 고수)와 3라운드 튜토리얼을 갖췄습니다. 규칙 검증 23종과 AI 검증 19종, 1,000판 시뮬레이션을 통과했습니다.'
+    },
+    'azul': {
+      title: '아줄 (Azul) 15초 룰북',
+      playUrl: 'azul/',
+      highlights: [
+        '🏺 <strong>1. 한 색을 몽땅</strong>: 공장 하나에서 <strong>한 가지 색 타일을 모두</strong> 가져오고, 나머지는 가운데로 밀려나요. 가운데에서 가져와도 되지만, 처음 가져간 사람은 시작 마커(−1점)도 받아요.',
+        '🪜 <strong>2. 계단 줄 채우기</strong>: 1~5칸짜리 줄 하나에 한 색만 놓아요. 넘친 타일은 바닥에 떨어져 −1, −1, −2, −2, −2, −3, −3점!',
+        '🧱 <strong>3. 벽에 붙이며 득점</strong>: 라운드가 끝나면 다 찬 줄의 타일 1개가 벽으로 옮겨져요. 가로·세로로 이어질수록 점수가 커져요.',
+        '🏁 <strong>4. 가로 한 줄 완성 = 마지막 라운드</strong>: 보너스 가로줄 +2, 세로줄 +7, 한 색 5개 +10. 최고 점수 승리!'
+      ],
+      details: 'Michael Kiesling 공식 규칙(2017, Plan B Games) 기준. 2~4인(상대 AI), 규칙 검증 9종과 1,000판 시뮬레이션을 통과했습니다.'
+    },
+    'rose-king': {
+      title: '장미전쟁 (The Rose King) 15초 룰북',
+      playUrl: 'rose-king/',
+      highlights: [
+        '👑 <strong>1. 왕관을 움직여 심기</strong>: 카드의 화살표 방향으로 숫자(Ⅰ~Ⅲ)만큼 왕관을 옮기고, 도착한 빈칸에 내 장미를 심어요.',
+        '🃏 <strong>2. 카드는 모두 공개</strong>: 손에 최대 5장. 내 차례에 카드를 내거나 한 장 뽑아요. 상대가 무엇을 낼 수 있는지 다 보여요.',
+        '⚔️ <strong>3. 영웅 4번</strong>: 도착 칸에 상대 장미가 있으면 영웅 카드를 함께 써서 뒤집어 빼앗아요.',
+        '🌹 <strong>4. 영토는 제곱</strong>: 변으로 이어진 내 장미 덩어리마다 <strong>칸 수 × 칸 수</strong> 점. 큰 덩어리 하나가 최고!'
+      ],
+      details: 'Dirk Henn 공식 규칙(Kosmos) 기준 9×9 판, 장미 52개, 카드 24장. 규칙 검증 8종과 1,000판 시뮬레이션을 통과했습니다.'
     }
   };
 
@@ -135,7 +157,7 @@
 
         titleEl.textContent = rule.title;
         playLink.href = rule.playUrl;
-        tutLink.href = rule.tutUrl;
+        if (rule.tutUrl) { tutLink.href = rule.tutUrl; tutLink.style.display = ''; } else { tutLink.style.display = 'none'; }
 
         bodyEl.innerHTML = `
           <div class="rule-highlight-box">
