@@ -1344,7 +1344,7 @@
               <div class="auction-card-wrap">
                 <div class="auction-card" id="auction-card" role="button" tabindex="0" aria-label="현재 경매 카드 상세 보기">
                   <div class="auction-card-inner">
-                    <img id="card-img" src="../../../../assets/high-society/cards/lux-10.jpg" alt="대저택 샤토" />
+                    <img id="card-img" src="../../../../assets/high-society/cards/lux-10.jpg" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.src.replace('../../../../','../../../');}" alt="대저택 샤토" />
                     <span class="card-medal" id="card-medal">X</span>
                     <div class="card-plate">
                       <div class="card-plate-en" id="card-en">DOMAINE ROYAL</div>
@@ -1752,8 +1752,10 @@
         cardEl.className = "auction-card" +
           (state.card.isTrigger ? " is-trigger" : "") +
           (state.card.isDisgrace ? " is-disgrace" : "");
-        document.getElementById("card-img").src = state.card.img;
-        document.getElementById("card-img").alt = state.card.kr;
+        const imgEl = document.getElementById("card-img");
+        delete imgEl.dataset.fb;
+        imgEl.src = state.card.img;
+        imgEl.alt = state.card.kr;
         document.getElementById("card-medal").textContent = state.card.medal;
         document.getElementById("card-en").textContent = state.card.en;
         document.getElementById("card-kr").textContent = state.card.kr;
