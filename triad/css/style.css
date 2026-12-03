@@ -82,6 +82,7 @@ select { background: var(--card); color: var(--text); border: 1px solid var(--li
 .history th, .history td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: center; }
 .history td.lose { color: var(--bad); font-weight: 700; }
 .history tbody tr:first-child { background: rgba(229,192,123,.07); }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(229,192,123,.15); color: var(--gold); font-weight: 700; font-size: 13px; }
 .history .empty { color: var(--muted); padding: 14px; }
 
 .modal { position: fixed; inset: 0; background: rgba(5,8,16,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }

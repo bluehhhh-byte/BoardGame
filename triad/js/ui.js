@@ -17,11 +17,19 @@
     noreflect: '🛡️ 튕김 없음 — 이번 라운드는 막혀도 반사 피해가 없어요', wall: '🧱 성벽 — 이번 라운드 양쪽 방어 +2',
   };
 
+  let infoMode = 'full'; // 공개 기록 방식: full(배분 숫자 전부) | coarse(공격/방어/투자 위주 태그만)
   let game = null, oppId = 'rush', eventsOn = false, draft = { a: 0, d: 0, i: 0 }, phase = 'alloc';
 
   const total = () => draft.a + draft.d + draft.i;
   const E = () => game.effectiveIncome(0);
   const fmt = (al) => `${al.a}/${al.d}/${al.i}`;
+  // 태그: 가장 큰 칸(들). 세 칸이 같으면 '균형'
+  function tagOf(al) {
+    const m = Math.max(al.a, al.d, al.i), names = [];
+    if (al.a === m) names.push('공격'); if (al.d === m) names.push('방어'); if (al.i === m) names.push('투자');
+    return names.length === 3 ? '균형' : names.join('·') + ' 위주';
+  }
+  const oppCell = (al) => (infoMode === 'coarse' ? `<span class="tag">${tagOf(al)}</span>` : fmt(al));
 
   function newGame() {
     game = new TriadGame({ seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, events: eventsOn });
@@ -36,7 +44,7 @@
 
   function opponentAlloc() {
     if (oppOverride) return oppOverride.choose(game);
-    if (oppId === 'adaptive') return TriadAdaptive.choose(game, 1, Math.random);
+    if (oppId === 'adaptive') return TriadAdaptive.choose(game, 1, Math.random, { info: infoMode });
     return TriadAI.chooseAllocation(game, 1, oppId, Math.random, { noise: 0.1 });
   }
 
@@ -84,7 +92,7 @@
     const tb = document.querySelector('#history tbody');
     if (!game.history.length) { tb.innerHTML = '<tr><td class="empty" colspan="6">아직 기록이 없어요.</td></tr>'; return; }
     const evIcon = { none: '·', windfall: '💰', tax: '🧾', noreflect: '🛡️', wall: '🧱' };
-    tb.innerHTML = game.history.slice().reverse().map((h) => `<tr><td>${h.round}</td><td>${evIcon[h.event]}</td><td>${fmt(h.allocs[0])}</td><td>${fmt(h.allocs[1])}</td><td class="${h.damage[0] > h.damage[1] ? 'lose' : ''}">${h.damage[0]}</td><td class="${h.damage[1] > h.damage[0] ? 'lose' : ''}">${h.damage[1]}</td></tr>`).join('');
+    tb.innerHTML = game.history.slice().reverse().map((h) => `<tr><td>${h.round}</td><td>${evIcon[h.event]}</td><td>${fmt(h.allocs[0])}</td><td>${oppCell(h.allocs[1])}</td><td class="${h.damage[0] > h.damage[1] ? 'lose' : ''}">${h.damage[0]}</td><td class="${h.damage[1] > h.damage[0] ? 'lose' : ''}">${h.damage[1]}</td></tr>`).join('');
   }
 
   function bump(k, d) {
@@ -113,7 +121,8 @@
 
   function showReveal(mine, theirs, res, ev) {
     phase = 'reveal';
-    for (const k of ['a', 'd', 'i']) { $(`r-me-${k}`).textContent = mine[k]; $(`r-opp-${k}`).textContent = theirs[k]; }
+    const coarse = infoMode === 'coarse';
+    for (const k of ['a', 'd', 'i']) { $(`r-me-${k}`).textContent = mine[k]; $(`r-opp-${k}`).textContent = coarse ? '?' : theirs[k]; }
     $('r-me-dmg').textContent = res.damage[0]; $('r-opp-dmg').textContent = res.damage[1];
     const wall = ev === 'wall' ? 2 : 0, rate = ev === 'noreflect' ? 0 : game.opts.reflect;
     const lines = [];
@@ -128,6 +137,13 @@
     lines.push(explain(oppName, '나', theirs.a, mine.d));
     const gain = res.gain;
     if (gain[0] || gain[1]) lines.push(`투자 결과: 나 자원 ${gain[0] ? '+' + gain[0] : '변화 없음'}, 상대 ${gain[1] ? '+' + gain[1] : '변화 없음'}.`);
+    if (coarse) {
+      const g2 = res.gain;
+      lines.length = 0;
+      lines.push(`공개 정보: 상대는 이번 라운드 <b>${tagOf(theirs)}</b>였어요. (정확한 숫자는 비공개 — 태그만 공개 기록에 남아요)`);
+      lines.push(`내가 입은 피해 <b>${res.damage[0]}</b>, 상대가 입은 피해 <b>${res.damage[1]}</b>.`);
+      if (g2[0]) lines.push(`내 투자로 자원이 <b>+${g2[0]}</b> 늘었어요.`);
+    }
     $('reveal-text').innerHTML = lines.join('<br>');
     const dm = res.damage[0], dt = res.damage[1];
     $('reveal-title').textContent = dm < dt ? '이번 라운드는 내가 앞섰어요' : dm > dt ? '이번 라운드는 내가 밀렸어요' : '이번 라운드는 비겼어요';
@@ -157,6 +173,16 @@
   sel.addEventListener('change', () => { oppId = sel.value; newGame(); });
   $('events-check').addEventListener('change', (e) => { eventsOn = e.target.checked; newGame(); });
   $('hint-check').addEventListener('change', (e) => { $('hint').hidden = !e.target.checked; });
+  const infoSel = $('info-select');
+  function setInfoMode(m) {
+    infoMode = m === 'coarse' ? 'coarse' : 'full';
+    infoSel.value = infoMode;
+    $('info-desc').textContent = infoMode === 'coarse'
+      ? '상대의 지난 배분을 “공격/방어/투자 위주” 태그로만 알려 줘요. 숫자를 외울 필요 없이 버릇을 읽을 수 있고, 계획을 섞는 플레이가 읽히는 플레이를 견제해요.'
+      : '상대의 지난 배분을 숫자(공격/방어/투자)로 전부 알려 줘요.';
+    if (game) render();
+  }
+  infoSel.addEventListener('change', () => setInfoMode(infoSel.value));
   document.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => bump(b.dataset.k, Number(b.dataset.d))));
   document.querySelectorAll('.presets button').forEach((b) => b.addEventListener('click', () => preset(b.dataset.p)));
   $('commit').addEventListener('click', commit);
@@ -177,8 +203,11 @@
     next: () => { if (phase === 'reveal') next(); },
     setOpponentOverride: (o) => { oppOverride = o; },
     startPractice: (g) => { game = g; draft = { a: 0, d: 0, i: 0 }; phase = 'alloc'; $('end-modal').hidden = true; $('rules-modal').hidden = true; render(); },
+    getInfoMode: () => infoMode,
+    setInfoMode,
     setHint: (on) => { $('hint-check').checked = on; $('hint').hidden = !on; },
   };
 
+  setInfoMode('full');
   newGame();
 }());

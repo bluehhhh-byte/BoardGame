@@ -13,6 +13,7 @@
     const SCRIPT = [A(5, 0, 0), A(0, 0, 5), A(0, 6, 0)]; // 연습 상대의 라운드별 배분 (3라운드에는 투자로 소득이 6이 된 상태)
 
     const lock = { allowed: [] };
+    let prevInfo = 'full';
     const el = (id) => document.getElementById(id);
     const game = () => UI.getGame();
     const setLock = (list) => { lock.allowed = list || []; };
@@ -39,6 +40,8 @@
         });
         UI.startPractice(new window.TriadEngine.TriadGame({ seed: 7, events: false }));
         UI.setHint(false);
+        prevInfo = UI.getInfoMode();
+        UI.setInfoMode('full');
         setLock([]);
         document.addEventListener('click', onClickCapture, true);
     }
@@ -46,6 +49,7 @@
     function teardown() {
         document.removeEventListener('click', onClickCapture, true);
         UI.setOpponentOverride(null);
+        UI.setInfoMode(prevInfo);
         setLock([]);
     }
 
