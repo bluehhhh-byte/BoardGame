@@ -22,6 +22,8 @@
 
   const total = () => draft.a + draft.d + draft.i;
   const E = () => game.effectiveIncome(0);
+  // 소리: TriadAudio가 없어도(로딩 실패 등) 게임은 그대로 동작한다
+  const sfx = (name, delay) => { try { if (window.TriadAudio) window.TriadAudio.play(name, delay || 0); } catch (e) { /* 무시 */ } };
   const fmt = (al) => `${al.a}/${al.d}/${al.i}`;
   // 태그: 가장 큰 칸(들). 세 칸이 같으면 '균형'
   function tagOf(al) {
@@ -97,11 +99,13 @@
 
   function bump(k, d) {
     if (phase !== 'alloc') return;
+    sfx('tick');
     const next = draft[k] + d;
     if (next < 0 || total() + d > E()) return;
     draft[k] = next; render();
   }
   function preset(kind) {
+    sfx('tick');
     const e = E();
     if (kind === 'clear') draft = { a: 0, d: 0, i: 0 };
     else if (kind === 'even') { const a = Math.round(e / 3), d = Math.min(e - a, Math.round(e / 3)); draft = { a, d, i: e - a - d }; }
@@ -111,6 +115,7 @@
 
   function commit() {
     if (phase !== 'alloc' || total() !== E()) return;
+    sfx('commit');
     const mine = { ...draft };
     const theirs = opponentAlloc();
     const eventBefore = game.event;
@@ -136,9 +141,23 @@
     playBattleFx.t = setTimeout(() => els.forEach((el) => el && el.classList.remove('firing', 'hit', 'blocked')), 1000);
   }
 
+  // 연출(playBattleFx)과 같은 규칙으로 소리를 낸다: 포격 → 피격/막힘 → 투자 → 라운드 승패
+  function playBattleSound(mine, theirs, res) {
+    if (mine.a > 0) sfx('fire', 0.05);
+    if (theirs.a > 0) sfx('fire', 0.14);
+    const takenMe = res.damage[0], takenOpp = res.damage[1];
+    if (takenOpp > 0) sfx('hit', 0.32);
+    if (takenMe > 0) sfx('hit', 0.38);
+    if (takenMe === 0 && theirs.a > 0 && mine.d > 0) sfx('block', 0.3);
+    if (takenOpp === 0 && mine.a > 0 && theirs.d > 0) sfx('block', 0.34);
+    if (res.gain[0] > 0) sfx('invest', 0.6);
+    if (takenMe < takenOpp) sfx('roundWin', 0.85); else if (takenMe > takenOpp) sfx('roundLose', 0.85);
+  }
+
   function showReveal(mine, theirs, res, ev) {
     phase = 'reveal';
     playBattleFx(mine, theirs, res);
+    playBattleSound(mine, theirs, res);
     const coarse = infoMode === 'coarse';
     for (const k of ['a', 'd', 'i']) { $(`r-me-${k}`).textContent = mine[k]; $(`r-opp-${k}`).textContent = coarse ? '?' : theirs[k]; }
     $('r-me-dmg').textContent = res.damage[0]; $('r-opp-dmg').textContent = res.damage[1];
@@ -178,6 +197,7 @@
     phase = 'alloc';
     const [me, op] = game.players, w = game.winner;
     $('end-title').textContent = w === 0 ? '🏆 승리!' : w === 1 ? '패배…' : '무승부';
+    sfx(w === 0 ? 'win' : w === 1 ? 'lose' : 'draw', 0.2);
     const why = (me.hp <= 0 || op.hp <= 0) ? (op.hp <= 0 && me.hp > 0 ? '상대의 체력을 먼저 0으로 만들었어요.' : me.hp <= 0 && op.hp > 0 ? '내 체력이 먼저 0이 되었어요.' : '두 체력이 동시에 0 이하가 되었어요.') : '라운드가 모두 끝났어요.';
     $('end-detail').textContent = `${why} 최종 체력 나 ${me.hp} : ${oppLabel()} ${op.hp}, 자원 ${me.income} : ${op.income}.`;
     $('end-modal').hidden = false;
@@ -225,6 +245,18 @@
     setInfoMode,
     setHint: (on) => { $('hint-check').checked = on; $('hint').hidden = !on; },
   };
+
+  // 소리 켜기/끄기 버튼
+  const sfxBtn = $('sfx-btn'), musicBtn = $('music-btn');
+  function paintSound() {
+    if (!window.TriadAudio) { sfxBtn.hidden = musicBtn.hidden = true; return; }
+    const sOn = window.TriadAudio.isSfxOn(), mOn = window.TriadAudio.isMusicOn();
+    sfxBtn.textContent = sOn ? '🔊 효과음' : '🔇 효과음 끔'; sfxBtn.setAttribute('aria-pressed', String(sOn));
+    musicBtn.textContent = mOn ? '🎵 음악' : '🎵 음악 끔'; musicBtn.setAttribute('aria-pressed', String(mOn));
+  }
+  sfxBtn.addEventListener('click', () => { window.TriadAudio.toggleSfx(); paintSound(); });
+  musicBtn.addEventListener('click', () => { window.TriadAudio.toggleMusic(); paintSound(); });
+  paintSound();
 
   setInfoMode('coarse');
   newGame();
