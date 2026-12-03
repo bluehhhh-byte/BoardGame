@@ -13,10 +13,24 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const Lab = require('./core.js');
-const GAMES = Lab.makeGames(
-  require(path.join(ROOT, 'azul/js/engine.js')), require(path.join(ROOT, 'azul/js/ai.js')).AzulAI,
-  require(path.join(ROOT, 'rose-king/js/engine.js')), require(path.join(ROOT, 'rose-king/js/ai.js')).RoseAI,
-);
+// 게임별 엔진·AI 파일. 새 게임은 여기와 strategy-lab/adapters/<게임>.js 를 추가한다.
+const FILES = {
+  azul: ['azul/js/engine.js', 'azul/js/ai.js'], rose: ['rose-king/js/engine.js', 'rose-king/js/ai.js'],
+};
+const deps = {};
+for (const [eng, ai] of Object.values(FILES)) {
+  const E = require(path.join(ROOT, eng)), A = require(path.join(ROOT, ai));
+  Object.assign(deps, E.AzulGame ? { AzulEngine: E } : E.RoseGame ? { RoseEngine: E } : {}, A);
+}
+const adapterDir = path.join(ROOT, 'strategy-lab', 'adapters');
+if (fs.existsSync(adapterDir)) {
+  for (const f of fs.readdirSync(adapterDir).filter((x) => x.endsWith('.js'))) {
+    const ad = require(path.join(adapterDir, f)); // 어댑터는 { files:[엔진, AI], register(Lab, deps) } 형태
+    for (const rel of ad.files || []) Object.assign(deps, require(path.join(ROOT, rel)));
+    ad.register(Lab);
+  }
+}
+const GAMES = Lab.makeGames(deps);
 export const train = (opts, onProgress) => Lab.train(opts, GAMES, onProgress);
 
 export function saveResult(result) {
@@ -57,6 +71,7 @@ function combos(keys) {
 }
 
 const PRESET = { azul: { gens: 30, pop: 20, seeds: 150, holdout: 1500 }, rose: { gens: 15, pop: 16, seeds: 30, holdout: 400 } };
+const presetFor = (g) => PRESET[g] || GAMES[g].preset || { gens: 20, pop: 16, seeds: 60, holdout: 600 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = {};
@@ -69,7 +84,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else if (a.game) jobs.push({ game: a.game, variants: Lab.parseVariants(a.variants) });
   else { console.error('사용법: node strategy-lab/train.mjs --game azul|rose [--variants a+b] [--gens N] [--pop N] [--seeds N] [--holdout N] | --all'); process.exit(2); }
   for (const j of jobs) {
-    const p = PRESET[j.game];
+    const p = presetFor(j.game);
     const res = train({ ...j, gens: num(a.gens) ?? p.gens, pop: num(a.pop) ?? p.pop, seeds: num(a.seeds) ?? p.seeds, holdout: num(a.holdout) ?? p.holdout, seed: num(a.seed), quiet: !!a.quiet });
     const file = saveResult(res);
     console.log(`\n[${j.game}/${res.variantKey}] 검증 승률 ${(res.holdout.winRate * 100).toFixed(1)}% CI [${res.holdout.ci95.map((x) => (x * 100).toFixed(1)).join(', ')}] → ${res.holdout.verdict}`);

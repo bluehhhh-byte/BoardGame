@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#081322" />
+  <meta name="description" content="밤 호수 위에 등롱을 놓고 같은 빛깔 네 개를 이어 보세요." />
+  <title>등롱 잇기 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="../css/tutorial.css" />
+  <link rel="stylesheet" href="../css/strategy-lab.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="hdr">
+      <a href="../" class="icon-btn" aria-label="허브로">⌂</a>
+      <h1 class="brand">등롱 잇기</h1>
+      <div class="hdr-r">
+        <button type="button" class="icon-btn" id="music-btn" aria-label="배경음 켜기/끄기" aria-pressed="true">♫</button>
+        <button type="button" class="icon-btn" id="sfx-btn" aria-label="효과음 켜기/끄기" aria-pressed="true">♪</button>
+        <button type="button" class="icon-btn" id="rules-btn" aria-label="규칙">?</button>
+        <button type="button" class="icon-btn" id="new-btn" aria-label="새 게임">↻</button>
+      </div>
+    </header>
+
+    <section class="side opp" id="opp-side" aria-label="상대 청록 등롱">
+      <div class="side-head"><span class="who"><i class="dot teal"></i>청록 등롱 · <span id="ai-label">AI</span></span><span class="remaining" id="opp-left" aria-label="상대 남은 카드"></span></div>
+      <div class="hand small" id="opp-hand" aria-label="상대 손패"></div>
+    </section>
+
+    <div class="status" id="status" role="status" aria-live="polite">호수에 첫 등롱을 띄워 보세요.</div>
+
+    <section class="board-wrap" aria-label="등롱 호수판">
+      <div id="board" aria-label="육각 호수판"></div>
+    </section>
+
+    <section class="side me" id="my-side" aria-label="내 주홍 등롱">
+      <div class="side-head"><span class="who"><i class="dot vermilion"></i>주홍 등롱 · 나</span><span class="remaining" id="my-left" aria-label="내 남은 카드"></span></div>
+      <div class="hand" id="my-hand" aria-label="내 손패"></div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+
+  <div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="card">
+      <p class="eyebrow">밤 호수의 한 수</p>
+      <h2 id="start-title">등롱 잇기</h2>
+      <img class="hero-art" src="../assets/lantern/hub-card.webp" alt="" />
+      <p class="lead">밝기를 골라 놓고, 같은 빛 네 개를 한 줄로 이어 보세요.</p>
+      <div id="setup-extra"></div>
+      <button type="button" class="btn cta wide" id="start-btn">호수에 띄우기</button>
+      <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼</button>
+    </div>
+  </div>
+
+  <div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+    <div class="card">
+      <p class="eyebrow">한 판의 끝</p>
+      <h2 id="end-title"></h2>
+      <p id="end-reason" class="hint"></p>
+      <table id="result-table" class="result"></table>
+      <button type="button" class="btn cta wide" id="again-btn">다시 띄우기</button>
+    </div>
+  </div>
+
+  <div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="card rules">
+      <p class="eyebrow">게임 안내</p>
+      <h2 id="rules-title">등롱 잇는 법</h2>
+      <ol>
+        <li>첫 등롱은 가운데 칸에 놓습니다. 그다음부터는 이미 놓인 등롱과 변으로 맞닿은 빈칸에 놓을 수 있어요.</li>
+        <li>카드 두 장 중 하나를 골라 놓으세요. 이미 등롱이 있는 칸에는 더 밝은 숫자로 덮을 수 있습니다. 색은 상관없고, 같은 밝기는 덮을 수 없어요.</li>
+        <li>놓은 뒤 내 빛깔 등롱 네 개가 직선으로 이어지면 바로 이깁니다.</li>
+        <li>놓을 곳이 없거나 손패가 비면 차례를 건너뜁니다. 두 사람이 연달아 건너뛰면 게임이 끝나요.</li>
+        <li>네 줄 없이 끝나면 가장 긴 줄, 내 등롱 수, 밝기 합 순서로 비교합니다. 모두 같으면 비깁니다.</li>
+      </ol>
+      <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼</button>
+      <button type="button" class="btn cta wide" id="rules-close">닫기</button>
+    </div>
+  </div>
+
+  <script src="js/engine.js?v=20261204-l1"></script>
+  <script src="js/ai.js?v=20261204-l1"></script>
+  <script src="js/audio-core.js?v=20261204-l1"></script>
+  <script src="js/audio.js?v=20261204-l1"></script>
+  <script src="../js/strategy-lab-ui.js?v=20261204-l1"></script>
+  <script src="js/ui.js?v=20261204-l1"></script>
+  <script src="../js/tutorial.js?v=20261204-l1"></script>
+  <script src="js/tutorial-lantern.js?v=20261204-l1"></script>
+</body>
+</html>

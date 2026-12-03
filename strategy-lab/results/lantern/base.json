@@ -1,0 +1,551 @@
+{
+  "game": "lantern",
+  "gameName": "등롱 잇기",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 25,
+    "pop": 24,
+    "seedsPerGen": 120,
+    "holdoutPairs": 1000,
+    "seed": 1,
+    "trained": [
+      "myLine3",
+      "myLine2",
+      "oppThreat",
+      "oppLine2",
+      "forkW",
+      "coverOpp",
+      "cardSaveW",
+      "securityW",
+      "centerW",
+      "cellDiffW"
+    ]
+  },
+  "baseline": {
+    "myLine3": 3.5,
+    "myLine2": 1,
+    "oppThreat": 18,
+    "oppLine2": 1.1,
+    "forkW": 2.5,
+    "coverOpp": 0.8,
+    "cardSaveW": 1,
+    "securityW": 0.6,
+    "centerW": 0.7,
+    "cellDiffW": 0.5
+  },
+  "learned": {
+    "myLine3": 6.979,
+    "myLine2": 0.398,
+    "oppThreat": 21.923,
+    "oppLine2": 0.005,
+    "forkW": 4.653,
+    "coverOpp": 0.688,
+    "cardSaveW": 2.137,
+    "securityW": 0.2,
+    "centerW": 0.4,
+    "cellDiffW": -0.525
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5789,
+      "meanFit": 0.4607,
+      "bestVsBase": 0.5708,
+      "weights": {
+        "myLine3": 4.549,
+        "myLine2": 0.912,
+        "oppThreat": 16.698,
+        "oppLine2": 0.906,
+        "forkW": 3.61,
+        "coverOpp": 0.873,
+        "cardSaveW": 1.714,
+        "securityW": 0.289,
+        "centerW": 0.528,
+        "cellDiffW": 0.384
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5612,
+      "meanFit": 0.4582,
+      "bestVsBase": 0.5958,
+      "weights": {
+        "myLine3": 5.201,
+        "myLine2": 1.013,
+        "oppThreat": 19.53,
+        "oppLine2": 0.79,
+        "forkW": 4.037,
+        "coverOpp": 1.04,
+        "cardSaveW": 1.772,
+        "securityW": 0.078,
+        "centerW": 1.138,
+        "cellDiffW": 0.299
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.5952,
+      "meanFit": 0.5062,
+      "bestVsBase": 0.6375,
+      "weights": {
+        "myLine3": 6.291,
+        "myLine2": 0.853,
+        "oppThreat": 21.958,
+        "oppLine2": 0.511,
+        "forkW": 4.914,
+        "coverOpp": 1.148,
+        "cardSaveW": 2.034,
+        "securityW": 0.061,
+        "centerW": 0.885,
+        "cellDiffW": 0.083
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.6029,
+      "meanFit": 0.5616,
+      "bestVsBase": 0.6417,
+      "weights": {
+        "myLine3": 6.116,
+        "myLine2": 0.87,
+        "oppThreat": 22.946,
+        "oppLine2": 0.361,
+        "forkW": 4.975,
+        "coverOpp": 1.009,
+        "cardSaveW": 2.229,
+        "securityW": 0.136,
+        "centerW": 0.636,
+        "cellDiffW": -0.151
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.5749,
+      "meanFit": 0.5409,
+      "bestVsBase": 0.6,
+      "weights": {
+        "myLine3": 6.155,
+        "myLine2": 0.695,
+        "oppThreat": 23.079,
+        "oppLine2": 0.33,
+        "forkW": 4.608,
+        "coverOpp": 0.992,
+        "cardSaveW": 2.336,
+        "securityW": 0.123,
+        "centerW": 0.59,
+        "cellDiffW": -0.445
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.5896,
+      "meanFit": 0.5639,
+      "bestVsBase": 0.6292,
+      "weights": {
+        "myLine3": 6.205,
+        "myLine2": 0.569,
+        "oppThreat": 23.323,
+        "oppLine2": 0.164,
+        "forkW": 4.931,
+        "coverOpp": 0.803,
+        "cardSaveW": 2.261,
+        "securityW": 0.112,
+        "centerW": 0.853,
+        "cellDiffW": -0.453
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.6103,
+      "meanFit": 0.5591,
+      "bestVsBase": 0.6792,
+      "weights": {
+        "myLine3": 6.328,
+        "myLine2": 0.532,
+        "oppThreat": 21.467,
+        "oppLine2": 0.129,
+        "forkW": 4.729,
+        "coverOpp": 0.732,
+        "cardSaveW": 2.24,
+        "securityW": 0.12,
+        "centerW": 0.825,
+        "cellDiffW": -0.611
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.5823,
+      "meanFit": 0.5469,
+      "bestVsBase": 0.6333,
+      "weights": {
+        "myLine3": 6.45,
+        "myLine2": 0.488,
+        "oppThreat": 20.84,
+        "oppLine2": 0.118,
+        "forkW": 4.949,
+        "coverOpp": 0.802,
+        "cardSaveW": 2.243,
+        "securityW": 0.249,
+        "centerW": 0.84,
+        "cellDiffW": -0.569
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5964,
+      "meanFit": 0.5655,
+      "bestVsBase": 0.6375,
+      "weights": {
+        "myLine3": 6.492,
+        "myLine2": 0.423,
+        "oppThreat": 21.476,
+        "oppLine2": 0.08,
+        "forkW": 4.789,
+        "coverOpp": 0.836,
+        "cardSaveW": 2.132,
+        "securityW": 0.253,
+        "centerW": 0.878,
+        "cellDiffW": -0.656
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5932,
+      "meanFit": 0.5543,
+      "bestVsBase": 0.6583,
+      "weights": {
+        "myLine3": 6.535,
+        "myLine2": 0.418,
+        "oppThreat": 22.241,
+        "oppLine2": 0.09,
+        "forkW": 4.855,
+        "coverOpp": 0.744,
+        "cardSaveW": 2.077,
+        "securityW": 0.185,
+        "centerW": 0.517,
+        "cellDiffW": -0.674
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6125,
+      "meanFit": 0.5869,
+      "bestVsBase": 0.7042,
+      "weights": {
+        "myLine3": 6.649,
+        "myLine2": 0.424,
+        "oppThreat": 22.223,
+        "oppLine2": 0.073,
+        "forkW": 4.834,
+        "coverOpp": 0.721,
+        "cardSaveW": 2.069,
+        "securityW": 0.241,
+        "centerW": 0.504,
+        "cellDiffW": -0.707
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.619,
+      "meanFit": 0.582,
+      "bestVsBase": 0.6875,
+      "weights": {
+        "myLine3": 6.585,
+        "myLine2": 0.446,
+        "oppThreat": 21.647,
+        "oppLine2": 0.045,
+        "forkW": 4.779,
+        "coverOpp": 0.648,
+        "cardSaveW": 2.063,
+        "securityW": 0.237,
+        "centerW": 0.466,
+        "cellDiffW": -0.68
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.6257,
+      "meanFit": 0.5907,
+      "bestVsBase": 0.6708,
+      "weights": {
+        "myLine3": 6.65,
+        "myLine2": 0.412,
+        "oppThreat": 22.107,
+        "oppLine2": 0.028,
+        "forkW": 4.827,
+        "coverOpp": 0.684,
+        "cardSaveW": 2.071,
+        "securityW": 0.199,
+        "centerW": 0.483,
+        "cellDiffW": -0.642
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5875,
+      "meanFit": 0.5696,
+      "bestVsBase": 0.65,
+      "weights": {
+        "myLine3": 6.645,
+        "myLine2": 0.417,
+        "oppThreat": 22.178,
+        "oppLine2": 0.008,
+        "forkW": 4.867,
+        "coverOpp": 0.658,
+        "cardSaveW": 2.206,
+        "securityW": 0.246,
+        "centerW": 0.546,
+        "cellDiffW": -0.616
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5883,
+      "meanFit": 0.5689,
+      "bestVsBase": 0.6583,
+      "weights": {
+        "myLine3": 6.68,
+        "myLine2": 0.443,
+        "oppThreat": 21.506,
+        "oppLine2": 0.003,
+        "forkW": 4.9,
+        "coverOpp": 0.665,
+        "cardSaveW": 2.224,
+        "securityW": 0.144,
+        "centerW": 0.514,
+        "cellDiffW": -0.599
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.5852,
+      "meanFit": 0.5706,
+      "bestVsBase": 0.6583,
+      "weights": {
+        "myLine3": 6.712,
+        "myLine2": 0.441,
+        "oppThreat": 21.803,
+        "oppLine2": 0.013,
+        "forkW": 4.886,
+        "coverOpp": 0.61,
+        "cardSaveW": 2.262,
+        "securityW": 0.106,
+        "centerW": 0.467,
+        "cellDiffW": -0.612
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.5953,
+      "meanFit": 0.5729,
+      "bestVsBase": 0.6708,
+      "weights": {
+        "myLine3": 6.659,
+        "myLine2": 0.413,
+        "oppThreat": 21.74,
+        "oppLine2": 0.004,
+        "forkW": 4.916,
+        "coverOpp": 0.56,
+        "cardSaveW": 2.233,
+        "securityW": 0.12,
+        "centerW": 0.459,
+        "cellDiffW": -0.599
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.5816,
+      "meanFit": 0.5609,
+      "bestVsBase": 0.625,
+      "weights": {
+        "myLine3": 6.731,
+        "myLine2": 0.432,
+        "oppThreat": 21.746,
+        "oppLine2": 0.001,
+        "forkW": 4.926,
+        "coverOpp": 0.457,
+        "cardSaveW": 2.223,
+        "securityW": 0.191,
+        "centerW": 0.478,
+        "cellDiffW": -0.611
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.6159,
+      "meanFit": 0.5609,
+      "bestVsBase": 0.6833,
+      "weights": {
+        "myLine3": 6.81,
+        "myLine2": 0.411,
+        "oppThreat": 21.606,
+        "oppLine2": 0.021,
+        "forkW": 4.888,
+        "coverOpp": 0.629,
+        "cardSaveW": 2.225,
+        "securityW": 0.179,
+        "centerW": 0.466,
+        "cellDiffW": -0.61
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.5833,
+      "meanFit": 0.569,
+      "bestVsBase": 0.6292,
+      "weights": {
+        "myLine3": 6.793,
+        "myLine2": 0.445,
+        "oppThreat": 21.753,
+        "oppLine2": 0.011,
+        "forkW": 4.823,
+        "coverOpp": 0.646,
+        "cardSaveW": 2.23,
+        "securityW": 0.166,
+        "centerW": 0.454,
+        "cellDiffW": -0.603
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.5989,
+      "meanFit": 0.5868,
+      "bestVsBase": 0.6625,
+      "weights": {
+        "myLine3": 6.749,
+        "myLine2": 0.468,
+        "oppThreat": 21.691,
+        "oppLine2": 0.024,
+        "forkW": 4.755,
+        "coverOpp": 0.674,
+        "cardSaveW": 2.19,
+        "securityW": 0.19,
+        "centerW": 0.404,
+        "cellDiffW": -0.559
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.6141,
+      "meanFit": 0.5992,
+      "bestVsBase": 0.6958,
+      "weights": {
+        "myLine3": 6.846,
+        "myLine2": 0.443,
+        "oppThreat": 21.663,
+        "oppLine2": 0.007,
+        "forkW": 4.774,
+        "coverOpp": 0.681,
+        "cardSaveW": 2.18,
+        "securityW": 0.158,
+        "centerW": 0.404,
+        "cellDiffW": -0.56
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.6006,
+      "meanFit": 0.5718,
+      "bestVsBase": 0.675,
+      "weights": {
+        "myLine3": 6.904,
+        "myLine2": 0.41,
+        "oppThreat": 21.894,
+        "oppLine2": 0.006,
+        "forkW": 4.73,
+        "coverOpp": 0.639,
+        "cardSaveW": 2.179,
+        "securityW": 0.144,
+        "centerW": 0.383,
+        "cellDiffW": -0.585
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.5885,
+      "meanFit": 0.5664,
+      "bestVsBase": 0.6375,
+      "weights": {
+        "myLine3": 7.008,
+        "myLine2": 0.419,
+        "oppThreat": 21.783,
+        "oppLine2": 0.016,
+        "forkW": 4.655,
+        "coverOpp": 0.634,
+        "cardSaveW": 2.201,
+        "securityW": 0.167,
+        "centerW": 0.364,
+        "cellDiffW": -0.561
+      }
+    },
+    {
+      "gen": 25,
+      "best": 0.6218,
+      "meanFit": 0.5933,
+      "bestVsBase": 0.7,
+      "weights": {
+        "myLine3": 6.979,
+        "myLine2": 0.398,
+        "oppThreat": 21.923,
+        "oppLine2": 0.005,
+        "forkW": 4.653,
+        "coverOpp": 0.688,
+        "cardSaveW": 2.137,
+        "securityW": 0.2,
+        "centerW": 0.4,
+        "cellDiffW": -0.525
+      }
+    }
+  ],
+  "holdout": {
+    "games": 2000,
+    "winRate": 0.637,
+    "ci95": [
+      0.6157,
+      0.6578
+    ],
+    "scoreDiff": 2.43,
+    "seatWinRate": [
+      0.672,
+      0.602
+    ],
+    "firstSeatWinShare": 0.535,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 44.504,
+      "longest": 3.996,
+      "cells": 4.543,
+      "covers": 4.495,
+      "oppCovers": 4.495,
+      "center": 9.234,
+      "avgBright": 5.537,
+      "highCards": 3.296
+    },
+    "loser": {
+      "finalScore": 25.735,
+      "longest": 2.26,
+      "cells": 3.139,
+      "covers": 3.63,
+      "oppCovers": 3.628,
+      "center": 6.574,
+      "avgBright": 4.79,
+      "highCards": 2.342
+    },
+    "decidedGames": 2000
+  },
+  "elapsedSec": 150,
+  "createdAt": "2026-12-03T23:49:10.507Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 63.7% (95% 신뢰구간 61.6%–65.8%, 2000판).",
+    "이기는 쪽으로 진화한 AI는 내 3줄 위협을 만드는 공격적인 수를 더 강하게 선호한다. (myLine3: 3.5 → 6.979)",
+    "이기는 쪽으로 진화한 AI는 상대 2줄 견제보다 내 줄을 키우는 데 집중한다. (oppLine2: 1.1 → 0.005)",
+    "이기는 쪽으로 진화한 AI는 칸 수보다 4줄 직선 완성에 더 집중한다. (cellDiffW: 0.5 → -0.525)",
+    "이긴 쪽은 진 쪽보다 가장 긴 줄이 평균 1.7칸 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 판 위 등롱이 평균 1.4개 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 큰 카드(7~9) 사용이 평균 1.0장 많았다 (승패가 갈린 2000판 기준, 상관관계)."
+  ]
+}

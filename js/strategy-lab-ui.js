@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  const V = '20261204-sl1';
+  const V = '20261204-sl2';
   const PRESETS = {
     azul: { short: { gens: 8, pop: 12, seeds: 30, holdout: 300, label: '짧게', eta: '약 10초' }, mid: { gens: 15, pop: 16, seeds: 60, holdout: 600, label: '보통', eta: '약 40초' }, long: { gens: 30, pop: 20, seeds: 150, holdout: 1500, label: '길게', eta: '3~5분' } },
     rose: { short: { gens: 6, pop: 8, seeds: 8, holdout: 100, label: '짧게', eta: '약 15초' }, mid: { gens: 10, pop: 10, seeds: 14, holdout: 200, label: '보통', eta: '약 1분' }, long: { gens: 15, pop: 16, seeds: 24, holdout: 400, label: '길게', eta: '3~5분' } },
@@ -50,7 +50,7 @@
   }
 
   function create(cfg) {
-    const presets = PRESETS[cfg.game];
+    const presets = cfg.presets || PRESETS[cfg.game] || { short: { gens: 6, pop: 8, seeds: 12, holdout: 150, label: '짧게', eta: '약 15초' }, mid: { gens: 12, pop: 12, seeds: 24, holdout: 300, label: '보통', eta: '약 1분' }, long: { gens: 20, pop: 16, seeds: 50, holdout: 600, label: '길게', eta: '3~5분' } };
     let worker = null, mode = 'mid';
     const modal = document.createElement('div');
     modal.className = 'modal sl-modal'; modal.hidden = true;
@@ -165,14 +165,14 @@
     let variants = Object.fromEntries(variantDefs.map((d) => [d.key, !!(saved.variants && saved.variants[d.key])]));
     let ai = saved.ai || 'base';
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<p class="vr-title">변형 규칙 <small style="font-weight:500;color:var(--muted)">(끄면 원래 규칙)</small></p>
-      <div class="vr-list">${variantDefs.map((d) => `<button type="button" class="vr" data-k="${d.key}" aria-pressed="false"><span class="vr-box"></span><span><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></span></button>`).join('')}</div>
+    wrap.innerHTML = (variantDefs.length ? `<p class="vr-title">변형 규칙 <small style="font-weight:500;color:var(--muted)">(끄면 원래 규칙)</small></p>
+      <div class="vr-list">${variantDefs.map((d) => `<button type="button" class="vr" data-k="${d.key}" aria-pressed="false"><span class="vr-box"></span><span><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></span></button>`).join('')}</div>` : '') + `
       <p class="vr-title">상대 AI</p>
       <div class="ai-seg"><button type="button" data-a="base">기본</button><button type="button" data-a="lab">🧠 연구소</button><button type="button" data-a="mine">내 학습</button></div>
       <p class="ai-note" aria-live="polite"></p>
       <button type="button" class="lab-launch">🧠 전략 연구소 열기</button>`;
     container.appendChild(wrap);
-    const lab = create({ game, gameName: opts.gameName, variantDefs, getVariants: () => ({ ...variants }), onPlayWith: (w, label) => { ai = label === '내 학습' ? 'mine' : 'lab'; sync(); opts.onPlayWith(w, label); }, onTrained: () => sync() });
+    const lab = create({ game, gameName: opts.gameName, variantDefs, presets: opts.presets, getVariants: () => ({ ...variants }), onPlayWith: (w, label) => { ai = label === '내 학습' ? 'mine' : 'lab'; sync(); opts.onPlayWith(w, label); }, onTrained: () => sync() });
     const note = wrap.querySelector('.ai-note');
     function sync() {
       wrap.querySelectorAll('.vr').forEach((b) => b.setAttribute('aria-pressed', String(!!variants[b.dataset.k])));

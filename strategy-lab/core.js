@@ -33,7 +33,21 @@ function wilson(p, n, z = 1.96) {
 /* ------------------------------------------------------------------ */
 /* 게임 어댑터: bounds(가중치 범위), needs(변형이 있어야 의미 있는 가중치), play(대국 1판) */
 
-function makeGames(AzulEngine, AzulAI, RoseEngine, RoseAI) { return {
+/* 새 게임은 strategy-lab/adapters/<게임>.js 에서 registerGame(key, (deps) => adapter)로 붙는다.
+   adapter = { name, variants, defaults, bounds, needs, play(policies, seed, variants), metricNames, templates? } */
+const REGISTRY = {};
+function registerGame(key, factory) { REGISTRY[key] = factory; }
+
+/** deps: { AzulEngine, AzulAI, RoseEngine, RoseAI, LanternEngine, LanternAI, ... } — 엔진이 있는 게임만 만든다.
+    예전 호출 makeGames(AzulEngine, AzulAI, RoseEngine, RoseAI)도 받는다. */
+function makeGames(a, b, c, d) {
+  const deps = a && a.AzulGame ? { AzulEngine: a, AzulAI: b, RoseEngine: c, RoseAI: d } : (a || {});
+  const out = deps.AzulEngine && deps.RoseEngine ? builtin(deps.AzulEngine, deps.AzulAI, deps.RoseEngine, deps.RoseAI) : {};
+  for (const k of Object.keys(REGISTRY)) { try { const g = REGISTRY[k](deps); if (g) out[k] = g; } catch (e) { /* 의존성이 없는 게임은 건너뜀 */ } }
+  return out;
+}
+
+function builtin(AzulEngine, AzulAI, RoseEngine, RoseAI) { return {
   azul: {
     name: '아줄',
     variants: AzulEngine.VARIANTS.map((v) => v.key),
@@ -158,6 +172,7 @@ const iga = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 &&
 const pct = (x) => (x * 100).toFixed(1) + '%';
 
 function buildInsights(G, r) {
+  const T = { ...TEMPLATES, ...(G.templates || {}) };
   const out = [];
   const h = r.holdout;
   const verdictText = {
@@ -173,8 +188,8 @@ function buildInsights(G, r) {
     const moves = r.params.trained.map((k) => {
       const [lo, hi] = G.bounds[k];
       return { k, rel: (r.learned[k] - r.baseline[k]) / (hi - lo) };
-    }).filter((x) => Math.abs(x.rel) >= 0.08 && TEMPLATES[x.k]).sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 3);
-    for (const m of moves) out.push(`이기는 쪽으로 진화한 AI는 ${TEMPLATES[m.k][m.rel > 0 ? 0 : 1]}. (${m.k}: ${r.baseline[m.k]} → ${r.learned[m.k]})`);
+    }).filter((x) => Math.abs(x.rel) >= 0.08 && T[x.k]).sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 3);
+    for (const m of moves) out.push(`이기는 쪽으로 진화한 AI는 ${T[m.k][m.rel > 0 ? 0 : 1]}. (${m.k}: ${r.baseline[m.k]} → ${r.learned[m.k]})`);
   }
 
   // 2) 이긴 쪽 vs 진 쪽 지표 차이 — 상대 차이가 큰 순서 3개(최종 점수 제외)
@@ -286,7 +301,7 @@ function train(opts, GAMES, onProgress) {
 function roundW(w) { return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, +(+v).toFixed(3)])); }
 
 
-  const api = { makeGames, train, buildInsights, variantKey, parseVariants, pairedMatch, wilson, mulberry32, gauss };
+  const api = { makeGames, registerGame, train, buildInsights, variantKey, parseVariants, pairedMatch, wilson, mulberry32, gauss };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.StrategyLab = api;
 }(typeof self !== 'undefined' ? self : this));
