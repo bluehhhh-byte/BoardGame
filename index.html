@@ -38,6 +38,10 @@
     .stage-triad.has-photo .art-svg-scene { display: none; }
     .stage-triad.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-triad.has-photo .card-stage-kicker, .stage-triad.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    /* 전 카드 공통: 이미지가 있으면 SVG 대신 쓰고, 배지 가독성용 상·하단 그라디언트 */
+    .card-art-stage.has-photo .art-svg-scene, .card-art-stage.has-photo .vegas-art-scene, .card-art-stage.has-photo .society-art-scene, .card-art-stage.has-photo .liars-art-scene { display: none; }
+    .card-art-stage.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .card-art-stage.has-photo .card-stage-kicker, .card-art-stage.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     /* #10 아줄, #11 장미전쟁 카드 */
     .stage-azul { background: radial-gradient(80% 70% at 50% 30%, rgba(47,111,214,.25) 0%, rgba(47,111,214,0) 70%), linear-gradient(180deg, #142a4a 0%, #0c1a30 100%); border-bottom: 1px solid rgba(232,196,106,.45); }
     .stage-rose-king { background: radial-gradient(80% 70% at 50% 30%, rgba(179,32,46,.25) 0%, rgba(179,32,46,0) 70%), linear-gradient(180deg, #3a1d18 0%, #1a100d 100%); border-bottom: 1px solid rgba(227,181,71,.45); }
@@ -97,6 +101,7 @@
         <div class="card-art-stage stage-vegas">
           <span class="card-stage-kicker kicker-vegas">#01 CASINO DICE</span>
           <span class="card-stage-specs">2~5인 · 15분</span>
+          <img class="stage-photo" src="assets/las-vegas/hub-card.webp" alt="네온 카지노 크랩스 테이블 위로 굴러가는 빨강·상아색 주사위와 칩 더미" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="vegas-art-scene">
             <div class="vegas-sign">
@@ -158,6 +163,7 @@
         <div class="card-art-stage stage-society">
           <span class="card-stage-kicker kicker-society">#02 AUCTION &amp; BLUFF</span>
           <span class="card-stage-specs">3~5인 · 20분</span>
+          <img class="stage-photo" src="assets/high-society/hub-card.webp" alt="1920년대 사교 경매장 벨벳 테이블 위의 마차·목걸이·저택 카드와 샴페인" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="society-art-scene">
             <div class="card-fan-wrap" aria-label="하이 소사이어티 아르누보 명화 카드 4종">
@@ -209,6 +215,7 @@
         <div class="card-art-stage stage-liars">
           <span class="card-stage-kicker kicker-liars">#03 BLUFF &amp; DEDUCE</span>
           <span class="card-stage-specs">2~5인 · 15분</span>
+          <img class="stage-photo" src="assets/liars-dice/hub-card.webp" alt="선술집 촛불 아래 가죽 컵과 주사위를 사이에 둔 두 사람의 허세 대결" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="liars-art-scene">
             <svg class="liars-art" viewBox="0 30 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="가죽 주사위 컵과 상아색 주사위 세 개가 놓인 선술집 테이블">
@@ -323,6 +330,7 @@
         <div class="card-art-stage stage-splendor">
           <span class="card-stage-kicker kicker-splendor">#04 GEM ENGINE</span>
           <span class="card-stage-specs">2~4인 · 30분</span>
+          <img class="stage-photo" src="assets/splendor/hub-card.webp" alt="르네상스 보석 상인의 벨벳 테이블 위 에메랄드·사파이어·루비·다이아몬드·오닉스 보석" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="art-svg-scene">
             <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="면이 깎인 보석, 개발 카드, 귀족 타일, 보석 칩 다섯 개">
@@ -427,6 +435,7 @@
         <div class="card-art-stage stage-modern-art">
           <span class="card-stage-kicker kicker-modern-art">#05 FINE ART AUCTION</span>
           <span class="card-stage-specs">3~5인 · 40분</span>
+          <img class="stage-photo" src="assets/modern-art/hub-card.webp" alt="금테 추상화가 걸린 갤러리 경매장의 경매 망치와 입찰 패들" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="art-svg-scene">
             <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="스포트라이트 아래 걸린 금빛 액자 세 점과 경매 의사봉">
@@ -529,7 +538,7 @@
           <span class="card-stage-kicker kicker-tichu">#06 PARTNERSHIP &amp; BOMBS</span>
           <span class="card-stage-specs">4인 전용 · 45분</span>
 
-          <img class="stage-photo" src="assets/hub/tichu.jpg" alt="" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+          <img class="stage-photo" src="assets/tichu/hub-card.webp" alt="비취 펠트 원탁 위에 펼쳐진 용·봉황·개·마작 카드와 폭탄" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
           <div class="art-svg-scene">
             <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="비취빛 펠트 원탁 위에 펼쳐진 마작, 용, 봉황, 개 특수 카드 부채와 폭탄, 1-2위 완승 리본">
               <defs>
@@ -642,6 +651,7 @@
         <div class="card-art-stage stage-carcassonne">
           <span class="card-stage-kicker kicker-carcassonne">#07 TILE MAP &amp; MEEPLE</span>
           <span class="card-stage-specs">2~5인 · 35분</span>
+          <img class="stage-photo" src="assets/carcassonne/hub-card.webp" alt="성곽 도시와 들판·길 타일 위에 선 미플들의 중세 풍경" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="art-svg-scene">
             <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="도로로 이어진 타일 여섯 장과 성곽, 수도원, 일꾼 미플">
@@ -743,6 +753,7 @@
         <div class="card-art-stage stage-othello">
           <span class="card-stage-kicker kicker-othello">#08 FLIP &amp; CONTROL</span>
           <span class="card-stage-specs">2인 · 10분</span>
+          <img class="stage-photo" src="assets/othello/hub-card.webp" alt="녹색 오델로 판 위에서 뒤집히는 흑백 돌" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
 
           <div class="art-svg-scene">
             <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="녹색 보드 위에 흑백 돌이 놓인 오델로 판">
