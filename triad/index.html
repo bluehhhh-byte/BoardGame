@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#11160f" />
   <meta name="description" content="Triad(삼각 대치) — 공격·방어·투자를 동시에 몰래 정하는 2인 전략 게임. 상대의 작전을 읽어 보세요." />
   <title>Triad (삼각 대치) — BoardGame Suite 시연</title>
@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261203-read3" />
+  <link rel="stylesheet" href="css/style.css?v=20261203-read4" />
   <link rel="stylesheet" href="../css/tutorial.css" />
 </head>
 <body>
@@ -46,14 +46,8 @@
         </select>
       </label>
       <label class="check"><input type="checkbox" id="events-check" /> 사건 카드 (운 요소)</label>
-      <label class="check"><input type="checkbox" id="hint-check" /> 작전 힌트</label>
     </section>
-    <p id="opp-desc" class="opp-desc"></p>
     <p id="info-desc" class="opp-desc"></p>
-    <div id="hint" class="hint" hidden>
-      <strong>삼각 상성</strong>
-      <span class="chip a">공격 위주</span> → 이김 → <span class="chip i">투자 먼저</span> → 이김 → <span class="chip d">방어 위주</span> → 이김 → <span class="chip a">공격 위주</span>
-    </div>
 
     <main class="stage">
       <section class="duel" aria-label="체력과 자원">
@@ -132,6 +126,17 @@
           </table>
         </div>
       </section>
+      <section id="hint" class="panel matchup" aria-label="상성 도표">
+        <h2>상성 도표</h2>
+        <table class="mtable">
+          <thead><tr><th>내가 ↓ / 상대 →</th><th>공격 위주</th><th>투자 먼저</th><th>방어 위주</th></tr></thead>
+          <tbody>
+            <tr><th>공격 위주</th><td>비김</td><td class="w">이김</td><td class="l">짐</td></tr>
+            <tr><th>투자 먼저</th><td class="l">짐</td><td>비김</td><td class="w">이김</td></tr>
+            <tr><th>방어 위주</th><td class="w">이김</td><td class="l">짐</td><td>비김</td></tr>
+          </tbody>
+        </table>
+      </section>
     </main>
   </div>
 
@@ -156,7 +161,7 @@
         <li>막힌 공격의 <b>75%</b>는 튕겨서 <b>공격한 사람</b>에게 피해를 줘요. 무작정 때리면 손해예요.</li>
         <li>투자가 4 쌓일 때마다 자원이 +1 (다음 라운드부터, 영구).</li>
         <li>끝났을 때 체력이 높은 쪽이 승리, 같으면 자원이 많은 쪽, 그것도 같으면 무승부예요.</li>
-        <li><b>👥 사람과 번갈아 두기</b>: 상대 선택에서 고르면 한 기기에서 두 사람이 차례로 정해요. 정하는 동안 다른 사람은 화면을 보지 마세요. 차례마다 화면을 가리는 안내가 나와요.</li>
+        <li><b>👥 사람과 번갈아 두기</b>: 상대를 이 모드로 고르면 한 기기에서 두 사람이 차례로 정해요. 정하는 동안 다른 사람은 화면을 보지 마세요. 차례마다 화면을 가리는 안내가 나와요.</li>
         <li>지난 라운드의 양쪽 배분은 <b>공개 기록</b>에 남아요. 상대의 버릇을 읽으세요. (기본은 <b>태그만</b>: 상대의 배분이 &ldquo;공격 위주&rdquo; 같은 태그로만 보여요. &lsquo;공개 기록&rsquo; 옵션에서 <b>숫자 전부</b>로 바꿀 수 있어요.)</li>
         <li><b>사건 카드</b>(선택): 매 라운드 시작에 카드 한 장이 공개돼요. 자원 +1 / −1, 튕김 없음, 방어 +2 중 하나가 두 사람에게 똑같이 적용돼요.</li>
       </ol>
@@ -171,7 +176,7 @@
   <script src="js/ai.js?v=20261203-tri5"></script>
   <script src="js/adaptive.js?v=20261203-tri5"></script>
   <script src="../js/tutorial.js"></script>
-  <script src="js/ui.js?v=20261203-hot2"></script>
-  <script src="js/tutorial-triad.js?v=20261203-tri5"></script>
+  <script src="js/ui.js?v=20261203-hot3"></script>
+  <script src="js/tutorial-triad.js?v=20261203-tri6"></script>
 </body>
 </html>

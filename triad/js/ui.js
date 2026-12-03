@@ -5,13 +5,13 @@
   const $ = (id) => document.getElementById(id);
 
   const OPPONENTS = {
-    random: { name: '무작위 상대', desc: '아무렇게나 나눕니다. 가장 쉬워요.' },
+    random: { name: '무작위 상대', label: '🤖 무작위 상대', desc: '아무렇게나 나눕니다. 가장 쉬워요.' },
     rush: { name: '공격형 상대', desc: '매 라운드 거의 전부 공격에 씁니다. 방어하면 튕김으로 이기기 쉬워요.' },
     boom: { name: '성장형 상대', desc: '처음 4라운드는 전부 투자하고, 그 뒤엔 전부 공격합니다. 초반에 몰아붙이면 약해요.' },
     turtle: { name: '철벽형 상대', desc: '방어를 두껍게 하고 조금만 공격합니다. 투자를 쌓아 나중에 뚫어 보세요.' },
     reader: { name: '읽는 상대', desc: '내 직전 라운드 배분을 보고 반대로 대응합니다. 버릇을 들키지 마세요.' },
     adaptive: { name: '적응형 고수', desc: '내 버릇이 반복된다고 예측하고 2수 앞을 계산합니다. 가장 어려워요.' },
-    human: { name: '플레이어 2', label: '👥 사람과 번갈아 두기 (한 기기)', desc: '한 기기에서 두 사람이 차례로 정해요. 정하는 동안 다른 사람은 화면을 보지 마세요. 차례마다 화면을 가리는 안내가 나와요.' },
+    human: { name: '플레이어 2', label: '👥 사람과 번갈아 두기', desc: '한 기기에서 두 사람이 차례로 정해요. 정하는 동안 다른 사람은 화면을 보지 마세요. 차례마다 화면을 가리는 안내가 나와요.' },
   };
   const EVENTS = {
     none: '', windfall: '💰 풍년 — 이번 라운드 양쪽 자원 +1', tax: '🧾 세금 — 이번 라운드 양쪽 자원 −1',
@@ -19,7 +19,7 @@
   };
 
   let infoMode = 'coarse'; // 공개 기록 방식(기본 coarse): full(배분 숫자 전부) | coarse(공격/방어/투자 위주 태그만)
-  let game = null, oppId = 'rush', eventsOn = false, draft = { a: 0, d: 0, i: 0 }, phase = 'alloc'; // phase: alloc | handoff(가림막) | reveal
+  let game = null, oppId = 'random', eventsOn = false, draft = { a: 0, d: 0, i: 0 }, phase = 'alloc'; // phase: alloc | handoff(가림막) | reveal
   let curSeat = 0, pending = [null, null]; // 두 사람 모드에서 지금 정하는 좌석, 먼저 정한 배분
   let oppOverride = null; // 튜토리얼용: { name, choose(game) → {a,d,i} }
   const hot = () => oppId === 'human' && !oppOverride; // 두 사람이 한 기기에서 번갈아 두는 모드
@@ -76,7 +76,6 @@
     $('h-me').textContent = h ? 'P1 (공/방/투)' : '나 (공/방/투)'; $('h-opp').textContent = h ? 'P2 (공/방/투)' : '상대 (공/방/투)';
     $('h-me-dmg').textContent = h ? 'P1 피해' : '나 피해'; $('h-opp-dmg').textContent = h ? 'P2 피해' : '상대 피해';
     $('info-desc').textContent = infoDescText();
-    $('opp-desc').textContent = oppOverride ? '연습 상대: 튜토리얼이 정해 둔 대로만 배분합니다.' : OPPONENTS[oppId].desc;
     const shownRound = (game.isOver || phase === 'reveal') ? game.history.length : game.round;
     $('round-label').textContent = `라운드 ${shownRound} / ${o.rounds}`;
 
@@ -246,11 +245,10 @@
 
   // ---- 이벤트 연결 ----
   const sel = $('opp-select');
-  sel.innerHTML = Object.entries(OPPONENTS).map(([id, o]) => `<option value="${id}">${o.label || o.name}</option>`).join('');
+  sel.innerHTML = Object.entries(OPPONENTS).filter(([id]) => id === 'random' || id === 'human').map(([id, o]) => `<option value="${id}">${o.label || o.name}</option>`).join('');
   sel.value = oppId;
   sel.addEventListener('change', () => { oppId = sel.value; newGame(); });
   $('events-check').addEventListener('change', (e) => { eventsOn = e.target.checked; newGame(); });
-  $('hint-check').addEventListener('change', (e) => { $('hint').hidden = !e.target.checked; });
   const infoSel = $('info-select');
   function infoDescText() {
     if (hot()) return '공개 기록 표에만 적용돼요. 공개되는 순간에는 두 사람 모두 정확한 숫자를 봐요.';
@@ -287,7 +285,7 @@
     startPractice: (g) => { game = g; draft = { a: 0, d: 0, i: 0 }; curSeat = 0; pending = [null, null]; phase = 'alloc'; $('end-modal').hidden = true; $('rules-modal').hidden = true; render(); },
     getInfoMode: () => infoMode,
     setInfoMode,
-    setHint: (on) => { $('hint-check').checked = on; $('hint').hidden = !on; },
+    setHint: (on) => { $('hint').hidden = !on; },
   };
 
   // 소리 켜기/끄기 버튼

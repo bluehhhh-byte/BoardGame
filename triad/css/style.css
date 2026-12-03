@@ -223,3 +223,12 @@ html, body { overflow-x: hidden; overscroll-behavior-x: none; max-width: 100%; }
   .history th:nth-child(5), .history td:nth-child(5), .history th:nth-child(6), .history td:nth-child(6) { width: 14%; }
   .history .tag { font-size: 11px; padding: 1px 4px; }
 }
+
+/* ===== 상성 도표 ===== */
+.matchup h2 { font-size: 17px; margin-bottom: 8px; }
+.mtable { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: 15px; }
+.mtable th, .mtable td { padding: 8px 4px; border: 1px solid var(--line); }
+.mtable thead th { color: var(--muted); font-size: 13px; font-weight: 700; }
+.mtable tbody th { background: rgba(10,13,8,.45); font-weight: 800; }
+.mtable td.w { color: var(--ok); font-weight: 800; } .mtable td.l { color: var(--bad); font-weight: 800; }
+@media (max-width: 560px) { .mtable { font-size: 13px; } .mtable thead th { font-size: 11px; } }
