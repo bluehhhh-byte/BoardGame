@@ -28,6 +28,18 @@
       border: 1px solid rgba(217, 194, 122, 0.55);
       color: #f2e4a8;
     }
+    /* #09 Triad 카드 */
+    .stage-triad {
+      background:
+        radial-gradient(80% 70% at 50% 30%, rgba(229, 192, 123, 0.16) 0%, rgba(229, 192, 123, 0) 70%),
+        linear-gradient(180deg, #1b2a52 0%, #111b36 55%, #0a1020 100%);
+      border-bottom: 1px solid rgba(229, 192, 123, 0.45);
+    }
+    .kicker-triad {
+      background: rgba(229, 192, 123, 0.16);
+      border: 1px solid rgba(229, 192, 123, 0.55);
+      color: #f3dca5;
+    }
   </style>
 </head>
 <body>
@@ -779,6 +791,61 @@
           </div>
         </div>
       </article>
+
+      <!-- #09 Triad 카드 -->
+      <article class="shelf-card" id="card-triad">
+        <div class="card-art-stage stage-triad">
+          <span class="card-stage-kicker kicker-triad">#09 TRIAD</span>
+          <span class="card-stage-specs">2인 · 5분</span>
+
+          <div class="art-svg-scene">
+            <svg class="art-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="공격, 방어, 투자가 서로 이기는 삼각 상성 그림">
+              <defs>
+                <marker id="tr-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5c07b"/></marker>
+                <filter id="tr-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+              </defs>
+              <ellipse cx="180" cy="152" rx="100" ry="9" fill="#000" opacity="0.4" filter="url(#tr-blur)"/>
+              <polygon points="180,20 262,136 98,136" fill="none" stroke="#e5c07b" stroke-opacity="0.35" stroke-width="2"/>
+              <g fill="none" stroke="#e5c07b" stroke-width="2.5" marker-end="url(#tr-arrow)">
+                <path d="M196 40 Q246 70 254 112"/>
+                <path d="M232 138 Q180 156 128 138"/>
+                <path d="M106 112 Q114 70 164 40"/>
+              </g>
+              <circle cx="180" cy="30" r="20" fill="#e5484d"/><text x="180" y="36" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">공격</text>
+              <circle cx="266" cy="132" r="20" fill="#22c55e"/><text x="266" y="138" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">투자</text>
+              <circle cx="94" cy="132" r="20" fill="#3b82f6"/><text x="94" y="138" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">방어</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">Triad</h3>
+            <span class="card-en-title">Triad: Read &amp; Counter</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2인 (vs AI)</span>
+            <span>⏱️ 5분</span>
+            <span>⚖️ 입문~고급 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            공격·방어·투자에 자원을 <strong>동시에 몰래 나눠 놓는</strong> 2인 전략 게임. 공격은 투자를, 투자는 방어를, 방어는 공격을 이기는 삼각 상성 속에서 <strong>상대의 버릇을 읽고 맞받아치세요.</strong> 6종 AI와 사건 카드(운 요소) 선택 가능.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#동시선택</span>
+            <span class="chip">#삼각상성</span>
+            <span class="chip">#읽기심리전</span>
+            <span class="chip">#AI6종</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="triad/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -873,6 +940,8 @@
         <a href="carcassonne/">카르카손</a>
         <span>·</span>
         <a href="othello/">#08 오델로</a>
+        <span>·</span>
+        <a href="triad/">#09 Triad</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
