@@ -11,7 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261203-tri1" />
+  <link rel="stylesheet" href="css/style.css?v=20261203-tri3" />
+  <link rel="stylesheet" href="../css/tutorial.css" />
 </head>
 <body>
   <div class="app">
@@ -22,10 +23,13 @@
       </div>
       <nav class="actions" aria-label="메뉴">
         <a href="../" class="btn ghost">🏠 허브</a>
+        <button type="button" id="tutorial-btn" class="btn ghost">🎓 튜토리얼</button>
         <button type="button" id="rules-btn" class="btn ghost">룰북</button>
         <button type="button" id="new-btn" class="btn">새 게임</button>
       </nav>
     </header>
+
+    <p class="tagline"><b>이 게임은?</b> 두 사람이 자원을 <span class="chip a">공격</span> <span class="chip d">방어</span> <span class="chip i">투자</span>에 <b>몰래 나눠 놓고 동시에 공개</b>해요. 상대 체력을 먼저 0으로 만들면 이겨요. 처음이면 위의 <b>🎓 튜토리얼</b>부터 해 보세요!</p>
 
     <section class="setup" aria-label="상대와 옵션">
       <label class="field">
@@ -139,9 +143,11 @@
     </div>
   </div>
 
-  <script src="js/engine.js?v=20261203-tri1"></script>
-  <script src="js/ai.js?v=20261203-tri1"></script>
-  <script src="js/adaptive.js?v=20261203-tri1"></script>
-  <script src="js/ui.js?v=20261203-tri1"></script>
+  <script src="js/engine.js?v=20261203-tri3"></script>
+  <script src="js/ai.js?v=20261203-tri3"></script>
+  <script src="js/adaptive.js?v=20261203-tri3"></script>
+  <script src="../js/tutorial.js"></script>
+  <script src="js/ui.js?v=20261203-tri3"></script>
+  <script src="js/tutorial-triad.js?v=20261203-tri3"></script>
 </body>
 </html>

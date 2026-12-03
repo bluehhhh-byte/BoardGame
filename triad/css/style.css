@@ -21,6 +21,8 @@ body { min-height: 100vh; background: radial-gradient(1100px 600px at 50% -10%, 
 .btn.wide { width: 100%; margin-top: 12px; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
+.tagline { margin: 4px 0 10px; padding: 10px 12px; background: rgba(229,192,123,.1); border: 1px solid rgba(229,192,123,.35); border-radius: 10px; line-height: 1.9; font-size: 15px; }
+.tagline b { color: var(--gold); }
 .setup { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 6px 0; }
 .field { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 select { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; min-height: 44px; }

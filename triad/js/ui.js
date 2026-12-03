@@ -30,7 +30,12 @@
     render();
   }
 
+  let oppOverride = null; // 튜토리얼용: { name, choose(game) → {a,d,i} }
+
+  function oppLabel() { return oppOverride ? oppOverride.name : OPPONENTS[oppId].name; }
+
   function opponentAlloc() {
+    if (oppOverride) return oppOverride.choose(game);
     if (oppId === 'adaptive') return TriadAdaptive.choose(game, 1, Math.random);
     return TriadAI.chooseAllocation(game, 1, oppId, Math.random, { noise: 0.1 });
   }
@@ -49,9 +54,9 @@
       $(`inc-${id}`).textContent = p.income;
       $(`carry-${id}`).innerHTML = dots(p.carry, o.investCost);
     }
-    $('opp-name').textContent = OPPONENTS[oppId].name;
-    $('r-opp-name').textContent = OPPONENTS[oppId].name;
-    $('opp-desc').textContent = OPPONENTS[oppId].desc;
+    $('opp-name').textContent = oppLabel();
+    $('r-opp-name').textContent = oppLabel();
+    $('opp-desc').textContent = oppOverride ? '연습 상대: 튜토리얼이 정해 둔 대로만 배분합니다.' : OPPONENTS[oppId].desc;
     const shownRound = (game.isOver || phase === 'reveal') ? game.history.length : game.round;
     $('round-label').textContent = `라운드 ${shownRound} / ${o.rounds}`;
 
@@ -118,7 +123,7 @@
       const bounce = Math.floor(blocked * rate);
       return `<b>${atkName}</b>의 공격 <b>${atk}</b> → <b>${defName}</b>의 방어 <b>${def + wall}</b>${wall ? ' (성벽 +2 포함)' : ''}: 막히지 않은 피해 <b>${pass}</b>, 막힌 <b>${blocked}</b> 중 <b>${bounce}</b>이(가) ${atkName}에게 튕겨 돌아와요.`;
     };
-    const oppName = OPPONENTS[oppId].name;
+    const oppName = oppLabel();
     lines.push(explain('나', oppName, mine.a, theirs.d));
     lines.push(explain(oppName, '나', theirs.a, mine.d));
     const gain = res.gain;
@@ -140,7 +145,7 @@
     const [me, op] = game.players, w = game.winner;
     $('end-title').textContent = w === 0 ? '🏆 승리!' : w === 1 ? '패배…' : '무승부';
     const why = (me.hp <= 0 || op.hp <= 0) ? (op.hp <= 0 && me.hp > 0 ? '상대의 체력을 먼저 0으로 만들었어요.' : me.hp <= 0 && op.hp > 0 ? '내 체력이 먼저 0이 되었어요.' : '두 체력이 동시에 0 이하가 되었어요.') : '라운드가 모두 끝났어요.';
-    $('end-detail').textContent = `${why} 최종 체력 나 ${me.hp} : ${OPPONENTS[oppId].name} ${op.hp}, 자원 ${me.income} : ${op.income}. (상대: ${OPPONENTS[oppId].name})`;
+    $('end-detail').textContent = `${why} 최종 체력 나 ${me.hp} : ${oppLabel()} ${op.hp}, 자원 ${me.income} : ${op.income}.`;
     $('end-modal').hidden = false;
     render();
   }
@@ -162,6 +167,18 @@
   $('rules-btn').addEventListener('click', () => { $('rules-modal').hidden = false; });
   $('rules-close').addEventListener('click', () => { $('rules-modal').hidden = true; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('rules-modal').hidden = true; $('end-modal').hidden = true; } });
+
+  // 튜토리얼이 쓰는 연결 지점
+  window.TriadUI = {
+    getGame: () => game,
+    getPhase: () => phase,
+    newGame,
+    render,
+    next: () => { if (phase === 'reveal') next(); },
+    setOpponentOverride: (o) => { oppOverride = o; },
+    startPractice: (g) => { game = g; draft = { a: 0, d: 0, i: 0 }; phase = 'alloc'; $('end-modal').hidden = true; $('rules-modal').hidden = true; render(); },
+    setHint: (on) => { $('hint-check').checked = on; $('hint').hidden = !on; },
+  };
 
   newGame();
 }());
