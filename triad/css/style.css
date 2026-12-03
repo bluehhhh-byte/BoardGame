@@ -208,3 +208,5 @@ body { line-height: 1.55; font-size: 16px; }
   .ctl output { font-size: 24px; min-width: 22px; }
   .history table { font-size: 13px; }
 }
+/* 빈 곳을 빠르게 두 번 눌러도 확대되지 않게: 모든 요소에 적용(핀치 확대는 그대로 허용) */
+html, body, * { touch-action: manipulation; }
