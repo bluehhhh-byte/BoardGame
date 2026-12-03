@@ -210,3 +210,16 @@ body { line-height: 1.55; font-size: 16px; }
 }
 /* 빈 곳을 빠르게 두 번 눌러도 확대되지 않게: 모든 요소에 적용(핀치 확대는 그대로 허용) */
 html, body, * { touch-action: manipulation; }
+
+/* ===== 가로 고정: 페이지도 기록 표도 좌우로 밀리지 않게 ===== */
+html, body { overflow-x: hidden; overscroll-behavior-x: none; max-width: 100%; }
+.history .table-wrap { overflow-x: visible; }
+@media (max-width: 560px) {
+  .history table { table-layout: fixed; white-space: normal; font-size: 12px; }
+  .history th, .history td { padding: 5px 2px; word-break: keep-all; overflow-wrap: anywhere; }
+  .history th:nth-child(1), .history td:nth-child(1) { width: 8%; }
+  .history th:nth-child(2), .history td:nth-child(2) { width: 14%; }
+  .history th:nth-child(3), .history td:nth-child(3), .history th:nth-child(4), .history td:nth-child(4) { width: 25%; }
+  .history th:nth-child(5), .history td:nth-child(5), .history th:nth-child(6), .history td:nth-child(6) { width: 14%; }
+  .history .tag { font-size: 11px; padding: 1px 4px; }
+}
