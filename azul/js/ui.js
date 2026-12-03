@@ -32,7 +32,8 @@
     const pool = notFloor.length ? notFloor : ms;
     return pool[Math.floor(Math.random() * pool.length)];
   }
-  const aiChoose = (g) => (window.AzulAI && window.AzulAI.choose ? window.AzulAI.choose(g, Math.random) : fallbackChoose(g));
+  let aiOverride = null; // 튜토리얼용: (game) => move | null
+  const aiChoose = (g) => { const o = aiOverride && aiOverride(g); if (o) return o; return window.AzulAI && window.AzulAI.choose ? window.AzulAI.choose(g, Math.random) : fallbackChoose(g); };
 
   // ---- 렌더 ----
   function render() {
@@ -248,5 +249,16 @@
 
   game = new E.AzulGame({ players: 2, seed: 1 });
   render();
-  window.AzulUI = { getGame: () => game, newGame, render, isBusy: () => busy };
+  function startPractice(g) {
+    token++; busy = false; sel = null; justPlaced = new Set();
+    game = g; players = g.numPlayers;
+    $('end-modal').hidden = true; $('setup-modal').hidden = true; $('rules-modal').hidden = true;
+    render();
+    runAI();
+  }
+  window.AzulUI = {
+    getGame: () => game, newGame, render, isBusy: () => busy, startPractice, getSel: () => sel,
+    setAIOverride: (fn) => { aiOverride = fn || null; },
+    showSetup: () => { $('setup-modal').hidden = false; },
+  };
 }());

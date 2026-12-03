@@ -29,7 +29,8 @@
     }
     return best;
   }
-  const aiChoose = (g) => (window.RoseAI && window.RoseAI.choose ? window.RoseAI.choose(g, Math.random) : fallbackChoose(g));
+  let aiOverride = null; // 튜토리얼용: (game) => move | null
+  const aiChoose = (g) => { const o = aiOverride && aiOverride(g); if (o) return o; return window.RoseAI && window.RoseAI.choose ? window.RoseAI.choose(g, Math.random) : fallbackChoose(g); };
 
   /** 내 카드 한 장의 상태: ok(놓기) | hero(영웅 필요·가능) | dead */
   function cardState(card, p) {
@@ -236,5 +237,16 @@
 
   game = new E.RoseGame({ seed: 1 });
   render();
-  window.RoseUI = { getGame: () => game, newGame, render, isBusy: () => busy };
+  function startPractice(g) {
+    token++; busy = false; selId = null; lastCell = null;
+    game = g;
+    $('start-modal').hidden = true; $('end-modal').hidden = true; $('rules-modal').hidden = true;
+    render();
+    runAI();
+  }
+  window.RoseUI = {
+    getGame: () => game, newGame, render, isBusy: () => busy, startPractice, getSel: () => selId,
+    setAIOverride: (fn) => { aiOverride = fn || null; },
+    showStart: () => { $('start-modal').hidden = false; },
+  };
 }());

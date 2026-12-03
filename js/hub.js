@@ -110,6 +110,7 @@
     'azul': {
       title: '아줄 (Azul) 15초 룰북',
       playUrl: 'azul/',
+      tutUrl: 'azul/?tutorial=1',
       highlights: [
         '🏺 <strong>1. 한 색을 몽땅</strong>: 공장 하나에서 <strong>한 가지 색 타일을 모두</strong> 가져오고, 나머지는 가운데로 밀려나요. 가운데에서 가져와도 되지만, 처음 가져간 사람은 시작 마커(−1점)도 받아요.',
         '🪜 <strong>2. 계단 줄 채우기</strong>: 1~5칸짜리 줄 하나에 한 색만 놓아요. 넘친 타일은 바닥에 떨어져 −1, −1, −2, −2, −2, −3, −3점!',
@@ -121,6 +122,7 @@
     'rose-king': {
       title: '장미전쟁 (The Rose King) 15초 룰북',
       playUrl: 'rose-king/',
+      tutUrl: 'rose-king/?tutorial=1',
       highlights: [
         '👑 <strong>1. 왕관을 움직여 심기</strong>: 카드의 화살표 방향으로 숫자(Ⅰ~Ⅲ)만큼 왕관을 옮기고, 도착한 빈칸에 내 장미를 심어요.',
         '🃏 <strong>2. 카드는 모두 공개</strong>: 손에 최대 5장. 내 차례에 카드를 내거나 한 장 뽑아요. 상대가 무엇을 낼 수 있는지 다 보여요.',

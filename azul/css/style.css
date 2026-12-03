@@ -126,3 +126,4 @@ button.tile::before { content: ''; position: absolute; inset: -6px; }
 .line.no .slot { opacity: .5; }
 .status { display: grid; place-items: center; }
 .status > span { display: block; }
+.ghost-btn { width: 100%; min-height: 46px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--gold); background: transparent; color: var(--gold); font-weight: 800; font-size: 15px; }

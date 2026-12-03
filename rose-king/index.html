@@ -11,7 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261204-r3" />
+  <link rel="stylesheet" href="../css/tutorial.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-r5" />
 </head>
 <body>
   <div class="app" id="app">
@@ -57,6 +58,7 @@
       <p class="lead">카드를 내면 <b>왕관</b>이 그 방향으로 정확히 그 칸 수만큼 움직이고, 도착한 칸에 내 장미를 심어요. 변으로 이어진 내 영토마다 <b>칸 수의 제곱</b>이 점수라서, 큰 덩어리 하나가 가장 강해요.</p>
       <p class="hint">당신은 빨간 장미(선)입니다. 상대는 AI(흰 장미).</p>
       <button type="button" class="btn cta wide" id="start-btn">시작</button>
+      <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼로 배우기</button>
     </div>
   </div>
 
@@ -81,14 +83,17 @@
         <li><b>점수</b>: 변으로 이어진 영토마다 칸 수의 제곱(대각선은 이어지지 않아요). 동점이면 가장 큰 영토, 그다음 장미 수.</li>
         <li>모든 카드는 서로 보여요. 상대가 무엇을 낼 수 있는지 읽으세요.</li>
       </ol>
+      <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼로 배우기</button>
       <button type="button" class="btn cta wide" id="rules-close">닫기</button>
     </div>
   </div>
 
-  <script src="js/engine.js?v=20261204-r3"></script>
-  <script src="js/ai.js?v=20261204-r3"></script>
-  <script src="js/audio-core.js?v=20261204-r3"></script>
-  <script src="js/audio.js?v=20261204-r3"></script>
-  <script src="js/ui.js?v=20261204-r3"></script>
+  <script src="js/engine.js?v=20261204-r5"></script>
+  <script src="js/ai.js?v=20261204-r5"></script>
+  <script src="js/audio-core.js?v=20261204-r5"></script>
+  <script src="js/audio.js?v=20261204-r5"></script>
+  <script src="js/ui.js?v=20261204-r5"></script>
+  <script src="../js/tutorial.js"></script>
+  <script src="js/tutorial-rose.js?v=20261204-r5"></script>
 </body>
 </html>
