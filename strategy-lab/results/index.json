@@ -1,0 +1,126 @@
+{
+  "azul": {
+    "base": {
+      "winRate": 0.5888,
+      "ci95": [
+        0.5711,
+        0.6063
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T18:44:00.680Z"
+    },
+    "forecast+freeWall+reserve": {
+      "winRate": 0.7143,
+      "ci95": [
+        0.6979,
+        0.7302
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T19:43:35.830Z"
+    },
+    "forecast+freeWall": {
+      "winRate": 0.7248,
+      "ci95": [
+        0.7086,
+        0.7405
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T19:17:02.677Z"
+    },
+    "forecast+reserve": {
+      "winRate": 0.5657,
+      "ci95": [
+        0.5479,
+        0.5833
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T18:54:19.623Z"
+    },
+    "forecast": {
+      "winRate": 0.5693,
+      "ci95": [
+        0.5515,
+        0.587
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T18:47:02.590Z"
+    },
+    "freeWall+reserve": {
+      "winRate": 0.7182,
+      "ci95": [
+        0.7018,
+        0.734
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T19:29:42.777Z"
+    },
+    "freeWall": {
+      "winRate": 0.7123,
+      "ci95": [
+        0.6959,
+        0.7283
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T19:05:52.074Z"
+    },
+    "reserve": {
+      "winRate": 0.6088,
+      "ci95": [
+        0.5912,
+        0.6261
+      ],
+      "verdict": "improved",
+      "games": 3000,
+      "createdAt": "2026-12-03T18:50:42.187Z"
+    }
+  },
+  "rose": {
+    "base": {
+      "winRate": 0.7869,
+      "ci95": [
+        0.7572,
+        0.8138
+      ],
+      "verdict": "improved",
+      "games": 800,
+      "createdAt": "2026-12-03T18:40:39.651Z"
+    },
+    "market+terrain": {
+      "winRate": 0.9156,
+      "ci95": [
+        0.8943,
+        0.933
+      ],
+      "verdict": "improved",
+      "games": 800,
+      "createdAt": "2026-12-03T19:10:29.783Z"
+    },
+    "market": {
+      "winRate": 0.9069,
+      "ci95": [
+        0.8847,
+        0.9251
+      ],
+      "verdict": "improved",
+      "games": 800,
+      "createdAt": "2026-12-03T18:57:46.623Z"
+    },
+    "terrain": {
+      "winRate": 0.7325,
+      "ci95": [
+        0.7008,
+        0.762
+      ],
+      "verdict": "improved",
+      "games": 800,
+      "createdAt": "2026-12-03T18:45:47.915Z"
+    }
+  }
+}

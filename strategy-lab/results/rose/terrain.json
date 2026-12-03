@@ -1,0 +1,303 @@
+{
+  "game": "rose",
+  "gameName": "장미전쟁",
+  "variants": {
+    "terrain": true
+  },
+  "variantKey": "terrain",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 15,
+    "pop": 16,
+    "seedsPerGen": 30,
+    "holdoutPairs": 400,
+    "seed": 1,
+    "trained": [
+      "heroCost",
+      "drawCost",
+      "lookahead",
+      "largestW",
+      "mobilityW",
+      "oppMobilityW"
+    ]
+  },
+  "baseline": {
+    "heroCost": 15,
+    "drawCost": 2,
+    "lookahead": 1,
+    "largestW": 0,
+    "mobilityW": 0,
+    "oppMobilityW": 0
+  },
+  "learned": {
+    "heroCost": 20.9,
+    "drawCost": 0.189,
+    "lookahead": 0.963,
+    "largestW": -0.191,
+    "mobilityW": 1.86,
+    "oppMobilityW": 0.165
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.7487,
+      "meanFit": 0.5306,
+      "bestVsBase": 0.65,
+      "weights": {
+        "heroCost": 15.978,
+        "drawCost": 1.461,
+        "lookahead": 0.941,
+        "largestW": 0.121,
+        "mobilityW": 0.706,
+        "oppMobilityW": 0.341
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.8393,
+      "meanFit": 0.544,
+      "bestVsBase": 0.8,
+      "weights": {
+        "heroCost": 18.009,
+        "drawCost": 1.155,
+        "lookahead": 0.936,
+        "largestW": 0.25,
+        "mobilityW": 0.902,
+        "oppMobilityW": 0.268
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.7667,
+      "meanFit": 0.5629,
+      "bestVsBase": 0.7333,
+      "weights": {
+        "heroCost": 21.37,
+        "drawCost": 0.707,
+        "lookahead": 0.94,
+        "largestW": 0.325,
+        "mobilityW": 1.093,
+        "oppMobilityW": 0.18
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.8357,
+      "meanFit": 0.5874,
+      "bestVsBase": 0.8,
+      "weights": {
+        "heroCost": 20.42,
+        "drawCost": 0.524,
+        "lookahead": 0.928,
+        "largestW": 0.339,
+        "mobilityW": 1.327,
+        "oppMobilityW": 0.223
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.7175,
+      "meanFit": 0.6202,
+      "bestVsBase": 0.7667,
+      "weights": {
+        "heroCost": 21.336,
+        "drawCost": 0.504,
+        "lookahead": 0.926,
+        "largestW": 0.711,
+        "mobilityW": 1.694,
+        "oppMobilityW": 0.174
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.8199,
+      "meanFit": 0.6627,
+      "bestVsBase": 0.85,
+      "weights": {
+        "heroCost": 20.423,
+        "drawCost": 0.487,
+        "lookahead": 0.944,
+        "largestW": 0.642,
+        "mobilityW": 1.924,
+        "oppMobilityW": 0.092
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.7668,
+      "meanFit": 0.6386,
+      "bestVsBase": 0.7917,
+      "weights": {
+        "heroCost": 19.706,
+        "drawCost": 0.413,
+        "lookahead": 0.946,
+        "largestW": 0.45,
+        "mobilityW": 2.166,
+        "oppMobilityW": 0.081
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.8086,
+      "meanFit": 0.7082,
+      "bestVsBase": 0.85,
+      "weights": {
+        "heroCost": 20.07,
+        "drawCost": 0.279,
+        "lookahead": 0.955,
+        "largestW": 0.191,
+        "mobilityW": 1.905,
+        "oppMobilityW": 0.117
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.7951,
+      "meanFit": 0.7064,
+      "bestVsBase": 0.8167,
+      "weights": {
+        "heroCost": 20.405,
+        "drawCost": 0.422,
+        "lookahead": 0.956,
+        "largestW": 0.23,
+        "mobilityW": 1.871,
+        "oppMobilityW": 0.138
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.8123,
+      "meanFit": 0.6941,
+      "bestVsBase": 0.85,
+      "weights": {
+        "heroCost": 20.429,
+        "drawCost": 0.285,
+        "lookahead": 0.961,
+        "largestW": -0.092,
+        "mobilityW": 1.887,
+        "oppMobilityW": 0.132
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.8976,
+      "meanFit": 0.7692,
+      "bestVsBase": 0.9167,
+      "weights": {
+        "heroCost": 20.548,
+        "drawCost": 0.225,
+        "lookahead": 0.958,
+        "largestW": -0.259,
+        "mobilityW": 1.901,
+        "oppMobilityW": 0.113
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.7467,
+      "meanFit": 0.6934,
+      "bestVsBase": 0.75,
+      "weights": {
+        "heroCost": 21.091,
+        "drawCost": 0.318,
+        "lookahead": 0.955,
+        "largestW": -0.251,
+        "mobilityW": 1.884,
+        "oppMobilityW": 0.128
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.6919,
+      "meanFit": 0.6589,
+      "bestVsBase": 0.7667,
+      "weights": {
+        "heroCost": 21.102,
+        "drawCost": 0.25,
+        "lookahead": 0.965,
+        "largestW": -0.255,
+        "mobilityW": 1.884,
+        "oppMobilityW": 0.127
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.7598,
+      "meanFit": 0.6963,
+      "bestVsBase": 0.7583,
+      "weights": {
+        "heroCost": 20.919,
+        "drawCost": 0.233,
+        "lookahead": 0.971,
+        "largestW": -0.261,
+        "mobilityW": 1.895,
+        "oppMobilityW": 0.155
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.7808,
+      "meanFit": 0.7441,
+      "bestVsBase": 0.8167,
+      "weights": {
+        "heroCost": 20.9,
+        "drawCost": 0.189,
+        "lookahead": 0.963,
+        "largestW": -0.191,
+        "mobilityW": 1.86,
+        "oppMobilityW": 0.165
+      }
+    }
+  ],
+  "holdout": {
+    "games": 800,
+    "winRate": 0.7325,
+    "ci95": [
+      0.7008,
+      0.762
+    ],
+    "scoreDiff": 60.07,
+    "seatWinRate": [
+      0.755,
+      0.71
+    ],
+    "firstSeatWinShare": 0.5225,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 174.815,
+      "largest": 10.501,
+      "regions": 9.395,
+      "stones": 24.875,
+      "heroes": 3.599,
+      "draws": 27.285,
+      "marketDraws": 0,
+      "passes": 1.005,
+      "castles": 1.577
+    },
+    "loser": {
+      "finalScore": 91.314,
+      "largest": 6.34,
+      "regions": 11.701,
+      "stones": 23.981,
+      "heroes": 3.639,
+      "draws": 26.633,
+      "marketDraws": 0,
+      "passes": 2.49,
+      "castles": 1.107
+    },
+    "decidedGames": 800
+  },
+  "elapsedSec": 308,
+  "createdAt": "2026-12-03T18:45:47.915Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 73.3% (95% 신뢰구간 70.1%–76.2%, 800판).",
+    "이기는 쪽으로 진화한 AI는 다음에 둘 수 있는 카드가 많도록 손패를 관리한다. (mobilityW: 0 → 1.86)",
+    "이기는 쪽으로 진화한 AI는 손패를 채우는 뽑기를 아끼지 않는다. (drawCost: 2 → 0.189)",
+    "이기는 쪽으로 진화한 AI는 영웅 카드를 아끼고 결정적인 순간에만 쓴다. (heroCost: 15 → 20.9)",
+    "이긴 쪽은 진 쪽보다 강제 패스가 평균 1.5번 적었다 (승패가 갈린 800판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 가장 큰 영토가 평균 4.2칸 많았다 (승패가 갈린 800판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 차지한 성채가 평균 0.5칸 많았다 (승패가 갈린 800판 기준, 상관관계)."
+  ]
+}

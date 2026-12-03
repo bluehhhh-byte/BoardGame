@@ -58,7 +58,7 @@
 
     const steps = [
         {
-            title: 'Triad, 어떤 게임일까요?',
+            title: '트라이어드, 어떤 게임일까요?',
             text: '<p>두 사람이 <strong>자원 5</strong>를 <strong>공격 · 방어 · 투자</strong> 세 칸에 <strong>몰래 나눠 놓고, 동시에 공개</strong>하는 게임이에요.</p>' +
                   '<p>상대 <strong>체력을 먼저 0으로</strong> 만들면 이겨요. 가위바위보처럼 <strong>상대가 뭘 낼지 읽는</strong> 재미가 있어요.</p>' +
                   '<span class="bgt-note">연습 판 3라운드만 해 보면 다 이해돼요. 언제든 &lsquo;건너뛰기&rsquo;를 누를 수 있어요.</span>',
@@ -199,5 +199,5 @@
     const btn = el('tutorial-btn');
     if (btn) btn.addEventListener('click', launch);
 
-    window.BGTutorial.offer(tutorial, { text: '정해진 3라운드를 직접 해 보며 Triad의 규칙과 삼각 상성을 1분 만에 배워 볼 수 있어요.' });
+    window.BGTutorial.offer(tutorial, { text: '정해진 3라운드를 직접 해 보며 트라이어드의 규칙과 삼각 상성을 1분 만에 배워 볼 수 있어요.' });
 })();

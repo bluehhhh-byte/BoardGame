@@ -12,7 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="../css/tutorial.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261204-r5" />
+  <link rel="stylesheet" href="../css/strategy-lab.css?v=20261204-sl1" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-r6" />
 </head>
 <body>
   <div class="app" id="app">
@@ -28,7 +29,7 @@
     </header>
 
     <section class="side opp" id="opp-side" aria-label="상대(흰 장미)">
-      <div class="side-head"><span class="who"><i class="dot white"></i>흰 장미 · AI</span><span class="heroes" id="opp-heroes"></span></div>
+      <div class="side-head"><span class="who"><i class="dot white"></i>흰 장미 · <span id="ai-label">AI</span></span><span class="heroes" id="opp-heroes"></span></div>
       <div class="hand small" id="opp-hand"></div>
     </section>
 
@@ -57,6 +58,7 @@
       <h2 id="start-title">장미전쟁</h2>
       <p class="lead">카드를 내면 <b>왕관</b>이 그 방향으로 정확히 그 칸 수만큼 움직이고, 도착한 칸에 내 장미를 심어요. 변으로 이어진 내 영토마다 <b>칸 수의 제곱</b>이 점수라서, 큰 덩어리 하나가 가장 강해요.</p>
       <p class="hint">당신은 빨간 장미(선)입니다. 상대는 AI(흰 장미).</p>
+      <div id="setup-extra"></div>
       <button type="button" class="btn cta wide" id="start-btn">시작</button>
       <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼로 배우기</button>
     </div>
@@ -83,17 +85,23 @@
         <li><b>점수</b>: 변으로 이어진 영토마다 칸 수의 제곱(대각선은 이어지지 않아요). 동점이면 가장 큰 영토, 그다음 장미 수.</li>
         <li>모든 카드는 서로 보여요. 상대가 무엇을 낼 수 있는지 읽으세요.</li>
       </ol>
+      <h3 class="rules-sub">변형 규칙 (시작 화면에서 켜기)</h3>
+      <ul class="rules-var">
+        <li><b>영지 지형</b>: 판마다 점대칭으로 <b>성채</b> 4칸과 <b>호수</b> 2칸이 깔려요. 성채에 놓인 장미는 영토 크기를 1칸 더 쳐 줘요(3칸 영토 + 성채 1 = 4² = 16점). 호수에는 왕관이 멈출 수 없어요(뛰어넘기는 돼요).</li>
+        <li><b>전령 시장</b>: 카드 2장이 앞면으로 공개돼 있어요. 카드를 뽑을 때 덱 대신 시장 카드를 골라 가져올 수 있고, 빈자리는 덱에서 채워요. 상대가 노리는 카드를 먼저 가져가 막을 수도 있어요.</li>
+      </ul>
       <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼로 배우기</button>
       <button type="button" class="btn cta wide" id="rules-close">닫기</button>
     </div>
   </div>
 
-  <script src="js/engine.js?v=20261204-r5"></script>
-  <script src="js/ai.js?v=20261204-r5"></script>
-  <script src="js/audio-core.js?v=20261204-r5"></script>
-  <script src="js/audio.js?v=20261204-r5"></script>
-  <script src="js/ui.js?v=20261204-r5"></script>
+  <script src="js/engine.js?v=20261204-r6"></script>
+  <script src="js/ai.js?v=20261204-r6"></script>
+  <script src="js/audio-core.js?v=20261204-r6"></script>
+  <script src="js/audio.js?v=20261204-r6"></script>
+  <script src="../js/strategy-lab-ui.js?v=20261204-sl1"></script>
+  <script src="js/ui.js?v=20261204-r6"></script>
   <script src="../js/tutorial.js"></script>
-  <script src="js/tutorial-rose.js?v=20261204-r5"></script>
+  <script src="js/tutorial-rose.js?v=20261204-r6"></script>
 </body>
 </html>

@@ -1,0 +1,712 @@
+{
+  "game": "azul",
+  "gameName": "아줄",
+  "variants": {
+    "forecast": true,
+    "reserve": true
+  },
+  "variantKey": "forecast+reserve",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 30,
+    "pop": 20,
+    "seedsPerGen": 150,
+    "holdoutPairs": 1500,
+    "seed": 1,
+    "trained": [
+      "floorW",
+      "adjW",
+      "completeBonus",
+      "partialPlaced",
+      "partialRemain",
+      "markerCost",
+      "rowBonusW",
+      "colBonusW",
+      "colorBonusW",
+      "reserveValue",
+      "forecastW",
+      "denyW"
+    ]
+  },
+  "baseline": {
+    "floorW": 1,
+    "adjW": 1,
+    "completeBonus": 2,
+    "partialPlaced": 0.6,
+    "partialRemain": 0.3,
+    "markerCost": 0.5,
+    "rowBonusW": 0,
+    "colBonusW": 0,
+    "colorBonusW": 0,
+    "reserveValue": 0.5,
+    "forecastW": 0,
+    "denyW": 0
+  },
+  "learned": {
+    "floorW": 1.017,
+    "adjW": 0.999,
+    "completeBonus": 3.403,
+    "partialPlaced": 0.733,
+    "partialRemain": 0.591,
+    "markerCost": -0.475,
+    "rowBonusW": -0.627,
+    "colBonusW": -1.831,
+    "colorBonusW": -0.737,
+    "reserveValue": 0.234,
+    "forecastW": 0.23,
+    "denyW": 1.284
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5,
+      "meanFit": 0.3229,
+      "bestVsBase": 0.5,
+      "weights": {
+        "floorW": 1.072,
+        "adjW": 1.155,
+        "completeBonus": 2.202,
+        "partialPlaced": 0.652,
+        "partialRemain": 0.332,
+        "markerCost": 0.289,
+        "rowBonusW": -0.568,
+        "colBonusW": -0.122,
+        "colorBonusW": -0.42,
+        "reserveValue": 0.038,
+        "forecastW": 0.193,
+        "denyW": 0.15
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5293,
+      "meanFit": 0.4277,
+      "bestVsBase": 0.5417,
+      "weights": {
+        "floorW": 1.224,
+        "adjW": 1.145,
+        "completeBonus": 2.761,
+        "partialPlaced": 0.717,
+        "partialRemain": 0.487,
+        "markerCost": 0.038,
+        "rowBonusW": -0.5,
+        "colBonusW": 0.005,
+        "colorBonusW": -1.37,
+        "reserveValue": -0.167,
+        "forecastW": 0.226,
+        "denyW": 0.499
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.563,
+      "meanFit": 0.4856,
+      "bestVsBase": 0.58,
+      "weights": {
+        "floorW": 1.257,
+        "adjW": 1.078,
+        "completeBonus": 3.381,
+        "partialPlaced": 0.795,
+        "partialRemain": 0.5,
+        "markerCost": 0.061,
+        "rowBonusW": -0.589,
+        "colBonusW": -0.22,
+        "colorBonusW": -1.41,
+        "reserveValue": -0.319,
+        "forecastW": 0.078,
+        "denyW": 1.13
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.5466,
+      "meanFit": 0.5046,
+      "bestVsBase": 0.61,
+      "weights": {
+        "floorW": 1.303,
+        "adjW": 0.955,
+        "completeBonus": 3.652,
+        "partialPlaced": 0.758,
+        "partialRemain": 0.512,
+        "markerCost": -0.016,
+        "rowBonusW": -0.677,
+        "colBonusW": -0.803,
+        "colorBonusW": -1.359,
+        "reserveValue": -0.174,
+        "forecastW": -0.309,
+        "denyW": 1.196
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.5701,
+      "meanFit": 0.525,
+      "bestVsBase": 0.5783,
+      "weights": {
+        "floorW": 1.223,
+        "adjW": 0.912,
+        "completeBonus": 3.452,
+        "partialPlaced": 0.714,
+        "partialRemain": 0.528,
+        "markerCost": 0.001,
+        "rowBonusW": -0.705,
+        "colBonusW": -1.23,
+        "colorBonusW": -1.396,
+        "reserveValue": 0.087,
+        "forecastW": -0.134,
+        "denyW": 1.164
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.5874,
+      "meanFit": 0.526,
+      "bestVsBase": 0.5733,
+      "weights": {
+        "floorW": 1.207,
+        "adjW": 0.972,
+        "completeBonus": 3.391,
+        "partialPlaced": 0.703,
+        "partialRemain": 0.547,
+        "markerCost": 0.007,
+        "rowBonusW": -0.75,
+        "colBonusW": -1.218,
+        "colorBonusW": -1.426,
+        "reserveValue": 0.095,
+        "forecastW": -0.072,
+        "denyW": 1.142
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.5595,
+      "meanFit": 0.5326,
+      "bestVsBase": 0.59,
+      "weights": {
+        "floorW": 1.236,
+        "adjW": 0.992,
+        "completeBonus": 3.43,
+        "partialPlaced": 0.708,
+        "partialRemain": 0.556,
+        "markerCost": -0.064,
+        "rowBonusW": -0.725,
+        "colBonusW": -1.175,
+        "colorBonusW": -1.38,
+        "reserveValue": 0.133,
+        "forecastW": -0.11,
+        "denyW": 1.158
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.5612,
+      "meanFit": 0.5284,
+      "bestVsBase": 0.585,
+      "weights": {
+        "floorW": 1.176,
+        "adjW": 1.005,
+        "completeBonus": 3.504,
+        "partialPlaced": 0.685,
+        "partialRemain": 0.577,
+        "markerCost": -0.112,
+        "rowBonusW": -0.698,
+        "colBonusW": -1.328,
+        "colorBonusW": -1.318,
+        "reserveValue": 0.006,
+        "forecastW": -0.057,
+        "denyW": 1.146
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5651,
+      "meanFit": 0.528,
+      "bestVsBase": 0.5883,
+      "weights": {
+        "floorW": 1.187,
+        "adjW": 1.008,
+        "completeBonus": 3.476,
+        "partialPlaced": 0.699,
+        "partialRemain": 0.564,
+        "markerCost": -0.135,
+        "rowBonusW": -0.687,
+        "colBonusW": -1.394,
+        "colorBonusW": -1.107,
+        "reserveValue": 0.089,
+        "forecastW": 0.072,
+        "denyW": 1.158
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5796,
+      "meanFit": 0.5504,
+      "bestVsBase": 0.6367,
+      "weights": {
+        "floorW": 1.157,
+        "adjW": 1.007,
+        "completeBonus": 3.468,
+        "partialPlaced": 0.699,
+        "partialRemain": 0.557,
+        "markerCost": -0.053,
+        "rowBonusW": -0.748,
+        "colBonusW": -1.479,
+        "colorBonusW": -0.869,
+        "reserveValue": 0.11,
+        "forecastW": 0.057,
+        "denyW": 1.131
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.5495,
+      "meanFit": 0.5216,
+      "bestVsBase": 0.5667,
+      "weights": {
+        "floorW": 1.146,
+        "adjW": 1.001,
+        "completeBonus": 3.474,
+        "partialPlaced": 0.709,
+        "partialRemain": 0.565,
+        "markerCost": -0.079,
+        "rowBonusW": -0.82,
+        "colBonusW": -1.503,
+        "colorBonusW": -0.771,
+        "reserveValue": 0.13,
+        "forecastW": 0.114,
+        "denyW": 1.144
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.5523,
+      "meanFit": 0.5232,
+      "bestVsBase": 0.5933,
+      "weights": {
+        "floorW": 1.135,
+        "adjW": 0.988,
+        "completeBonus": 3.48,
+        "partialPlaced": 0.721,
+        "partialRemain": 0.564,
+        "markerCost": -0.073,
+        "rowBonusW": -0.792,
+        "colBonusW": -1.566,
+        "colorBonusW": -0.728,
+        "reserveValue": 0.172,
+        "forecastW": 0.124,
+        "denyW": 1.158
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.5814,
+      "meanFit": 0.5518,
+      "bestVsBase": 0.6317,
+      "weights": {
+        "floorW": 1.121,
+        "adjW": 0.973,
+        "completeBonus": 3.407,
+        "partialPlaced": 0.715,
+        "partialRemain": 0.561,
+        "markerCost": -0.189,
+        "rowBonusW": -0.732,
+        "colBonusW": -1.708,
+        "colorBonusW": -0.714,
+        "reserveValue": 0.184,
+        "forecastW": 0.19,
+        "denyW": 1.136
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5732,
+      "meanFit": 0.558,
+      "bestVsBase": 0.6367,
+      "weights": {
+        "floorW": 1.109,
+        "adjW": 0.974,
+        "completeBonus": 3.441,
+        "partialPlaced": 0.731,
+        "partialRemain": 0.563,
+        "markerCost": -0.162,
+        "rowBonusW": -0.764,
+        "colBonusW": -1.681,
+        "colorBonusW": -0.745,
+        "reserveValue": 0.215,
+        "forecastW": 0.264,
+        "denyW": 1.153
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5605,
+      "meanFit": 0.5389,
+      "bestVsBase": 0.6017,
+      "weights": {
+        "floorW": 1.108,
+        "adjW": 0.952,
+        "completeBonus": 3.366,
+        "partialPlaced": 0.726,
+        "partialRemain": 0.572,
+        "markerCost": -0.121,
+        "rowBonusW": -0.789,
+        "colBonusW": -1.62,
+        "colorBonusW": -0.905,
+        "reserveValue": 0.172,
+        "forecastW": 0.261,
+        "denyW": 1.236
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.5512,
+      "meanFit": 0.5325,
+      "bestVsBase": 0.6017,
+      "weights": {
+        "floorW": 1.102,
+        "adjW": 0.943,
+        "completeBonus": 3.38,
+        "partialPlaced": 0.731,
+        "partialRemain": 0.567,
+        "markerCost": -0.14,
+        "rowBonusW": -0.755,
+        "colBonusW": -1.741,
+        "colorBonusW": -0.875,
+        "reserveValue": 0.219,
+        "forecastW": 0.234,
+        "denyW": 1.212
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.5646,
+      "meanFit": 0.542,
+      "bestVsBase": 0.6117,
+      "weights": {
+        "floorW": 1.118,
+        "adjW": 0.945,
+        "completeBonus": 3.404,
+        "partialPlaced": 0.731,
+        "partialRemain": 0.572,
+        "markerCost": -0.136,
+        "rowBonusW": -0.804,
+        "colBonusW": -1.751,
+        "colorBonusW": -0.814,
+        "reserveValue": 0.188,
+        "forecastW": 0.233,
+        "denyW": 1.275
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.5483,
+      "meanFit": 0.5269,
+      "bestVsBase": 0.5683,
+      "weights": {
+        "floorW": 1.106,
+        "adjW": 0.949,
+        "completeBonus": 3.382,
+        "partialPlaced": 0.723,
+        "partialRemain": 0.567,
+        "markerCost": -0.153,
+        "rowBonusW": -0.751,
+        "colBonusW": -1.717,
+        "colorBonusW": -0.745,
+        "reserveValue": 0.167,
+        "forecastW": 0.245,
+        "denyW": 1.342
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.5597,
+      "meanFit": 0.5338,
+      "bestVsBase": 0.5783,
+      "weights": {
+        "floorW": 1.093,
+        "adjW": 0.961,
+        "completeBonus": 3.45,
+        "partialPlaced": 0.713,
+        "partialRemain": 0.564,
+        "markerCost": -0.159,
+        "rowBonusW": -0.688,
+        "colBonusW": -1.737,
+        "colorBonusW": -0.712,
+        "reserveValue": 0.203,
+        "forecastW": 0.208,
+        "denyW": 1.281
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.556,
+      "meanFit": 0.5386,
+      "bestVsBase": 0.5717,
+      "weights": {
+        "floorW": 1.12,
+        "adjW": 0.949,
+        "completeBonus": 3.457,
+        "partialPlaced": 0.727,
+        "partialRemain": 0.57,
+        "markerCost": -0.151,
+        "rowBonusW": -0.734,
+        "colBonusW": -1.821,
+        "colorBonusW": -0.761,
+        "reserveValue": 0.177,
+        "forecastW": 0.151,
+        "denyW": 1.316
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.5263,
+      "meanFit": 0.5077,
+      "bestVsBase": 0.5433,
+      "weights": {
+        "floorW": 1.095,
+        "adjW": 0.97,
+        "completeBonus": 3.471,
+        "partialPlaced": 0.731,
+        "partialRemain": 0.578,
+        "markerCost": -0.172,
+        "rowBonusW": -0.69,
+        "colBonusW": -1.723,
+        "colorBonusW": -0.698,
+        "reserveValue": 0.21,
+        "forecastW": 0.198,
+        "denyW": 1.339
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.5619,
+      "meanFit": 0.5434,
+      "bestVsBase": 0.6033,
+      "weights": {
+        "floorW": 1.092,
+        "adjW": 0.996,
+        "completeBonus": 3.438,
+        "partialPlaced": 0.704,
+        "partialRemain": 0.578,
+        "markerCost": -0.221,
+        "rowBonusW": -0.627,
+        "colBonusW": -1.78,
+        "colorBonusW": -0.69,
+        "reserveValue": 0.16,
+        "forecastW": 0.261,
+        "denyW": 1.375
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.5588,
+      "meanFit": 0.5284,
+      "bestVsBase": 0.58,
+      "weights": {
+        "floorW": 1.067,
+        "adjW": 1.007,
+        "completeBonus": 3.404,
+        "partialPlaced": 0.722,
+        "partialRemain": 0.59,
+        "markerCost": -0.311,
+        "rowBonusW": -0.67,
+        "colBonusW": -1.749,
+        "colorBonusW": -0.903,
+        "reserveValue": 0.148,
+        "forecastW": 0.294,
+        "denyW": 1.327
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.5779,
+      "meanFit": 0.5482,
+      "bestVsBase": 0.6217,
+      "weights": {
+        "floorW": 1.104,
+        "adjW": 1.012,
+        "completeBonus": 3.441,
+        "partialPlaced": 0.731,
+        "partialRemain": 0.592,
+        "markerCost": -0.327,
+        "rowBonusW": -0.737,
+        "colBonusW": -1.69,
+        "colorBonusW": -0.835,
+        "reserveValue": 0.167,
+        "forecastW": 0.252,
+        "denyW": 1.226
+      }
+    },
+    {
+      "gen": 25,
+      "best": 0.5778,
+      "meanFit": 0.5206,
+      "bestVsBase": 0.5933,
+      "weights": {
+        "floorW": 1.063,
+        "adjW": 1.029,
+        "completeBonus": 3.503,
+        "partialPlaced": 0.718,
+        "partialRemain": 0.591,
+        "markerCost": -0.336,
+        "rowBonusW": -0.654,
+        "colBonusW": -1.703,
+        "colorBonusW": -0.712,
+        "reserveValue": 0.148,
+        "forecastW": 0.194,
+        "denyW": 1.247
+      }
+    },
+    {
+      "gen": 26,
+      "best": 0.5327,
+      "meanFit": 0.5114,
+      "bestVsBase": 0.5333,
+      "weights": {
+        "floorW": 1.037,
+        "adjW": 1.019,
+        "completeBonus": 3.466,
+        "partialPlaced": 0.709,
+        "partialRemain": 0.6,
+        "markerCost": -0.306,
+        "rowBonusW": -0.637,
+        "colBonusW": -1.762,
+        "colorBonusW": -0.676,
+        "reserveValue": 0.174,
+        "forecastW": 0.247,
+        "denyW": 1.317
+      }
+    },
+    {
+      "gen": 27,
+      "best": 0.5495,
+      "meanFit": 0.5328,
+      "bestVsBase": 0.5633,
+      "weights": {
+        "floorW": 1.04,
+        "adjW": 1.016,
+        "completeBonus": 3.483,
+        "partialPlaced": 0.712,
+        "partialRemain": 0.598,
+        "markerCost": -0.39,
+        "rowBonusW": -0.582,
+        "colBonusW": -1.785,
+        "colorBonusW": -0.671,
+        "reserveValue": 0.155,
+        "forecastW": 0.179,
+        "denyW": 1.314
+      }
+    },
+    {
+      "gen": 28,
+      "best": 0.5647,
+      "meanFit": 0.5404,
+      "bestVsBase": 0.6083,
+      "weights": {
+        "floorW": 1.022,
+        "adjW": 0.99,
+        "completeBonus": 3.547,
+        "partialPlaced": 0.714,
+        "partialRemain": 0.615,
+        "markerCost": -0.363,
+        "rowBonusW": -0.595,
+        "colBonusW": -1.732,
+        "colorBonusW": -0.695,
+        "reserveValue": 0.142,
+        "forecastW": 0.174,
+        "denyW": 1.289
+      }
+    },
+    {
+      "gen": 29,
+      "best": 0.5405,
+      "meanFit": 0.5291,
+      "bestVsBase": 0.575,
+      "weights": {
+        "floorW": 1.009,
+        "adjW": 0.988,
+        "completeBonus": 3.491,
+        "partialPlaced": 0.719,
+        "partialRemain": 0.594,
+        "markerCost": -0.445,
+        "rowBonusW": -0.61,
+        "colBonusW": -1.855,
+        "colorBonusW": -0.7,
+        "reserveValue": 0.176,
+        "forecastW": 0.18,
+        "denyW": 1.298
+      }
+    },
+    {
+      "gen": 30,
+      "best": 0.5559,
+      "meanFit": 0.541,
+      "bestVsBase": 0.5983,
+      "weights": {
+        "floorW": 1.017,
+        "adjW": 0.999,
+        "completeBonus": 3.403,
+        "partialPlaced": 0.733,
+        "partialRemain": 0.591,
+        "markerCost": -0.475,
+        "rowBonusW": -0.627,
+        "colBonusW": -1.831,
+        "colorBonusW": -0.737,
+        "reserveValue": 0.234,
+        "forecastW": 0.23,
+        "denyW": 1.284
+      }
+    }
+  ],
+  "holdout": {
+    "games": 3000,
+    "winRate": 0.5657,
+    "ci95": [
+      0.5479,
+      0.5833
+    ],
+    "scoreDiff": 2.74,
+    "seatWinRate": [
+      0.6043,
+      0.527
+    ],
+    "firstSeatWinShare": 0.5392,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 64.289,
+      "floorPenalty": -9.626,
+      "markers": 2.64,
+      "wallTiles": 17.267,
+      "rows": 2.107,
+      "cols": 0.547,
+      "colors": 0.097,
+      "bonusPoints": 9.009,
+      "reserveUses": 2.544
+    },
+    "loser": {
+      "finalScore": 50.37,
+      "floorPenalty": -11.951,
+      "markers": 2.36,
+      "wallTiles": 16.321,
+      "rows": 1.805,
+      "cols": 0.216,
+      "colors": 0.013,
+      "bonusPoints": 5.251,
+      "reserveUses": 2.542
+    },
+    "decidedGames": 2962
+  },
+  "elapsedSec": 217,
+  "createdAt": "2026-12-03T18:54:19.623Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 56.6% (95% 신뢰구간 54.8%–58.3%, 3000판).",
+    "이기는 쪽으로 진화한 AI는 다 못 채울 긴 줄을 여는 것을 꺼린다. (partialRemain: 0.3 → 0.591)",
+    "이기는 쪽으로 진화한 AI는 상대가 줄을 끝내는 데 필요한 색을 먼저 가로챈다. (denyW: 0 → 1.284)",
+    "이기는 쪽으로 진화한 AI는 세로줄 보너스를 쫓지 않는다. (colBonusW: 0 → -1.831)",
+    "이긴 쪽은 진 쪽보다 완성한 세로줄이 평균 0.3줄 많았다 (승패가 갈린 2962판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 끝 보너스가 평균 3.8점 많았다 (승패가 갈린 2962판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 바닥 감점으로 평균 2.3점 덜 잃었다 (승패가 갈린 2962판 기준, 상관관계)."
+  ]
+}

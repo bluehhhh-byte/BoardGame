@@ -12,13 +12,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="../css/tutorial.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261204-a7" />
+  <link rel="stylesheet" href="../css/strategy-lab.css?v=20261204-sl1" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-a8" />
 </head>
 <body>
   <div class="app" id="app">
     <header class="hdr">
       <a href="../" class="icon-btn" aria-label="허브로">⌂</a>
-      <div class="brand"><span class="ttl">AZUL</span><span class="sub" id="round-label">라운드 1</span></div>
+      <div class="brand"><span class="ttl">AZUL</span><span class="sub" id="round-label">라운드 1</span><span class="sub" id="ai-label" title="학습한 AI와 대국 중"></span></div>
       <div class="hdr-r">
         <button type="button" class="icon-btn" id="music-btn" aria-label="배경음 켜기/끄기" aria-pressed="true">♪</button>
         <button type="button" class="icon-btn" id="sfx-btn" aria-label="효과음 켜기/끄기" aria-pressed="true">🔊</button>
@@ -32,12 +33,13 @@
     <section class="market" aria-label="공장과 가운데">
       <div class="factories" id="factories"></div>
       <div class="center-pool" id="center" aria-label="가운데"></div>
+      <div class="forecast" id="forecast" aria-label="공방 예보" hidden></div>
     </section>
 
     <div class="status" id="status" role="status" aria-live="polite"></div>
 
     <section class="me" aria-label="내 판">
-      <div class="me-head"><span class="me-name">나</span><span class="me-score">점수 <b id="my-score">0</b></span></div>
+      <div class="me-head"><span class="me-name">나</span><button type="button" class="reserve" id="reserve" aria-label="예비 칸" hidden></button><span class="me-score">점수 <b id="my-score">0</b></span></div>
       <div class="board">
         <div class="lines" id="lines"></div>
         <div class="wall" id="wall"></div>
@@ -58,6 +60,7 @@
         <button type="button" data-n="4">4인</button>
       </div>
       <p class="hint">상대는 모두 AI예요.</p>
+      <div id="setup-extra"></div>
       <button type="button" class="cta" id="start-btn">시작</button>
       <button type="button" class="ghost-btn tutorial-launch">🎓 튜토리얼로 배우기</button>
     </div>
@@ -81,17 +84,24 @@
         <li><b>바닥</b>: −1, −1, −2, −2, −2, −3, −3점. 점수는 0 아래로 내려가지 않아요.</li>
         <li><b>끝</b>: 누군가 벽의 가로 한 줄을 채운 라운드로 끝나요. 보너스: 가로줄 +2, 세로줄 +7, 한 색 5개 +10. 동점이면 가로줄이 많은 사람이 이겨요.</li>
       </ol>
+      <h3 class="rules-sub">변형 규칙 (설정에서 켜기)</h3>
+      <ul class="rules-var">
+        <li><b>공방 예보</b>: 다음 라운드 첫 공장의 타일 4개와 주머니에 남은 색별 개수가 공개돼요. 두 라운드를 내다보고 계획하세요.</li>
+        <li><b>예비 칸</b>: 타일을 가져올 때 1개를 예비 칸에 남겨 둘 수 있어요(칸이 비어 있을 때). 나중에 내 차례 한 번을 써서 그 타일을 줄에 놓아요. 라운드가 바뀌어도 남아요.</li>
+        <li><b>자유 벽</b>: 벽에 무늬가 없어요. 줄을 완성하는 순간 그 행에서 놓을 칸을 직접 골라요. 단, 같은 세로줄에 같은 색은 한 번만.</li>
+      </ul>
       <button type="button" class="ghost-btn tutorial-launch">🎓 튜토리얼로 배우기</button>
       <button type="button" class="cta" id="rules-close">닫기</button>
     </div>
   </div>
 
-  <script src="js/engine.js?v=20261204-a7"></script>
-  <script src="js/ai.js?v=20261204-a7"></script>
-  <script src="js/audio-core.js?v=20261204-a7"></script>
-  <script src="js/audio.js?v=20261204-a7"></script>
-  <script src="js/ui.js?v=20261204-a7"></script>
+  <script src="js/engine.js?v=20261204-a8"></script>
+  <script src="js/ai.js?v=20261204-a8"></script>
+  <script src="js/audio-core.js?v=20261204-a8"></script>
+  <script src="js/audio.js?v=20261204-a8"></script>
+  <script src="../js/strategy-lab-ui.js?v=20261204-sl1"></script>
+  <script src="js/ui.js?v=20261204-a8"></script>
   <script src="../js/tutorial.js"></script>
-  <script src="js/tutorial-azul.js?v=20261204-a7"></script>
+  <script src="js/tutorial-azul.js?v=20261204-a8"></script>
 </body>
 </html>

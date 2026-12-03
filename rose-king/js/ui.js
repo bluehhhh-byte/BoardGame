@@ -30,12 +30,14 @@
     return best;
   }
   let aiOverride = null; // 튜토리얼용: (game) => move | null
-  const aiChoose = (g) => { const o = aiOverride && aiOverride(g); if (o) return o; return window.RoseAI && window.RoseAI.choose ? window.RoseAI.choose(g, Math.random) : fallbackChoose(g); };
+  let aiWeights = null;   // 전략 연구소에서 학습한 가중치(없으면 기본 AI)
+  const aiChoose = (g) => { const o = aiOverride && aiOverride(g); if (o) return o; return window.RoseAI && window.RoseAI.choose ? window.RoseAI.choose(g, Math.random, aiWeights) : fallbackChoose(g); };
 
   /** 내 카드 한 장의 상태: ok(놓기) | hero(영웅 필요·가능) | dead */
   function cardState(card, p) {
     const t = game.target(card);
     if (!t) return { kind: 'dead', t: null, why: '판 밖' };
+    if (game.isLake && game.isLake(t.r, t.c)) return { kind: 'dead', t, why: '호수' };
     const cell = game.board[t.r][t.c];
     if (cell === null) return game.tokensLeft > 0 ? { kind: 'ok', t } : { kind: 'dead', t, why: '장미 소진' };
     if (cell === 1 - p) return game.heroes[p] > 0 ? { kind: 'hero', t } : { kind: 'dead', t, why: '영웅 없음' };
@@ -100,6 +102,8 @@
     for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
       const cell = document.createElement('button'); cell.type = 'button'; cell.className = 'cell'; cell.tabIndex = -1;
       if (r === 4 && c === 4 && game.board[r][c] === null) cell.classList.add('center');
+      if (game.castles && game.isCastle(r, c)) cell.classList.add('castle');
+      if (game.lakes && game.isLake(r, c)) cell.classList.add('lake');
       const v = game.board[r][c];
       if (v !== null) {
         const s = document.createElement('span'); s.className = 'stone ' + (v === 0 ? 'r' : 'w');
@@ -112,15 +116,29 @@
         cell.classList.add('target'); if (st.kind === 'hero') cell.classList.add('hero'); if (st.kind === 'dead') cell.classList.add('bad');
         if (myTurn && st.kind !== 'dead') cell.addEventListener('click', confirmPlay);
       }
-      cell.setAttribute('aria-label', `${r + 1}행 ${c + 1}열` + (v === 0 ? ' 빨간 장미' : v === 1 ? ' 흰 장미' : ''));
+      cell.setAttribute('aria-label', `${r + 1}행 ${c + 1}열` + (game.isCastle && game.isCastle(r, c) ? ' 성채' : '') + (game.isLake && game.isLake(r, c) ? ' 호수' : '') + (v === 0 ? ' 빨간 장미' : v === 1 ? ' 흰 장미' : ''));
       bd.appendChild(cell);
     }
 
-    $('pool').innerHTML = `남은 장미 <b>${game.tokensLeft}</b> · 뽑을 카드 <b>${game.deck.length}</b>`;
-
     // 버튼
     const legal = game.legalMoves(ME);
-    const canDraw = myTurn && legal.some((m) => m.type === 'draw');
+    const canDraw = myTurn && legal.some((m) => m.type === 'draw' && m.market === undefined);
+    const pool = $('pool');
+    pool.innerHTML = `<span>남은 장미 <b>${game.tokensLeft}</b> · 뽑을 카드 <b>${game.deck.length}</b></span>`;
+    if (game.market && game.market.length) {
+      // [전령 시장] 공개 카드 2장 — 누르면 그 카드를 뽑는다
+      const mk = document.createElement('span'); mk.className = 'market'; mk.innerHTML = '<span class="mk-l">시장</span>';
+      game.market.forEach((c, i) => {
+        if (!c) return;
+        const b = cardEl(c, ME, true); b.classList.remove('dead', 'herocard'); b.classList.add('mcard'); b.tabIndex = 0;
+        const ok = myTurn && legal.some((m) => m.type === 'draw' && m.market === i);
+        b.disabled = !ok;
+        b.setAttribute('aria-label', `시장 카드 ${E.DIR_NAMES[c.dir]} ${c.n}칸 뽑기`);
+        b.addEventListener('click', () => { if (ok) apply({ type: 'draw', market: i }); });
+        mk.appendChild(b);
+      });
+      pool.appendChild(mk);
+    }
     $('draw-btn').disabled = !canDraw;
     const pb = $('play-btn');
     pb.classList.remove('hero');
@@ -213,15 +231,23 @@
     sfx(over.winner === ME ? 'win' : 'lose');
   }
 
-  function newGame() {
+  function newGame(weights) {
     token++; busy = false; selId = null; lastCell = null;
-    game = new E.RoseGame({ seed: (Math.random() * 2 ** 32) >>> 0 });
+    aiWeights = weights || null;
+    game = new E.RoseGame({ seed: (Math.random() * 2 ** 32) >>> 0, variants: setup ? setup.getVariants() : {} });
+    $('ai-label').textContent = aiWeights ? '🧠 학습 AI' : 'AI';
     $('start-modal').hidden = true; $('end-modal').hidden = true;
     render();
     runAI();
   }
-  $('start-btn').addEventListener('click', newGame);
-  $('again-btn').addEventListener('click', newGame);
+  // 변형 규칙·상대 AI·전략 연구소 (공용 모듈)
+  const setup = window.StrategyLabUI ? window.StrategyLabUI.mountSetup({
+    container: $('setup-extra'), game: 'rose', gameName: '장미전쟁', variantDefs: E.VARIANTS,
+    onPlayWith: (w) => newGame(w),
+  }) : null;
+  const start = () => { if (setup) setup.getWeights().then((w) => newGame(w)); else newGame(); };
+  $('start-btn').addEventListener('click', start);
+  $('again-btn').addEventListener('click', () => { $('end-modal').hidden = true; $('start-modal').hidden = false; });
   $('new-btn').addEventListener('click', () => { $('start-modal').hidden = false; });
   $('rules-btn').addEventListener('click', () => { $('rules-modal').hidden = false; });
   $('rules-close').addEventListener('click', () => { $('rules-modal').hidden = true; });
@@ -238,7 +264,7 @@
   game = new E.RoseGame({ seed: 1 });
   render();
   function startPractice(g) {
-    token++; busy = false; selId = null; lastCell = null;
+    token++; busy = false; selId = null; lastCell = null; aiWeights = null;
     game = g;
     $('start-modal').hidden = true; $('end-modal').hidden = true; $('rules-modal').hidden = true;
     render();

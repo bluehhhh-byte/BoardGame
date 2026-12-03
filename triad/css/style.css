@@ -232,3 +232,6 @@ html, body { overflow-x: hidden; overscroll-behavior-x: none; max-width: 100%; }
 .mtable tbody th { background: rgba(10,13,8,.45); font-weight: 800; }
 .mtable td.w { color: var(--ok); font-weight: 800; } .mtable td.l { color: var(--bad); font-weight: 800; }
 @media (max-width: 560px) { .mtable { font-size: 13px; } .mtable thead th { font-size: 11px; } }
+
+/* 한글 제목: 군용 글꼴(Black Ops One)에 한글이 없어 굵은 고딕으로 */
+.title { font-family: 'Black Ops One', 'Pretendard', 'Malgun Gothic', sans-serif; font-weight: 900; letter-spacing: .04em; }

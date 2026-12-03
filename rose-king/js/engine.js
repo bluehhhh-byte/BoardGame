@@ -2,6 +2,10 @@
  * 장미전쟁(The Rose King) 규칙 엔진 — 순수 JS, 외부 의존 없음, 시드로 결정적.
  * 규칙: docs/spec/rose-king-rules.md, API: docs/spec/azul-rose-dev-plan.md
  * 0 = 빨강(선), 1 = 흰색. 판 9×9, 왕관은 가운데(4,4)에서 시작하고 그 칸에는 토큰이 없다.
+ *
+ * 변형(variants, 기본값 모두 끔 → 원래 규칙과 완전히 같다):
+ *   terrain  영지 지형 — 판마다 점대칭으로 성채 4칸(영토 크기 +1씩)과 호수 2칸(착지 불가)을 깐다.
+ *   market   전령 시장 — 카드 2장을 앞면으로 공개해 두고, 뽑을 때 시장에서 골라 가져올 수 있다.
  */
 (function (root) {
   'use strict';
@@ -36,7 +40,36 @@
     return sizes;
   }
 
-  function scoreBoard(board, who) {
+  /** 변으로 이어진 영역 크기 목록 (castles가 있으면 영역마다 포함된 성채 수만큼 크기를 더한다) */
+  function regionsWithCastles(board, who, castles) {
+    const seen = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+    const isCastle = (r, c) => castles.some((k) => k[0] === r && k[1] === c);
+    const sizes = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      if (board[r][c] !== who || seen[r][c]) continue;
+      let size = 0, bonus = 0; const st = [[r, c]]; seen[r][c] = true;
+      while (st.length) {
+        const [y, x] = st.pop(); size++; if (isCastle(y, x)) bonus++;
+        for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const ny = y + dy, nx = x + dx;
+          if (ny >= 0 && ny < SIZE && nx >= 0 && nx < SIZE && !seen[ny][nx] && board[ny][nx] === who) { seen[ny][nx] = true; st.push([ny, nx]); }
+        }
+      }
+      sizes.push({ size, eff: size + bonus });
+    }
+    return sizes;
+  }
+
+  function scoreBoard(board, who, castles) {
+    if (castles && castles.length) {
+      const rs = regionsWithCastles(board, who, castles);
+      return {
+        total: rs.reduce((s, x) => s + x.eff * x.eff, 0),
+        largest: rs.length ? Math.max(...rs.map((x) => x.eff)) : 0,
+        stones: rs.reduce((s, x) => s + x.size, 0),
+        regions: rs.map((x) => x.eff).sort((a, b) => b - a),
+      };
+    }
     const sizes = regions(board, who);
     return {
       total: sizes.reduce((s, n) => s + n * n, 0),
@@ -57,6 +90,11 @@
       this.discard = [];
       this.hands = [[], []];
       for (let k = 0; k < HAND_MAX; k++) for (let p = 0; p < 2; p++) this.hands[p].push(this.deck.pop());
+      const v = opts.variants || {};
+      this.variants = { terrain: !!v.terrain, market: !!v.market };
+      this.castles = []; this.lakes = [];
+      if (this.variants.terrain) this._makeTerrain();
+      this.market = this.variants.market ? [this.deck.pop(), this.deck.pop()] : [];
       this.heroes = [HEROES, HEROES];
       this.tokensLeft = TOKENS;
       this.current = 0;
@@ -80,6 +118,29 @@
       return arr;
     }
 
+    /** 점대칭 지형: 성채 2쌍, 호수 1쌍 (가운데 제외, 서로 떨어뜨림) */
+    _makeTerrain() {
+      const used = [[4, 4]];
+      const far = (r, c, d) => used.every(([y, x]) => Math.abs(y - r) + Math.abs(x - c) >= d);
+      const pick = (minD, maxD, gap) => {
+        for (let tries = 0; tries < 500; tries++) {
+          const r = Math.floor(this._rand() * SIZE), c = Math.floor(this._rand() * SIZE);
+          const d = Math.max(Math.abs(r - 4), Math.abs(c - 4));
+          if (d < minD || d > maxD || (r === 8 - r && c === 8 - c)) continue;
+          if (!far(r, c, gap) || !far(8 - r, 8 - c, gap)) continue;
+          const pair = [[r, c], [8 - r, 8 - c]];
+          used.push(...pair);
+          return pair;
+        }
+        throw new Error('terrain placement failed');
+      };
+      this.castles = [...pick(1, 2, 2), ...pick(3, 4, 3)];
+      this.lakes = pick(1, 4, 2);
+    }
+
+    isLake(r, c) { return this.lakes.some((k) => k[0] === r && k[1] === c); }
+    isCastle(r, c) { return this.castles.some((k) => k[0] === r && k[1] === c); }
+
     /** 카드를 냈을 때 도착 칸(판 밖이면 null) */
     target(card) {
       const [dr, dc] = DIRS[card.dir];
@@ -93,26 +154,42 @@
       const moves = [];
       for (const card of this.hands[p]) {
         const t = this.target(card);
-        if (!t) continue;
+        if (!t || (this.lakes.length && this.isLake(t.r, t.c))) continue;
         const cell = this.board[t.r][t.c];
         if (cell === null) { if (this.tokensLeft > 0) moves.push({ type: 'play', cardId: card.id }); }
         else if (cell === 1 - p && this.heroes[p] > 0) moves.push({ type: 'hero', cardId: card.id });
       }
-      if (this.hands[p].length < HAND_MAX && (this.deck.length + this.discard.length) > 0) moves.push({ type: 'draw' });
+      if (this.hands[p].length < HAND_MAX) {
+        if ((this.deck.length + this.discard.length) > 0) moves.push({ type: 'draw' });
+        this.market.forEach((c, i) => { if (c) moves.push({ type: 'draw', market: i }); });
+      }
       return moves;
     }
 
     _isLegal(move, p) {
-      return this.legalMoves(p).some((m) => m.type === move.type && (m.type === 'draw' || m.cardId === move.cardId));
+      return this.legalMoves(p).some((m) => m.type === move.type &&
+        (m.type === 'draw' ? m.market === move.market : m.cardId === move.cardId));
+    }
+
+    _deckPop(ev) {
+      if (this.deck.length === 0) {
+        if (!this.discard.length) return null;
+        this.deck = this._shuffle(this.discard); this.discard = []; ev.push({ type: 'reshuffle' });
+      }
+      return this.deck.pop();
     }
 
     play(move) {
       if (this.isOver) throw new Error('game over');
       const p = this.current, ev = [];
       if (!move || !this._isLegal(move, p)) throw new Error('illegal move');
-      if (move.type === 'draw') {
-        if (this.deck.length === 0) { this.deck = this._shuffle(this.discard); this.discard = []; ev.push({ type: 'reshuffle' }); }
-        const card = this.deck.pop();
+      if (move.type === 'draw' && move.market !== undefined) {
+        const card = this.market[move.market];
+        this.hands[p].push(card);
+        this.market[move.market] = this._deckPop(ev);
+        ev.push({ type: 'draw', player: p, card, market: move.market });
+      } else if (move.type === 'draw') {
+        const card = this._deckPop(ev);
         this.hands[p].push(card);
         ev.push({ type: 'draw', player: p, card });
       } else {
@@ -160,7 +237,7 @@
       ev.push({ type: 'gameOver', reason, winner: this.winner, scores: s });
     }
 
-    scores() { return [0, 1].map((p) => { const s = scoreBoard(this.board, p); return { total: s.total, largest: s.largest, stones: s.stones }; }); }
+    scores() { return [0, 1].map((p) => { const s = scoreBoard(this.board, p, this.castles); return { total: s.total, largest: s.largest, stones: s.stones }; }); }
 
     stonesOnBoard() {
       let n = 0;
@@ -168,16 +245,31 @@
       return n;
     }
 
-    cardCount() { return this.hands[0].length + this.hands[1].length + this.deck.length + this.discard.length; }
+    cardCount() { return this.hands[0].length + this.hands[1].length + this.deck.length + this.discard.length + this.market.filter(Boolean).length; }
 
     clone() {
+      // 카드 객체는 바뀌지 않으므로 참조를 공유하고 배열만 복사한다(시뮬레이션 속도)
       const g = Object.create(RoseGame.prototype);
-      Object.assign(g, JSON.parse(JSON.stringify({ ...this, log: [] })));
+      g.seed = this.seed; g._rngState = this._rngState;
+      g.board = this.board.map((r) => r.slice());
+      g.crown = { r: this.crown.r, c: this.crown.c };
+      g.deck = this.deck.slice(); g.discard = this.discard.slice();
+      g.hands = [this.hands[0].slice(), this.hands[1].slice()];
+      g.variants = this.variants || { terrain: false, market: false };
+      g.castles = this.castles || []; g.lakes = this.lakes || [];
+      g.market = (this.market || []).slice();
+      g.heroes = this.heroes.slice(); g.tokensLeft = this.tokensLeft; g.current = this.current;
+      g.isOver = this.isOver; g.winner = this.winner; g.endReason = this.endReason;
+      g.passes = this.passes; g.turn = this.turn; g.log = [];
       return g;
     }
   }
 
-  const api = { RoseGame, DIRS, DIR_NAMES, SIZE, TOKENS, HEROES, HAND_MAX, regions, scoreBoard, makeCards };
+  const VARIANTS = [
+    { key: 'terrain', name: '영지 지형', desc: '성채 4칸(영토 크기 +1)과 호수 2칸(착지 불가)이 판마다 새로 깔림' },
+    { key: 'market', name: '전령 시장', desc: '공개된 카드 2장 중에서 골라 뽑을 수 있음' },
+  ];
+  const api = { RoseGame, VARIANTS, DIRS, DIR_NAMES, SIZE, TOKENS, HEROES, HAND_MAX, regions, scoreBoard, makeCards };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RoseEngine = api;
 }(typeof self !== 'undefined' ? self : this));
