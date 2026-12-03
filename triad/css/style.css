@@ -183,3 +183,28 @@ select { background: #202819; }
 .handoff-icon { font-size: 44px; line-height: 1; margin-bottom: 8px; }
 .handoff h2 { font-size: 22px; margin: 0 0 8px; }
 .handoff p { color: var(--muted, #93a0bd); margin: 0 auto 6px; max-width: 460px; line-height: 1.7; }
+
+/* ===== 가독성·터치 개선 ===== */
+/* 버튼을 빠르게 연타해도 더블탭 확대가 되지 않게 한다 */
+button, select, .stepper, .ctl, .presets { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { -webkit-user-select: none; user-select: none; }
+select, input { font-size: 16px; } /* iOS가 입력창 포커스 때 화면을 확대하지 않게 */
+body { line-height: 1.55; font-size: 16px; }
+.panel h2 { font-size: 19px; line-height: 1.5; }
+.panel h2 .secret { display: block; margin-top: 6px; font-size: 14px; color: #c6cdb8; }
+.panel-head { gap: 8px; }
+.remain { font-size: 16px; } .remain b { font-size: 26px; }
+.stepper .lab { font-size: 17px; }
+.stepper .desc { font-size: 13px; line-height: 1.4; }
+.ctl output { font-size: 30px; }
+.opp-desc, .meta, .presets { font-size: 15px; }
+.history table { font-size: 15px; }
+.tag { font-size: 14px; }
+@media (max-width: 560px) {
+  .panel h2 { font-size: 18px; }
+  .stepper .desc { font-size: 12px; }
+  .ctl button { width: 36px; height: 36px; font-size: 22px; }
+  .ctl { gap: 2px; }
+  .ctl output { font-size: 24px; min-width: 22px; }
+  .history table { font-size: 13px; }
+}

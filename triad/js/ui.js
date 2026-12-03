@@ -103,7 +103,7 @@
     }
     if (phase === 'alloc' && !game.isOver) {
       const e = E(), rem = e - total();
-      $('E').textContent = e; $('remain').textContent = rem;
+      $('E').textContent = e; $('E-josa').textContent = /[2459]$/.test(String(e)) ? '를' : '을'; $('remain').textContent = rem;
       for (const k of ['a', 'd', 'i']) {
         $(`v-${k}`).textContent = draft[k];
         document.querySelector(`[data-k="${k}"][data-d="1"]`).disabled = rem <= 0;
