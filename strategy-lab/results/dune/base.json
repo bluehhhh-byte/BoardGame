@@ -1,0 +1,488 @@
+{
+  "game": "dune",
+  "gameName": "사막 대상",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 20,
+    "pop": 18,
+    "seedsPerGen": 45,
+    "holdoutPairs": 800,
+    "seed": 1,
+    "trained": [
+      "cardPtsW",
+      "setW",
+      "crossW",
+      "blockW",
+      "goodsW",
+      "needGoodsW",
+      "goldW",
+      "holdW",
+      "buildW",
+      "drawW",
+      "endRaceW"
+    ]
+  },
+  "baseline": {
+    "cardPtsW": 1,
+    "setW": 1.25,
+    "crossW": 1.15,
+    "blockW": 0.85,
+    "goodsW": 0.65,
+    "needGoodsW": 0.8,
+    "goldW": 0.95,
+    "holdW": 0.55,
+    "buildW": 1,
+    "drawW": 0.45,
+    "endRaceW": 1
+  },
+  "learned": {
+    "cardPtsW": 1.332,
+    "setW": 0.523,
+    "crossW": 1.393,
+    "blockW": 0.679,
+    "goodsW": 0.607,
+    "needGoodsW": 0.832,
+    "goldW": 0.699,
+    "holdW": 0.316,
+    "buildW": 0.989,
+    "drawW": 0.327,
+    "endRaceW": 1.321
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5512,
+      "meanFit": 0.36,
+      "bestVsBase": 0.55,
+      "weights": {
+        "cardPtsW": 1.183,
+        "setW": 1.262,
+        "crossW": 1.232,
+        "blockW": 0.779,
+        "goodsW": 0.684,
+        "needGoodsW": 0.86,
+        "goldW": 0.732,
+        "holdW": 0.692,
+        "buildW": 1.012,
+        "drawW": 0.497,
+        "endRaceW": 1.054
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.6834,
+      "meanFit": 0.497,
+      "bestVsBase": 0.7333,
+      "weights": {
+        "cardPtsW": 1.269,
+        "setW": 1.211,
+        "crossW": 1.363,
+        "blockW": 0.788,
+        "goodsW": 0.541,
+        "needGoodsW": 0.852,
+        "goldW": 0.576,
+        "holdW": 0.418,
+        "buildW": 1.101,
+        "drawW": 0.37,
+        "endRaceW": 1.235
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.6283,
+      "meanFit": 0.5153,
+      "bestVsBase": 0.6889,
+      "weights": {
+        "cardPtsW": 1.299,
+        "setW": 1.129,
+        "crossW": 1.377,
+        "blockW": 0.756,
+        "goodsW": 0.549,
+        "needGoodsW": 0.898,
+        "goldW": 0.65,
+        "holdW": 0.36,
+        "buildW": 1.098,
+        "drawW": 0.409,
+        "endRaceW": 1.14
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.6249,
+      "meanFit": 0.5333,
+      "bestVsBase": 0.7056,
+      "weights": {
+        "cardPtsW": 1.303,
+        "setW": 0.972,
+        "crossW": 1.407,
+        "blockW": 0.749,
+        "goodsW": 0.641,
+        "needGoodsW": 1.015,
+        "goldW": 0.735,
+        "holdW": 0.375,
+        "buildW": 1.085,
+        "drawW": 0.355,
+        "endRaceW": 1.384
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.6387,
+      "meanFit": 0.5734,
+      "bestVsBase": 0.7556,
+      "weights": {
+        "cardPtsW": 1.348,
+        "setW": 0.708,
+        "crossW": 1.441,
+        "blockW": 0.726,
+        "goodsW": 0.605,
+        "needGoodsW": 0.99,
+        "goldW": 0.77,
+        "holdW": 0.394,
+        "buildW": 1.104,
+        "drawW": 0.331,
+        "endRaceW": 1.354
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.6759,
+      "meanFit": 0.6203,
+      "bestVsBase": 0.7611,
+      "weights": {
+        "cardPtsW": 1.331,
+        "setW": 0.662,
+        "crossW": 1.43,
+        "blockW": 0.681,
+        "goodsW": 0.612,
+        "needGoodsW": 1.026,
+        "goldW": 0.761,
+        "holdW": 0.357,
+        "buildW": 1.061,
+        "drawW": 0.363,
+        "endRaceW": 1.295
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.645,
+      "meanFit": 0.5818,
+      "bestVsBase": 0.7222,
+      "weights": {
+        "cardPtsW": 1.307,
+        "setW": 0.591,
+        "crossW": 1.444,
+        "blockW": 0.706,
+        "goodsW": 0.646,
+        "needGoodsW": 0.981,
+        "goldW": 0.76,
+        "holdW": 0.366,
+        "buildW": 1.062,
+        "drawW": 0.341,
+        "endRaceW": 1.292
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.7145,
+      "meanFit": 0.5912,
+      "bestVsBase": 0.7778,
+      "weights": {
+        "cardPtsW": 1.35,
+        "setW": 0.564,
+        "crossW": 1.421,
+        "blockW": 0.686,
+        "goodsW": 0.638,
+        "needGoodsW": 0.999,
+        "goldW": 0.733,
+        "holdW": 0.364,
+        "buildW": 1.049,
+        "drawW": 0.297,
+        "endRaceW": 1.256
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.6555,
+      "meanFit": 0.6099,
+      "bestVsBase": 0.7333,
+      "weights": {
+        "cardPtsW": 1.339,
+        "setW": 0.556,
+        "crossW": 1.423,
+        "blockW": 0.675,
+        "goodsW": 0.628,
+        "needGoodsW": 0.95,
+        "goldW": 0.73,
+        "holdW": 0.354,
+        "buildW": 1.029,
+        "drawW": 0.288,
+        "endRaceW": 1.257
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.6365,
+      "meanFit": 0.5816,
+      "bestVsBase": 0.6667,
+      "weights": {
+        "cardPtsW": 1.323,
+        "setW": 0.573,
+        "crossW": 1.392,
+        "blockW": 0.682,
+        "goodsW": 0.635,
+        "needGoodsW": 0.934,
+        "goldW": 0.726,
+        "holdW": 0.366,
+        "buildW": 1.028,
+        "drawW": 0.302,
+        "endRaceW": 1.28
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6224,
+      "meanFit": 0.6017,
+      "bestVsBase": 0.6944,
+      "weights": {
+        "cardPtsW": 1.294,
+        "setW": 0.585,
+        "crossW": 1.404,
+        "blockW": 0.669,
+        "goodsW": 0.633,
+        "needGoodsW": 0.861,
+        "goldW": 0.713,
+        "holdW": 0.36,
+        "buildW": 1.018,
+        "drawW": 0.304,
+        "endRaceW": 1.302
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.5848,
+      "meanFit": 0.5537,
+      "bestVsBase": 0.65,
+      "weights": {
+        "cardPtsW": 1.299,
+        "setW": 0.582,
+        "crossW": 1.404,
+        "blockW": 0.712,
+        "goodsW": 0.634,
+        "needGoodsW": 0.841,
+        "goldW": 0.702,
+        "holdW": 0.331,
+        "buildW": 1.001,
+        "drawW": 0.308,
+        "endRaceW": 1.298
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.6948,
+      "meanFit": 0.6335,
+      "bestVsBase": 0.7944,
+      "weights": {
+        "cardPtsW": 1.292,
+        "setW": 0.572,
+        "crossW": 1.362,
+        "blockW": 0.692,
+        "goodsW": 0.633,
+        "needGoodsW": 0.81,
+        "goldW": 0.705,
+        "holdW": 0.327,
+        "buildW": 0.999,
+        "drawW": 0.302,
+        "endRaceW": 1.295
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.6225,
+      "meanFit": 0.5741,
+      "bestVsBase": 0.7222,
+      "weights": {
+        "cardPtsW": 1.3,
+        "setW": 0.562,
+        "crossW": 1.373,
+        "blockW": 0.685,
+        "goodsW": 0.645,
+        "needGoodsW": 0.805,
+        "goldW": 0.707,
+        "holdW": 0.316,
+        "buildW": 1,
+        "drawW": 0.295,
+        "endRaceW": 1.311
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.6245,
+      "meanFit": 0.5865,
+      "bestVsBase": 0.7444,
+      "weights": {
+        "cardPtsW": 1.297,
+        "setW": 0.585,
+        "crossW": 1.375,
+        "blockW": 0.696,
+        "goodsW": 0.629,
+        "needGoodsW": 0.818,
+        "goldW": 0.708,
+        "holdW": 0.298,
+        "buildW": 1.012,
+        "drawW": 0.297,
+        "endRaceW": 1.321
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.6561,
+      "meanFit": 0.6142,
+      "bestVsBase": 0.7722,
+      "weights": {
+        "cardPtsW": 1.318,
+        "setW": 0.548,
+        "crossW": 1.333,
+        "blockW": 0.681,
+        "goodsW": 0.627,
+        "needGoodsW": 0.817,
+        "goldW": 0.71,
+        "holdW": 0.3,
+        "buildW": 1.005,
+        "drawW": 0.303,
+        "endRaceW": 1.316
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.6328,
+      "meanFit": 0.6064,
+      "bestVsBase": 0.7278,
+      "weights": {
+        "cardPtsW": 1.33,
+        "setW": 0.549,
+        "crossW": 1.38,
+        "blockW": 0.679,
+        "goodsW": 0.625,
+        "needGoodsW": 0.832,
+        "goldW": 0.712,
+        "holdW": 0.311,
+        "buildW": 0.981,
+        "drawW": 0.31,
+        "endRaceW": 1.326
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.5965,
+      "meanFit": 0.567,
+      "bestVsBase": 0.6944,
+      "weights": {
+        "cardPtsW": 1.332,
+        "setW": 0.526,
+        "crossW": 1.377,
+        "blockW": 0.662,
+        "goodsW": 0.605,
+        "needGoodsW": 0.834,
+        "goldW": 0.713,
+        "holdW": 0.307,
+        "buildW": 0.99,
+        "drawW": 0.329,
+        "endRaceW": 1.344
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.6107,
+      "meanFit": 0.5857,
+      "bestVsBase": 0.6444,
+      "weights": {
+        "cardPtsW": 1.341,
+        "setW": 0.524,
+        "crossW": 1.361,
+        "blockW": 0.689,
+        "goodsW": 0.611,
+        "needGoodsW": 0.854,
+        "goldW": 0.697,
+        "holdW": 0.319,
+        "buildW": 0.994,
+        "drawW": 0.328,
+        "endRaceW": 1.325
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.6363,
+      "meanFit": 0.6003,
+      "bestVsBase": 0.6833,
+      "weights": {
+        "cardPtsW": 1.332,
+        "setW": 0.523,
+        "crossW": 1.393,
+        "blockW": 0.679,
+        "goodsW": 0.607,
+        "needGoodsW": 0.832,
+        "goldW": 0.699,
+        "holdW": 0.316,
+        "buildW": 0.989,
+        "drawW": 0.327,
+        "endRaceW": 1.321
+      }
+    }
+  ],
+  "holdout": {
+    "games": 1600,
+    "winRate": 0.7178,
+    "ci95": [
+      0.6953,
+      0.7393
+    ],
+    "scoreDiff": 2.25,
+    "seatWinRate": [
+      0.6863,
+      0.7494
+    ],
+    "firstSeatWinShare": 0.4679,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 28.516,
+      "tableCards": 9.946,
+      "sets": 1.219,
+      "bought": 8.613,
+      "held": 3.036,
+      "built": 1.333,
+      "crossings": 12.226,
+      "blocks": 10.912,
+      "draws": 0.617,
+      "goldLeft": 0.446
+    },
+    "loser": {
+      "finalScore": 23.924,
+      "tableCards": 8.83,
+      "sets": 0.943,
+      "bought": 7.332,
+      "held": 3.289,
+      "built": 1.497,
+      "crossings": 11.582,
+      "blocks": 11.267,
+      "draws": 0.68,
+      "goldLeft": 1.044
+    },
+    "decidedGames": 1573
+  },
+  "elapsedSec": 152,
+  "createdAt": "2026-12-04T02:57:14.228Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 71.8% (95% 신뢰구간 69.5%–73.9%, 1600판).",
+    "이기는 쪽으로 진화한 AI는 마을 세트에 얽매이지 않고 당장 점수가 높은 카드를 빠르게 쌓는다. (setW: 1.25 → 0.523)",
+    "이기는 쪽으로 진화한 AI는 높은 점수가 적힌 고가 교역 카드를 적극적으로 사들이는 쪽에 무게를 둔다. (cardPtsW: 1 → 1.332)",
+    "이기는 쪽으로 진화한 AI는 찜하기보다 바로 살 수 있는 카드 중심으로 깔끔하게 운영하는 편을 택한다. (holdW: 0.55 → 0.316)",
+    "이긴 쪽은 진 쪽보다 남은 금이 평균 0.6개 적었다 (승패가 갈린 1573판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 세트가 평균 0.3개 많았다 (승패가 갈린 1573판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 산 카드가 평균 1.3장 많았다 (승패가 갈린 1573판 기준, 상관관계)."
+  ]
+}
