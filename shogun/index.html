@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b2a3a">
+  <title>쇼군 · BoardGame Suite</title>
+  <link rel="stylesheet" href="css/style.css?v=20261204-s1">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="bar" id="bar">
+  <a class="ibtn" href="../" aria-label="허브로 돌아가기">⌂</a>
+  <div class="bar-mid" id="bar-mid" aria-live="polite"><b>쇼군</b> <span>1606 · 센고쿠</span></div>
+  <button class="ibtn" type="button" data-act="log" aria-label="전투·진행 로그 열기">로그</button>
+  <button class="ibtn" type="button" data-act="rules" aria-label="룰북과 튜토리얼 열기">룰</button>
+  <button class="ibtn" type="button" data-act="sound" id="sound-btn" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♪</button>
+</header>
+
+<main id="main" class="wrap">
+  <section id="setup" class="card" aria-labelledby="setup-h">
+    <h1 id="setup-h">쇼군 <small>Shogun · 2006</small></h1>
+    <p class="lead">센고쿠 일본의 20개 지방을 두고 2년(8라운드) 동안 겨루는 비밀 계획 + 큐브 타워 전투 게임입니다.</p>
+    <fieldset>
+      <legend>플레이어 수 (나 + AI)</legend>
+      <div class="seg" role="radiogroup" aria-label="플레이어 수" id="seg-n"></div>
+    </fieldset>
+    <fieldset>
+      <legend>내 가문 색</legend>
+      <div class="seg" role="radiogroup" aria-label="내 색" id="seg-color"></div>
+    </fieldset>
+    <fieldset>
+      <legend>보드 면</legend>
+      <div class="seg" role="radiogroup" aria-label="보드 면" id="seg-side"></div>
+    </fieldset>
+    <label class="seedrow">시드
+      <input id="seed" inputmode="numeric" pattern="[0-9]*" maxlength="9" aria-label="난수 시드">
+      <button class="btn small" type="button" data-act="seed" aria-label="시드 무작위로 바꾸기">🎲</button>
+    </label>
+    <div class="row">
+      <button class="btn primary" type="button" data-act="start">게임 시작</button>
+      <button class="btn" type="button" data-act="resume" id="resume-btn" hidden>이어하기</button>
+    </div>
+    <button class="btn" type="button" data-act="rules">룰북 · 튜토리얼</button>
+  </section>
+
+  <section id="game" hidden>
+    <div id="s-info"></div>
+    <div id="s-order"></div>
+    <div id="s-panel"></div>
+    <div id="s-map"></div>
+    <div id="s-players"></div>
+    <div class="row foot">
+      <button class="btn" type="button" data-act="log">진행 로그</button>
+      <button class="btn" type="button" data-act="newgame">새 게임</button>
+    </div>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer" role="dialog" aria-label="진행 로그" aria-modal="false" hidden>
+  <div class="drawer-h"><b>진행 로그</b><button class="ibtn" type="button" data-act="closeLog" aria-label="로그 닫기">✕</button></div>
+  <ol id="log-list" class="log"></ol>
+</aside>
+
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-h" hidden>
+  <div class="modal-box" id="modal-box" tabindex="-1"></div>
+</div>
+
+<script src="js/engine.js?v=20261204-s1"></script>
+<script src="js/ai.js?v=20261204-s1"></script>
+<script src="js/audio.js?v=20261204-s1"></script>
+<script src="js/ui.js?v=20261204-s1"></script>
+</body>
+</html>
