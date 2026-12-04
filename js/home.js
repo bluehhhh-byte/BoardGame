@@ -20,7 +20,7 @@ function render(){
   let list=G.filter(g=>['people','time','kind'].every(k=>!state[k]||FILTERS[k].test(g,state[k]))
     &&(!state.q||(g.name+' '+g.id+' '+g.genre+' '+g.tags.join(' ')+' '+g.line).toLowerCase().includes(state.q)));
   $('#shown').textContent=`${list.length}개`;
-  const row=g=>`<li><a class="row" href="${g.id}/" data-id="${g.id}">
+  const row=g=>`<li><a class="row" href="${g.href}" data-id="${g.id}">
     <span class="no">${String(g.no).padStart(2,'0')}</span>
     <img class="thumb" src="${g.img}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
     <span><div class="name">${g.name}</div><div class="sub">${g.line}</div></span>
@@ -37,7 +37,7 @@ function render(){
 $('#list').addEventListener('click',e=>{const a=e.target.closest('.row');if(!a)return;
   try{localStorage.setItem('bg_last_v2',a.dataset.id)}catch(_){}});
 $('#count').textContent=`게임 ${G.length}개`;
-try{const last=G.find(g=>g.id===localStorage.getItem('bg_last_v2'));if(last){const r=$('#resume');r.style.display='block';r.innerHTML=`최근에 한 게임 · <a href="${last.id}/">${last.name} 이어서 열기 ›</a>`}}catch(_){}
+try{const last=G.find(g=>g.id===localStorage.getItem('bg_last_v2'));if(last){const r=$('#resume');r.style.display='block';r.innerHTML=`최근에 한 게임 · <a href="${last.href}">${last.name} 이어서 열기 ›</a>`}}catch(_){}
 const tb=$('#themeBtn');const setT=t=>{document.documentElement.setAttribute('data-theme',t);tb.textContent=t==='ink'?'종이색으로':'먹색으로';try{localStorage.setItem('bg_theme_v2',t)}catch(_){}};
 tb.onclick=()=>setT(document.documentElement.getAttribute('data-theme')==='ink'?'paper':'ink');
 tb.textContent=document.documentElement.getAttribute('data-theme')==='ink'?'종이색으로':'먹색으로';

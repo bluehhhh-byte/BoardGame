@@ -25,7 +25,8 @@ window.GAMES=[
 [22,'harbor','항구 상회',3,3,20,['타일','경매'],'타일 놓고 상회 지분 투자'],
 [23,'bridge','구름다리 마을',2,2,15,['영역'],'다리 놓아 마을 과반 장악'],
 [24,'shogun','쇼군',3,5,25,['전쟁'],'몰래 군령 짜고 천하 다투기'],
-].map(([no,id,name,min,max,min_,tags,line])=>({no,id,name,min,max,time:min_,tags,line,img:`assets/${id}/hub-card.webp`}));
+[25,'rose-sequel','장미 후속작 · 시험판',2,2,20,['영역','감염'],'감염으로 판을 뒤집는 장미 땅따먹기',{href:'research/rose-sequel/play.html',img:'assets/rose-king/hub-card.webp'}],
+].map(([no,id,name,min,max,min_,tags,line,opt])=>({no,id,name,min,max,time:min_,tags,line,img:`assets/${id}/hub-card.webp`,href:`${id}/`,...(opt||{})}));
 
 // 차례의 장(章). 순서대로 묶어 보여 준다.
 window.GENRES=[
@@ -33,7 +34,7 @@ window.GENRES=[
   ['경매',['high-society','modern-art']],
   ['카드',['tichu','cactus','tide','plaza']],
   ['타일·퍼즐',['carcassonne','azul','garden','harbor']],
-  ['영역·추상전략',['othello','rose-king','lantern','koi','isle','gaslight','bridge']],
+  ['영역·추상전략',['rose-sequel','othello','rose-king','lantern','koi','isle','gaslight','bridge']],
   ['엔진·일꾼',['splendor','star','dune']],
   ['전쟁',['shogun']],
 ];
