@@ -103,6 +103,8 @@
     .stage-daimyo.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-daimyo.has-photo .card-stage-kicker, .stage-daimyo.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-daimyo { background: rgba(217,83,43,.22); border: 1px solid rgba(240,170,140,.6); color: #ffe6da; }
+    .stage-shogun { background: radial-gradient(80% 70% at 50% 35%, rgba(201,59,43,.32) 0%, rgba(201,59,43,0) 70%), linear-gradient(180deg, #2b1822 0%, #110d14 100%); border-bottom: 1px solid rgba(223,192,108,.55); }
+    .kicker-shogun { background: rgba(201,59,43,.24); border: 1px solid rgba(223,192,108,.65); color: #f4df9e; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -1518,6 +1520,52 @@
         </div>
       </article>
 
+      <article class="shelf-card" id="card-shogun">
+        <div class="card-art-stage stage-shogun">
+          <span class="card-stage-kicker kicker-shogun">#24 SHOGUN</span>
+          <span class="card-stage-specs">3~5인 · 30분</span>
+          <svg class="art-svg-scene" viewBox="0 0 320 180" aria-hidden="true">
+            <circle cx="160" cy="86" r="52" fill="rgba(201,59,43,0.35)" stroke="rgba(223,192,108,0.65)" stroke-width="2"/>
+            <text x="160" y="99" text-anchor="middle" fill="#f4df9e" font-size="46" font-weight="700" font-family="serif">將軍</text>
+            <text x="160" y="148" text-anchor="middle" fill="rgba(244,223,158,0.8)" font-size="13" letter-spacing="3">CUBE TOWER · SENGOKU</text>
+          </svg>
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">쇼군</h3>
+            <span class="card-en-title">Shogun (2006)</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 3~5인 (나 vs AI)</span>
+            <span>⏱️ 30분</span>
+            <span>⚖️ 전략 (★★★)</span>
+          </div>
+          <p class="card-short-desc">
+            전국시대 다이묘가 되어 <strong>동시 행동 계획</strong>과 <strong>턴 순서 입찰</strong>, 그리고 기억을 품은 <strong>큐브 타워</strong> 전투로 2년 뒤 천하를 통일하세요!
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#동시계획</span>
+            <span class="chip">#큐브타워</span>
+            <span class="chip">#지역다수결</span>
+            <span class="chip">#모바일최적화</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="shogun/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="shogun/?tutorial=1" class="btn-secondary-tut" title="튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="shogun" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
       <article class="shelf-card" id="card-daimyo">
         <div class="card-art-stage stage-daimyo">
           <span class="card-stage-kicker kicker-daimyo">#25 DAIMYO OF MIST</span>
@@ -1677,6 +1725,7 @@
         <a href="gaslight/">#21 가로등 골목</a>
         <a href="harbor/">#22 항구 상회</a>
         <a href="bridge/">#23 구름다리 마을</a>
+        <a href="shogun/">#24 쇼군</a>
         <a href="daimyo/">#25 안개의 다이묘</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
