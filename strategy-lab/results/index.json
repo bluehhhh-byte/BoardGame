@@ -81,6 +81,18 @@
       "createdAt": "2026-12-03T18:50:42.187Z"
     }
   },
+  "koi": {
+    "base": {
+      "winRate": 0.6725,
+      "ci95": [
+        0.6516,
+        0.6927
+      ],
+      "verdict": "improved",
+      "games": 2000,
+      "createdAt": "2026-12-04T00:16:05.099Z"
+    }
+  },
   "lantern": {
     "base": {
       "winRate": 0.637,

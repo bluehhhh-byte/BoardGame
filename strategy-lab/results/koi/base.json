@@ -1,0 +1,554 @@
+{
+  "game": "koi",
+  "gameName": "물빛 정원",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 25,
+    "pop": 24,
+    "seedsPerGen": 120,
+    "holdoutPairs": 1000,
+    "seed": 1,
+    "trained": [
+      "myAdvance",
+      "oppAdvance",
+      "myGoalThreat",
+      "oppGoalThreat",
+      "handDanger",
+      "mobilityW",
+      "oppMobilityW",
+      "rippleSaveW",
+      "trapW",
+      "centerW"
+    ]
+  },
+  "baseline": {
+    "myAdvance": 2.2,
+    "oppAdvance": 2,
+    "myGoalThreat": 3.5,
+    "oppGoalThreat": 4,
+    "handDanger": 3,
+    "mobilityW": 1.2,
+    "oppMobilityW": 1,
+    "rippleSaveW": 2,
+    "trapW": 1.5,
+    "centerW": 0.7
+  },
+  "learned": {
+    "myAdvance": 2.915,
+    "oppAdvance": 1.228,
+    "myGoalThreat": 2.294,
+    "oppGoalThreat": 1.493,
+    "handDanger": 1.192,
+    "mobilityW": 1.103,
+    "oppMobilityW": 0.815,
+    "rippleSaveW": 6.734,
+    "trapW": 1.748,
+    "centerW": 0.713
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.6034,
+      "meanFit": 0.4519,
+      "bestVsBase": 0.5833,
+      "weights": {
+        "myAdvance": 2.618,
+        "oppAdvance": 1.108,
+        "myGoalThreat": 4.579,
+        "oppGoalThreat": 3.453,
+        "handDanger": 2.396,
+        "mobilityW": 1.708,
+        "oppMobilityW": 0.682,
+        "rippleSaveW": 3.729,
+        "trapW": 1.009,
+        "centerW": 0.972
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.6331,
+      "meanFit": 0.4923,
+      "bestVsBase": 0.6458,
+      "weights": {
+        "myAdvance": 2.537,
+        "oppAdvance": 1.291,
+        "myGoalThreat": 3.661,
+        "oppGoalThreat": 2.628,
+        "handDanger": 2.557,
+        "mobilityW": 1.674,
+        "oppMobilityW": 0.556,
+        "rippleSaveW": 4.103,
+        "trapW": 1.665,
+        "centerW": 1.02
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.6442,
+      "meanFit": 0.5346,
+      "bestVsBase": 0.6667,
+      "weights": {
+        "myAdvance": 2.925,
+        "oppAdvance": 1.407,
+        "myGoalThreat": 3.554,
+        "oppGoalThreat": 2.457,
+        "handDanger": 2.371,
+        "mobilityW": 1.678,
+        "oppMobilityW": 0.984,
+        "rippleSaveW": 4.842,
+        "trapW": 1.786,
+        "centerW": 0.859
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.6055,
+      "meanFit": 0.5482,
+      "bestVsBase": 0.6125,
+      "weights": {
+        "myAdvance": 2.759,
+        "oppAdvance": 1.353,
+        "myGoalThreat": 3.734,
+        "oppGoalThreat": 2.109,
+        "handDanger": 2.359,
+        "mobilityW": 1.506,
+        "oppMobilityW": 0.804,
+        "rippleSaveW": 5.215,
+        "trapW": 1.443,
+        "centerW": 0.916
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.6241,
+      "meanFit": 0.5809,
+      "bestVsBase": 0.6917,
+      "weights": {
+        "myAdvance": 2.734,
+        "oppAdvance": 1.441,
+        "myGoalThreat": 3.292,
+        "oppGoalThreat": 1.985,
+        "handDanger": 2.104,
+        "mobilityW": 1.215,
+        "oppMobilityW": 0.699,
+        "rippleSaveW": 5.177,
+        "trapW": 1.55,
+        "centerW": 0.823
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.6513,
+      "meanFit": 0.6102,
+      "bestVsBase": 0.725,
+      "weights": {
+        "myAdvance": 2.617,
+        "oppAdvance": 1.441,
+        "myGoalThreat": 3.046,
+        "oppGoalThreat": 1.864,
+        "handDanger": 1.668,
+        "mobilityW": 1.14,
+        "oppMobilityW": 0.881,
+        "rippleSaveW": 5.464,
+        "trapW": 1.696,
+        "centerW": 0.928
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.6281,
+      "meanFit": 0.582,
+      "bestVsBase": 0.6417,
+      "weights": {
+        "myAdvance": 2.636,
+        "oppAdvance": 1.374,
+        "myGoalThreat": 2.595,
+        "oppGoalThreat": 1.784,
+        "handDanger": 1.502,
+        "mobilityW": 1.06,
+        "oppMobilityW": 0.724,
+        "rippleSaveW": 5.715,
+        "trapW": 1.795,
+        "centerW": 0.882
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.623,
+      "meanFit": 0.5829,
+      "bestVsBase": 0.6792,
+      "weights": {
+        "myAdvance": 2.729,
+        "oppAdvance": 1.356,
+        "myGoalThreat": 2.584,
+        "oppGoalThreat": 1.694,
+        "handDanger": 1.417,
+        "mobilityW": 0.966,
+        "oppMobilityW": 0.752,
+        "rippleSaveW": 5.788,
+        "trapW": 1.701,
+        "centerW": 0.891
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5949,
+      "meanFit": 0.5651,
+      "bestVsBase": 0.6208,
+      "weights": {
+        "myAdvance": 2.734,
+        "oppAdvance": 1.265,
+        "myGoalThreat": 2.44,
+        "oppGoalThreat": 1.735,
+        "handDanger": 1.453,
+        "mobilityW": 0.967,
+        "oppMobilityW": 0.909,
+        "rippleSaveW": 6.099,
+        "trapW": 1.724,
+        "centerW": 0.909
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5865,
+      "meanFit": 0.5643,
+      "bestVsBase": 0.6292,
+      "weights": {
+        "myAdvance": 2.793,
+        "oppAdvance": 1.283,
+        "myGoalThreat": 2.469,
+        "oppGoalThreat": 1.795,
+        "handDanger": 1.356,
+        "mobilityW": 1,
+        "oppMobilityW": 0.867,
+        "rippleSaveW": 6.245,
+        "trapW": 1.693,
+        "centerW": 0.875
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6391,
+      "meanFit": 0.6015,
+      "bestVsBase": 0.7,
+      "weights": {
+        "myAdvance": 2.939,
+        "oppAdvance": 1.309,
+        "myGoalThreat": 2.455,
+        "oppGoalThreat": 1.796,
+        "handDanger": 1.368,
+        "mobilityW": 0.995,
+        "oppMobilityW": 0.937,
+        "rippleSaveW": 6.533,
+        "trapW": 1.669,
+        "centerW": 0.834
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.6207,
+      "meanFit": 0.5864,
+      "bestVsBase": 0.6583,
+      "weights": {
+        "myAdvance": 2.946,
+        "oppAdvance": 1.384,
+        "myGoalThreat": 2.443,
+        "oppGoalThreat": 1.733,
+        "handDanger": 1.267,
+        "mobilityW": 0.984,
+        "oppMobilityW": 0.85,
+        "rippleSaveW": 6.388,
+        "trapW": 1.646,
+        "centerW": 0.792
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.6025,
+      "meanFit": 0.5747,
+      "bestVsBase": 0.625,
+      "weights": {
+        "myAdvance": 2.901,
+        "oppAdvance": 1.246,
+        "myGoalThreat": 2.354,
+        "oppGoalThreat": 1.768,
+        "handDanger": 1.262,
+        "mobilityW": 1.043,
+        "oppMobilityW": 0.849,
+        "rippleSaveW": 6.533,
+        "trapW": 1.67,
+        "centerW": 0.783
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.6171,
+      "meanFit": 0.581,
+      "bestVsBase": 0.675,
+      "weights": {
+        "myAdvance": 2.923,
+        "oppAdvance": 1.273,
+        "myGoalThreat": 2.333,
+        "oppGoalThreat": 1.938,
+        "handDanger": 1.23,
+        "mobilityW": 1.085,
+        "oppMobilityW": 0.809,
+        "rippleSaveW": 6.595,
+        "trapW": 1.669,
+        "centerW": 0.767
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.6096,
+      "meanFit": 0.5799,
+      "bestVsBase": 0.6667,
+      "weights": {
+        "myAdvance": 2.94,
+        "oppAdvance": 1.269,
+        "myGoalThreat": 2.253,
+        "oppGoalThreat": 1.741,
+        "handDanger": 1.281,
+        "mobilityW": 1.051,
+        "oppMobilityW": 0.841,
+        "rippleSaveW": 6.618,
+        "trapW": 1.684,
+        "centerW": 0.788
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.6276,
+      "meanFit": 0.606,
+      "bestVsBase": 0.6958,
+      "weights": {
+        "myAdvance": 2.9,
+        "oppAdvance": 1.257,
+        "myGoalThreat": 2.344,
+        "oppGoalThreat": 1.721,
+        "handDanger": 1.35,
+        "mobilityW": 1.09,
+        "oppMobilityW": 0.782,
+        "rippleSaveW": 6.626,
+        "trapW": 1.681,
+        "centerW": 0.782
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.6045,
+      "meanFit": 0.5849,
+      "bestVsBase": 0.6583,
+      "weights": {
+        "myAdvance": 2.912,
+        "oppAdvance": 1.268,
+        "myGoalThreat": 2.32,
+        "oppGoalThreat": 1.683,
+        "handDanger": 1.273,
+        "mobilityW": 1.094,
+        "oppMobilityW": 0.778,
+        "rippleSaveW": 6.691,
+        "trapW": 1.649,
+        "centerW": 0.768
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.6303,
+      "meanFit": 0.5994,
+      "bestVsBase": 0.7,
+      "weights": {
+        "myAdvance": 2.996,
+        "oppAdvance": 1.275,
+        "myGoalThreat": 2.297,
+        "oppGoalThreat": 1.723,
+        "handDanger": 1.211,
+        "mobilityW": 1.119,
+        "oppMobilityW": 0.772,
+        "rippleSaveW": 6.77,
+        "trapW": 1.763,
+        "centerW": 0.738
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.6293,
+      "meanFit": 0.6033,
+      "bestVsBase": 0.6833,
+      "weights": {
+        "myAdvance": 2.968,
+        "oppAdvance": 1.245,
+        "myGoalThreat": 2.336,
+        "oppGoalThreat": 1.732,
+        "handDanger": 1.175,
+        "mobilityW": 1.141,
+        "oppMobilityW": 0.82,
+        "rippleSaveW": 6.631,
+        "trapW": 1.871,
+        "centerW": 0.718
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.6425,
+      "meanFit": 0.6138,
+      "bestVsBase": 0.7,
+      "weights": {
+        "myAdvance": 2.939,
+        "oppAdvance": 1.152,
+        "myGoalThreat": 2.217,
+        "oppGoalThreat": 1.737,
+        "handDanger": 1.259,
+        "mobilityW": 1.153,
+        "oppMobilityW": 0.857,
+        "rippleSaveW": 6.698,
+        "trapW": 1.817,
+        "centerW": 0.762
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.614,
+      "meanFit": 0.5989,
+      "bestVsBase": 0.6667,
+      "weights": {
+        "myAdvance": 2.867,
+        "oppAdvance": 1.266,
+        "myGoalThreat": 2.143,
+        "oppGoalThreat": 1.801,
+        "handDanger": 1.249,
+        "mobilityW": 1.219,
+        "oppMobilityW": 0.851,
+        "rippleSaveW": 6.651,
+        "trapW": 1.707,
+        "centerW": 0.761
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.6423,
+      "meanFit": 0.6065,
+      "bestVsBase": 0.6958,
+      "weights": {
+        "myAdvance": 2.808,
+        "oppAdvance": 1.262,
+        "myGoalThreat": 2.086,
+        "oppGoalThreat": 1.739,
+        "handDanger": 1.325,
+        "mobilityW": 1.223,
+        "oppMobilityW": 0.838,
+        "rippleSaveW": 6.606,
+        "trapW": 1.68,
+        "centerW": 0.756
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.6225,
+      "meanFit": 0.5914,
+      "bestVsBase": 0.6667,
+      "weights": {
+        "myAdvance": 2.873,
+        "oppAdvance": 1.211,
+        "myGoalThreat": 2.126,
+        "oppGoalThreat": 1.616,
+        "handDanger": 1.282,
+        "mobilityW": 1.17,
+        "oppMobilityW": 0.833,
+        "rippleSaveW": 6.654,
+        "trapW": 1.666,
+        "centerW": 0.749
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.6347,
+      "meanFit": 0.6047,
+      "bestVsBase": 0.7,
+      "weights": {
+        "myAdvance": 2.915,
+        "oppAdvance": 1.261,
+        "myGoalThreat": 2.213,
+        "oppGoalThreat": 1.608,
+        "handDanger": 1.259,
+        "mobilityW": 1.105,
+        "oppMobilityW": 0.819,
+        "rippleSaveW": 6.731,
+        "trapW": 1.7,
+        "centerW": 0.751
+      }
+    },
+    {
+      "gen": 25,
+      "best": 0.609,
+      "meanFit": 0.589,
+      "bestVsBase": 0.6583,
+      "weights": {
+        "myAdvance": 2.915,
+        "oppAdvance": 1.228,
+        "myGoalThreat": 2.294,
+        "oppGoalThreat": 1.493,
+        "handDanger": 1.192,
+        "mobilityW": 1.103,
+        "oppMobilityW": 0.815,
+        "rippleSaveW": 6.734,
+        "trapW": 1.748,
+        "centerW": 0.713
+      }
+    }
+  ],
+  "holdout": {
+    "games": 2000,
+    "winRate": 0.6725,
+    "ci95": [
+      0.6516,
+      0.6927
+    ],
+    "scoreDiff": 21.79,
+    "seatWinRate": [
+      0.58,
+      0.765
+    ],
+    "firstSeatWinShare": 0.4075,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 98.003,
+      "rippleUsed": 1.156,
+      "blocked": 0.09,
+      "avgAdvance": 2.582,
+      "maxAdvance": 5.986,
+      "moves": 7.36,
+      "avgStep": 2.485,
+      "diagMoves": 3.159,
+      "centerMoves": 3.245
+    },
+    "loser": {
+      "finalScore": 38.266,
+      "rippleUsed": 1.389,
+      "blocked": 0.383,
+      "avgAdvance": 2.11,
+      "maxAdvance": 4.699,
+      "moves": 6.671,
+      "avgStep": 2.24,
+      "diagMoves": 2.642,
+      "centerMoves": 3.058
+    },
+    "decidedGames": 2000
+  },
+  "elapsedSec": 199,
+  "createdAt": "2026-12-04T00:16:05.099Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 67.3% (95% 신뢰구간 65.2%–69.3%, 2000판).",
+    "이기는 쪽으로 진화한 AI는 물결(앞 1칸)을 아껴 두고 색 전환이나 위기 탈출에 쓴다. (rippleSaveW: 2 → 6.734)",
+    "이기는 쪽으로 진화한 AI는 넘기는 색의 위험을 감수하고서라도 유리한 자리로 이동한다. (handDanger: 3 → 1.192)",
+    "이기는 쪽으로 진화한 AI는 상대 직통 길 차단보다 맞공격으로 승부를 본다. (oppGoalThreat: 4 → 1.493)",
+    "이긴 쪽은 진 쪽보다 막힘 횟수가 평균 0.3번 적었다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 선두 잉어 전진이 평균 1.3칸 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 평균 전진이 평균 0.5칸 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "선 플레이어가 이긴 비율이 40.8%로 후공이 유리하다."
+  ]
+}

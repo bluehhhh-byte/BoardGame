@@ -1,0 +1,76 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#143b45" />
+  <meta name="description" content="일곱 빛깔 연못에서 잉어를 움직여 상대의 끝줄에 먼저 닿으세요." />
+  <title>물빛 정원 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="../css/tutorial.css" />
+  <link rel="stylesheet" href="../css/strategy-lab.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="hdr">
+      <a href="../" class="icon-btn home" aria-label="허브로">⌂</a>
+      <h1 class="brand">물빛 정원</h1>
+      <div class="hdr-r">
+        <button type="button" class="icon-btn" id="music-btn" aria-label="배경음 켜기/끄기" aria-pressed="true">♫</button>
+        <button type="button" class="icon-btn" id="sfx-btn" aria-label="효과음 켜기/끄기" aria-pressed="true">♪</button>
+        <button type="button" class="icon-btn" id="rules-btn" aria-label="규칙">?</button>
+        <button type="button" class="icon-btn" id="new-btn" aria-label="새 게임">↻</button>
+      </div>
+    </header>
+    <section class="side opp" id="opp-side" aria-label="먹빛 잉어 상대">
+      <div class="side-head"><span class="who"><i class="dot ink"></i>먹빛 잉어 · <span id="ai-label">AI</span></span><span class="ripple-count" aria-label="상대 남은 물결">물결 <b id="opp-ripple">1</b></span></div>
+    </section>
+    <div class="status-line"><div class="status" id="status" role="status" aria-live="polite">연못에 잉어를 놓고 있어요.</div><span id="forced-chip" aria-label="지정된 잉어 색"></span></div>
+    <section class="board-wrap" aria-label="일곱 빛깔 연못 판"><div id="board" role="grid" aria-label="7 곱하기 7 연못"></div></section>
+    <section class="side me" id="my-side" aria-label="금빛 잉어 나">
+      <div class="side-head"><span class="who"><i class="dot gold"></i>금빛 잉어 · 나</span><span class="ripple-count" aria-label="내 남은 물결">물결 <b id="my-ripple">1</b></span></div>
+      <button type="button" class="ripple-btn" id="ripple-btn" aria-pressed="false">〰 물결 사용</button>
+    </section>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="card">
+      <p class="eyebrow">일곱 빛깔의 추격전</p><h2 id="start-title">물빛 정원</h2>
+      <img class="hero-art" src="../assets/koi/hub-card.webp" alt="" />
+      <p class="lead">멈춘 칸의 빛을 따라 잉어가 움직입니다. 금빛 잉어를 상대 끝줄까지 이끌어 보세요.</p>
+      <div id="setup-extra"></div>
+      <button type="button" class="btn cta wide" id="start-btn">연못에 들어가기</button>
+      <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼</button>
+    </div>
+  </div>
+  <div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+    <div class="card"><p class="eyebrow">연못의 승부</p><h2 id="end-title"></h2><p id="end-reason" class="hint"></p><button type="button" class="btn cta wide" id="again-btn">다시 시작</button></div>
+  </div>
+  <div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="card rules"><p class="eyebrow">게임 안내</p><h2 id="rules-title">잉어를 움직이는 법</h2>
+      <ol>
+        <li>잉어는 앞쪽이나 앞 대각선으로 원하는 만큼 헤엄칩니다. 다른 잉어를 뛰어넘을 수 없고, 잉어나 연꽃이 있는 칸에는 멈출 수 없어요. 연꽃 칸은 지나갈 수 있습니다.</li>
+        <li>첫 차례에는 금빛 잉어 아무나 골라 움직이세요.</li>
+        <li>그다음에는 직전에 잉어가 멈춘 칸의 색과 같은 잉어를 상대가 움직여야 합니다. 빛나는 잉어가 지정된 잉어예요.</li>
+        <li>물결은 선(금빛)이 1번, 후(먹빛)가 2번 쓸 수 있어요. 물결을 쓰면 지정된 잉어 대신 내 잉어 아무나 <b>앞으로 한 칸</b>만 움직여요(끝줄로는 못 가요). 다음 지정 색은 도착한 칸의 색이에요.</li>
+        <li>지정된 잉어가 움직일 수 없고 물결도 쓸 수 없다면 그 잉어는 제자리에 머뭅니다. 두 번 연속 막히면 마지막으로 실제 이동한 사람이 패배합니다.</li>
+        <li>내 잉어가 상대편 끝줄에 도착하면 즉시 이깁니다.</li>
+        <li>금빛 잉어는 위쪽 끝줄, 먹빛 잉어는 아래쪽 끝줄에 닿으면 승리해요.</li>
+      </ol>
+      <button type="button" class="btn ghost wide tutorial-launch">🎓 튜토리얼</button><button type="button" class="btn cta wide" id="rules-close">닫기</button>
+    </div>
+  </div>
+  <script src="js/engine.js?v=20261204-k4"></script>
+  <script src="js/ai.js?v=20261204-k4"></script>
+  <script src="js/audio-core.js?v=20261204-k4"></script>
+  <script src="js/audio.js?v=20261204-k4"></script>
+  <script src="../js/strategy-lab-ui.js?v=20261204-k4"></script>
+  <script src="js/ui.js?v=20261204-k4"></script>
+  <script src="../js/tutorial.js?v=20261204-k4"></script>
+  <script src="js/tutorial-koi.js?v=20261204-k4"></script>
+</body>
+</html>
