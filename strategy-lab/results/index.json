@@ -105,6 +105,18 @@
       "createdAt": "2026-12-04T01:39:13.046Z"
     }
   },
+  "daimyo": {
+    "base": {
+      "winRate": 0.5292,
+      "ci95": [
+        0.5009,
+        0.5573
+      ],
+      "verdict": "slightly-better",
+      "games": 1200,
+      "createdAt": "2026-12-04T12:04:53.634Z"
+    }
+  },
   "dune": {
     "base": {
       "winRate": 0.7178,

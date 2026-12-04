@@ -1,0 +1,407 @@
+{
+  "game": "daimyo",
+  "gameName": "안개의 다이묘",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 16,
+    "pop": 20,
+    "seedsPerGen": 48,
+    "holdoutPairs": 600,
+    "seed": 1,
+    "trained": [
+      "scoreW",
+      "regionW",
+      "castleW",
+      "frontierCastleW",
+      "attackW",
+      "wellBiasW",
+      "defenseW",
+      "recruitW",
+      "goldW",
+      "leaderTargetW",
+      "tempoW"
+    ]
+  },
+  "baseline": {
+    "scoreW": 2.2,
+    "regionW": 1.6,
+    "castleW": 2.4,
+    "frontierCastleW": 1.3,
+    "attackW": 1.7,
+    "wellBiasW": 1.6,
+    "defenseW": 2.6,
+    "recruitW": 1.6,
+    "goldW": 1.4,
+    "leaderTargetW": 1.5,
+    "tempoW": 1
+  },
+  "learned": {
+    "scoreW": 2.261,
+    "regionW": 3.166,
+    "castleW": 2.454,
+    "frontierCastleW": 1.071,
+    "attackW": 2.02,
+    "wellBiasW": 1.349,
+    "defenseW": 1.837,
+    "recruitW": 2.193,
+    "goldW": 1.202,
+    "leaderTargetW": 1.625,
+    "tempoW": 2.074
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5731,
+      "meanFit": 0.4894,
+      "bestVsBase": 0.5729,
+      "weights": {
+        "scoreW": 2.487,
+        "regionW": 1.884,
+        "castleW": 2.838,
+        "frontierCastleW": 1.012,
+        "attackW": 1.604,
+        "wellBiasW": 1.453,
+        "defenseW": 2.668,
+        "recruitW": 1.94,
+        "goldW": 1.265,
+        "leaderTargetW": 1.639,
+        "tempoW": 1.187
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5363,
+      "meanFit": 0.4711,
+      "bestVsBase": 0.5313,
+      "weights": {
+        "scoreW": 2.682,
+        "regionW": 2.451,
+        "castleW": 3.011,
+        "frontierCastleW": 1.067,
+        "attackW": 1.896,
+        "wellBiasW": 1.339,
+        "defenseW": 2.203,
+        "recruitW": 1.793,
+        "goldW": 1.244,
+        "leaderTargetW": 1.664,
+        "tempoW": 1.658
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.5998,
+      "meanFit": 0.49,
+      "bestVsBase": 0.6354,
+      "weights": {
+        "scoreW": 2.617,
+        "regionW": 3.137,
+        "castleW": 2.961,
+        "frontierCastleW": 1.04,
+        "attackW": 1.703,
+        "wellBiasW": 1.418,
+        "defenseW": 2.005,
+        "recruitW": 1.976,
+        "goldW": 1.208,
+        "leaderTargetW": 1.661,
+        "tempoW": 1.964
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.6051,
+      "meanFit": 0.5146,
+      "bestVsBase": 0.6146,
+      "weights": {
+        "scoreW": 1.881,
+        "regionW": 3.241,
+        "castleW": 2.793,
+        "frontierCastleW": 1.043,
+        "attackW": 1.613,
+        "wellBiasW": 1.241,
+        "defenseW": 2.202,
+        "recruitW": 2.299,
+        "goldW": 1.314,
+        "leaderTargetW": 1.754,
+        "tempoW": 2.059
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.5784,
+      "meanFit": 0.5184,
+      "bestVsBase": 0.5938,
+      "weights": {
+        "scoreW": 1.632,
+        "regionW": 3.261,
+        "castleW": 3.033,
+        "frontierCastleW": 1,
+        "attackW": 1.53,
+        "wellBiasW": 1.316,
+        "defenseW": 2.02,
+        "recruitW": 2.15,
+        "goldW": 1.27,
+        "leaderTargetW": 1.747,
+        "tempoW": 2.027
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.5318,
+      "meanFit": 0.5053,
+      "bestVsBase": 0.5521,
+      "weights": {
+        "scoreW": 1.752,
+        "regionW": 3.155,
+        "castleW": 3.045,
+        "frontierCastleW": 1.096,
+        "attackW": 2.05,
+        "wellBiasW": 1.368,
+        "defenseW": 1.774,
+        "recruitW": 2.105,
+        "goldW": 1.283,
+        "leaderTargetW": 1.71,
+        "tempoW": 2.013
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.6464,
+      "meanFit": 0.5728,
+      "bestVsBase": 0.6771,
+      "weights": {
+        "scoreW": 1.817,
+        "regionW": 3.241,
+        "castleW": 2.915,
+        "frontierCastleW": 1.069,
+        "attackW": 2.155,
+        "wellBiasW": 1.455,
+        "defenseW": 1.77,
+        "recruitW": 2.105,
+        "goldW": 1.248,
+        "leaderTargetW": 1.601,
+        "tempoW": 2.067
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.5262,
+      "meanFit": 0.4978,
+      "bestVsBase": 0.5208,
+      "weights": {
+        "scoreW": 2.045,
+        "regionW": 3.12,
+        "castleW": 2.897,
+        "frontierCastleW": 1.045,
+        "attackW": 2.452,
+        "wellBiasW": 1.449,
+        "defenseW": 1.746,
+        "recruitW": 2.178,
+        "goldW": 1.199,
+        "leaderTargetW": 1.591,
+        "tempoW": 2.034
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.521,
+      "meanFit": 0.4884,
+      "bestVsBase": 0.5104,
+      "weights": {
+        "scoreW": 2.243,
+        "regionW": 3.149,
+        "castleW": 2.914,
+        "frontierCastleW": 1.032,
+        "attackW": 2.418,
+        "wellBiasW": 1.474,
+        "defenseW": 1.672,
+        "recruitW": 2.183,
+        "goldW": 1.205,
+        "leaderTargetW": 1.642,
+        "tempoW": 2.061
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5157,
+      "meanFit": 0.4896,
+      "bestVsBase": 0.5208,
+      "weights": {
+        "scoreW": 2.327,
+        "regionW": 3.109,
+        "castleW": 2.675,
+        "frontierCastleW": 1.046,
+        "attackW": 2.199,
+        "wellBiasW": 1.421,
+        "defenseW": 1.811,
+        "recruitW": 2.153,
+        "goldW": 1.243,
+        "leaderTargetW": 1.637,
+        "tempoW": 2.082
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6675,
+      "meanFit": 0.5618,
+      "bestVsBase": 0.6875,
+      "weights": {
+        "scoreW": 2.064,
+        "regionW": 3.133,
+        "castleW": 2.57,
+        "frontierCastleW": 1.037,
+        "attackW": 2.252,
+        "wellBiasW": 1.401,
+        "defenseW": 1.837,
+        "recruitW": 2.183,
+        "goldW": 1.269,
+        "leaderTargetW": 1.643,
+        "tempoW": 2.104
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.5316,
+      "meanFit": 0.5119,
+      "bestVsBase": 0.5417,
+      "weights": {
+        "scoreW": 2.012,
+        "regionW": 3.138,
+        "castleW": 2.543,
+        "frontierCastleW": 1.042,
+        "attackW": 2.1,
+        "wellBiasW": 1.357,
+        "defenseW": 1.81,
+        "recruitW": 2.203,
+        "goldW": 1.24,
+        "leaderTargetW": 1.638,
+        "tempoW": 2.096
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.5366,
+      "meanFit": 0.5076,
+      "bestVsBase": 0.5625,
+      "weights": {
+        "scoreW": 2.076,
+        "regionW": 3.138,
+        "castleW": 2.522,
+        "frontierCastleW": 1.039,
+        "attackW": 2.039,
+        "wellBiasW": 1.344,
+        "defenseW": 1.83,
+        "recruitW": 2.218,
+        "goldW": 1.199,
+        "leaderTargetW": 1.623,
+        "tempoW": 2.099
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5054,
+      "meanFit": 0.4897,
+      "bestVsBase": 0.4896,
+      "weights": {
+        "scoreW": 2.202,
+        "regionW": 3.135,
+        "castleW": 2.485,
+        "frontierCastleW": 1.069,
+        "attackW": 1.947,
+        "wellBiasW": 1.314,
+        "defenseW": 1.823,
+        "recruitW": 2.211,
+        "goldW": 1.191,
+        "leaderTargetW": 1.632,
+        "tempoW": 2.12
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5314,
+      "meanFit": 0.5113,
+      "bestVsBase": 0.5521,
+      "weights": {
+        "scoreW": 2.221,
+        "regionW": 3.127,
+        "castleW": 2.439,
+        "frontierCastleW": 1.089,
+        "attackW": 1.975,
+        "wellBiasW": 1.341,
+        "defenseW": 1.822,
+        "recruitW": 2.233,
+        "goldW": 1.221,
+        "leaderTargetW": 1.607,
+        "tempoW": 2.071
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.5104,
+      "meanFit": 0.4798,
+      "bestVsBase": 0.4688,
+      "weights": {
+        "scoreW": 2.261,
+        "regionW": 3.166,
+        "castleW": 2.454,
+        "frontierCastleW": 1.071,
+        "attackW": 2.02,
+        "wellBiasW": 1.349,
+        "defenseW": 1.837,
+        "recruitW": 2.193,
+        "goldW": 1.202,
+        "leaderTargetW": 1.625,
+        "tempoW": 2.074
+      }
+    }
+  ],
+  "holdout": {
+    "games": 1200,
+    "winRate": 0.5292,
+    "ci95": [
+      0.5009,
+      0.5573
+    ],
+    "scoreDiff": 0.16,
+    "seatWinRate": [
+      0.4233,
+      0.635
+    ],
+    "firstSeatWinShare": 0.3942,
+    "verdict": "slightly-better"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 20.289,
+      "provs": 4.462,
+      "castles": 3.825,
+      "regionMajorities": 1.999,
+      "battleWinRate": 67.18,
+      "wellLost": 4.621,
+      "taxGold": 9.971
+    },
+    "loser": {
+      "finalScore": 19.13,
+      "provs": 3.783,
+      "castles": 3.351,
+      "regionMajorities": 1.998,
+      "battleWinRate": 49.502,
+      "wellLost": 5.125,
+      "taxGold": 9.89
+    },
+    "decidedGames": 1200
+  },
+  "elapsedSec": 305,
+  "createdAt": "2026-12-04T12:04:53.634Z",
+  "insights": [
+    "학습된 AI가 기본 AI보다 조금 낫다: 승률 52.9% (95% 신뢰구간 50.1%–55.7%, 1200판).",
+    "이기는 쪽으로 진화한 AI는 진군 순서(뒤처진 쪽 우선)를 활용해 적보다 먼저 쳐서 상대 진군을 끊는 선제 타격을 노린다. (tempoW: 1 → 2.074)",
+    "이기는 쪽으로 진화한 AI는 지방 1위 보너스(+3점)를 확보하거나 상대 1위를 깨는 영토 싸움에 더 집착한다. (regionW: 1.6 → 3.166)",
+    "이기는 쪽으로 진화한 AI는 징병과 아군 집결로 전선에 두꺼운 타격 부대를 미리 쌓아 두는 데 힘쓴다. (recruitW: 1.6 → 2.193)",
+    "이긴 쪽은 진 쪽보다 전투 승률이 평균 17.7% 많았다 (승패가 갈린 1200판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 구니 수가 평균 0.7곳 많았다 (승패가 갈린 1200판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 성이 평균 0.5개 많았다 (승패가 갈린 1200판 기준, 상관관계).",
+    "학습 AI가 한 자리만 맡고 나머지 세 자리는 기본 AI인 판에서 이긴 비율이 39.4%였다(동등하면 25%, 좌석 유불리와는 무관한 수치)."
+  ]
+}

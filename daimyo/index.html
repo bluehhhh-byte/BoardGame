@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#182326">
+  <title>안개의 다이묘 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261205-d1">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr"><a href="../" class="icon-btn home" aria-label="허브로 돌아가기">⌂</a><h1 class="brand">안개의 다이묘</h1><div class="hdr-r">
+    <button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기 또는 끄기" aria-pressed="true">♫</button><button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♩</button><button class="icon-btn" id="rules-btn" type="button" aria-label="규칙 보기">?</button><button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button>
+  </div></header>
+  <section class="rivals" aria-label="AI 다이묘">
+    <article class="side rival c1" id="rival-1"><img class="rival-face" src="assets/rival1.webp" alt="다케루"><b class="rival-name">다케루</b><span class="turn">차례</span><span class="score" id="r1-score">7점</span><span id="r1-prov">구니 4</span><span id="r1-gold">금 3</span></article>
+    <article class="side rival c2" id="rival-2"><img class="rival-face" src="assets/rival2.webp" alt="세이란"><b class="rival-name">세이란</b><span class="turn">차례</span><span class="score" id="r2-score">6점</span><span id="r2-prov">구니 4</span><span id="r2-gold">금 3</span></article>
+    <article class="side rival c3" id="rival-3"><img class="rival-face" src="assets/rival3.webp" alt="하야테"><b class="rival-name">하야테</b><span class="turn">차례</span><span class="score" id="r3-score">5점</span><span id="r3-prov">구니 4</span><span id="r3-gold">금 3</span></article>
+  </section>
+  <div id="round" aria-live="polite">1년 · 봄 · 계획</div>
+  <section id="map" aria-label="아키쓰 섬 지도"><svg id="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="구니 사이의 길"></svg></section>
+  <section id="well" aria-label="안개 우물"><img src="assets/well.webp" alt=""><span class="well-label">안개 우물</span><span class="well-tokens"><i class="dot c0">2</i><i class="dot c1">1</i><i class="dot c2">1</i><i class="dot c3">1</i><i class="dot c4">5</i></span></section>
+  <div id="status" role="status" aria-live="polite">내 구니를 골라 명령을 놓으세요.</div>
+  <section class="side my-side c0" id="my-side" aria-label="내 정보"><b class="me-label">나</b><span class="score" id="my-score">0점</span><span id="my-prov">구니 3</span><span id="my-gold">금 4</span><span id="my-reserve">남은 병력 15</span></section>
+  <section id="orders" aria-label="명령 토큰"><button class="tok" data-k="tax" data-n="1" type="button"><img src="assets/ord-tax.webp" alt=""><span>징세</span></button><button class="tok" data-k="recruit" data-n="1" type="button"><img src="assets/ord-recruit.webp" alt=""><span>징병</span></button><button class="tok" data-k="march" data-n="1" type="button"><img src="assets/ord-march.webp" alt=""><span>진군</span></button><button class="tok" data-k="march" data-n="2" type="button"><img src="assets/ord-march.webp" alt=""><span>진군</span></button><button class="tok" data-k="build" data-n="1" type="button"><img src="assets/ord-build.webp" alt=""><span>축성</span></button></section>
+  <div id="march-panel" hidden><span>보낼 병력</span><button id="march-minus" type="button" aria-label="병력 줄이기">−</button><b id="march-n">1</b><button id="march-plus" type="button" aria-label="병력 늘리기">+</button><button id="march-ok" type="button">진군 명령</button><button id="march-cancel" type="button">취소</button></div>
+  <div class="actions"><button id="clear-btn" type="button">명령 모두 지우기</button><button id="confirm-btn" class="cta" type="button" disabled>계획 확정</button></div>
+  <section id="battle" hidden aria-live="polite"><h2 id="battle-title"></h2><div id="battle-tokens"></div><p id="battle-result"></p></section>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-card start-card"><p class="eyebrow">안개 속 섬 아키쓰</p><h2 id="start-title">안개의 다이묘</h2><img class="hero-art" src="../assets/daimyo/hub-card.webp" alt="안개 낀 섬의 돌우물과 무사 행렬"><p class="lead">구니에 명령을 놓고 세 다이묘와 겨루세요. 안개 우물의 병력이 전투의 운명을 가릅니다.</p><div class="vr-title">상대 다이묘</div><div class="rival-chips"><span class="c1">다케루</span><span class="c2">세이란</span><span class="c3">하야테</span></div><p class="ai-note">세 다이묘와 함께 2년 동안 섬의 패권을 다툽니다.</p><div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">출진</button><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button></div></div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden><div class="modal-card"><p class="eyebrow">아키쓰 결산</p><h2 id="end-title"></h2><div id="end-score"></div><button class="cta wide" id="again-btn" type="button">다시 하기</button></div></div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden><div class="modal-card rules"><p class="eyebrow">함께 읽는 섬 안내</p><h2 id="rules-title">안개의 다이묘 규칙</h2><ol>
+  <li><b>구니에 명령을 놓아요.</b> 내 구니마다 하나씩, 한 계절에 최대 4개까지 놓을 수 있어요. 징세 1개, 징병 1개, 축성 1개, 진군은 2개까지예요.</li>
+  <li><b>명령은 차례로 처리돼요.</b> 징세로 금 2(성이 있으면 3)를 얻고, 징병으로 병력 2를 보충해요. 다음 진군을 처리하고 마지막으로 축성해요.</li>
+  <li><b>진군은 이웃 구니로.</b> 보낼 병력은 구니에 최소 1명을 남겨야 해요. 내 구니로 가면 병력만 합류하고, 다른 주인이나 중립 구니라면 전투예요.</li>
+  <li><b>안개 우물이 전투를 가릅니다.</b> 공격·방어 병력을 우물에 넣고 필요한 수만큼 섞어 뽑아요. 공격 토큰 수가 방어 토큰과 성 방어 +2보다 많으면 공격이 이겨요. 성은 새 주인에게 남아요.</li>
+  <li><b>남는 병력은 돌아와요.</b> 뽑힌 다른 다이묘의 토큰은 주인의 남은 병력으로 가고, 뽑히지 않은 토큰은 우물에 남아요. 중립을 지키는 토큰은 낭인 색이에요.</li>
+  <li><b>뒤처진 다이묘가 먼저 진군해요.</b> 점수, 구니 수가 낮은 순이고, 그래도 같으면 계절마다 제비뽑기로 정해요(위쪽 줄에 미리 보여요). 북쪽 운곡은 낭인 1명만 지켜요.</li>
+  <li><b>3·6라운드 끝에 점수.</b> 구니 1점, 성 1점. 지방 1위는 +3점, 동률이면 각자 +1점이에요. 2년(6계절) 뒤 총점이 가장 높으면 승리해요.</li>
+</ol><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button></div></div>
+<script src="js/engine.js?v=20261205-d1"></script><script src="js/ai.js?v=20261205-d1"></script><script src="js/audio-core.js?v=20261205-d1"></script><script src="js/audio.js?v=20261205-d1"></script><script src="../js/strategy-lab-ui.js?v=20261205-d1"></script><script src="js/ui.js?v=20261205-d1"></script><script src="../js/tutorial.js?v=20261205-d1"></script><script src="js/tutorial-daimyo.js?v=20261205-d1"></script>
+</body></html>

@@ -99,6 +99,10 @@
     .stage-bridge.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-bridge.has-photo .card-stage-kicker, .stage-bridge.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-bridge { background: rgba(255,214,170,.22); border: 1px solid rgba(255,230,200,.6); color: #fff8ee; }
+    .stage-daimyo { background: radial-gradient(80% 70% at 50% 40%, rgba(230,225,210,.28) 0%, rgba(230,225,210,0) 70%), linear-gradient(180deg, #5d6662 0%, #262c2b 100%); border-bottom: 1px solid rgba(217,83,43,.5); }
+    .stage-daimyo.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-daimyo.has-photo .card-stage-kicker, .stage-daimyo.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-daimyo { background: rgba(217,83,43,.22); border: 1px solid rgba(240,170,140,.6); color: #ffe6da; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -125,7 +129,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>23개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>24개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -1513,6 +1517,48 @@
           </div>
         </div>
       </article>
+
+      <article class="shelf-card" id="card-daimyo">
+        <div class="card-art-stage stage-daimyo">
+          <span class="card-stage-kicker kicker-daimyo">#25 DAIMYO OF MIST</span>
+          <span class="card-stage-specs">4인 · 25분</span>
+          <img class="stage-photo" src="assets/daimyo/hub-card.webp" alt="안개 낀 섬의 이끼 낀 돌우물과 산성으로 향하는 깃발 행렬을 그린 안개의 다이묘 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">안개의 다이묘</h3>
+            <span class="card-en-title">Daimyo of Mist</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 4인 (나 + AI 3)</span>
+            <span>⏱️ 25분</span>
+            <span>⚖️ 전략 (★★★)</span>
+          </div>
+          <p class="card-short-desc">
+            안개 낀 섬 아키쓰의 구니에 <strong>몰래 명령</strong>을 놓고 한꺼번에 공개해요. 전투는 병력이 섞여 남는 <strong>안개 우물</strong>에서 꺼내 가리고, 뒤처진 다이묘가 먼저 진군해요. 2년 동안 구니·성·지방 1위를 다퉈요.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#동시계획</span>
+            <span class="chip">#영역다툼</span>
+            <span class="chip">#독자게임</span>
+            <span class="chip">#4인</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="daimyo/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="daimyo/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="daimyo" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -1631,12 +1677,13 @@
         <a href="gaslight/">#21 가로등 골목</a>
         <a href="harbor/">#22 항구 상회</a>
         <a href="bridge/">#23 구름다리 마을</a>
+        <a href="daimyo/">#25 안개의 다이묘</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-b1"></script>
+  <script src="js/hub.js?v=20261204-y1"></script>
 </body>
 </html>
