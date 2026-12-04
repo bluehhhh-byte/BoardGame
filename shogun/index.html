@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#121017">
-  <title>쇼군 (Shogun) · BoardGame Suite</title>
+  <meta name="theme-color" content="#100e15">
+  <title>쇼군 (Shogun) · 전국시대 전장 지휘</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="../css/tutorial.css">
-  <link rel="stylesheet" href="css/style.css?v=20261205-s3">
+  <link rel="stylesheet" href="css/style.css?v=20261205-s4">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -18,7 +18,7 @@
 <header class="bar" id="bar">
   <a class="ibtn" href="../" aria-label="허브로 돌아가기">⌂</a>
   <div class="bar-mid" id="bar-mid" aria-live="polite">
-    <b>쇼군</b> <span>Shogun · 2006</span>
+    <b>쇼군</b> <span>전국시대 전장 지휘</span>
   </div>
   <div class="bar-actions">
     <button class="ibtn tower-btn" type="button" data-act="towerInfo" id="tower-btn" aria-label="큐브 타워 안 잔류 큐브">🗼<b id="tower-cnt">0</b></button>
@@ -29,39 +29,35 @@
 </header>
 
 <main id="main" class="wrap">
-  <!-- 시작 화면 -->
+  <!-- 시작 설정 화면 -->
   <section id="setup" class="card setup-card" aria-labelledby="setup-h">
-    <p class="eyebrow">SENGOKU AREA MAJORITY · CUBE TOWER</p>
+    <p class="eyebrow">SENGOKU WAR ROOM · CUBE TOWER EDITION</p>
     <h1 id="setup-h">쇼군 <small>Shogun</small></h1>
     <img class="hero-art" src="../assets/shogun/hub-card.jpg" alt="전국시대 다이묘가 천하 통일을 향해 진군하는 군세와 성곽을 내려다보는 쇼군 메인 일러스트">
     <p class="lead">
-      전국시대 일본 열도에서 <b>2년(봄·여름·가을 + 겨울 × 2)</b> 동안 영토를 넓히고 성·사찰·극장을 세워 천하를 통일하세요.
+      전국시대 5대 가문 중 하나를 이끌고 <b>내 거점을 직접 선택</b>해 출진하세요.
+      군사 회의 → 입찰·칙령 → 실시간 전장 전개 → 겨울 결산의 4단계로 천하를 통일합니다.
     </p>
-    <div class="quick-how">
-      <div><span>①</span><b>지도에서 내 땅 탭</b><small>쌀·세금·징병·건설·진군 배정</small></div>
-      <div><span>②</span><b>입찰 후 실시간 전개</b><small>일본 전역에서 명령·전투 진행</small></div>
-      <div><span>③</span><b>겨울마다 점수 결산</b><small>땅·건물·지역 최다 보너스</small></div>
-    </div>
 
     <fieldset>
-      <legend>참가 인원 (나 + AI)</legend>
+      <legend>참가 다이묘 수 (나 + AI)</legend>
       <div class="seg" role="radiogroup" aria-label="플레이어 수" id="seg-n"></div>
     </fieldset>
     <fieldset>
-      <legend>내 가문 색</legend>
-      <div class="seg" role="radiogroup" aria-label="내 색" id="seg-color"></div>
+      <legend>내 가문 선택 (가문 문장 · 고유 깃발색)</legend>
+      <div class="clan-grid" role="radiogroup" aria-label="내 가문" id="seg-color"></div>
     </fieldset>
     <fieldset>
-      <legend>보드 면</legend>
+      <legend>지도 면</legend>
       <div class="seg" role="radiogroup" aria-label="보드 면" id="seg-side"></div>
     </fieldset>
-    <label class="seedrow">시드
+    <label class="seedrow">전장 시드
       <input id="seed" inputmode="numeric" pattern="[0-9]*" maxlength="9" aria-label="난수 시드">
       <button class="btn small" type="button" data-act="seed" aria-label="시드 무작위로 바꾸기">🎲</button>
     </label>
 
     <div class="row">
-      <button class="btn primary" type="button" data-act="start">전국 통일 개전 ▶</button>
+      <button class="btn primary" type="button" data-act="goDraft">거점 선택하러 가기 ▶</button>
       <button class="btn" type="button" data-act="resume" id="resume-btn" hidden>이어하기</button>
     </div>
     <div class="row">
@@ -70,26 +66,35 @@
     </div>
   </section>
 
-  <!-- 게임 화면 -->
+  <!-- 게임 무대 (페이즈별 집중 전환) -->
   <section id="game" hidden>
-    <!-- 1. 지금 할 일 코치 배너 -->
+    <!-- 페이즈 스테퍼 -->
+    <nav class="phase-stepper" id="s-stepper" aria-label="진행 단계"></nav>
+
+    <!-- 지금 할 일 지휘관 브리핑 -->
     <div id="s-coach" class="coach-bar" role="status" aria-live="polite"></div>
 
-    <!-- 2. 가문 현황 요약 스트립 -->
+    <!-- 가문 현황 스트립 (Phase 1~4) -->
     <div id="s-players"></div>
 
-    <!-- 3. 실제 일본 열도 전국시대 지도 + 실시간 애니메이션 오버레이 -->
+    <!-- 전용 이벤트 비네트 카드 (전투/징발/축성/반란 일러스트) -->
+    <div id="s-vignette" hidden></div>
+
+    <!-- 우키요에 고지도 인터랙티브 일본 지도 -->
     <div id="s-map"></div>
 
-    <!-- 4. 큐브 타워 전투 연출 스테이지 (전투 발생 시 자동 표시) -->
+    <!-- 큐브 타워 전투 극장 -->
     <div id="s-tower" hidden></div>
 
-    <!-- 5. 선택된 땅의 명령 팔레트 / 특수카드 / 진군 조작 / 시뮬레이션 컨트롤 -->
+    <!-- 현재 페이즈 전용 컨트롤 패널 (Phase 0 거점 / Phase 1 명령 / Phase 2 특수카드 / Phase 3 진군·재생) -->
     <div id="s-panel"></div>
 
-    <!-- 6. 행동 순서 & 계절 이벤트 요약 -->
-    <div id="s-order"></div>
-    <div id="s-info"></div>
+    <!-- 접이식 참고 정보 (행동 순서 & 이벤트 후보 — 화면 복잡도 최소화) -->
+    <details class="intel-drawer" id="s-intel">
+      <summary>📋 행동 순서(1~10) &amp; 계절 이벤트 보기</summary>
+      <div id="s-order"></div>
+      <div id="s-info"></div>
+    </details>
 
     <div class="row foot">
       <button class="btn ghost" type="button" data-act="log">📜 전황 로그</button>
@@ -99,22 +104,22 @@
   </section>
 </main>
 
-<!-- 진행 로그 드로어 -->
+<!-- 전황 로그 드로어 -->
 <aside id="drawer" class="drawer" role="dialog" aria-label="진행 로그" aria-modal="false" hidden>
   <div class="drawer-h"><b>📜 전황 기록</b><button class="ibtn" type="button" data-act="closeLog" aria-label="로그 닫기">✕</button></div>
   <ol id="log-list" class="log"></ol>
 </aside>
 
-<!-- 모달 -->
+<!-- 모달 (겨울 결산 / 게임 종료 / 룰북) -->
 <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-h" hidden>
   <div class="modal-box" id="modal-box" tabindex="-1"></div>
 </div>
 
-<script src="js/engine.js?v=20261205-s3"></script>
-<script src="js/ai.js?v=20261205-s3"></script>
-<script src="js/audio.js?v=20261205-s3"></script>
-<script src="js/ui.js?v=20261205-s3"></script>
-<script src="../js/tutorial.js?v=20261205-s3"></script>
-<script src="js/tutorial-shogun.js?v=20261205-s3"></script>
+<script src="js/engine.js?v=20261205-s4"></script>
+<script src="js/ai.js?v=20261205-s4"></script>
+<script src="js/audio.js?v=20261205-s4"></script>
+<script src="js/ui.js?v=20261205-s4"></script>
+<script src="../js/tutorial.js?v=20261205-s4"></script>
+<script src="js/tutorial-shogun.js?v=20261205-s4"></script>
 </body>
 </html>

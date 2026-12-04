@@ -1,55 +1,57 @@
-/* 쇼군 UI v3 — 실제 일본 열도 전국시대 SVG 지도 + 실시간 시뮬레이션 연출 + 큐브 타워 낙하 애니메이션 */
+/* 쇼군 UI v4 — 전장 지휘관 에디션: 거점 직접 선택 · 5대 가문 문장 · 우키요에 고지도 · 페이즈별 집중 무대 · 이벤트 전용 일러스트 */
 (function () {
   'use strict';
   const E = window.ShogunEngine, AI = window.ShogunAI, SND = window.ShogunAudio;
   const { ShogunGame, ACTIONS, ACTION_INFO, SPECIALS, EVENTS, WINTER_EVENTS, SEASONS, COLORS, REGIONS, NAMES } = E;
-  const SAVE = 'shogun-save-v1', SETK = 'shogun-settings-v1';
+  const SAVE = 'shogun-save-v2', SETK = 'shogun-settings-v2';
   const $ = s => document.querySelector(s);
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const ACTION_ICONS = {
-    castle: '🏯',
-    temple: '⛩️',
-    theater: '🎭',
-    rice: '🌾',
-    tax: '🪙',
-    deploy5: '⚔️',
-    deploy3: '🛡️',
-    deploy1move: '🏃',
-    battleMoveA: '🚩',
-    battleMoveB: '🔥'
+    castle: '🏯', temple: '⛩️', theater: '🎭',
+    rice: '🌾', tax: '🪙',
+    deploy5: '⚔️', deploy3: '🛡️', deploy1move: '🏃',
+    battleMoveA: '🚩', battleMoveB: '🔥'
   };
 
-  const REGION_COLORS = ['#c94a38', '#d49a2a', '#8c58b8', '#3c9660', '#3a74b8'];
+  const REGION_COLORS = ['#ef4444', '#f59e0b', '#a855f7', '#10b981', '#38bdf8'];
 
-  // 실제 일본 열도 지리 좌표 (viewBox 420 x 340)
+  // 16:9 우키요에 고지도 (assets/shogun/map-japan.jpg, viewBox 800 x 450) 정밀 좌표
   const PROVINCE_COORDS = [
-    // 0~3 규슈 (Kyushu)
-    { x: 46, y: 224 },  // 0 히젠
-    { x: 96, y: 230 },  // 1 분고
-    { x: 52, y: 274 },  // 2 히고
-    { x: 96, y: 298 },  // 3 사쓰마
+    // 0~3 규슈
+    { x: 112, y: 286 }, // 0 히젠
+    { x: 166, y: 300 }, // 1 분고
+    { x: 116, y: 344 }, // 2 히고
+    { x: 154, y: 384 }, // 3 사쓰마
     // 4~7 주고쿠·시코쿠
-    { x: 144, y: 252 }, // 4 이요
-    { x: 184, y: 286 }, // 5 도사
-    { x: 146, y: 196 }, // 6 아키
-    { x: 126, y: 146 }, // 7 이즈모
+    { x: 240, y: 326 }, // 4 이요
+    { x: 304, y: 336 }, // 5 도사
+    { x: 244, y: 266 }, // 6 아키
+    { x: 294, y: 240 }, // 7 이즈모
     // 8~11 긴키
-    { x: 204, y: 174 }, // 8 야마시로
-    { x: 188, y: 226 }, // 9 셋쓰
-    { x: 226, y: 250 }, // 10 야마토
-    { x: 248, y: 196 }, // 11 오미
+    { x: 384, y: 260 }, // 8 야마시로
+    { x: 356, y: 294 }, // 9 셋쓰
+    { x: 384, y: 338 }, // 10 야마토
+    { x: 424, y: 272 }, // 11 오미
     // 12~15 주부
-    { x: 272, y: 244 }, // 12 오와리
-    { x: 282, y: 188 }, // 13 미노
-    { x: 276, y: 122 }, // 14 에치고
-    { x: 320, y: 168 }, // 15 가이
+    { x: 454, y: 314 }, // 12 오와리
+    { x: 468, y: 256 }, // 13 미노
+    { x: 524, y: 206 }, // 14 에치고
+    { x: 516, y: 284 }, // 15 가이
     // 16~19 간토·도호쿠
-    { x: 334, y: 226 }, // 16 사가미
-    { x: 378, y: 196 }, // 17 시모사
-    { x: 328, y: 92 },  // 18 데와
-    { x: 376, y: 66 }   // 19 무쓰
+    { x: 568, y: 324 }, // 16 사가미
+    { x: 604, y: 266 }, // 17 시모사
+    { x: 628, y: 178 }, // 18 데와
+    { x: 688, y: 118 }  // 19 무쓰
   ];
+
+  const EVENT_ART = {
+    battle: '../assets/shogun/ev-battle.jpg',
+    harvest: '../assets/shogun/ev-harvest.jpg',
+    castle: '../assets/shogun/ev-castle.jpg',
+    revolt: '../assets/shogun/ev-revolt.jpg',
+    hero: '../assets/shogun/hub-card.jpg'
+  };
 
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -59,6 +61,8 @@
 
   let G = null, timer = null;
   let ui = {
+    mode: 'SETUP', // SETUP | DRAFT | PLAY
+    draftPicks: [], // Phase 0: user's chosen 3 starting province IDs
     sel: null,
     planProv: null,
     draft: { slots: {}, bid: 0 },
@@ -70,51 +74,95 @@
     towerDismissed: false,
     paused: false,
     fast: false,
-    fx: null // { spotlightId, floats: [{id, text, color}], arrow: {from, to, color}, ticker }
+    fx: null,
+    vignette: null // { img, kicker, title, desc }
   };
   let settings = Object.assign({ n: 4, color: 0, seed: 1 + Math.floor(Math.random() * 99999), side: 'sun' }, store.get(SETK) || {});
 
   function save() {
-    if (G) store.set(SAVE, { s: G.serialize(), ui: { draft: ui.draft, seenYear: ui.seenYear, overShown: ui.overShown } });
+    if (G && ui.mode === 'PLAY') {
+      store.set(SAVE, { s: G.serialize(), ui: { draft: ui.draft, seenYear: ui.seenYear, overShown: ui.overShown } });
+    }
   }
   function load() {
     const d = store.get(SAVE); if (!d || !d.s) return false;
     try {
       G = ShogunGame.restore(d.s);
       Object.assign(ui, d.ui || {});
-      ui.sel = null; ui.planProv = null; ui.target = null; ui.towerDismissed = false; ui.paused = false; ui.fx = null;
+      ui.mode = 'PLAY'; ui.sel = null; ui.planProv = null; ui.target = null;
+      ui.towerDismissed = false; ui.paused = false; ui.fx = null; ui.vignette = null;
       return true;
     } catch (e) { store.del(SAVE); return false; }
   }
 
-  // ---------- 시작 화면 ----------
+  // ---------- 시작 설정 화면 ----------
   function seg(el, items, cur, onPick, label) {
     el.innerHTML = items.map(it => `<button type="button" role="radio" aria-checked="${it.v === cur}" data-v="${it.v}" aria-label="${label}: ${it.aria || it.t}">${it.t}</button>`).join('');
     el.onclick = ev => { const b = ev.target.closest('button'); if (b) { onPick(b.dataset.v); renderSetup(); } };
   }
+
   function renderSetup() {
     seg($('#seg-n'), [3, 4, 5].map(n => ({ v: String(n), t: `${n}인`, aria: `${n}인(AI ${n - 1}명)` })), String(settings.n), v => { settings.n = +v; store.set(SETK, settings); }, '인원');
-    seg($('#seg-color'), COLORS.map(c => ({ v: String(c.id), t: `<span class="sw" style="background:${c.color}"></span>${c.name}`, aria: `${c.name}색` })), String(settings.color), v => { settings.color = +v; store.set(SETK, settings); }, '색');
+    const clanEl = $('#seg-color');
+    clanEl.innerHTML = COLORS.map(c => `
+      <button type="button" class="clan-btn" role="radio" aria-checked="${c.id === settings.color}" data-v="${c.id}" style="--cc:${c.color}">
+        <b>${c.crest || c.name[0]}</b><span>${c.name}</span>
+      </button>`).join('');
+    clanEl.onclick = ev => { const b = ev.target.closest('button'); if (b) { settings.color = +b.dataset.v; store.set(SETK, settings); renderSetup(); } };
+
     seg($('#seg-side'), [{ v: 'sun', t: '☀ 해 면' }, { v: 'moon', t: '☾ 달 면' }], settings.side, v => { settings.side = v; store.set(SETK, settings); }, '보드 면');
     $('#seed').value = settings.seed;
     $('#resume-btn').hidden = !store.get(SAVE);
   }
-  function startGame() {
+
+  // ---------- Phase 0: 거점 직접 선택 ----------
+  function enterDraft() {
     const seed = parseInt($('#seed').value, 10) || 1;
     settings.seed = seed; store.set(SETK, settings);
-    G = new ShogunGame({ players: settings.n, seed, side: settings.side, humans: [0], humanColor: settings.color });
+    ui.mode = 'DRAFT';
+    ui.draftPicks = [];
+    ui.sel = null;
+    ui.vignette = {
+      img: EVENT_ART.hero,
+      kicker: 'PHASE 0 · 거점 선포',
+      title: `${COLORS[settings.color].name} 가문 출진지 선택`,
+      desc: '지도에서 시작할 영토 3곳을 직접 탭하거나, 아래 추천 본영을 선택하세요.'
+    };
+    $('#setup').hidden = true;
+    $('#game').hidden = false;
+    SND.play('phase');
+    render();
+  }
+
+  function activeIdsForN(n) {
+    const out3p = [0, 1, 2, 3, 16, 17, 18, 19];
+    const list = [];
+    for (let i = 0; i < 20; i++) if (n > 3 || !out3p.includes(i)) list.push(i);
+    return list;
+  }
+
+  function launchGameFromDraft(picks) {
+    const seed = settings.seed || 1;
+    G = new ShogunGame({
+      players: settings.n,
+      seed,
+      side: settings.side,
+      humans: [0],
+      humanColor: settings.color,
+      humanStartProvs: picks && picks.length ? picks : undefined
+    });
     ui = {
-      sel: null, planProv: null, draft: { slots: {}, bid: 0 }, target: null, count: 1,
+      mode: 'PLAY', draftPicks: [], sel: null, planProv: null,
+      draft: { slots: {}, bid: 0 }, target: null, count: 1,
       seenYear: 0, overShown: false, lastBattleKey: null, towerDismissed: false,
-      paused: false, fast: false, fx: null
+      paused: false, fast: false, fx: null, vignette: null
     };
     store.del(SAVE);
-    enterGame();
-    pump();
+    SND.play('phase');
+    pump(false);
   }
-  function enterGame() { $('#setup').hidden = true; $('#game').hidden = false; }
 
-  // ---------- 실시간 지도 변화 감지 & 애니메이션 생성 ----------
+  // ---------- 실시간 시뮬레이션 변화 감지 & 비네트 ----------
   function snapshot() {
     const s = G.s;
     return {
@@ -130,8 +178,8 @@
     const floats = [];
     let spotlightId = null;
     let arrow = null;
+    let vig = null;
 
-    // 1. 전투 발생 감지
     if (s.lastBattle) {
       const lb = s.lastBattle;
       const key = `${lb.round}-${lb.from}-${lb.to}-${lb.oa}-${lb.od}`;
@@ -140,34 +188,40 @@
         ui.towerDismissed = false;
         SND.play('battle');
         spotlightId = lb.to;
-        if (lb.from !== lb.to) {
-          arrow = { from: lb.from, to: lb.to, color: '#ff6b57' };
-        }
+        if (lb.from !== lb.to) arrow = { from: lb.from, to: lb.to, color: '#ff5e4d' };
         floats.push({
           id: lb.to,
           text: lb.attWins ? `⚔️ ${pname(lb.att)} 점령!` : '🛡️ 방어 성공!',
           color: lb.attWins ? '#ff8f7a' : '#86efac'
         });
+        vig = {
+          img: EVENT_ART.battle,
+          kicker: '⚔️ 전장 격돌 · 큐브 타워',
+          title: `${NAMES[lb.from]} → ${NAMES[lb.to]} 전투`,
+          desc: lb.attWins ? `${pname(lb.att)}이(가) ${NAMES[lb.to]}을(를) 점령했습니다! (${lb.oa} vs ${lb.od})` : `${pname(lb.def)}이(가) ${NAMES[lb.to]}을(를) 방어했습니다! (${lb.oa} vs ${lb.od})`
+        };
       }
     }
 
-    // 2. 지방별 변화 감지 (건설 / 징병 / 수확 / 아군 이동 / 반란)
     let lostProv = null, gainedProv = null;
     for (let i = 0; i < s.prov.length; i++) {
       const prev = before.provs[i], cur = s.prov[i];
       if (!cur.active) continue;
       if (!prev.castle && cur.castle) {
         spotlightId = i;
-        floats.push({ id: i, text: '🏯 성 건설!', color: '#f5e2a8' });
+        floats.push({ id: i, text: '🏯 성 건설!', color: '#f7e4ad' });
         SND.play('build');
+        vig = { img: EVENT_ART.castle, kicker: '🏯 축성 완료', title: `${NAMES[i]}에 성곽 완공`, desc: `${pname(cur.owner)}이(가) 지역 다수결 +3점 거점을 확보했습니다.` };
       } else if (!prev.temple && cur.temple) {
         spotlightId = i;
-        floats.push({ id: i, text: '⛩️ 사찰 건설!', color: '#f5e2a8' });
+        floats.push({ id: i, text: '⛩️ 사찰 건설!', color: '#f7e4ad' });
         SND.play('build');
+        vig = { img: EVENT_ART.castle, kicker: '⛩️ 사찰 건립', title: `${NAMES[i]}에 사찰 완공`, desc: `${pname(cur.owner)}이(가) 지역 다수결 +2점 사찰을 세웠습니다.` };
       } else if (!prev.theater && cur.theater) {
         spotlightId = i;
-        floats.push({ id: i, text: '🎭 극장 건설!', color: '#f5e2a8' });
+        floats.push({ id: i, text: '🎭 극장 건설!', color: '#f7e4ad' });
         SND.play('build');
+        vig = { img: EVENT_ART.castle, kicker: '🎭 극장 개관', title: `${NAMES[i]}에 극장 완공`, desc: `${pname(cur.owner)}이(가) 문화 거점 극장을 세웠습니다.` };
       } else if (cur.owner === prev.owner && cur.armies > prev.armies) {
         gainedProv = { id: i, diff: cur.armies - prev.armies, owner: cur.owner };
       } else if (cur.owner === prev.owner && cur.armies < prev.armies) {
@@ -178,57 +232,85 @@
         spotlightId = i;
         const pDiffRice = s.players[cur.owner].rice - before.players[cur.owner].rice;
         const pDiffGold = s.players[cur.owner].gold - before.players[cur.owner].gold;
-        if (pDiffRice > 0) floats.push({ id: i, text: `🌾 +${pDiffRice}`, color: '#a3e635' });
-        else if (pDiffGold > 0) floats.push({ id: i, text: `🪙 +${pDiffGold}`, color: '#fde047' });
-        else floats.push({ id: i, text: '🔥 반란표지', color: '#ff8f7a' });
+        SND.play('harvest');
+        if (pDiffRice > 0) {
+          floats.push({ id: i, text: `🌾 +${pDiffRice}`, color: '#bef264' });
+          vig = { img: EVENT_ART.harvest, kicker: '🌾 군량 징발', title: `${NAMES[i]} 쌀 +${pDiffRice} 수확`, desc: `${pname(cur.owner)}이(가) 겨울 군량을 확보했습니다. (반란 표지 +1)` };
+        } else if (pDiffGold > 0) {
+          floats.push({ id: i, text: `🪙 +${pDiffGold}`, color: '#fde047' });
+          vig = { img: EVENT_ART.harvest, kicker: '🪙 군자금 징수', title: `${NAMES[i]} 세금 +${pDiffGold}금`, desc: `${pname(cur.owner)}이(가) 군자금을 걷었습니다. (반란 표지 +1)` };
+        } else {
+          floats.push({ id: i, text: '🔥 반란표지', color: '#ff8f7a' });
+        }
       }
     }
 
     if (gainedProv) {
       if (lostProv && lostProv.owner === gainedProv.owner && !arrow) {
-        arrow = { from: lostProv.id, to: gainedProv.id, color: '#44d998' };
+        arrow = { from: lostProv.id, to: gainedProv.id, color: '#2ecc87' };
         spotlightId = gainedProv.id;
-        floats.push({ id: gainedProv.id, text: `🛡️ +${gainedProv.diff} 이동`, color: '#86efac' });
+        floats.push({ id: gainedProv.id, text: `🛡️ +${gainedProv.diff} 증원`, color: '#86efac' });
+        vig = { img: EVENT_ART.battle, kicker: '🛡️ 병력 재배치', title: `${NAMES[lostProv.id]} → ${NAMES[gainedProv.id]}`, desc: `${pname(gainedProv.owner)} 병력 ${gainedProv.diff}기가 전선으로 이동했습니다.` };
       } else {
         spotlightId = gainedProv.id;
-        floats.push({ id: gainedProv.id, text: `⚔️ +${gainedProv.diff} 징병`, color: '#93c5fd' });
+        floats.push({ id: gainedProv.id, text: `⚔️ +${gainedProv.diff} 징병`, color: '#7dd3fc' });
+        vig = vig || { img: EVENT_ART.battle, kicker: '⚔️ 병력 징집', title: `${NAMES[gainedProv.id]} +${gainedProv.diff}군 배치`, desc: `${pname(gainedProv.owner)}의 군세가 집결했습니다.` };
       }
     }
 
     const newMsg = s.log.length > before.logLen ? s.log[s.log.length - 1].msg : '';
+    if (newMsg.includes('반란')) {
+      SND.play('revolt');
+      vig = { img: EVENT_ART.revolt, kicker: '🔥 농민 반란 발발!', title: '민심이 폭발했습니다', desc: newMsg };
+    }
+
+    if (vig) ui.vignette = vig;
     if (spotlightId === null && !arrow && floats.length === 0 && !newMsg) return null;
     return { spotlightId, floats, arrow, ticker: newMsg };
   }
 
   function pump(forceSingleStep) {
     clearTimeout(timer);
-    if (!G) return;
+    if (!G || ui.mode !== 'PLAY') return;
+    const prevPhase = G.s.phase;
     const before = snapshot();
     let r;
     try { r = G.advance(AI, { step: true }); } catch (e) { console.error(e); r = { waiting: 'error' }; }
     const fx = buildFx(before);
     if (fx) ui.fx = fx;
-    else if (G.s.phase === 'PLAN') ui.fx = null;
+    if (G.s.phase !== prevPhase) {
+      SND.play('phase');
+      if (G.s.phase === 'PLAN') { ui.fx = null; ui.vignette = null; }
+      if (G.s.phase === 'SPECIAL' && G.s.event) {
+        const ev = EVENTS.find(x => x.id === G.s.event);
+        const evImg = (ev.id === 'unrest' || ev.id === 'famine') ? EVENT_ART.revolt : (ev.id === 'castles' || ev.id === 'offering' || ev.id === 'show') ? EVENT_ART.castle : (ev.id === 'levy' || ev.id === 'limit') ? EVENT_ART.battle : EVENT_ART.harvest;
+        ui.vignette = { img: evImg, kicker: '🎴 이번 계절 확정 칙령', title: ev.name, desc: ev.desc };
+      }
+    }
 
     save();
     render();
     if (r.stepped && !forceSingleStep && !ui.paused) {
-      const delay = reduce ? 0 : (ui.fast ? 380 : 920);
+      const delay = reduce ? 0 : (ui.fast ? 380 : 950);
       timer = setTimeout(() => pump(false), delay);
     }
   }
 
   function human() { return G.s.players.find(p => p.human); }
   function me() { return human().id; }
-  const col = pid => (pid === null || pid === undefined || pid === 'N') ? { name: '농민군', color: '#5f8f62' } : COLORS[G.s.players[pid].color];
-  const pname = pid => (pid === null || pid === undefined || pid === 'N') ? '중립 농민군' : (G.s.players[pid].human ? `나(${col(pid).name})` : `${col(pid).name}군`);
+  const col = pid => (pid === null || pid === undefined || pid === 'N')
+    ? { name: '농민군', crest: '農', color: '#6b7280' }
+    : COLORS[G.s.players[pid].color];
+  const pname = pid => (pid === null || pid === undefined || pid === 'N')
+    ? '중립 농민군'
+    : (G.s.players[pid].human ? `${col(pid).name}(나)` : `${col(pid).name} 가문`);
 
   function actionOfProv(provId) {
     return ACTIONS.find(a => ui.draft.slots[a] === provId) || null;
   }
 
   function ensurePlanProv() {
-    if (!G || G.s.phase !== 'PLAN' || G.s.plans[me()]) return;
+    if (!G || ui.mode !== 'PLAY' || G.s.phase !== 'PLAN' || G.s.plans[me()]) return;
     const owned = G.owned(me());
     if (owned.length === 0) { ui.planProv = null; return; }
     if (ui.planProv !== null && owned.some(p => p.id === ui.planProv)) return;
@@ -237,18 +319,36 @@
     ui.sel = ui.planProv;
   }
 
-  // ---------- 렌더 ----------
+  // ---------- 전체 렌더 ----------
   function render() {
-    if (!G) return;
+    if (ui.mode === 'SETUP') return;
+    if (ui.mode === 'DRAFT') {
+      $('#tower-cnt').textContent = '0';
+      $('#bar-mid').innerHTML = `<b>쇼군</b> <span>Phase 0 · 출진 거점 선포 (${ui.draftPicks.length}/3)</span>`;
+      renderStepper(0);
+      $('#s-coach').innerHTML = `<div>🚩 지도에서 <b>${COLORS[settings.color].name} 가문</b>이 시작할 영토 3곳을 탭하세요 (${ui.draftPicks.length}/3)<small>한 지역에 모이면 지역 다수결(성+3·사찰+2)에 유리합니다!</small></div>`;
+      $('#s-players').innerHTML = '';
+      renderVignette();
+      renderDraftMap();
+      $('#s-tower').hidden = true;
+      renderDraftPanel();
+      $('#s-intel').hidden = true;
+      return;
+    }
+
     ensurePlanProv();
     const s = G.s, h = human();
+    $('#s-intel').hidden = false;
     $('#tower-cnt').textContent = String(s.tower.length);
     $('#bar-mid').innerHTML = s.phase === 'OVER'
       ? '<b>쇼군</b> <span>천하 통일 결산</span>'
       : `<b>${s.year}년차 ${SEASONS[s.season]}</b> <span>라운드 ${Math.min(s.round, 8)}/8</span><span class="res-line">🪙금 ${h.gold} · 🌾쌀 ${h.rice}/${G.owned(me()).length} · ★${h.vp}점</span>`;
 
+    const phaseIdx = s.phase === 'PLAN' ? 1 : (s.phase === 'SPECIAL' ? 2 : 3);
+    renderStepper(phaseIdx);
     renderCoach();
     renderPlayers();
+    renderVignette();
     renderMap();
     renderTowerStage();
     renderPanel();
@@ -256,6 +356,29 @@
     renderInfo();
     renderLog();
     modalCheck();
+  }
+
+  function renderStepper(activeStep) {
+    const labels = ['0. 거점 선포', '1. 군사 회의', '2. 입찰·칙령', '3. 전장 전개'];
+    $('#s-stepper').innerHTML = labels.map((lbl, idx) => {
+      const cls = ['ps-item', idx === activeStep ? 'active' : '', idx < activeStep ? 'done' : ''].filter(Boolean).join(' ');
+      return `<div class="${cls}">${lbl}</div>`;
+    }).join('');
+  }
+
+  function renderVignette() {
+    const el = $('#s-vignette');
+    if (!ui.vignette) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = `<div class="vignette-card">
+      <img class="vignette-img" src="${ui.vignette.img}" alt="">
+      <div class="vignette-grad"></div>
+      <div class="vignette-body">
+        <span class="vig-kicker">${ui.vignette.kicker}</span>
+        <div class="vig-title">${ui.vignette.title}</div>
+        <div class="vig-desc">${ui.vignette.desc}</div>
+      </div>
+    </div>`;
   }
 
   function renderCoach() {
@@ -268,9 +391,9 @@
       const owned = G.owned(me());
       const assigned = owned.filter(p => actionOfProv(p.id)).length;
       if (assigned < owned.length) {
-        el.innerHTML = `<div>👉 지도에서 금색 테두리 <b>내 땅</b>을 탭하고 명령을 고르세요 (${assigned}/${owned.length})<small>겨울에 내 땅(${owned.length}곳)만큼 쌀이 필요해요 · 현재 쌀 ${human().rice}</small></div>`;
+        el.innerHTML = `<div>👉 지도에서 금색 테두리 <b>내 영토</b>를 탭하고 명령을 고르세요 (${assigned}/${owned.length})<small>겨울에 내 영토(${owned.length}곳)만큼 쌀이 필요합니다 · 현재 쌀 ${human().rice}</small></div>`;
       } else {
-        el.innerHTML = `<div>✅ 모든 내 땅(${owned.length}곳) 명령 완료! 입찰액을 정하고 <b>[계획 확정 ▶]</b>을 누르세요.<small>입찰이 높으면 먼저 행동하고 유리한 특수 카드를 고릅니다.</small></div>`;
+        el.innerHTML = `<div>✅ 모든 내 영토(${owned.length}곳) 명령 완료! 입찰액을 정하고 <b>[군령 선포 ▶]</b>을 누르세요.</div>`;
       }
       return;
     }
@@ -278,16 +401,16 @@
       const pe = s.pending, mine = pe && G.isHuman(pe.player);
       el.innerHTML = mine
         ? `<div>👑 내 차례! 아래에서 이번 라운드 <b>턴 순서·특수 카드</b>를 고르세요.</div>`
-        : `<div>👑 입찰 순서대로 AI가 특수 카드를 고르는 중…</div>`;
+        : `<div>👑 입찰 순서대로 다른 다이묘들이 특수 카드를 고르는 중…</div>`;
       return;
     }
     if (s.pending && s.pending.kind === 'order' && G.isHuman(s.pending.player)) {
       const pe = s.pending;
-      el.innerHTML = `<div>🚩 <b>${NAMES[pe.from]}</b>에서 출진! 지도에서 빛나는 인접 땅을 탭해 공격/이동하세요.</div>`;
+      el.innerHTML = `<div>🚩 <b>${NAMES[pe.from]}</b>에서 출진! 지도에서 붉게/초록빛으로 빛나는 인접 땅을 탭하세요.</div>`;
       return;
     }
     const cur = s.phase === 'EXEC' ? G.currentExec() : null;
-    const msg = cur ? `${ACTION_ICONS[cur.action] || ''} [${Math.min(s.execIdx + 1, 10)}/10 ${ACTION_INFO[cur.action].ko}] ${pname(cur.player)} 실행 중` : '시뮬레이션 진행 중…';
+    const msg = cur ? `${ACTION_ICONS[cur.action] || ''} [${Math.min(s.execIdx + 1, 10)}/10 ${ACTION_INFO[cur.action].ko}] ${pname(cur.player)} 실행 중` : '전장 전개 중…';
     el.innerHTML = `<div>⚔️ ${msg}<small>${(ui.fx && ui.fx.ticker) || lastLine()}</small></div>`;
   }
 
@@ -295,16 +418,82 @@
     const s = G.s;
     const cur = s.phase === 'EXEC' ? G.currentExec() : null;
     $('#s-players').innerHTML = `<div class="pl">${s.players.map(p => {
-      const sp = p.special ? SPECIALS.find(c => c.id === p.special).ko.split('·')[0].trim() : `땅 ${G.owned(p.id).length}`;
+      const c = col(p.id);
+      const sp = p.special ? SPECIALS.find(x => x.id === p.special).ko.split('·')[0].trim() : `땅 ${G.owned(p.id).length}`;
       const acting = cur && cur.player === p.id;
-      return `<div class="pc ${p.human ? 'me' : ''} ${acting ? 'acting' : ''}" style="--oc:${col(p.id).color}">
-        <div class="pc-top"><b>${pname(p.id)}</b><span class="pc-vp">★${p.vp}</span></div>
+      return `<div class="pc ${p.human ? 'me' : ''} ${acting ? 'acting' : ''}" style="--oc:${c.color}">
+        <div class="pc-top"><span><i class="pc-crest">${c.crest}</i><b>${c.name}</b></span><span class="pc-vp">★${p.vp}</span></div>
         <div class="pc-res"><span>🪙${p.gold}</span><span>🌾${p.rice}</span><span>⚔️${G.armiesOf(p.id)}</span></div>
-        <div class="pc-sub">${s.phase === 'PLAN' ? (s.plans[p.id] ? '✔ 계획완료' : `땅 ${G.owned(p.id).length}`) : sp}</div>
+        <div class="pc-sub">${s.phase === 'PLAN' ? (s.plans[p.id] ? '✔ 군령완료' : `땅 ${G.owned(p.id).length}`) : sp}</div>
       </div>`;
     }).join('')}</div>`;
   }
 
+  // ---------- Phase 0 거점 선택용 우키요에 고지도 ----------
+  function renderDraftMap() {
+    const active = new Set(activeIdsForN(settings.n));
+    const myCol = COLORS[settings.color];
+    let nodesSvg = '';
+    for (let i = 0; i < 20; i++) {
+      const c = PROVINCE_COORDS[i];
+      const regCol = REGION_COLORS[Math.floor(i / 4)];
+      const isAct = active.has(i);
+      const isPicked = ui.draftPicks.includes(i);
+      const cls = ['pnode', !isAct ? 'off' : '', isPicked ? 'draft-pick' : ''].filter(Boolean).join(' ');
+      const fill = isPicked ? myCol.color : 'rgba(30, 26, 38, 0.85)';
+      const nameW = NAMES[i].length * 14 + 14;
+      nodesSvg += `<g class="${cls}" data-act="draftProv" data-id="${i}" role="button" tabindex="${isAct ? 0 : -1}">
+        ${isPicked ? `<circle class="pulse-ring" cx="${c.x}" cy="${c.y}" r="22"/>` : ''}
+        <circle cx="${c.x}" cy="${c.y}" r="24" fill="${regCol}" fill-opacity="0.28" stroke="${regCol}" stroke-width="2"/>
+        <circle class="ring-main" cx="${c.x}" cy="${c.y}" r="18" fill="${fill}" stroke="rgba(255,255,255,0.7)" stroke-width="2"/>
+        <text class="army-txt" x="${c.x}" y="${c.y}">${isPicked ? myCol.crest : (isAct ? '+' : '×')}</text>
+        <rect class="name-bg" x="${c.x - nameW / 2}" y="${c.y + 19}" width="${nameW}" height="20"/>
+        <text class="name-txt" x="${c.x}" y="${c.y + 29}">${NAMES[i]}</text>
+      </g>`;
+    }
+
+    const regionPills = REGIONS.map((r, idx) => `<span class="rp"><i style="background:${REGION_COLORS[idx]}"></i>${r.name}</span>`).join('');
+    $('#s-map').innerHTML = `<section class="panel map-panel">
+      <div class="map-head"><h2>🗺️ 전국시대 고지도 — 거점 3곳 선택</h2><div class="region-pills">${regionPills}</div></div>
+      <div class="svg-map-wrap">
+        <svg class="japan-svg" viewBox="0 0 800 450">
+          <defs><filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+          <image href="../assets/shogun/map-japan.jpg" x="0" y="0" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
+          ${nodesSvg}
+        </svg>
+      </div>
+    </section>`;
+  }
+
+  function renderDraftPanel() {
+    const presets = settings.n === 3
+      ? [
+          { name: '주고쿠·시코쿠 본영', ids: [4, 5, 6] },
+          { name: '긴키 교토 본영', ids: [8, 9, 11] },
+          { name: '주부 오와리 본영', ids: [12, 13, 15] }
+        ]
+      : [
+          { name: '규슈 사쓰마 본영', ids: [0, 2, 3] },
+          { name: '주고쿠·시코쿠 본영', ids: [4, 5, 6] },
+          { name: '긴키 교토 본영', ids: [8, 9, 11] },
+          { name: '주부 오와리 본영', ids: [12, 13, 15] },
+          { name: '간토·도호쿠 본영', ids: [16, 17, 19] }
+        ];
+    const presetBtns = presets.map((pr, idx) => `<button type="button" class="mp-pill" data-act="draftPreset" data-ids="${pr.ids.join(',')}">${pr.name}</button>`).join('');
+    const pickedNames = ui.draftPicks.length ? ui.draftPicks.map(id => NAMES[id]).join(' · ') : '아직 선택 안 함';
+
+    $('#s-panel').innerHTML = `<section class="panel">
+      <h2>🚩 시작 거점 확정 (${ui.draftPicks.length}/3)</h2>
+      <p class="note">선택된 거점: <b style="color:var(--gold-soft)">${pickedNames}</b></p>
+      <div class="preset-row">${presetBtns}</div>
+      <div class="row">
+        <button type="button" class="btn ghost" data-act="draftRandom">🎲 무작위 배치</button>
+        <button type="button" class="btn primary" data-act="confirmDraft" ${ui.draftPicks.length < 3 ? 'disabled' : ''}>이 거점으로 개전 ▶</button>
+      </div>
+    </section>`;
+  }
+
+  // ---------- 본 게임 우키요에 고지도 ----------
   function nbSet() { return new Set(ui.sel === null ? [] : G.neighbors(ui.sel).map(e => e.to)); }
   function tgSet() {
     const pe = G.s.pending;
@@ -312,15 +501,12 @@
     return new Set();
   }
 
-  // ---------- 실제 일본 열도 SVG 지도 ----------
   function renderMap() {
     const s = G.s;
-    const nbs = nbSet();
-    const tgs = tgSet();
+    const nbs = nbSet(), tgs = tgSet();
     const pe = s.pending;
     const isHumanOrder = pe && pe.kind === 'order' && G.isHuman(pe.player);
 
-    // 1. 도로(육로) & 해로(바닷길) 그리기 (중복 제거)
     const drawn = new Set();
     let roadsSvg = '';
     for (let i = 0; i < s.prov.length; i++) {
@@ -334,7 +520,7 @@
         const a = PROVINCE_COORDS[i], b = PROVINCE_COORDS[j];
         const isActiveEdge = (ui.sel === i || ui.sel === j) || (isHumanOrder && ((pe.from === i && tgs.has(j)) || (pe.from === j && tgs.has(i))));
         if (e.sea) {
-          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18;
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 28;
           roadsSvg += `<path class="road-sea ${isActiveEdge ? 'road-active' : ''}" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}"/>`;
         } else {
           roadsSvg += `<line class="road-land ${isActiveEdge ? 'road-active' : ''}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
@@ -342,21 +528,18 @@
       }
     }
 
-    // 2. 공격/이동 화살표 애니메이션
     let arrowSvg = '';
     if (ui.fx && ui.fx.arrow) {
       const a = PROVINCE_COORDS[ui.fx.arrow.from], b = PROVINCE_COORDS[ui.fx.arrow.to];
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 16;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 26;
       arrowSvg = `<path class="march-arrow" style="stroke:${ui.fx.arrow.color}" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" marker-end="url(#arrowHead)"/>`;
     }
 
-    // 3. 20개 지방 노드
     let nodesSvg = '';
     for (let i = 0; i < s.prov.length; i++) {
       const p = s.prov[i];
       const c = PROVINCE_COORDS[i];
-      const regIdx = Math.floor(i / 4);
-      const regCol = REGION_COLORS[regIdx];
+      const regCol = REGION_COLORS[Math.floor(i / 4)];
       const isMine = p.owner === me();
       const assignedAct = (s.phase === 'PLAN' && isMine) ? actionOfProv(i) : null;
       const needsPlan = s.phase === 'PLAN' && !s.plans[me()] && isMine && !assignedAct;
@@ -365,47 +548,38 @@
       const isSpotlight = ui.fx && ui.fx.spotlightId === i;
 
       const cls = [
-        'pnode',
-        !p.active ? 'off' : '',
-        isMine ? 'mine' : '',
-        needsPlan ? 'needs-plan' : '',
-        ui.sel === i ? 'sel' : '',
-        nbs.has(i) ? 'nb' : '',
-        isTarget ? 'tg' : '',
-        isFriendlyTg ? 'friendly-tg' : '',
-        isSpotlight ? 'spotlight' : ''
+        'pnode', !p.active ? 'off' : '', isMine ? 'mine' : '', needsPlan ? 'needs-plan' : '',
+        ui.sel === i ? 'sel' : '', nbs.has(i) ? 'nb' : '', isTarget ? 'tg' : '',
+        isFriendlyTg ? 'friendly-tg' : '', isSpotlight ? 'spotlight' : ''
       ].filter(Boolean).join(' ');
 
-      const fill = p.owner === null ? '#565063' : col(p.owner).color;
+      const ownerInfo = col(p.owner);
+      const fill = p.owner === null ? '#4b4658' : ownerInfo.color;
       const bStr = `${p.castle ? '🏯' : ''}${p.temple ? '⛩️' : ''}${p.theater ? '🎭' : ''}${p.revolt ? '🔥' : ''}`;
-      const nameW = NAMES[i].length * 10 + 8;
+      const nameW = NAMES[i].length * 14 + 14;
 
-      nodesSvg += `<g class="${cls}" data-act="prov" data-id="${i}" role="button" tabindex="${p.active ? 0 : -1}" aria-label="${NAMES[i]} ${p.owner === null ? '중립' : pname(p.owner)} 병력 ${p.armies}">
-        ${needsPlan ? `<circle class="pulse-ring" cx="${c.x}" cy="${c.y}" r="16"/>` : ''}
-        ${isSpotlight ? `<circle class="spot-ring" cx="${c.x}" cy="${c.y}" r="18"/>` : ''}
-        <circle class="halo" cx="${c.x}" cy="${c.y}" r="18" fill="${regCol}" fill-opacity="0.26" stroke="${regCol}" stroke-width="1.3"/>
-        <circle class="ring-main" cx="${c.x}" cy="${c.y}" r="13.5" fill="${fill}" stroke="rgba(255,255,255,0.55)" stroke-width="1.4"/>
-        <text class="army-txt" x="${c.x}" y="${c.y}">${p.active ? p.armies : '×'}</text>
-        ${bStr ? `<text class="bldg-txt" x="${c.x}" y="${c.y - 18}">${bStr}</text>` : ''}
-        ${assignedAct ? `<circle class="act-badge-bg" cx="${c.x + 13}" cy="${c.y - 11}" r="8.5"/><text class="act-badge-ico" x="${c.x + 13}" y="${c.y - 11}">${ACTION_ICONS[assignedAct]}</text>` : ''}
-        <rect class="name-bg" x="${c.x - nameW / 2}" y="${c.y + 13}" width="${nameW}" height="13"/>
-        <text class="name-txt" x="${c.x}" y="${c.y + 19.5}">${NAMES[i]}</text>
+      nodesSvg += `<g class="${cls}" data-act="prov" data-id="${i}" role="button" tabindex="${p.active ? 0 : -1}" aria-label="${NAMES[i]} ${pname(p.owner)} 병력 ${p.armies}">
+        ${needsPlan ? `<circle class="pulse-ring" cx="${c.x}" cy="${c.y}" r="22"/>` : ''}
+        ${isSpotlight ? `<circle class="spot-ring" cx="${c.x}" cy="${c.y}" r="25"/>` : ''}
+        <circle cx="${c.x}" cy="${c.y}" r="24" fill="${regCol}" fill-opacity="0.28" stroke="${regCol}" stroke-width="2"/>
+        <circle class="ring-main" cx="${c.x}" cy="${c.y}" r="18" fill="${fill}" stroke="rgba(255,255,255,0.75)" stroke-width="2"/>
+        ${p.owner !== null ? `<text class="crest-mini" x="${c.x}" y="${c.y - 8}">${ownerInfo.crest}</text><text class="army-txt" x="${c.x}" y="${c.y + 6}">${p.armies}</text>` : `<text class="army-txt" x="${c.x}" y="${c.y}">${p.active ? p.armies : '×'}</text>`}
+        ${bStr ? `<text class="bldg-txt" x="${c.x}" y="${c.y - 25}">${bStr}</text>` : ''}
+        ${assignedAct ? `<circle class="act-badge-bg" cx="${c.x + 19}" cy="${c.y - 16}" r="12"/><text class="act-badge-ico" x="${c.x + 19}" y="${c.y - 16}">${ACTION_ICONS[assignedAct]}</text>` : ''}
+        <rect class="name-bg" x="${c.x - nameW / 2}" y="${c.y + 19}" width="${nameW}" height="20"/>
+        <text class="name-txt" x="${c.x}" y="${c.y + 29}">${NAMES[i]}</text>
       </g>`;
     }
 
-    // 4. 떠오르는 실시간 수치 팝업 FX
     let fxSvg = '';
     if (ui.fx && ui.fx.floats) {
       fxSvg = ui.fx.floats.map(f => {
         const c = PROVINCE_COORDS[f.id];
-        return `<text class="fx-float" x="${c.x}" y="${c.y - 22}" fill="${f.color}">${f.text}</text>`;
+        return `<text class="fx-float" x="${c.x}" y="${c.y - 32}" fill="${f.color}">${f.text}</text>`;
       }).join('');
     }
 
     const regionPills = REGIONS.map((r, idx) => `<span class="rp"><i style="background:${REGION_COLORS[idx]}"></i>${r.name}</span>`).join('');
-    const tickerHtml = (s.phase === 'EXEC' && ui.fx && ui.fx.ticker)
-      ? `<div class="live-ticker"><span>⚡ ${ui.fx.ticker}</span></div>`
-      : '';
 
     $('#s-map').innerHTML = `<section class="panel map-panel" aria-label="전국시대 일본 지도">
       <div class="map-head">
@@ -413,61 +587,20 @@
         <div class="region-pills">${regionPills}</div>
       </div>
       <div class="svg-map-wrap">
-        ${tickerHtml}
-        <svg class="japan-svg" viewBox="0 0 420 340" aria-label="쇼군 일본 열도 지도">
+        <svg class="japan-svg" viewBox="0 0 800 450" aria-label="쇼군 일본 열도 고지도">
           <defs>
-            <radialGradient id="oceanGrad" cx="45%" cy="45%" r="70%">
-              <stop offset="0%" stop-color="#18324a"/>
-              <stop offset="100%" stop-color="#0b1724"/>
-            </radialGradient>
-            <linearGradient id="parchmentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#d8c79e"/>
-              <stop offset="55%" stop-color="#c3af82"/>
-              <stop offset="100%" stop-color="#a89368"/>
-            </linearGradient>
-            <pattern id="seigaiha" width="28" height="16" patternUnits="userSpaceOnUse">
-              <path d="M0,16 A14,14 0 0,1 28,16 M7,16 A7,7 0 0,1 21,16" fill="none" stroke="rgba(160,210,245,0.08)" stroke-width="1"/>
-            </pattern>
-            <filter id="landShadow" x="-10%" y="-10%" width="120%" height="120%">
-              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#04080e" flood-opacity="0.7"/>
-            </filter>
             <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="2.5" result="b"/>
+              <feGaussianBlur stdDeviation="4" result="b"/>
               <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
             </filter>
-            <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="5" refY="3.5" orient="auto">
-              <polygon points="0 0, 7 3.5, 0 7" fill="#ff6b57"/>
+            <marker id="arrowHead" markerWidth="10" markerHeight="10" refX="6" refY="4" orient="auto">
+              <polygon points="0 0, 8 4, 0 8" fill="#ff5e4d"/>
             </marker>
           </defs>
-
-          <!-- 우키요에 바다 배경 -->
-          <rect x="0" y="0" width="420" height="340" fill="url(#oceanGrad)"/>
-          <rect x="0" y="0" width="420" height="340" fill="url(#seigaiha)"/>
-
-          <!-- 방위표 (北) -->
-          <g transform="translate(36, 44)" opacity="0.55">
-            <circle r="15" fill="none" stroke="#dfc06c" stroke-width="1"/>
-            <polygon points="0,-13 3,-2 0,-5 -3,-2" fill="#dfc06c"/>
-            <text y="6" text-anchor="middle" fill="#dfc06c" font-size="10" font-family="serif" font-weight="700">北</text>
-          </g>
-
-          <!-- 일본 열도 실루엣: 규슈 -->
-          <path class="island-shape" d="M24,210 Q42,196 74,205 L114,216 Q124,238 116,272 L106,318 Q84,328 64,312 L34,284 Q18,254 24,210 Z"/>
-          <!-- 시코쿠 -->
-          <path class="island-shape" d="M126,238 Q154,228 192,248 L206,278 Q196,308 164,304 L132,282 Q116,262 126,238 Z"/>
-          <!-- 혼슈 (주고쿠 ~ 긴키 ~ 주부 ~ 간토 ~ 도호쿠) -->
-          <path class="island-shape" d="M98,154 Q118,126 154,132 L198,148 Q232,146 254,114 L296,86 Q336,52 378,34 Q404,42 402,84 L394,148 Q408,196 388,224 L350,248 Q312,248 286,264 L250,268 Q224,278 206,264 L182,244 Q158,224 128,214 L104,196 Q90,178 98,154 Z"/>
-
-          <!-- 지역 구분 은은한 산맥 선 -->
-          <path d="M168,162 L176,154 L184,162 M248,154 L256,145 L265,154 M302,138 L310,128 L318,138 M344,126 L352,116 L360,126" fill="none" stroke="rgba(90,70,40,0.45)" stroke-width="1.3" stroke-linecap="round"/>
-
-          <!-- 육로 & 해로 -->
+          <image href="../assets/shogun/map-japan.jpg" x="0" y="0" width="800" height="450" preserveAspectRatio="xMidYMid slice"/>
           ${roadsSvg}
-          <!-- 진군 화살표 -->
           ${arrowSvg}
-          <!-- 20개 지방 노드 -->
           ${nodesSvg}
-          <!-- 실시간 플로팅 수치 -->
           ${fxSvg}
         </svg>
       </div>
@@ -476,25 +609,22 @@
   }
 
   function detail() {
-    if (ui.sel === null) return '지도의 지방을 탭하면 인접 도로·해로(🌊)와 상세 수확량을 볼 수 있습니다.';
+    if (ui.sel === null) return '영토를 탭하면 인접 도로·해로(🌊)와 수확량을 볼 수 있습니다.';
     const id = ui.sel, p = G.s.prov[id], y = G.yields(id);
     const nbs = G.neighbors(id).map(e => NAMES[e.to] + (e.sea ? '🌊' : '')).join(', ');
     return `<b>${NAMES[id]}</b> (${REGIONS[Math.floor(id / 4)].name}) · ${p.owner === null ? '중립 농민 2' : `${pname(p.owner)} 병력 ${p.armies}`} · 🌾쌀 ${y.rice} 🪙세금 ${y.tax}${p.revolt ? ' · <b style="color:#ff8f80">🔥반란표지</b>' : ''}<br>인접: ${nbs}`;
   }
 
-  // ---------- 큐브 타워 전투 연출 ----------
+  // ---------- 큐브 타워 전투 극장 ----------
   function renderTowerStage() {
     const s = G.s, el = $('#s-tower');
     if (!s.lastBattle || ui.towerDismissed) { el.hidden = true; return; }
     const b = s.lastBattle;
-    const attCol = col(b.att).color;
-    const defCol = col(b.def).color;
-    const attPips = Array.from({ length: b.oa }, (_, idx) => `<i class="pip" style="background:${attCol};animation-delay:${idx * 45}ms"></i>`).join('');
-    const defPips = Array.from({ length: b.od }, (_, idx) => `<i class="pip" style="background:${defCol};animation-delay:${idx * 45}ms"></i>`).join('');
+    const attC = col(b.att), defC = col(b.def);
+    const attPips = Array.from({ length: b.oa }, (_, idx) => `<i class="pip" style="background:${attC.color};animation-delay:${idx * 45}ms"></i>`).join('');
+    const defPips = Array.from({ length: b.od }, (_, idx) => `<i class="pip" style="background:${defC.color};animation-delay:${idx * 45}ms"></i>`).join('');
     const stuckPips = s.tower.map(c => `<i class="pip" style="background:${col(c).color};animation:none"></i>`).join('');
-    const verdict = b.attWins
-      ? `🔥 ${pname(b.att)} 점령 성공! (${NAMES[b.to]})`
-      : `🛡️ ${pname(b.def)} 방어 성공! (동률 시 방어 승)`;
+    const verdict = b.attWins ? `🔥 ${pname(b.att)} 점령 성공! (${NAMES[b.to]})` : `🛡️ ${pname(b.def)} 방어 성공!`;
 
     el.hidden = false;
     el.innerHTML = `<section class="tower-stage" aria-live="polite">
@@ -505,27 +635,27 @@
       </div>
       <div class="ts-grid">
         <div class="ts-side ${b.attWins ? 'win' : ''}">
-          <div class="ts-name" style="color:${attCol}">${pname(b.att)}</div>
+          <div class="ts-name" style="color:${attC.color}">${attC.crest} ${pname(b.att)}</div>
           <div class="ts-num">${b.oa}</div>
           <div class="ts-pips">${attPips || '<small style="color:var(--muted)">0</small>'}</div>
         </div>
         <div class="ts-mid"><div class="ts-ico">🗼</div><small style="color:var(--gold);font-weight:800">VS</small></div>
         <div class="ts-side ${!b.attWins ? 'win' : ''}">
-          <div class="ts-name" style="color:${defCol}">${pname(b.def)}</div>
+          <div class="ts-name" style="color:${defC.color}">${defC.crest} ${pname(b.def)}</div>
           <div class="ts-num">${b.od}</div>
           <div class="ts-pips">${defPips || '<small style="color:var(--muted)">0</small>'}</div>
         </div>
       </div>
       <div class="ts-foot">${verdict}</div>
-      <div class="ts-stuck">타워 안에 걸린 큐브 (${s.tower.length}개): ${stuckPips || '비어 있음'}</div>
+      <div class="ts-stuck">타워 안 잔류 (${s.tower.length}개): ${stuckPips || '비어 있음'}</div>
     </section>`;
   }
 
-  // ---------- 하단 조작 패널 ----------
+  // ---------- 하단 페이즈별 전용 컨트롤 ----------
   function renderPanel() {
     const s = G.s, el = $('#s-panel');
     if (s.phase === 'OVER') {
-      el.innerHTML = `<section class="panel"><h2>🏆 천하 통일 완료</h2><p>승자: <b>${pname(s.result.winner)}</b> (${s.players[s.result.winner].vp}점)</p><button class="btn primary" data-act="newgame" style="width:100%">새 캠페인 시작</button></section>`;
+      el.innerHTML = `<section class="panel"><h2>🏆 천하 통일 완료</h2><p>최종 승자: <b>${pname(s.result.winner)}</b> (${s.players[s.result.winner].vp}점)</p><button class="btn primary" data-act="newgame" style="width:100%">새 캠페인 시작</button></section>`;
       return;
     }
     if (s.phase === 'PLAN' && !s.plans[me()]) { el.innerHTML = planHtml(); return; }
@@ -534,9 +664,8 @@
 
     const cur = s.phase === 'EXEC' ? G.currentExec() : null;
     el.innerHTML = `<section class="panel" aria-live="polite">
-      <h2>⚔️ 실시간 전황 전개 중</h2>
-      <p class="note">${cur ? `${ACTION_ICONS[cur.action] || ''} ${pname(cur.player)} — ${ACTION_INFO[cur.action].ko}` : 'AI 명령 준비 중…'}</p>
-      <p style="margin:0;font-size:12.5px;color:var(--text)">${(ui.fx && ui.fx.ticker) || lastLine()}</p>
+      <h2>⚔️ 전장 전개 컨트롤</h2>
+      <p class="note">${cur ? `${ACTION_ICONS[cur.action] || ''} ${pname(cur.player)} — ${ACTION_INFO[cur.action].ko}` : '다음 군령 준비 중…'}</p>
       <div class="sim-controls">
         <button type="button" class="btn ghost" data-act="togglePause">${ui.paused ? '▶ 계속 재생' : '⏸ 일시정지'}</button>
         <button type="button" class="btn ghost" data-act="stepOnce">⏭ 한 단계</button>
@@ -581,7 +710,6 @@
         else if (a === 'deploy3') sub = '금 2 → 병력 +3';
         else if (a === 'deploy1move') sub = '금 1 → 병력 +1 & 아군이동';
         else if (a === 'battleMoveA' || a === 'battleMoveB') sub = curProv.armies <= 1 ? '<span class="ab-warn">병력 2이상 필요</span>' : `최대 ${curProv.armies - 1}군 출진`;
-
         if (otherProv !== null) sub = `${NAMES[otherProv]}에 배정됨 (탭 시 교체)`;
 
         const cls = ['act-btn', isChosenHere ? 'chosen' : '', otherProv !== null ? 'taken-other' : ''].filter(Boolean).join(' ');
@@ -599,8 +727,8 @@
         <div class="act-grid">${btns}</div>`;
     }
 
-    return `<section class="panel" aria-label="명령 패널">
-      <h2>🎯 내 땅 명령 내리기 <button type="button" class="btn small ghost" data-act="auto">✨ AI 추천</button></h2>
+    return `<section class="panel" aria-label="군사 회의 명령 패널">
+      <h2>🎯 Phase 1 · 군사 회의 <button type="button" class="btn small ghost" data-act="auto">✨ AI 추천</button></h2>
       <div class="my-provs-bar">${pills}</div>
       ${actionGrid}
       <div class="commit-dock">
@@ -612,7 +740,7 @@
           <span style="font-size:11px;color:var(--muted)">/ ${pl.gold}금</span>
         </div>
         <button type="button" class="btn ghost small" data-act="clear">초기화</button>
-        <button type="button" class="btn primary" data-act="confirm" style="flex:1">계획 확정 ▶</button>
+        <button type="button" class="btn primary" data-act="confirm" style="flex:1">군령 선포 ▶</button>
       </div>
     </section>`;
   }
@@ -627,7 +755,7 @@
       </button>`;
     }).join('');
     return `<section class="panel" aria-label="특수 카드">
-      <h2>👑 턴 순서 · 특수 카드 선택</h2>
+      <h2>👑 Phase 2 · 턴 순서 &amp; 특수 카드</h2>
       <p class="note">입찰 순위: ${order}</p>
       <div class="sp">${cards}</div>
     </section>`;
@@ -650,7 +778,7 @@
     }).join('');
 
     return `<section class="panel" aria-label="이동 및 공격">
-      <h2>🚩 ${NAMES[pe.from]} 출진 (보유 ${from.armies}군 · 1군 잔류)</h2>
+      <h2>🚩 ${NAMES[pe.from]} 출진 명령 (보유 ${from.armies}군 · 1군 잔류)</h2>
       <div class="tgt">${tg}</div>
       <div class="commit-dock">
         <div class="bidrow">
@@ -675,10 +803,7 @@
       const cls = ['st', vis ? '' : 'hid', s.phase === 'EXEC' && i === s.execIdx ? 'now' : '', s.phase === 'EXEC' && i < s.execIdx ? 'done' : ''].filter(Boolean).join(' ');
       return `<div class="${cls}"><i>${i + 1}</i><br>${vis ? `${ACTION_ICONS[a]} ${ACTION_INFO[a].ko.slice(0, 3)}` : '?'}</div>`;
     }).join('');
-    $('#s-order').innerHTML = `<section class="panel" aria-label="행동 순서">
-      <h2>📋 행동 순서 <small class="note">1~5 공개 · 6~10 비밀</small></h2>
-      <div class="strip">${cells}</div>
-    </section>`;
+    $('#s-order').innerHTML = `<div class="strip">${cells}</div>`;
   }
 
   function evCard(id, cls) {
@@ -688,17 +813,14 @@
 
   function renderInfo() {
     const s = G.s;
-    let html = '<section class="panel" aria-label="계절 이벤트"><h2>🎴 계절 이벤트</h2>';
-    if (s.phase === 'PLAN' || s.phase === 'OVER') {
-      html += s.phase === 'PLAN' && s.cands ? `<div class="ev">${s.cands.map(c => evCard(c)).join('')}</div>` : '';
-    } else {
-      html += `<div class="ev">${s.cands.map(c => evCard(c, c === s.event ? 'pick' : 'dim')).join('')}</div>`;
-    }
+    let html = '';
+    if (s.phase === 'PLAN' && s.cands) html += `<div class="ev">${s.cands.map(c => evCard(c)).join('')}</div>`;
+    else if (s.cands) html += `<div class="ev">${s.cands.map(c => evCard(c, c === s.event ? 'pick' : 'dim')).join('')}</div>`;
     if (s.winterEvent) {
       const w = WINTER_EVENTS.find(x => x.id === s.winterEvent);
-      html += `<p class="note" style="margin-top:5px">❄️ 지난 겨울: ${w.name} — ${w.desc}</p>`;
+      html += `<p class="note" style="margin-top:6px">❄️ 지난 겨울: ${w.name} — ${w.desc}</p>`;
     }
-    $('#s-info').innerHTML = html + '</section>';
+    $('#s-info').innerHTML = html;
   }
 
   function lastLine() {
@@ -718,33 +840,33 @@
     if (s.lastScore && s.lastScore.year > ui.seenYear && $('#modal').hidden) {
       ui.seenYear = s.lastScore.year; save(); SND.play('score');
       const rows = s.lastScore.rows;
-      openModal(`<h2 id="modal-h">❄️ ${s.lastScore.year}년차 겨울 점수 결산</h2>
+      openModal(`<img class="modal-art" src="${EVENT_ART.revolt}" alt="">
+        <h2 id="modal-h">❄️ ${s.lastScore.year}년차 겨울 결산</h2>
         <table><thead><tr><th>가문</th><th>땅</th><th>건물</th><th>지역</th><th>+점</th><th>누계</th></tr></thead>
-        <tbody>${s.players.map(p => `<tr><td>${pname(p.id)}</td><td>${rows[p.id].prov}</td><td>${rows[p.id].build}</td><td>${rows[p.id].region}</td><td><b>+${rows[p.id].total}</b></td><td style="color:var(--gold-soft)"><b>${p.vp}</b></td></tr>`).join('')}</tbody></table>
-        <p class="note">지방 1점 · 건물 1점 · 지역별 성 3 / 사찰 2 / 극장 1 최다 보유 (동률은 -1점).</p>
-        <button class="btn primary" data-act="closeModal" style="width:100%">계속하기 ▶</button>`);
+        <tbody>${s.players.map(p => `<tr><td><b style="color:${col(p.id).color}">${col(p.id).crest}</b> ${pname(p.id)}</td><td>${rows[p.id].prov}</td><td>${rows[p.id].build}</td><td>${rows[p.id].region}</td><td><b>+${rows[p.id].total}</b></td><td style="color:var(--gold-soft)"><b>${p.vp}</b></td></tr>`).join('')}</tbody></table>
+        <p class="note">영토 1점 · 건물 1점 · 지역별 성 3 / 사찰 2 / 극장 1 최다 보유 (동률은 -1점).</p>
+        <button class="btn primary" data-act="closeModal" style="width:100%">다음 해 출진 ▶</button>`);
     } else if (s.phase === 'OVER' && !ui.overShown && $('#modal').hidden) {
       ui.overShown = true; save(); SND.play('win');
-      openModal(`<h2 id="modal-h">🏆 전국 통일 결산</h2>
-        <p>최종 승자: <b style="color:var(--gold-soft)">${pname(s.result.winner)}</b></p>
-        <ol>${s.result.ranking.map(i => `<li><b>${pname(i)}</b> — ${s.players[i].vp}점 (잔여 금 ${s.players[i].gold})</li>`).join('')}</ol>
-        <button class="btn primary" data-act="newgame" style="width:100%">새 게임</button>
+      openModal(`<img class="modal-art" src="${EVENT_ART.hero}" alt="">
+        <h2 id="modal-h">🏆 천하 통일 결산</h2>
+        <p>최종 쇼군: <b style="color:var(--gold-soft)">${pname(s.result.winner)}</b></p>
+        <ol>${s.result.ranking.map(i => `<li><b style="color:${col(i).color}">${col(i).crest} ${pname(i)}</b> — ${s.players[i].vp}점 (잔여 금 ${s.players[i].gold})</li>`).join('')}</ol>
+        <button class="btn primary" data-act="newgame" style="width:100%">새 캠페인 시작</button>
         <button class="btn ghost" data-act="closeModal" style="width:100%;margin-top:6px">닫기</button>`);
     }
   }
 
   function rulesHtml() {
-    return `<h2 id="modal-h">쇼군 (Shogun) 핵심 규칙</h2>
-      <h3>🎯 승리 조건</h3>
-      <ul><li><b>2년(봄·여름·가을 + 겨울 × 2)</b> 뒤 점수가 가장 높은 가문이 승리합니다.</li>
-      <li>겨울마다 <b>땅 1점 + 건물 1점 + 지역별 최다 건물(성3·사찰2·극장1)</b>을 얻습니다.</li></ul>
-      <h3>🕹️ 매 라운드 조작</h3>
-      <ol><li>일본 지도에서 <b>금색 테두리 내 땅</b>을 탭하고, 아래에서 시킬 일 1개를 고릅니다.</li>
-      <li><b>순서 입찰</b> 금액을 정하고 <b>계획 확정</b>을 누릅니다.</li>
-      <li>입찰 순위대로 턴 순서·특수 카드를 고르면 일본 전역에서 10개 행동이 실시간으로 전개됩니다.</li></ol>
-      <h3>🗼 큐브 타워 &amp; 🌾 겨울 반란</h3>
-      <ul><li>전투 시 양측 군대 + 타워 안 큐브가 함께 떨어집니다. 많이 나온 쪽이 승리(동률은 방어 승).</li>
-      <li>쌀·세금을 같은 땅에서 또 걷거나, 겨울에 내 땅 수만큼 쌀이 부족하면 농민 반란이 일어납니다.</li></ul>
+    return `<h2 id="modal-h">쇼군 (Shogun) 전장 지휘 가이드</h2>
+      <h3>0단계 · 거점 선포</h3>
+      <p class="note">내 가문(오다·다케다·우에스기·도쿠가와·모리)을 고르고 일본 지도에서 시작 영토 3곳을 직접 선택합니다.</p>
+      <h3>1단계 · 군사 회의 (비밀 계획)</h3>
+      <p class="note">금색 테두리 내 영토를 탭해 쌀·세금·징병·건설·진군 중 1개를 배정하고, 턴 순서 입찰액을 정해 선포합니다.</p>
+      <h3>2단계 · 입찰·칙령 &amp; 3단계 · 전장 전개</h3>
+      <p class="note">입찰 순위대로 특수 카드를 고른 뒤, 10개 행동이 일본 전역에서 실시간 실행됩니다. 전투는 <b>🗼 큐브 타워</b>로 결판납니다!</p>
+      <h3>겨울 결산 (총 2년)</h3>
+      <p class="note">겨울마다 내 영토 수만큼 쌀이 필요하며, 영토(1)·건물(1)·지역별 최다 건물(성3·사찰2·극장1) 점수를 합산합니다.</p>
       <button class="btn primary" data-act="closeModal" style="width:100%;margin-top:8px">닫기</button>`;
   }
 
@@ -756,8 +878,24 @@
 
     switch (a) {
       case 'seed': settings.seed = 1 + Math.floor(Math.random() * 99999); $('#seed').value = settings.seed; store.set(SETK, settings); return;
-      case 'start': startGame(); return;
-      case 'resume': if (load()) { enterGame(); pump(); } return;
+      case 'goDraft': enterDraft(); return;
+      case 'draftProv': {
+        const id = +d.id;
+        if (!activeIdsForN(settings.n).includes(id)) return;
+        const idx = ui.draftPicks.indexOf(id);
+        if (idx >= 0) ui.draftPicks.splice(idx, 1);
+        else if (ui.draftPicks.length < 3) ui.draftPicks.push(id);
+        render();
+        return;
+      }
+      case 'draftPreset': {
+        ui.draftPicks = d.ids.split(',').map(Number);
+        render();
+        return;
+      }
+      case 'draftRandom': launchGameFromDraft([]); return;
+      case 'confirmDraft': if (ui.draftPicks.length === 3) launchGameFromDraft(ui.draftPicks.slice()); return;
+      case 'resume': if (load()) { $('#setup').hidden = true; $('#game').hidden = false; pump(false); } return;
       case 'rules': openModal(rulesHtml()); return;
       case 'closeModal': closeModal(); return;
       case 'sound': b.setAttribute('aria-pressed', String(SND.toggle())); return;
@@ -772,13 +910,13 @@
         return;
       case 'newgame':
         if (!G || G.s.phase === 'OVER' || confirm('진행 중인 게임을 버리고 새로 시작할까요?')) {
-          clearTimeout(timer); G = null; store.del(SAVE); closeModal();
+          clearTimeout(timer); G = null; ui.mode = 'SETUP'; store.del(SAVE); closeModal();
           $('#game').hidden = true; $('#setup').hidden = false; renderSetup(); window.scrollTo(0, 0);
         }
         return;
     }
 
-    if (!G) return;
+    if (!G || ui.mode !== 'PLAY') return;
     const s = G.s;
     switch (a) {
       case 'prov': {
@@ -787,22 +925,14 @@
         if (pe && pe.kind === 'order' && G.isHuman(pe.player) && tgSet().has(id)) {
           ui.target = id;
           const o = G.legalOrders(pe.player, pe.from, pe.friendly).find(x => x.to === id);
-          ui.count = o.max;
-          ui.sel = id;
+          ui.count = o.max; ui.sel = id;
           break;
         }
         ui.sel = id;
-        if (s.phase === 'PLAN' && !s.plans[me()] && s.prov[id].owner === me()) {
-          ui.planProv = id;
-        }
+        if (s.phase === 'PLAN' && !s.plans[me()] && s.prov[id].owner === me()) ui.planProv = id;
         break;
       }
-      case 'pickProv': {
-        const id = +d.id;
-        ui.planProv = id;
-        ui.sel = id;
-        break;
-      }
+      case 'pickProv': { ui.planProv = +d.id; ui.sel = +d.id; break; }
       case 'assignAct': {
         if (ui.planProv === null) break;
         const aid = d.a, sl = ui.draft.slots;
@@ -835,6 +965,7 @@
         const r = G.submitPlan(me(), { slots: ui.draft.slots, bid: ui.draft.bid });
         if (!r.ok) { alert(r.error); return; }
         ui.draft = { slots: {}, bid: 0 }; ui.planProv = null; ui.paused = false;
+        SND.play('phase');
         pump(false);
         return;
       }
@@ -842,12 +973,12 @@
         const r = G.chooseSpecial(me(), d.id);
         if (!r.ok) { alert(r.error); return; }
         ui.paused = false;
+        SND.play('phase');
         pump(false);
         return;
       }
       case 'target': {
-        ui.target = +d.id;
-        ui.sel = ui.target;
+        ui.target = +d.id; ui.sel = ui.target;
         ui.count = G.legalOrders(me(), s.pending.from, s.pending.friendly).find(o => o.to === ui.target).max;
         break;
       }
@@ -859,8 +990,7 @@
         const r = G.submitOrder(me(), { to: ui.target, count: ui.count });
         if (!r.ok) { alert(r.error); return; }
         ui.fx = buildFx(before);
-        ui.target = null;
-        ui.paused = false;
+        ui.target = null; ui.paused = false;
         pump(false);
         return;
       }
@@ -874,6 +1004,6 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); $('#drawer').hidden = true; } });
   $('#sound-btn').setAttribute('aria-pressed', String(SND.isOn()));
   renderSetup();
-  if (store.get(SAVE) && load()) { enterGame(); pump(false); }
-  window.__shogun = { get game() { return G; }, pump, render };
+  if (store.get(SAVE) && load()) { $('#setup').hidden = true; $('#game').hidden = false; pump(false); }
+  window.__shogun = { get game() { return G; }, launchGameFromDraft, enterDraft, pump, render };
 })();

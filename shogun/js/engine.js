@@ -29,9 +29,11 @@
   ];
   const SEASONS = ['봄', '여름', '가을', '겨울'];
   const COLORS = [
-    { id: 0, name: '적', color: '#c8452f' }, { id: 1, name: '황', color: '#d9a21b' },
-    { id: 2, name: '청', color: '#2f6fb7' }, { id: 3, name: '녹', color: '#3b8a52' },
-    { id: 4, name: '자', color: '#7d4fa6' }
+    { id: 0, name: '오다', crest: '織', color: '#ef4444' },
+    { id: 1, name: '다케다', crest: '武', color: '#f59e0b' },
+    { id: 2, name: '우에스기', crest: '上', color: '#38bdf8' },
+    { id: 3, name: '도쿠가와', crest: '徳', color: '#10b981' },
+    { id: 4, name: '모리', crest: '毛', color: '#c084fc' }
   ];
   const REGIONS = [
     { id: 0, name: '규슈' }, { id: 1, name: '주고쿠·시코쿠' }, { id: 2, name: '긴키' },
@@ -122,7 +124,22 @@
       s.prov = [];
       for (let i = 0; i < 20; i++) s.prov.push({ id: i, active: s.active.includes(i), owner: null, armies: s.active.includes(i) ? PEASANTS : 0, castle: false, temple: false, theater: false, revolt: false });
       const deal = shuffle(s, s.active);
-      for (let k = 0; k < n * 3; k++) { const p = s.prov[deal[k]]; p.owner = k % n; p.armies = 2; }
+      if (Array.isArray(opts.humanStartProvs) && opts.humanStartProvs.length > 0 && humans.length > 0) {
+        const picked = opts.humanStartProvs.filter(id => s.active.includes(id)).slice(0, 3);
+        const rest = deal.filter(id => !picked.includes(id));
+        const humanId = humans[0];
+        let rIdx = 0;
+        for (let slot = 0; slot < 3; slot++) {
+          for (let pid = 0; pid < n; pid++) {
+            const provId = (pid === humanId && slot < picked.length) ? picked[slot] : rest[rIdx++];
+            const p = s.prov[provId];
+            p.owner = pid;
+            p.armies = 2;
+          }
+        }
+      } else {
+        for (let k = 0; k < n * 3; k++) { const p = s.prov[deal[k]]; p.owner = k % n; p.armies = 2; }
+      }
       s.eventDeck = shuffle(s, EVENTS.map(e => e.id));
       s.tower = [];
       s.plans = {};
