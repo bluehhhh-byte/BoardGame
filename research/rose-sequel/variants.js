@@ -20,13 +20,14 @@ class VariantGame extends E.RoseGame {
   play(move) {
     const p = this.current;
     let target = null;
-    if (move && move.type === 'play' && this.rule.infect !== 'none') {
+    let mode = 'none';
+    if (move && move.type === 'play') {
       const card = this.hands[p].find((c) => c.id === move.cardId);
-      if (card && card.n === 1) target = this.target(card);
+      if (card) { mode = this.infectMode(card.n); if (mode !== 'none') target = this.target(card); }
     }
     const ev = super.play(move);
     if (target) {
-      const dirs = this.rule.infect === 'all8' ? N8 : N4;
+      const dirs = mode === 'all8' ? N8 : N4;
       let flipped = 0;
       for (const [dr, dc] of dirs) {
         const r = target.r + dr, c = target.c + dc;
@@ -37,6 +38,8 @@ class VariantGame extends E.RoseGame {
     }
     return ev;
   }
+  // infect가 문자열이면 값 I 카드만, 객체면 {1:'all8',2:'orth'}처럼 카드 값별로 정한다
+  infectMode(n) { const f = this.rule.infect; return typeof f === 'object' ? (f[n] || 'none') : (n === 1 ? f : 'none'); }
   clone() {
     const g = super.clone();
     Object.setPrototypeOf(g, VariantGame.prototype);

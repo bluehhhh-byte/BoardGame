@@ -54,9 +54,10 @@ h1{font-size:18px;margin:4px 0 2px}
 <div class="wrap">
   <a href="../../" style="color:var(--mute);font-size:13px;text-decoration:none">← 보드게임 서재</a>
   <h1>후속작 시험판 <span class="meta" style="font-size:12px">연구용 · 이름 미정</span></h1>
-  <p class="note">#11 장미전쟁 규칙 + <b style="color:var(--warn)">감염</b>: 값 I 카드(1칸)로 놓으면 상하좌우의 상대 장미가 내 색이 됩니다. 값 II·III는 감염 없음.</p>
+  <p class="note">#11 장미전쟁 규칙 + <b style="color:var(--warn)">감염</b>: 값 I·II 카드로 놓으면 상하좌우의 상대 장미가 내 색이 됩니다(강함: 값 I은 주변 8칸). 값 III는 감염 없음.</p>
   <div class="bar">
     <label>AI <select id="depth"><option value="3">보통(깊이 3)</option><option value="5" selected>강함(깊이 5)</option></select></label>
+    <label>감염 <select id="infect"><option value="mid" selected>보통</option><option value="strong">강함</option></select></label>
     <label><input type="checkbox" id="aiFirst"> AI 먼저</label>
     <label><input type="checkbox" id="showWeak" checked> 급소 표시</label>
     <button id="newBtn">새 판</button>
@@ -88,12 +89,12 @@ h1{font-size:18px;margin:4px 0 2px}
 (function(){
 'use strict';
 const E=window.RoseEngine, {VariantGame}=window.RoseVariant, AI=window.RoseSearchAI;
-const RULE={infect:'orth'}, HERO_VALUE=25, N4=[[-1,0],[1,0],[0,-1],[0,1]];
+const RULES={mid:{infect:{1:'orth',2:'orth'}},strong:{infect:{1:'all8',2:'orth'}}}, HERO_VALUE=25, N4=[[-1,0],[1,0],[0,-1],[0,1]], N8=[...N4,[-1,-1],[-1,1],[1,-1],[1,1]];
 const $=s=>document.querySelector(s);
 let g, human=0, sel=null, busy=false, last=null, flipped=[];
 
 function newGame(){
-  g=new VariantGame({seed:(Math.random()*1e9)>>>0, rule:RULE});
+  g=new VariantGame({seed:(Math.random()*1e9)>>>0, rule:RULES[$('#infect').value]});
   human=$('#aiFirst').checked?1:0; sel=null; last=null; flipped=[]; busy=false;
   $('#msg').textContent=human===0?'당신(빨강)이 먼저 둡니다.':'AI(빨강)가 먼저 둡니다. 당신은 흰색.';
   render(); maybeAI();
@@ -114,7 +115,7 @@ function render(){
   const weak=$('#showWeak').checked?weakCells():new Set();
   let tgt=null, inf=[];
   if(sel){const card=g.hands[me].find(c=>c.id===sel.cardId); tgt=g.target(card);
-    if(sel.type==='play'&&card.n===1)for(const[dr,dc]of N4){const r=tgt.r+dr,c=tgt.c+dc;if(r>=0&&r<9&&c>=0&&c<9&&g.board[r][c]===ai)inf.push(r*9+c);}}
+    const mode=sel.type==='play'?g.infectMode(card.n):'none'; if(mode!=='none')for(const[dr,dc]of (mode==='all8'?N8:N4)){const r=tgt.r+dr,c=tgt.c+dc;if(r>=0&&r<9&&c>=0&&c<9&&g.board[r][c]===ai)inf.push(r*9+c);}}
   let h='';
   for(let r=0;r<9;r++)for(let c=0;c<9;c++){const v=g.board[r][c],k=r*9+c,cls=['cell'];
     if(g.crown.r===r&&g.crown.c===c)cls.push('crown');
@@ -127,8 +128,8 @@ function render(){
   $('#board').innerHTML=h;
   const legal=g.current===me&&!g.isOver&&!busy?g.legalMoves(me):[];
   const cardHtml=(card,p,clickable)=>{const mv=legal.find(m=>m.cardId===card.id);
-    const cls=['card']; if(card.n===1)cls.push('one'); if(clickable&&!mv)cls.push('no'); if(mv&&mv.type==='hero')cls.push('hero'); if(sel&&sel.cardId===card.id)cls.push('sel');
-    return `<div class="${cls.join(' ')}" data-id="${card.id}">${E.DIR_NAMES[card.dir]}<small>${'I'.repeat(card.n)}${card.n===1?' 감염':''}${mv&&mv.type==='hero'?' 영웅':''}</small></div>`;};
+    const cls=['card']; const md=g.infectMode(card.n); if(md!=='none')cls.push('one'); if(clickable&&!mv)cls.push('no'); if(mv&&mv.type==='hero')cls.push('hero'); if(sel&&sel.cardId===card.id)cls.push('sel');
+    return `<div class="${cls.join(' ')}" data-id="${card.id}">${E.DIR_NAMES[card.dir]}<small>${'I'.repeat(card.n)}${md==='all8'?' 감염8':md!=='none'?' 감염':''}${mv&&mv.type==='hero'?' 영웅':''}</small></div>`;};
   $('#meHand').innerHTML=g.hands[me].map(c=>cardHtml(c,me,true)).join('');
   $('#aiHand').innerHTML=g.hands[ai].map(c=>cardHtml(c,ai,false)).join('');
   $('#meScore').innerHTML=`<b>${s[me].total}</b>점`; $('#aiScore').innerHTML=`<b>${s[ai].total}</b>점`;
@@ -145,7 +146,7 @@ function afterMove(ev,p){
   last=null; flipped=[];
   for(const e of ev){ if(e.type==='place'||e.type==='hero'){last=e.r*9+e.c;} }
   // 감염된 칸 찾기(이전 보드와 비교 대신 last 주변에서 p 색이 된 칸)
-  if(last!==null){const r=Math.floor(last/9),c=last%9; for(const[dr,dc]of N4){const rr=r+dr,cc=c+dc; if(rr>=0&&rr<9&&cc>=0&&cc<9&&g.board[rr][cc]===p&&prevBoard&&prevBoard[rr][cc]===1-p)flipped.push(rr*9+cc);}}
+  if(last!==null){const r=Math.floor(last/9),c=last%9; for(const[dr,dc]of N8){const rr=r+dr,cc=c+dc; if(rr>=0&&rr<9&&cc>=0&&cc<9&&g.board[rr][cc]===p&&prevBoard&&prevBoard[rr][cc]===1-p)flipped.push(rr*9+cc);}}
 }
 let prevBoard=null;
 function doMove(m){
@@ -170,7 +171,7 @@ $('#meHand').addEventListener('click',e=>{const el=e.target.closest('.card'); if
   sel=mv; render();});
 $('#playBtn').onclick=()=>{if(!sel)return; const m=sel; sel=null; doMove(m); maybeAI();};
 $('#drawBtn').onclick=()=>{const m=g.legalMoves(human).find(m=>m.type==='draw'); if(!m||busy)return; sel=null; doMove(m); maybeAI();};
-$('#newBtn').onclick=newGame; $('#showWeak').onchange=render;
+$('#newBtn').onclick=newGame; $('#infect').onchange=newGame; $('#showWeak').onchange=render;
 newGame();
 })();
 </script>
