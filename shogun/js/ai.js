@@ -5,6 +5,57 @@
 })(typeof self !== 'undefined' ? self : this, function (E) {
   'use strict';
 
+  // 결정론적 큐브 타워 승률 계산기 (엔진과 동일한 낙하 모델, 고정 시드 → 100% 결정론)
+  function estimateBattleOdds(g, attPid, attCount, defOwner, defCount, trials) {
+    const s = g.s;
+    const attWho = attPid;
+    const defWho = (defOwner === null || defOwner === undefined) ? 'N' : defOwner;
+    const attBonus = g.hasSpecial(attPid, 'attack') ? 1 : 0;
+    const defBonus = (defWho !== 'N' && g.hasSpecial(defWho, 'defense')) ? 1 : 0;
+    const pool = [];
+    for (let i = 0; i < attCount + attBonus; i++) pool.push(attWho);
+    for (let i = 0; i < defCount + defBonus; i++) pool.push(defWho);
+    for (let i = 0; i < s.tower.length; i++) pool.push(s.tower[i]);
+
+    const N = trials || 120;
+    let rng = (0x9e3779b9 ^ (attCount * 2654435761) ^ (defCount * 2246822519) ^ (s.tower.length * 3266489917)) >>> 0;
+    const nextU = () => {
+      rng = (rng + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(rng ^ (rng >>> 15), 1 | rng);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    let wins = 0, survSum = 0;
+    const len = pool.length;
+    if (len < 2) return { winProb: attCount > defCount ? 1 : 0, expSurv: Math.max(0, attCount - defCount), attBonus, defBonus };
+
+    for (let tr = 0; tr < N; tr++) {
+      const arr = pool.slice();
+      for (let i = len - 1; i > 0; i--) {
+        const j = Math.floor(nextU() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      let stuck = Math.min(Math.floor(len * 0.12 + nextU() * 0.7), len - 2);
+      if (stuck < 0) stuck = 0;
+      let oa = 0, od = 0;
+      for (let i = stuck; i < len; i++) {
+        if (arr[i] === attWho) oa++;
+        else if (arr[i] === defWho) od++;
+      }
+      if (oa > od) {
+        wins++;
+        survSum += Math.min(attCount, Math.max(1, oa - od));
+      }
+    }
+    return {
+      winProb: wins / N,
+      expSurv: wins > 0 ? survSum / wins : 0,
+      attBonus,
+      defBonus
+    };
+  }
+
   function enemyPressure(g, id) {
     const s = g.s, me = s.prov[id].owner;
     let worst = 0;
@@ -101,11 +152,12 @@
     for (const o of legal) {
       const t = s.prov[o.to];
       if (o.kind === 'move') continue;
-      const need = t.armies + 1;
-      if (o.max < need) continue;
-      const sure = o.max >= t.armies * 2 ? 2 : 0;
-      const v = 3 + g.yields(o.to).rice + g.yields(o.to).tax + g.buildingCount(t) * 2 + (o.kind === 'attack' ? 1 : 0) + sure - t.armies;
-      if (v > bs) { bs = v; best = { to: o.to, count: Math.min(o.max, Math.max(need, Math.ceil(o.max * 0.8))) }; }
+      const send = Math.min(o.max, Math.max(1, Math.min(o.max, t.armies + 2)));
+      const odds = estimateBattleOdds(g, pid, send, t.owner, t.armies, 80);
+      if (odds.winProb < 0.56) continue;
+      const targetVal = 4 + g.yields(o.to).rice + g.yields(o.to).tax + g.buildingCount(t) * 2.5 + (o.kind === 'attack' ? 1.5 : 0);
+      const ev = odds.winProb * targetVal - (1 - odds.winProb) * (send * 1.4);
+      if (ev > bs) { bs = ev; best = { to: o.to, count: send }; }
     }
     if (best) return best;
     // 공격할 곳이 없으면 위협이 큰 아군 지방으로 지원
@@ -118,5 +170,5 @@
     return sup ? { to: sup.to, count: Math.min(sup.max, here.armies - 1) } : null;
   }
 
-  return { plan, chooseSpecial, chooseOrder };
+  return { plan, chooseSpecial, chooseOrder, estimateBattleOdds };
 });

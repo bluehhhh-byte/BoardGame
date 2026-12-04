@@ -68,7 +68,7 @@
   };
 
   let G = null, timer = null;
-  let cam = { x: 0, y: 0, scale: 1.5 };
+  let cam = { x: 0, y: 0, scale: 1 };
   let drag = { on: false, sx: 0, sy: 0, cx: 0, cy: 0, moved: false };
 
   let ui = {
@@ -151,26 +151,12 @@
   }
 
   function resetCam() {
-    const isMobile = window.innerWidth < 680;
-    cam = { x: 0, y: 0, scale: isMobile ? 1.55 : 1.05 };
+    cam = { x: 0, y: 0, scale: 1 };
     applyCam(true);
   }
 
-  function focusProvince(id) {
-    if (id === null || id === undefined || !PROVINCE_COORDS[id]) return;
-    const stage = $('#map-stage');
-    if (!stage) return;
-    const c = PROVINCE_COORDS[id];
-    const rect = stage.getBoundingClientRect();
-    // SVG center is (480, 270). Compute gentle offset toward target province.
-    const nx = (480 - c.x) / 960;
-    const ny = (270 - c.y) / 540;
-    const maxShiftX = rect.width * 0.42 * cam.scale;
-    const maxShiftY = rect.height * 0.25 * cam.scale;
-    cam.x = Math.max(-maxShiftX, Math.min(maxShiftX, nx * rect.width * cam.scale * 0.9));
-    cam.y = Math.max(-maxShiftY, Math.min(maxShiftY, ny * rect.height * cam.scale * 0.7));
-    applyCam(true);
-  }
+  // 자동 카메라 점프 제거 — 사용자가 수동 확대/드래그할 때만 이동
+  function focusProvince() { /* intentionally no auto-pan to keep the map calm and readable */ }
 
   function bindMapDrag() {
     const stage = $('#map-stage');
@@ -425,7 +411,7 @@
     renderTopHud();
     renderCutin();
     if (ui.mode === 'DRAFT') {
-      $('#ticker-bar').hidden = true;
+      $('#live-chart-dock').hidden = true;
       $('#market-overlay').hidden = true;
       renderDraftSvg();
       $('#cmd-sheet').hidden = true;
@@ -435,7 +421,7 @@
       return;
     }
 
-    renderTicker();
+    renderLiveChartDock();
     renderMarketOverlay();
     renderMapSvg();
     renderTowerOverlay();
@@ -636,11 +622,23 @@
       const cur = legal.find(o => o.to === ui.target);
       ui.count = Math.max(1, Math.min(ui.count, cur.max));
       const att = cur.kind !== 'move';
+      const targetProv = s.prov[ui.target];
+      let oddsHtml = '';
+      if (att && AI.estimateBattleOdds) {
+        const od = AI.estimateBattleOdds(G, me(), ui.count, targetProv.owner, targetProv.armies, 180);
+        const pct = Math.round(od.winProb * 100);
+        const cls = pct >= 70 ? 'odds-hi' : (pct >= 45 ? 'odds-mid' : 'odds-lo');
+        oddsHtml = `<div class="odds-box">
+          <span>🎯 AI 큐브 타워 승률 분석</span>
+          <span class="${cls}">승률 ${pct}% · 예상생존 ${od.expSurv.toFixed(1)}군</span>
+        </div>`;
+      }
       el.hidden = false;
       el.innerHTML = `
         <div class="cs-head">
           <div><b>🚩 ${NAMES[pe.from]} 출진 명령</b><small> (병력 ${from.armies} · 1군 잔류)</small></div>
         </div>
+        ${oddsHtml}
         <div class="act-grid" style="margin-bottom:8px">
           ${legal.map(o => {
             const q = s.prov[o.to];
@@ -816,21 +814,77 @@
     $('#log-list').innerHTML = G.s.log.slice(-120).reverse().map(l => `<li class="${l.kind}">${l.msg}</li>`).join('');
   }
 
-  // ---------- 실시간 주식 스타일 천하 시황 티커 & SVG 차트 ----------
-  function renderTicker() {
-    const el = $('#ticker-bar');
+  // ---------- 상시 비차단 실시간 시황 차트 독 (지도 위 고정, 겹침 제로) ----------
+  function renderLiveChartDock() {
+    const el = $('#live-chart-dock');
     if (!G || ui.marketHistory.length === 0) { el.hidden = true; return; }
     el.hidden = false;
-    const cur = ui.marketHistory[ui.marketHistory.length - 1].data;
-    const prev = ui.marketHistory[Math.max(0, ui.marketHistory.length - 2)].data;
-    const items = G.s.players.map((p, i) => {
+    const tab = ui.marketTab || 'total';
+    const hist = ui.marketHistory;
+    const cur = hist[hist.length - 1].data;
+    const prev = hist[Math.max(0, hist.length - 2)].data;
+
+    // 컴팩트 SVG 스파크라인 차트 (220 x 62)
+    const W = 220, H = 62, padX = 6, padY = 6;
+    let maxV = 10, minV = Infinity;
+    for (const pt of hist) for (const m of pt.data) {
+      if (m[tab] > maxV) maxV = m[tab];
+      if (m[tab] < minV) minV = m[tab];
+    }
+    minV = Math.max(0, Math.floor(minV * 0.88));
+    maxV = Math.ceil(maxV * 1.1) || 10;
+    const range = Math.max(1, maxV - minV);
+
+    let lines = '';
+    G.s.players.forEach((p, idx) => {
+      const c = COLORS[p.color];
+      const pts = hist.map((pt, i) => {
+        const x = hist.length === 1 ? W - padX : padX + ((W - padX * 2) * i) / (hist.length - 1);
+        const y = padY + (H - padY * 2) - ((pt.data[idx][tab] - minV) / range) * (H - padY * 2);
+        return { x, y };
+      });
+      const d = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+      const lp = pts[pts.length - 1];
+      lines += `<path d="${d}" fill="none" stroke="${c.color}" stroke-width="${p.human ? 2.4 : 1.7}" stroke-linecap="round"/>
+        <circle cx="${lp.x.toFixed(1)}" cy="${lp.y.toFixed(1)}" r="${p.human ? 3.2 : 2.3}" fill="${c.color}" stroke="#fff" stroke-width="0.9"/>`;
+    });
+
+    const ranked = G.s.players.map((p, i) => ({ p, i, v: cur[i][tab], d: Math.round((cur[i][tab] - prev[i][tab]) * 10) / 10 }))
+      .sort((a, b) => b.v - a.v);
+
+    const listHtml = ranked.map(({ p, v, d }) => {
       const c = COLORS[p.color], m = DAIMYO_META[p.color];
-      const val = cur[i].total, diff = Math.round((val - prev[i].total) * 10) / 10;
-      const dCls = diff > 0 ? 'tk-up' : (diff < 0 ? 'tk-dn' : 'tk-flat');
-      const dTxt = diff > 0 ? `▲${diff}` : (diff < 0 ? `▼${Math.abs(diff)}` : '—');
-      return `<span class="tk-chip"><span style="color:${c.color}">${c.crest}</span>${m.sym} <b>${val.toFixed(0)}</b> <span class="${dCls}">${dTxt}</span></span>`;
+      const dCls = d > 0 ? 'tk-up' : (d < 0 ? 'tk-dn' : 'tk-flat');
+      const dTxt = d > 0 ? `▲${d}` : (d < 0 ? `▼${Math.abs(d)}` : '—');
+      return `<div class="lcd-row">
+        <span class="who"><span style="color:${c.color}">${c.crest}</span> ${m.sym}</span>
+        <span><b class="val">${v.toFixed(0)}</b> <small class="${dCls}">${dTxt}</small></span>
+      </div>`;
     }).join('');
-    el.innerHTML = `${items}<span style="color:var(--gold);font-weight:800;white-space:nowrap">📈시황</span>`;
+
+    const tabs = [
+      { id: 'total', lbl: '종합' },
+      { id: 'econ', lbl: '경제' },
+      { id: 'mil', lbl: '군사' },
+      { id: 'cult', lbl: '문화' }
+    ];
+
+    el.innerHTML = `
+      <div class="lcd-top">
+        <span style="font-size:10.5px;font-weight:800;color:var(--gold)">📈 천하 시황</span>
+        <div class="lcd-tabs">
+          ${tabs.map(t => `<button type="button" class="lcd-tab ${tab === t.id ? 'on' : ''}" data-act="marketTab" data-tab="${t.id}">${t.lbl}</button>`).join('')}
+        </div>
+      </div>
+      <div class="lcd-body">
+        <div class="lcd-chart-wrap" data-act="marketModal" title="탭하여 크게 보기">
+          <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:56px;display:block">
+            <line class="chart-grid" x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}"/>
+            ${lines}
+          </svg>
+        </div>
+        <div class="lcd-list">${listHtml}</div>
+      </div>`;
   }
 
   function renderMarketOverlay() {
@@ -987,7 +1041,7 @@
       case 'closeSheet': ui.sheetOpen = false; renderCmdSheet(); return;
       case 'marketModal': ui.marketOpen = true; renderMarketOverlay(); return;
       case 'closeMarket': ui.marketOpen = false; renderMarketOverlay(); return;
-      case 'marketTab': ui.marketTab = d.tab; renderMarketOverlay(); return;
+      case 'marketTab': ui.marketTab = d.tab; renderLiveChartDock(); renderMarketOverlay(); return;
       case 'closeTower': ui.towerOpen = false; renderTowerOverlay(); if (!ui.paused) pump(false); return;
       case 'closeModal': closeModal(); return;
       case 'sound': b.setAttribute('aria-pressed', String(SND.toggle())); return;
