@@ -33,7 +33,7 @@ body { background:var(--catalog-paper); color:var(--catalog-ink); }
 .catalog-list-heading output { color:var(--catalog-muted); font-size:13px; white-space:nowrap; }
 .catalog-empty { padding:35px 18px; border:1px solid var(--catalog-line); border-radius:12px; text-align:center; color:var(--catalog-muted); }
 .game-shelf-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.game-shelf-grid > .shelf-card:last-child:nth-child(3n + 1) { grid-column:auto; max-width:none; }
+.game-shelf-grid > .shelf-card:last-child:nth-child(3n + 1) { grid-column:auto; justify-self:stretch; width:100%; max-width:none; }
 .shelf-card { display:grid; grid-template-columns:92px minmax(0,1fr); min-height:124px; border:1px solid var(--catalog-line); border-radius:12px; background:var(--catalog-card); box-shadow:none; transition:border-color .2s,background .2s; }
 .shelf-card[hidden] { display:none !important; }
 .shelf-card:hover { transform:none; border-color:#87988b; background:#fff; box-shadow:none; }

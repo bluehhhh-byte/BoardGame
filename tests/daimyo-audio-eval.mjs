@@ -1,5 +1,5 @@
 // 안개의 다이묘 (Daimyo of Mist) 오디오 검증:
-// 효과음 14종 레시피 + 안개 낀 전국시대 D마이너 펜타토닉 배경 음악 악보 + DaimyoAudio API 확인
+// 효과음 19종 레시피(기존 14종 + v2 5종) + 안개 낀 전국시대 D마이너 펜타토닉 배경 음악 악보 + DaimyoAudio API 확인
 // 실행: node tests/daimyo-audio-eval.mjs
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -27,8 +27,9 @@ check(near(Core.noteFreq(62), 293.6648, 1e-3), 'noteFreq(62) ≈ 293.66Hz (D4)')
 const NAMES = [
   'pick', 'order', 'confirm', 'reveal', 'tax', 'recruit', 'march',
   'battle', 'win-battle', 'lose-battle', 'build', 'score', 'win', 'defeat',
+  'flip', 'tower-in', 'tower-out', 'season', 'tap-map',
 ];
-check(JSON.stringify(Core.SFX_NAMES) === JSON.stringify(NAMES), `SFX_NAMES 14종: ${Core.SFX_NAMES && Core.SFX_NAMES.join(',')}`);
+check(JSON.stringify(Core.SFX_NAMES) === JSON.stringify(NAMES), `SFX_NAMES 19종: ${Core.SFX_NAMES && Core.SFX_NAMES.join(',')}`);
 
 const WAVES = ['sine', 'square', 'sawtooth', 'triangle'];
 const COLORS = ['white', 'brown'];
@@ -59,7 +60,7 @@ function layerProblem(L, dur) {
     if (!Array.isArray(r.layers) || r.layers.length < 1 || r.layers.length > 8) bad.push(`${n}: layers 수 ${r.layers && r.layers.length}`);
     else for (const L of r.layers) { const p = layerProblem(L, r.duration); if (p) bad.push(`${n}: 레이어 ${p}`); }
   }
-  check(bad.length === 0, `효과음 14종 레시피가 모두 유효 ${bad.length ? bad.join('; ') : ''}`);
+  check(bad.length === 0, `효과음 19종 레시피가 모두 유효 ${bad.length ? bad.join('; ') : ''}`);
 }
 
 let threw = false;
@@ -131,6 +132,36 @@ check(threw, '알 수 없는 효과음 이름은 예외');
   check(
     down.length >= 4 && down.every((l, i) => i === 0 || l.freq < down[i - 1].freq) && R.defeat.duration >= 1.2,
     'defeat: 4음 이상 하강 선율 (1.2초 이상)'
+  );
+  check(
+    R.flip.duration <= 0.22 && noise(R.flip).length >= 2 && osc(R.flip).some((l) => l.freq >= 800 && l.freqEnd < l.freq),
+    'flip(나무 카드 뒤집기): 0.22초 이하 또렷한 뒤집기+나무 착지'
+  );
+  const tiKnocks = osc(R['tower-in']).filter((l) => l.wave === 'triangle').sort((a, b) => a.start - b.start);
+  check(
+    new Set(tiKnocks.map((l) => l.start)).size >= 5 &&
+    tiKnocks.every((l, i) => i === 0 || l.freq < tiKnocks[i - 1].freq) &&
+    osc(R['tower-in']).some((l) => l.wave === 'sine' && l.freq <= 220 && l.dur >= 0.4),
+    'tower-in(안개 탑 투입): 5회 이상 하강 나무 구름 + 속 빈 탑 울림'
+  );
+  const toKnocks = osc(R['tower-out']).filter((l) => l.wave === 'triangle');
+  check(
+    new Set(toKnocks.map((l) => l.start)).size >= 5 &&
+    noise(R['tower-out']).some((l) => l.color === 'white') &&
+    Math.max(...toKnocks.map((l) => l.freq)) > Math.max(...tiKnocks.map((l) => l.freq)),
+    'tower-out(안개 탑 배출): 5회 이상 밝은 쟁반 구름 클랙'
+  );
+  const sMaxGain = Math.max(...R.season.layers.map((l) => l.gain));
+  const scMaxGain = Math.max(...R.score.layers.map((l) => l.gain));
+  check(
+    R.season.duration >= 0.9 && osc(R.season).length >= 4 && sMaxGain < scMaxGain &&
+    osc(R.season).every((l) => (l.attack || 0) >= 0.015),
+    'season(새 계절 부드러운 징): 0.9초 이상 부드러운 어택, 범종(score)보다 온화한 음량'
+  );
+  const tmMaxGain = Math.max(...R['tap-map'].layers.map((l) => l.gain));
+  check(
+    R['tap-map'].duration <= 0.09 && noise(R['tap-map']).length >= 1 && tmMaxGain <= 0.14,
+    'tap-map(부드러운 종이 지도 탭): 0.09초 이하 극소 음량 종이 탭'
   );
 }
 

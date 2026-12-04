@@ -107,14 +107,14 @@
   },
   "daimyo": {
     "base": {
-      "winRate": 0.5292,
+      "winRate": 0.6425,
       "ci95": [
-        0.5009,
-        0.5573
+        0.615,
+        0.6691
       ],
-      "verdict": "slightly-better",
+      "verdict": "improved",
       "games": 1200,
-      "createdAt": "2026-12-04T12:04:53.634Z"
+      "createdAt": "2026-12-04T16:28:29.031Z"
     }
   },
   "dune": {

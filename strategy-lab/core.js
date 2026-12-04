@@ -211,7 +211,8 @@ function buildInsights(G, r) {
 
   // 3) 선후공 공정성
   const fs = h.firstSeatWinShare;
-  if (Math.abs(fs - 0.5) >= 0.05) out.push(`선 플레이어가 이긴 비율이 ${pct(fs)}로 ${fs > 0.5 ? '선공이 유리' : '후공이 유리'}하다.`);
+  if (typeof G.seatSentence === 'function') { const s = G.seatSentence(h); if (s) out.push(s); } // 4인 게임 등 좌석 의미가 다른 게임
+  else if (Math.abs(fs - 0.5) >= 0.05) out.push(`선 플레이어가 이긴 비율이 ${pct(fs)}로 ${fs > 0.5 ? '선공이 유리' : '후공이 유리'}하다.`);
   return out;
 }
 

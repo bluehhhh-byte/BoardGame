@@ -3,46 +3,161 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#182326">
+  <meta name="theme-color" content="#120f0d">
   <title>안개의 다이묘 · BoardGame Suite</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/tutorial.css">
   <link rel="stylesheet" href="../css/strategy-lab.css">
-  <link rel="stylesheet" href="css/style.css?v=20261205-d1">
+  <link rel="stylesheet" href="css/style.css?v=20261205-v3d">
 </head>
 <body>
 <main class="app" id="app">
-  <header class="hdr"><a href="../" class="icon-btn home" aria-label="허브로 돌아가기">⌂</a><h1 class="brand">안개의 다이묘</h1><div class="hdr-r">
-    <button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기 또는 끄기" aria-pressed="true">♫</button><button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♩</button><button class="icon-btn" id="rules-btn" type="button" aria-label="규칙 보기">?</button><button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button>
-  </div></header>
-  <section class="rivals" aria-label="AI 다이묘">
-    <article class="side rival c1" id="rival-1"><img class="rival-face" src="assets/rival1.webp" alt="다케루"><b class="rival-name">다케루</b><span class="turn">차례</span><span class="score" id="r1-score">7점</span><span id="r1-prov">구니 4</span><span id="r1-gold">금 3</span></article>
-    <article class="side rival c2" id="rival-2"><img class="rival-face" src="assets/rival2.webp" alt="세이란"><b class="rival-name">세이란</b><span class="turn">차례</span><span class="score" id="r2-score">6점</span><span id="r2-prov">구니 4</span><span id="r2-gold">금 3</span></article>
-    <article class="side rival c3" id="rival-3"><img class="rival-face" src="assets/rival3.webp" alt="하야테"><b class="rival-name">하야테</b><span class="turn">차례</span><span class="score" id="r3-score">5점</span><span id="r3-prov">구니 4</span><span id="r3-gold">금 3</span></article>
+  <header class="hdr">
+    <a href="../" class="ibtn" aria-label="허브로 돌아가기">⌂</a>
+    <h1 class="brand">안개의 다이묘</h1>
+    <button class="ibtn" id="music-btn" type="button" aria-label="배경 음악" aria-pressed="true">♫</button>
+    <button class="ibtn" id="sfx-btn" type="button" aria-label="효과음" aria-pressed="true">♩</button>
+    <button class="ibtn" id="chart-btn" type="button" aria-label="천하 시세 자세히">📈</button>
+    <button class="ibtn" id="rules-btn" type="button" aria-label="규칙">?</button>
+    <button class="ibtn" id="new-btn" type="button" aria-label="새 게임">↻</button>
+  </header>
+
+  <section id="clans" class="clans" aria-label="다이묘 넷"></section>
+
+  <section class="season" aria-label="계절과 행동 순서">
+    <div class="season-name"><b id="season-name">1년 · 봄</b><span id="season-sub">계획</span></div>
+    <div id="order-track" class="order-track" aria-label="이번 계절 행동 순서"></div>
   </section>
-  <div id="round" aria-live="polite">1년 · 봄 · 계획</div>
-  <section id="map" aria-label="아키쓰 섬 지도"><svg id="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="구니 사이의 길"></svg></section>
-  <section id="well" aria-label="안개 우물"><img src="assets/well.webp" alt=""><span class="well-label">안개 우물</span><span class="well-tokens"><i class="dot c0">2</i><i class="dot c1">1</i><i class="dot c2">1</i><i class="dot c3">1</i><i class="dot c4">5</i></span></section>
-  <div id="status" role="status" aria-live="polite">내 구니를 골라 명령을 놓으세요.</div>
-  <section class="side my-side c0" id="my-side" aria-label="내 정보"><b class="me-label">나</b><span class="score" id="my-score">0점</span><span id="my-prov">구니 3</span><span id="my-gold">금 4</span><span id="my-reserve">남은 병력 15</span></section>
-  <section id="orders" aria-label="명령 토큰"><button class="tok" data-k="tax" data-n="1" type="button"><img src="assets/ord-tax.webp" alt=""><span>징세</span></button><button class="tok" data-k="recruit" data-n="1" type="button"><img src="assets/ord-recruit.webp" alt=""><span>징병</span></button><button class="tok" data-k="march" data-n="1" type="button"><img src="assets/ord-march.webp" alt=""><span>진군</span></button><button class="tok" data-k="march" data-n="2" type="button"><img src="assets/ord-march.webp" alt=""><span>진군</span></button><button class="tok" data-k="build" data-n="1" type="button"><img src="assets/ord-build.webp" alt=""><span>축성</span></button></section>
-  <div id="march-panel" hidden><span>보낼 병력</span><button id="march-minus" type="button" aria-label="병력 줄이기">−</button><b id="march-n">1</b><button id="march-plus" type="button" aria-label="병력 늘리기">+</button><button id="march-ok" type="button">진군 명령</button><button id="march-cancel" type="button">취소</button></div>
-  <div class="actions"><button id="clear-btn" type="button">명령 모두 지우기</button><button id="confirm-btn" class="cta" type="button" disabled>계획 확정</button></div>
-  <section id="battle" hidden aria-live="polite"><h2 id="battle-title"></h2><div id="battle-tokens"></div><p id="battle-result"></p></section>
+
+  <section id="map" class="map" aria-label="전국시대 일본 지도">
+    <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="marks" class="marks"></div>
+    <div class="map-ctl">
+      <button type="button" id="zoom-in" aria-label="확대">+</button>
+      <button type="button" id="zoom-out" aria-label="축소">−</button>
+      <button type="button" id="zoom-all" aria-label="전체 보기">⤢</button>
+    </div>
+    <button type="button" id="tower-chip" class="tower-chip" aria-label="안개 탑 속 큐브"></button>
+    <div id="banner" class="banner" hidden></div>
+    <div id="say" class="say" hidden><img class="face" alt=""><div><b></b><span></span></div></div>
+  </section>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <section id="ledger" class="ledger" hidden aria-label="세력 저울 — 누르면 시세 자세히">
+    <div class="lg-ttl"><b id="lg-title">세력 저울</b><small>천하에서 차지한 몫 · 눌러서 시세 📈</small></div>
+    <div class="bal" data-m="eco"></div><div class="bal" data-m="mil"></div><div class="bal" data-m="cul"></div>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <section id="hand" class="hand" aria-label="행동 카드"></section>
+  <div id="march-panel" class="march-panel" hidden>
+    <span id="march-label">보낼 병력</span>
+    <button type="button" id="march-minus" aria-label="병력 줄이기">−</button>
+    <b id="march-n">1</b>
+    <button type="button" id="march-plus" aria-label="병력 늘리기">+</button>
+    <button type="button" id="march-ok" class="hot">진군 명령</button>
+    <button type="button" id="march-cancel">취소</button>
+  </div>
+  <div id="spec-bar" class="spec-bar" hidden>
+    <span>👁 AI 관전</span>
+    <button type="button" data-speed="0.5">느리게</button>
+    <button type="button" data-speed="1" class="on">보통</button>
+    <button type="button" data-speed="2.5">빠르게</button>
+    <button type="button" id="spec-pause">일시정지</button>
+  </div>
+  <div class="actions" id="actions">
+    <button type="button" id="clear-btn">카드 모두 거두기</button>
+    <button type="button" id="confirm-btn" class="hot">계획 확정</button>
+  </div>
+
+  <section id="tower" class="tower-stage" hidden aria-live="polite">
+    <div class="tw-title" id="tw-title"></div>
+    <div class="tw-body">
+      <div class="tw-side" id="tw-att"></div>
+      <div class="tw-tower"><div class="tw-drop" id="tw-drop"></div><img src="assets/tower.webp" alt="" onerror="this.style.display='none'"><div class="tw-inside" id="tw-inside"></div></div>
+      <div class="tw-side" id="tw-def"></div>
+    </div>
+    <div class="tw-tray" id="tw-tray"></div>
+    <div class="tw-result" id="tw-result"></div>
+  </section>
+
+  <section id="flip" class="flip-stage" hidden aria-hidden="true"><div class="big-card" id="big-card"></div></section>
 </main>
-<div id="toast" role="status" hidden></div>
-<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-card start-card"><p class="eyebrow">안개 속 섬 아키쓰</p><h2 id="start-title">안개의 다이묘</h2><img class="hero-art" src="../assets/daimyo/hub-card.webp" alt="안개 낀 섬의 돌우물과 무사 행렬"><p class="lead">구니에 명령을 놓고 세 다이묘와 겨루세요. 안개 우물의 병력이 전투의 운명을 가릅니다.</p><div class="vr-title">상대 다이묘</div><div class="rival-chips"><span class="c1">다케루</span><span class="c2">세이란</span><span class="c3">하야테</span></div><p class="ai-note">세 다이묘와 함께 2년 동안 섬의 패권을 다툽니다.</p><div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">출진</button><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button></div></div>
-<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden><div class="modal-card"><p class="eyebrow">아키쓰 결산</p><h2 id="end-title"></h2><div id="end-score"></div><button class="cta wide" id="again-btn" type="button">다시 하기</button></div></div>
-<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden><div class="modal-card rules"><p class="eyebrow">함께 읽는 섬 안내</p><h2 id="rules-title">안개의 다이묘 규칙</h2><ol>
-  <li><b>구니에 명령을 놓아요.</b> 내 구니마다 하나씩, 한 계절에 최대 4개까지 놓을 수 있어요. 징세 1개, 징병 1개, 축성 1개, 진군은 2개까지예요.</li>
-  <li><b>명령은 차례로 처리돼요.</b> 징세로 금 2(성이 있으면 3)를 얻고, 징병으로 병력 2를 보충해요. 다음 진군을 처리하고 마지막으로 축성해요.</li>
-  <li><b>진군은 이웃 구니로.</b> 보낼 병력은 구니에 최소 1명을 남겨야 해요. 내 구니로 가면 병력만 합류하고, 다른 주인이나 중립 구니라면 전투예요.</li>
-  <li><b>안개 우물이 전투를 가릅니다.</b> 공격·방어 병력을 우물에 넣고 필요한 수만큼 섞어 뽑아요. 공격 토큰 수가 방어 토큰과 성 방어 +2보다 많으면 공격이 이겨요. 성은 새 주인에게 남아요.</li>
-  <li><b>남는 병력은 돌아와요.</b> 뽑힌 다른 다이묘의 토큰은 주인의 남은 병력으로 가고, 뽑히지 않은 토큰은 우물에 남아요. 중립을 지키는 토큰은 낭인 색이에요.</li>
-  <li><b>뒤처진 다이묘가 먼저 진군해요.</b> 점수, 구니 수가 낮은 순이고, 그래도 같으면 계절마다 제비뽑기로 정해요(위쪽 줄에 미리 보여요). 북쪽 운곡은 낭인 1명만 지켜요.</li>
-  <li><b>3·6라운드 끝에 점수.</b> 구니 1점, 성 1점. 지방 1위는 +3점, 동률이면 각자 +1점이에요. 2년(6계절) 뒤 총점이 가장 높으면 승리해요.</li>
-</ol><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button></div></div>
-<script src="js/engine.js?v=20261205-d1"></script><script src="js/ai.js?v=20261205-d1"></script><script src="js/audio-core.js?v=20261205-d1"></script><script src="js/audio.js?v=20261205-d1"></script><script src="../js/strategy-lab-ui.js?v=20261205-d1"></script><script src="js/ui.js?v=20261205-d1"></script><script src="../js/tutorial.js?v=20261205-d1"></script><script src="js/tutorial-daimyo.js?v=20261205-d1"></script>
-</body></html>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="card-modal">
+    <img class="hero" src="../assets/daimyo/hub-card.webp" alt="전국시대 일본 지도 위의 큐브와 안개 탑" onerror="this.remove()">
+    <h2 id="start-title">안개의 다이묘</h2>
+    <p class="lead"><b>오다 가문</b>이 되어 우에스기·모리·시마즈와 2년 동안 천하를 다툽니다. 계절마다 구니에 <b>행동 카드</b>를 몰래 놓으면, 행동 순서가 <b>무작위로 펼쳐지고</b>, 전투는 큐브가 걸려 남는 <b>안개 탑</b>이 가립니다.</p>
+    <div id="setup-extra"></div>
+    <button class="hot wide" id="start-btn" type="button">⚔ 출진 (오다 가문)</button>
+    <button class="ghost wide" id="watch-btn" type="button">👁 AI끼리 관전하기</button>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼 (2분)</button>
+  </div>
+</div>
+
+<div class="modal" id="score-modal" role="dialog" aria-modal="true" aria-labelledby="score-title" hidden>
+  <div class="card-modal">
+    <h2 id="score-title">결산</h2>
+    <div id="score-body"></div>
+    <button class="hot wide" id="score-ok" type="button">계속</button>
+  </div>
+</div>
+
+<div class="modal" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden>
+  <div class="card-modal detail">
+    <h2 id="detail-title">천하 시세</h2>
+    <div class="tape" id="tape"><div></div></div>
+    <div class="tabs" id="dt-tabs"><button type="button" data-m="eco" class="on">💰 경제</button><button type="button" data-m="mil">⚔ 군사</button><button type="button" data-m="cul">🏯 문화</button></div>
+    <svg id="dt-chart" class="dt-chart" viewBox="0 0 320 160" preserveAspectRatio="none"></svg>
+    <div id="dt-rows" class="dt-rows"></div>
+    <p class="dt-note">경제 = 금 + 구니 수(세금 바탕) · 군사 = 지도 위 병력 + 탑에 걸린 내 큐브 · 문화 = 구니 + 성×2 (보여 주기용, 점수와 무관)<br>등락은 이번 계절 시작 대비, 괄호는 판 시작 대비.</p>
+    <button class="hot wide" id="detail-close" type="button">닫기</button>
+  </div>
+</div>
+
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+  <div class="card-modal">
+    <div id="end-mon" class="end-mon"></div>
+    <h2 id="end-title"></h2>
+    <div id="end-score"></div>
+    <button class="hot wide" id="again-btn" type="button">다시 하기</button>
+  </div>
+</div>
+
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+  <div class="card-modal rules">
+    <h2 id="rules-title">안개의 다이묘 규칙</h2>
+    <ol>
+      <li><b>목표</b>: 2년(봄·여름·가을 × 2) 뒤 점수가 가장 높은 다이묘가 승리. 1년이 끝날 때마다 결산해요.</li>
+      <li><b>계획</b>: 계절마다 내 구니에 행동 카드를 한 장씩, 최대 5장 몰래 놓아요. <b>징세</b>(금 +2, 성이면 +3) · <b>징병</b>(병력 +2) · <b>진군 2장</b>(이웃으로 보내기, 남의 땅이면 전투) · <b>축성</b>(금 3으로 성).</li>
+      <li><b>행동 순서 펼치기</b>: 모두 확정하면 징세·징병·진군·축성의 순서가 <b>무작위로 한 장씩</b> 뒤집혀요. 뒤집힌 행동을 모두가 차례대로 실행해요. 축성이 징세보다 먼저 나오면 금이 모자랄 수 있어요!</li>
+      <li><b>차례</b>: 점수가 낮은 다이묘부터(같으면 구니가 적은 쪽, 그래도 같으면 제비뽑기). 위쪽 가문 줄의 번호가 차례예요.</li>
+      <li><b>안개 탑 전투</b>: 양쪽 큐브를 모두 탑에 넣고, 넣은 수만큼 아래로 쏟아져 나와요. 탑 속에 걸려 있던 예전 큐브가 섞여 나오기도 해요. 내 색이 더 많이 나오면 승리(성이 있으면 방어 +2). 이긴 쪽은 차이만큼 남아요.</li>
+      <li><b>진군</b>은 구니에 1명을 남기고 떠나요. 병력이 1뿐이면 진군 못 해요.</li>
+      <li><b>시작</b>: 구니마다 병력 3, 금 4. 다만 오다의 미노는 2, 규슈 끝의 시마즈는 구니마다 4에 사쓰마 성을 갖고 시작해요.</li>
+      <li><b>세력 저울·시세</b>: 공개 중 아래 막대가 경제(금+구니)·군사(병력)·문화(구니+성×2) 몫을 보여 줘요. 📈을 누르면 시세 그래프와 등락. 문화는 보여 주기용이에요.</li>
+      <li><b>결산</b>: 구니 1점, 성 1점, 지방(7곳)마다 구니가 가장 많은 다이묘 +3(동률은 각 +1). 결산 때 탑이 비워져요.</li>
+    </ol>
+    <p class="credit">지도 경계: 令制国マップ / みるラボ 令制国ポリゴン / 幕末期近世村領域データセット(CODH)·本田謙一 / 農林水産省 農業集落境界 — CC BY-SA 4.0 파생 데이터</p>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button>
+    <button class="hot wide" id="rules-close" type="button">닫기</button>
+  </div>
+</div>
+
+<script src="js/map-data.js?v=20261205-v3d"></script>
+<script src="js/engine.js?v=20261205-v3d"></script>
+<script src="js/ai.js?v=20261205-v3d"></script>
+<script src="js/audio-core.js?v=20261205-v3d"></script>
+<script src="js/audio.js?v=20261205-v3d"></script>
+<script src="../js/strategy-lab-ui.js?v=20261205-v3d"></script>
+<script src="js/ui.js?v=20261205-v3d"></script>
+<script src="../js/tutorial.js?v=20261205-v3d"></script>
+<script src="js/tutorial-daimyo.js?v=20261205-v3d"></script>
+</body>
+</html>

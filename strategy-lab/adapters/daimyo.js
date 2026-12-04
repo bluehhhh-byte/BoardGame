@@ -1,4 +1,4 @@
-/* 전략 연구소 어댑터 — #24 안개의 다이묘 (Daimyo of Mist, 4인 동시 계획 영역 장악 게임)
+/* 전략 연구소 어댑터 — #25 안개의 다이묘 v2 (Daimyo of Mist, 4인 동시 계획·무작위 행동 순서·안개 탑 게임)
  * Node(strategy-lab/train.mjs)와 브라우저 워커(strategy-lab/worker.js) 공용.
  *
  * [4인 게임 승률 해석 메모]
@@ -6,7 +6,7 @@
  *   policies[1](상대)이 나머지 3좌석을 맡는다.
  * - 따라서 단일 대국(1 vs 3)에서 상대 3명과 실력이 같은 정책의 기준 승률은 50%가 아니라 25%(1/4)이다
  *   (공동 승리가 포함되면 약간 더 높을 수 있음).
- * - 다만 core.js의 pairedMatch는 같은 시드에서 aSeat=0(1 vs 3, 기준 ~25%)과 aSeat=1(3 vs 1, 기준 ~75%)을
+ * - core.js의 pairedMatch는 같은 시드에서 aSeat=0(1 vs 3, 기준 ~25%)과 aSeat=1(3 vs 1, 기준 ~75%)을
  *   짝지어 평균하므로, 합산 holdout.winRate = (p_1v3 + p_3v1) / 2의 동등 기준선은 50%가 된다.
  *   (holdout.seatWinRate[0]이 후보 1좌석 기준 1v3 승률[기준 25%], seatWinRate[1]이 후보 3좌석 기준 3v1 승률[기준 75%].)
  * - 마찬가지로 firstSeatWinShare는 '선공 유리'가 아니라 policies[0](1좌석 측)이 이긴 비율(기준 ~25%)을 뜻한다.
@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
 
-  const files = ['daimyo/js/engine.js', 'daimyo/js/ai.js'];
+  const files = ['daimyo/js/map-data.js', 'daimyo/js/engine.js', 'daimyo/js/ai.js'];
 
   function register(Lab) {
     Lab.registerGame('daimyo', (deps) => {
@@ -65,8 +65,9 @@
             castles: 0,
             regionMajorities: 0,
             battleWinRate: 0,
-            wellLost: 0,
+            towerStuck: 0,
             taxGold: 0,
+            neutralCaptures: 0,
           }));
           const battles = [0, 0, 0, 0];
           const battlesWon = [0, 0, 0, 0];
@@ -83,11 +84,14 @@
                 seatM[e.player].taxGold += e.gain;
               } else if (e.type === 'battle') {
                 battles[e.player]++;
-                if (e.win) battlesWon[e.player]++;
-                // 전투에 투입했으나 뽑히지 못하고 우물에 남은 병력 누적
-                if (e.n > e.drawn.A) seatM[e.player].wellLost += (e.n - e.drawn.A);
+                if (e.win) {
+                  battlesWon[e.player]++;
+                  if (e.defender === null) seatM[e.player].neutralCaptures++;
+                }
+                // 전투에 투입했으나 쏟아져 나오지 못하고 안개 탑에 걸려 남은 병력 누적
+                if (e.n > e.drawn.A) seatM[e.player].towerStuck += (e.n - e.drawn.A);
                 if (e.defender !== null && e.m > e.drawn.Dtok) {
-                  seatM[e.defender].wellLost += (e.m - e.drawn.Dtok);
+                  seatM[e.defender].towerStuck += (e.m - e.drawn.Dtok);
                 }
               } else if (e.type === 'score') {
                 countSoleMajorities(g.owner, seatM);
@@ -132,21 +136,25 @@
           castles: ['성', '개'],
           regionMajorities: ['지방 1위', '회'],
           battleWinRate: ['전투 승률', '%'],
-          wellLost: ['우물에 잃은 병력', '개'],
+          towerStuck: ['탑에 걸린 병력', '개'],
           taxGold: ['징세 금', '금'],
+          neutralCaptures: ['중립 점령', '곳'],
         },
+        // 4인: '선공 유리' 문장 대신 1좌석(학습 AI 1 + 기본 AI 3) 승률을 기준 25%와 비교
+        seatSentence: (h) => `학습 AI가 한 자리만 맡고 나머지 세 자리는 기본 AI인 판에서 이긴 비율이 ${(h.seatWinRate[0] * 100).toFixed(1)}%였다(동등하면 25%, 좌석 유불리와는 무관한 수치).`,
         templates: {
-          scoreW: ['점수 라운드(3·6라운드) 예상 점수 격차와 최종 승패 마진을 더 엄격하게 계산한다', '즉시 점수 격차보다 축성·병력 집결 같은 중장기 포석 비중을 높인다'],
+          scoreW: ['결산 라운드(3·6라운드) 예상 점수 격차와 최종 승패 마진을 더 엄격하게 계산한다', '즉시 점수 격차보다 축성·병력 집결 같은 중장기 포석 비중을 높인다'],
           regionW: ['지방 1위 보너스(+3점)를 확보하거나 상대 1위를 깨는 영토 싸움에 더 집착한다', '지방 보너스 경합보다 전체 구니 수와 성 개수를 고르게 불리는 쪽을 택한다'],
-          castleW: ['성을 빠르게 올려 방어(+2)와 3·6라운드 누적 점수를 확실히 챙기는 전략을 선호한다', '축성보다 기동성 있는 진군과 영토 확장에 명령 슬롯을 더 과감히 투자한다'],
+          expandW: ['중립 구니를 빠르게 선점해 행동 카드 칸(최대 5장)과 빈 지방 거점을 넓히는 데 집중한다', '무리한 중립 확장보다 기존 영토 내실과 병력 축적을 우선한다'],
+          castleW: ['성을 빠르게 올려 방어(+2)와 3·6라운드 누적 점수를 확실히 챙기는 전략을 선호한다', '축성보다 기동성 있는 진군과 영토 확장에 카드 칸을 더 과감히 투자한다'],
           frontierCastleW: ['적·중립과 맞닿은 국경 요충지에 성을 쌓아 전선을 굳히는 쪽을 중시한다', '국경 여부보다 당장 빼앗길 위험이 낮은 안전한 구니에 성을 세워 점수를 지킨다'],
-          attackW: ['유리한 빈틈이 보이면 적극적으로 진군해 영토와 성을 빼앗는 공격적 운영을 택한다', '섣부른 확장보다 병력을 모으고 확실한 기회만 노리는 신중한 운영을 택한다'],
-          wellBiasW: ['안개 우물 구성과 승률을 엄격히 따져 불리한 전투는 피하고 유리할 때만 승부한다', '우물 변수가 있더라도 영토·점수 스윙이 크면 다소 모험적인 전투도 감수한다'],
-          defenseW: ['큰 적 병력 옆의 취약 구니를 징병·보강으로 철저히 지켜 실점을 최소화한다', '완벽한 수비보다 상대 빈틈을 먼저 찌르는 맞불·공격 교환을 더 선호한다'],
+          attackW: ['유리한 빈틈이 보이면 적극적으로 진군해 영토와 성을 쟁탈하는 공격적 운영을 택한다', '섣부른 공세보다 병력을 모으고 확실한 기회만 노리는 신중한 운영을 택한다'],
+          towerW: ['안개 탑 큐브 구성과 승률을 엄격히 따져 불리한 전투와 낭인 증식을 피한다', '탑 변수가 있더라도 영토·점수 스윙이 크면 과감히 진군해 승부를 건다'],
+          defenseW: ['큰 적 병력 옆의 취약 국경 구니를 징병·보강으로 철저히 지켜 실점을 최소화한다', '완벽한 수비보다 상대 빈틈을 먼저 찌르는 공격 교환을 더 선호한다'],
           recruitW: ['징병과 아군 집결로 전선에 두꺼운 타격 부대를 미리 쌓아 두는 데 힘쓴다', '병력 비축보다 징세·축성이나 즉각적인 진군으로 템포를 앞당긴다'],
-          goldW: ['징세를 꾸준히 챙겨 축성 자금(금 3)을 끊기지 않게 유지하는 경제 운영을 중시한다', '자금 여유를 넉넉히 두기보다 꼭 필요한 순간에만 징세하고 나머지 슬롯을 전투에 쓴다'],
-          leaderTargetW: ['점수 선두 다이묘의 영토와 성을 집중 견제해 1위 독주를 막는 데 힘을 싣는다', '특정 선두 견제보다 가장 따내기 쉬운 중립·취약 구니를 공략해 내 점수를 극대화한다'],
-          tempoW: ['진군 순서(뒤처진 쪽 우선)를 활용해 적보다 먼저 쳐서 상대 진군을 끊는 선제 타격을 노린다', '진군 순서에 따른 선제 취소 위험보다 순수 전투 승률과 영토 가치에 더 집중한다'],
+          goldW: ['징세를 꾸준히 챙겨 무작위 행동 순서에서도 안전한 축성 자금(금 3+)을 미리 유지한다', '여유 금을 미리 쌓기보다 꼭 필요한 순간에만 징세하고 나머지 칸을 전투·징병에 쓴다'],
+          leaderTargetW: ['점수 선두 가문의 영토와 성을 집중 견제해 1위 독주를 막는 데 힘을 싣는다', '특정 선두 견제보다 가장 따내기 쉬운 중립·취약 구니를 공략해 내 점수를 극대화한다'],
+          orderRiskW: ['무작위 행동 순서로 취소될 수 있는 도박성 계획(금<3 축성 등)을 피하고 확실한 수를 택한다', '행동 순서 변수를 감수하더라도 성공 시 기대값이 큰 공격적 계획을 자주 시도한다'],
         },
       };
     });

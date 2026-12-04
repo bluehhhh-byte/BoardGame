@@ -1,4 +1,4 @@
-/* 안개의 다이묘 (Daimyo of Mist) 오디오 코어 — 순수 데이터(효과음 14종 레시피 + 안개 낀 전국시대 D마이너 펜타토닉 배경 음악 루프).
+/* 안개의 다이묘 (Daimyo of Mist) 오디오 코어 — 순수 데이터(효과음 19종 레시피 + 안개 낀 전국시대 D마이너 펜타토닉 배경 음악 루프).
  * UMD: 브라우저 전역 DaimyoAudioCore, Node module.exports */
 (function (root, factory) {
   if (typeof define === 'function' && define.amd) {
@@ -16,6 +16,7 @@
   const SFX_NAMES = [
     'pick', 'order', 'confirm', 'reveal', 'tax', 'recruit', 'march',
     'battle', 'win-battle', 'lose-battle', 'build', 'score', 'win', 'defeat',
+    'flip', 'tower-in', 'tower-out', 'season', 'tap-map',
   ];
 
   const sfxRecipe = (name) => {
@@ -193,6 +194,68 @@
           { type: 'osc', wave: 'triangle', freq: noteFreq(67), start: 0.28, dur: 0.38, gain: 0.24, attack: 0.020, release: 0.30, filter: { type: 'lowpass', freq: 1240 } },
           { type: 'osc', wave: 'sine', freq: noteFreq(65), start: 0.56, dur: 0.40, gain: 0.23, attack: 0.022, release: 0.32 },
           { type: 'osc', wave: 'sine', freq: noteFreq(62), start: 0.84, dur: 0.68, gain: 0.28, attack: 0.024, release: 0.58 },
+        ],
+      },
+      // 행동 카드 뒤집기: 나무 패를 탁자 위에 또렷하게 뒤집어 놓는 소리 (crisp wooden card flip)
+      flip: {
+        name: 'flip',
+        duration: 0.16,
+        layers: [
+          { type: 'noise', color: 'white', start: 0.00, dur: 0.032, gain: 0.15, attack: 0.002, release: 0.024, filter: { type: 'bandpass', freq: 1800, freqEnd: 3400, q: 2.0 } },
+          { type: 'noise', color: 'white', start: 0.055, dur: 0.030, gain: 0.24, attack: 0.001, release: 0.024, filter: { type: 'bandpass', freq: 2600, freqEnd: 1400, q: 2.4 } },
+          { type: 'osc', wave: 'triangle', freq: 980, freqEnd: 490, start: 0.055, dur: 0.065, gain: 0.26, attack: 0.001, release: 0.054, filter: { type: 'bandpass', freq: 1450, q: 1.9 } },
+          { type: 'osc', wave: 'sine', freq: 260, freqEnd: 140, start: 0.058, dur: 0.085, gain: 0.22, attack: 0.002, release: 0.072, filter: { type: 'lowpass', freq: 600 } },
+        ],
+      },
+      // 안개 탑 투입: 여러 나무 큐브가 속 빈 나무 탑 안으로 떨어지며 굴러 부딪히는 소리 (cubes rattling down hollow tower)
+      'tower-in': {
+        name: 'tower-in',
+        duration: 0.62,
+        layers: [
+          { type: 'noise', color: 'brown', start: 0.00, dur: 0.070, gain: 0.20, attack: 0.002, release: 0.055, filter: { type: 'bandpass', freq: 1400, freqEnd: 850, q: 1.5 } },
+          { type: 'osc', wave: 'sine', freq: 195, freqEnd: 135, start: 0.02, dur: 0.56, gain: 0.19, attack: 0.012, release: 0.44, filter: { type: 'lowpass', freq: 420 } },
+          { type: 'osc', wave: 'triangle', freq: 940, freqEnd: 540, start: 0.00, dur: 0.068, gain: 0.24, attack: 0.001, release: 0.056, filter: { type: 'bandpass', freq: 1400, q: 2.1 } },
+          { type: 'osc', wave: 'triangle', freq: 820, freqEnd: 460, start: 0.075, dur: 0.070, gain: 0.25, attack: 0.001, release: 0.058, filter: { type: 'bandpass', freq: 1220, q: 2.0 } },
+          { type: 'osc', wave: 'triangle', freq: 760, freqEnd: 420, start: 0.145, dur: 0.072, gain: 0.24, attack: 0.001, release: 0.060, filter: { type: 'bandpass', freq: 1100, q: 2.0 } },
+          { type: 'osc', wave: 'triangle', freq: 670, freqEnd: 370, start: 0.225, dur: 0.078, gain: 0.23, attack: 0.001, release: 0.064, filter: { type: 'bandpass', freq: 980, q: 1.9 } },
+          { type: 'osc', wave: 'triangle', freq: 590, freqEnd: 320, start: 0.315, dur: 0.085, gain: 0.21, attack: 0.001, release: 0.070, filter: { type: 'bandpass', freq: 860, q: 1.8 } },
+          { type: 'osc', wave: 'triangle', freq: 510, freqEnd: 280, start: 0.420, dur: 0.100, gain: 0.18, attack: 0.002, release: 0.082, filter: { type: 'bandpass', freq: 760, q: 1.7 } },
+        ],
+      },
+      // 안개 탑 배출: 나무 큐브들이 아래 나무 쟁반 위로 쏟아져 구르는 소리 (cubes tumbling out onto wooden tray)
+      'tower-out': {
+        name: 'tower-out',
+        duration: 0.58,
+        layers: [
+          { type: 'noise', color: 'white', start: 0.00, dur: 0.080, gain: 0.20, attack: 0.002, release: 0.065, filter: { type: 'bandpass', freq: 2100, freqEnd: 1300, q: 1.6 } },
+          { type: 'osc', wave: 'sine', freq: 290, freqEnd: 165, start: 0.03, dur: 0.12, gain: 0.22, attack: 0.002, release: 0.10, filter: { type: 'lowpass', freq: 700 } },
+          { type: 'osc', wave: 'triangle', freq: 1080, freqEnd: 620, start: 0.020, dur: 0.060, gain: 0.25, attack: 0.001, release: 0.048, filter: { type: 'bandpass', freq: 1850, q: 2.1 } },
+          { type: 'osc', wave: 'triangle', freq: 920, freqEnd: 520, start: 0.070, dur: 0.062, gain: 0.26, attack: 0.001, release: 0.050, filter: { type: 'bandpass', freq: 1600, q: 2.0 } },
+          { type: 'osc', wave: 'triangle', freq: 1160, freqEnd: 670, start: 0.125, dur: 0.058, gain: 0.24, attack: 0.001, release: 0.046, filter: { type: 'bandpass', freq: 2050, q: 2.1 } },
+          { type: 'osc', wave: 'triangle', freq: 860, freqEnd: 480, start: 0.190, dur: 0.068, gain: 0.25, attack: 0.001, release: 0.056, filter: { type: 'bandpass', freq: 1480, q: 1.9 } },
+          { type: 'osc', wave: 'triangle', freq: 990, freqEnd: 550, start: 0.275, dur: 0.075, gain: 0.22, attack: 0.001, release: 0.062, filter: { type: 'bandpass', freq: 1700, q: 1.9 } },
+          { type: 'osc', wave: 'triangle', freq: 780, freqEnd: 430, start: 0.380, dur: 0.095, gain: 0.19, attack: 0.002, release: 0.078, filter: { type: 'bandpass', freq: 1350, q: 1.8 } },
+        ],
+      },
+      // 새 계절: 부드럽게 퍼지는 작은 징 울림 (soft gong for a new season)
+      season: {
+        name: 'season',
+        duration: 1.25,
+        layers: [
+          { type: 'noise', color: 'brown', start: 0.00, dur: 0.070, gain: 0.14, attack: 0.006, release: 0.055, filter: { type: 'lowpass', freq: 480 } },
+          { type: 'osc', wave: 'sine', freq: noteFreq(57), start: 0.010, dur: 1.22, gain: 0.24, attack: 0.025, release: 1.15 },
+          { type: 'osc', wave: 'sine', freq: noteFreq(57) * 1.5, start: 0.015, dur: 1.05, gain: 0.14, attack: 0.030, release: 0.98 },
+          { type: 'osc', wave: 'sine', freq: noteFreq(57) * 2.38, start: 0.012, dur: 0.78, gain: 0.09, attack: 0.020, release: 0.72 },
+          { type: 'osc', wave: 'triangle', freq: noteFreq(57) * 3.12, start: 0.020, dur: 0.52, gain: 0.05, attack: 0.025, release: 0.46, filter: { type: 'lowpass', freq: 1600, freqEnd: 900 } },
+        ],
+      },
+      // 지도 탭: 아주 부드러운 종이 지도 탭 (very soft paper tap)
+      'tap-map': {
+        name: 'tap-map',
+        duration: 0.07,
+        layers: [
+          { type: 'noise', color: 'white', start: 0.00, dur: 0.032, gain: 0.11, attack: 0.002, release: 0.026, filter: { type: 'bandpass', freq: 1650, freqEnd: 980, q: 1.6 } },
+          { type: 'osc', wave: 'sine', freq: 310, freqEnd: 195, start: 0.001, dur: 0.045, gain: 0.09, attack: 0.002, release: 0.038, filter: { type: 'lowpass', freq: 650 } },
         ],
       },
     };

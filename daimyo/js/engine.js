@@ -1,44 +1,47 @@
-/* 안개의 다이묘 (Daimyo of Mist) 엔진 — 규칙: docs/spec/daimyo-rules.md. UMD: 전역 DaimyoEngine */
+/* 안개의 다이묘 (Daimyo of Mist) 엔진 v2 — 규칙: docs/spec/daimyo-rules.md. UMD: 전역 DaimyoEngine (DaimyoMap 필요) */
 (function (root) {
   'use strict';
-  const PROV = [
-    ['설봉', 0, 30, 10], ['백하', 0, 55, 8], ['청송', 0, 78, 14], ['운곡', 0, 45, 25],
-    ['동림', 1, 82, 32], ['해안', 1, 90, 50], ['금천', 1, 70, 48], ['홍엽', 1, 80, 68], ['송포', 1, 62, 64],
-    ['서산', 2, 15, 30], ['장원', 2, 25, 48], ['월계', 2, 40, 42], ['학야', 2, 12, 65], ['묵림', 2, 35, 62],
-    ['남천', 3, 30, 82], ['노을', 3, 50, 78], ['황포', 3, 68, 86], ['산호', 3, 48, 92],
-  ].map(([name, region, x, y]) => ({ name, region, x, y }));
-  const ROADS = [[0, 1], [1, 2], [0, 3], [1, 3], [2, 3], [0, 9], [2, 4], [3, 11], [3, 6], [4, 5], [4, 6], [5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [6, 11], [8, 15], [7, 16], [8, 13],
-    [9, 10], [9, 11], [10, 11], [10, 12], [10, 13], [11, 13], [12, 13], [12, 14], [13, 14], [13, 15], [14, 15], [15, 16], [14, 17], [15, 17], [16, 17]];
+  const MAP = (typeof module !== 'undefined' && module.exports) ? require('./map-data.js') : root.DaimyoMap;
+  const PROV = MAP.TERR.map((t) => ({ name: t.name, kanji: t.kanji, region: t.region, x: t.x, y: t.y }));
+  const ROADS = MAP.ROADS;
   const NB = PROV.map((_, i) => ROADS.filter((r) => r.includes(i)).map((r) => (r[0] === i ? r[1] : r[0])).sort((a, b) => a - b));
-  const REGIONS = ['북', '동', '서', '남'];
-  const NAMES = ['나', '다케루', '세이란', '하야테'];
-  const ROUNDS = 6, SUPPLY = 25, GRAY = 4, START_GOLD = 4, WELL_BASE = 5, MAX_ORDERS = 4, BUILD_COST = 3;
-  const HOME = [[9, 10, 12], [0, 1, 2], [4, 5, 7], [14, 16, 17]];
+  const REGIONS = MAP.REGIONS;
+  const CLANS = ['오다', '우에스기', '모리', '시마즈'];
+  const NAMES = CLANS;
+  const KINDS = ['tax', 'recruit', 'march', 'build'];
+  const ROUNDS = 6, SUPPLY = 30, GRAY = 4, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
+  const id = (name) => { const i = PROV.findIndex((p) => p.name === name); if (i < 0) throw new Error('구니 없음: ' + name); return i; };
+  const HOME = [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']].map((l) => l.map(id));
+  const CAPITAL = id('야마시로');
+  // 시작 병력(HOME 순서). 좌석 균형: 규슈에 갇힌 시마즈는 정예 4·사쓰마 성, 길목이 넓은 오다는 미노 2.
+  const START_TROOPS = [[3, 2, 3], [3, 3, 3], [3, 3, 3], [4, 4, 4]];
+  const START_CASTLES = [id('사쓰마')];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
 
   class DaimyoGame {
     constructor(opts = {}) {
       this._rngState = (opts.seed === undefined ? Date.now() : opts.seed) >>> 0;
       this.owner = Array(PROV.length).fill(null);
-      this.troops = Array(PROV.length).fill(2);
+      this.troops = Array(PROV.length).fill(1);
+      this.troops[CAPITAL] = 3;
       this.castle = Array(PROV.length).fill(false);
-      HOME.forEach((ps, p) => ps.forEach((i) => { this.owner[i] = p; }));
-      this.troops[3] = 1; // 운곡: 낭인 1 (북 다케루 보정)
+      HOME.forEach((ps, p) => ps.forEach((i, k) => { this.owner[i] = p; this.troops[i] = START_TROOPS[p][k]; }));
+      START_CASTLES.forEach((i) => { this.castle[i] = true; });
       this.gold = [START_GOLD, START_GOLD, START_GOLD, START_GOLD];
-      this.reserve = [0, 1, 2, 3].map(() => SUPPLY - 6);
-      this.well = Array(WELL_BASE).fill(GRAY);
+      this.reserve = START_TROOPS.map((t) => SUPPLY - t.reduce((a, b) => a + b, 0));
+      this.well = Array(TOWER_BASE).fill(GRAY);
       this.round = 1; this.phase = 'plan'; this.current = 0; this.plans = [null, null, null, null];
       this.scores = [0, 0, 0, 0]; this.isOver = false; this.winners = [];
+      this.lastOrder = null;
       this._drawTiebreak();
     }
 
-    // 동률 진군 순서 제비뽑기: tiebreak[k] = k번째로 앞서는 좌석. 계절마다 새로 뽑는다.
-    _drawTiebreak() { this.tiebreak = this._shuffle([0, 1, 2, 3]); }
-
     _rand() { let a = (this._rngState = (this._rngState + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
     _shuffle(arr) { const a = arr.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(this._rand() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; }
+    // 동률 차례 제비뽑기: tiebreak[k] = k번째로 앞서는 좌석. 계절마다 새로 뽑는다.
+    _drawTiebreak() { this.tiebreak = this._shuffle([0, 1, 2, 3]); }
 
-    provCount(p) { return this.owner.filter((o) => o === p).length; }
+    provCount(p) { let n = 0; for (const o of this.owner) if (o === p) n++; return n; }
 
     marchOrder() {
       const t = this.tiebreak;
@@ -48,14 +51,14 @@
     planErrors(p, orders) {
       const err = [];
       if (!Array.isArray(orders)) return ['계획이 배열이 아님'];
-      if (orders.length > MAX_ORDERS) err.push('명령은 4개까지');
+      if (orders.length > MAX_ORDERS) err.push('행동은 5장까지');
       const seen = new Set(), cnt = { tax: 0, recruit: 0, march: 0, build: 0 };
       for (const o of orders) {
         if (!o || typeof o !== 'object' || !Number.isInteger(o.prov) || o.prov < 0 || o.prov >= PROV.length) { err.push('구니 번호'); continue; }
-        if (seen.has(o.prov)) err.push('같은 구니에 명령 둘');
+        if (seen.has(o.prov)) err.push('같은 구니에 행동 둘');
         seen.add(o.prov);
         if (this.owner[o.prov] !== p) err.push('내 구니가 아님');
-        if (!(o.kind in LIMIT)) { err.push('명령 종류'); continue; }
+        if (!(o.kind in LIMIT)) { err.push('행동 종류'); continue; }
         if (++cnt[o.kind] > LIMIT[o.kind]) err.push(o.kind + ' 개수 초과');
         if (o.kind === 'march') {
           if (!NB[o.prov].includes(o.to)) err.push('이웃이 아닌 목적지');
@@ -81,21 +84,13 @@
     _resolve(ev) {
       const plans = this.plans;
       ev.push({ type: 'reveal', plans: plans.map((pl) => pl.map((o) => ({ ...o }))) });
-      for (let p = 0; p < 4; p++) for (const o of plans[p]) if (o.kind === 'tax' && this.owner[o.prov] === p) {
-        const gain = this.castle[o.prov] ? 3 : 2; this.gold[p] += gain; ev.push({ type: 'tax', player: p, prov: o.prov, gain });
-      }
-      for (let p = 0; p < 4; p++) for (const o of plans[p]) if (o.kind === 'recruit' && this.owner[o.prov] === p) {
-        const n = Math.min(2, this.reserve[p]); if (!n) continue;
-        this.reserve[p] -= n; this.troops[o.prov] += n; ev.push({ type: 'recruit', player: p, prov: o.prov, n });
-      }
-      for (const p of this.marchOrder()) for (const o of plans[p]) if (o.kind === 'march') {
-        if (this.owner[o.prov] !== p || this.troops[o.prov] < 2) { ev.push({ type: 'cancel', player: p, prov: o.prov }); continue; }
-        const n = Math.min(o.n, this.troops[o.prov] - 1);
-        if (this.owner[o.to] === p) { this.troops[o.prov] -= n; this.troops[o.to] += n; ev.push({ type: 'move', player: p, from: o.prov, to: o.to, n }); }
-        else this._battle(p, o.prov, o.to, n, ev);
-      }
-      for (let p = 0; p < 4; p++) for (const o of plans[p]) if (o.kind === 'build' && this.owner[o.prov] === p && !this.castle[o.prov] && this.gold[p] >= BUILD_COST) {
-        this.gold[p] -= BUILD_COST; this.castle[o.prov] = true; ev.push({ type: 'build', player: p, prov: o.prov });
+      const order = this.marchOrder();
+      const kinds = this._kindOrder();
+      this.lastOrder = kinds.slice();
+      ev.push({ type: 'order', kinds: kinds.slice(), players: order.slice() });
+      for (const kind of kinds) {
+        ev.push({ type: 'card', kind });
+        for (const p of order) for (const o of plans[p]) if (o.kind === kind) this._act(p, o, ev);
       }
       if (this.round % 3 === 0) { this._score(ev); this._flush(ev); }
       if (this.round === ROUNDS) {
@@ -109,6 +104,29 @@
       this._drawTiebreak();
     }
 
+    _act(p, o, ev) {
+      if (o.kind === 'tax') {
+        if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'tax' }); return; }
+        const gain = this.castle[o.prov] ? 3 : 2; this.gold[p] += gain; ev.push({ type: 'tax', player: p, prov: o.prov, gain });
+      } else if (o.kind === 'recruit') {
+        if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
+        const n = Math.min(2, this.reserve[p]);
+        if (!n) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
+        this.reserve[p] -= n; this.troops[o.prov] += n; ev.push({ type: 'recruit', player: p, prov: o.prov, n });
+      } else if (o.kind === 'march') {
+        if (this.owner[o.prov] !== p || this.troops[o.prov] < 2) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'march' }); return; }
+        const n = Math.min(o.n, this.troops[o.prov] - 1);
+        if (this.owner[o.to] === p) { this.troops[o.prov] -= n; this.troops[o.to] += n; ev.push({ type: 'move', player: p, from: o.prov, to: o.to, n }); }
+        else this._battle(p, o.prov, o.to, n, ev);
+      } else if (o.kind === 'build') {
+        if (this.owner[o.prov] !== p || this.castle[o.prov] || this.gold[p] < BUILD_COST) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'build' }); return; }
+        this.gold[p] -= BUILD_COST; this.castle[o.prov] = true; ev.push({ type: 'build', player: p, prov: o.prov });
+      }
+    }
+
+    // 이번 계절 행동 순서(테스트는 이 함수를 바꿔 끼울 수 있다)
+    _kindOrder() { return this._shuffle(KINDS); }
+
     _drawWell(k) {
       const w = this._shuffle(this.well);
       this.well = w.slice(k);
@@ -117,6 +135,7 @@
 
     _battle(p, from, to, n, ev) {
       const d = this.owner[to], dc = d === null ? GRAY : d, m = this.troops[to];
+      const before = this.well.length;
       this.troops[from] -= n;
       for (let i = 0; i < n; i++) this.well.push(p);
       for (let i = 0; i < m; i++) this.well.push(dc);
@@ -134,27 +153,34 @@
       }
       if (win) this.owner[to] = p;
       this.troops[to] = survivors;
-      ev.push({ type: 'battle', player: p, from, to, n, defender: d, m, drawn: { A, Dtok, bonus }, win, survivors });
+      ev.push({ type: 'battle', player: p, from, to, n, defender: d, m, drawn: { A, Dtok, bonus, cubes: drawn.slice() }, towerBefore: before, towerAfter: this.well.length, win, survivors });
+    }
+
+    regionCounts(r) {
+      const c = [0, 0, 0, 0];
+      PROV.forEach((pv, i) => { if (pv.region === r && this.owner[i] !== null) c[this.owner[i]]++; });
+      return c;
     }
 
     _score(ev) {
-      const gain = [0, 0, 0, 0];
+      const gain = [0, 0, 0, 0], detail = [];
       for (let i = 0; i < PROV.length; i++) { const o = this.owner[i]; if (o !== null) gain[o] += 1 + (this.castle[i] ? 1 : 0); }
       for (let r = 0; r < REGIONS.length; r++) {
-        const c = [0, 0, 0, 0];
-        PROV.forEach((pv, i) => { if (pv.region === r && this.owner[i] !== null) c[this.owner[i]]++; });
+        const c = this.regionCounts(r);
         const top = Math.max(...c);
-        if (!top) continue;
+        if (!top) { detail.push({ region: r, tops: [], bonus: 0 }); continue; }
         const tops = [0, 1, 2, 3].filter((q) => c[q] === top);
-        for (const q of tops) gain[q] += tops.length === 1 ? 3 : 1;
+        const bonus = tops.length === 1 ? 3 : 1;
+        for (const q of tops) gain[q] += bonus;
+        detail.push({ region: r, tops, bonus });
       }
       for (let q = 0; q < 4; q++) this.scores[q] += gain[q];
-      ev.push({ type: 'score', round: this.round, gain, scores: this.scores.slice() });
+      ev.push({ type: 'score', round: this.round, gain, scores: this.scores.slice(), regions: detail });
     }
 
     _flush(ev) {
       for (const c of this.well) if (c !== GRAY) this.reserve[c]++;
-      this.well = Array(WELL_BASE).fill(GRAY);
+      this.well = Array(TOWER_BASE).fill(GRAY);
       ev.push({ type: 'flush' });
     }
 
@@ -165,12 +191,13 @@
       g.round = this.round; g.phase = this.phase; g.current = this.current;
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
       g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
+      g.lastOrder = this.lastOrder ? this.lastOrder.slice() : null;
       g._rngState = this._rngState;
       return g;
     }
   }
 
-  const api = { DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, ROUNDS, SUPPLY, GRAY, HOME, BUILD_COST };
+  const api = { START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

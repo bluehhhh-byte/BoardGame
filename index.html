@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="css/hub.css?v=20261201-shelf1" />
-  <link rel="stylesheet" href="css/hub-catalog.css?v=20261205-2" />
+  <link rel="stylesheet" href="css/hub-catalog.css?v=20261205-3" />
   <style>
     /* #08 오델로 카드 (hub.css는 수정 범위 밖이라 여기서 정의) */
     .stage-othello {
@@ -1585,7 +1585,7 @@
         <div class="card-art-stage stage-daimyo">
           <span class="card-stage-kicker kicker-daimyo">#25 DAIMYO OF MIST</span>
           <span class="card-stage-specs">4인 · 25분</span>
-          <img class="stage-photo" src="assets/daimyo/hub-card.webp" alt="안개 낀 섬의 이끼 낀 돌우물과 산성으로 향하는 깃발 행렬을 그린 안개의 다이묘 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+          <img class="stage-photo" src="assets/daimyo/hub-card.webp" alt="촛불빛 아래 전국시대 일본 지도 판 위에 놓인 가문 색 나무 큐브와 깃발을 그린 안개의 다이묘 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
         </div>
 
         <div class="card-content">
@@ -1599,11 +1599,11 @@
             <span>⚖️ 전략 (★★★)</span>
           </div>
           <p class="card-short-desc">
-            안개 낀 섬 아키쓰의 구니에 <strong>몰래 명령</strong>을 놓고 한꺼번에 공개해요. 전투는 병력이 섞여 남는 <strong>안개 우물</strong>에서 꺼내 가리고, 뒤처진 다이묘가 먼저 진군해요. 2년 동안 구니·성·지방 1위를 다퉈요.
+            전국시대 일본 지도에서 <strong>오다</strong>가 되어 우에스기·모리·시마즈와 다퉈요. 구니에 <strong>행동 카드</strong>를 몰래 놓으면 행동 순서가 <strong>무작위로 펼쳐지고</strong>, 전투는 큐브가 걸려 남는 <strong>안개 탑</strong>이 가려요. AI끼리 관전도 돼요.
           </p>
           <div class="card-chips-row">
-            <span class="chip">#동시계획</span>
-            <span class="chip">#영역다툼</span>
+            <span class="chip">#행동프로그래밍</span>
+            <span class="chip">#큐브탑전투</span>
             <span class="chip">#독자게임</span>
             <span class="chip">#4인</span>
           </div>
@@ -1624,53 +1624,6 @@
       </article>
     </div>
 
-    <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
-    <section class="roadmap-shelf-card">
-      <div class="roadmap-header">
-        <div class="roadmap-title-col">
-          <span class="roadmap-kicker">SUITE ALL-STARS COMPLETED</span>
-          <h3 class="roadmap-heading">차기 확장팩 &amp; 커뮤니티 투표</h3>
-          <p class="roadmap-desc">#01 라스베가스부터 #07 카르카손까지 7종의 불후의 명작에 더해 #08 오델로, #09 트라이어드, #10 아줄, #11 더 로즈 킹, #12 랜턴 라인즈, #13 코이 가든, #14 아일 클레임까지 14종이 모두 완비되었습니다! 다음에 만나보고 싶은 공식 확장팩에 투표해 주세요.</p>
-        </div>
-        <div class="ballot-status-wrap">
-          <span id="vote-thanks-msg" class="vote-thanks-msg">원하는 확장팩 카드의 [투표하기]를 눌러 차기 출시 우선순위를 결정하세요.</span>
-        </div>
-      </div>
-
-      <div class="roadmap-grid roadmap-grid-2">
-        <!-- 카르카손 여관과 대성당 -->
-        <div class="roadmap-card" id="preview-inns">
-          <div class="roadmap-card-badge">🏰 카르카손 제1확장</div>
-          <h4 class="roadmap-game-name">여관과 대성당</h4>
-          <span class="roadmap-en-name">Inns &amp; Cathedrals</span>
-          <p class="roadmap-summary">도로 점수 2배의 호숫가 여관, 성 점수 3배의 대성당 타일과 미플 2개 몫을 하는 거대 미플!</p>
-          <div class="roadmap-specs">
-            <span>👥 2~6인</span>
-            <span>⏱️ 45분</span>
-            <span>⚖️ 중급</span>
-          </div>
-          <div class="roadmap-actions">
-            <button type="button" class="btn-ballot-vote" data-id="inns">❤️ 확장팩 투표 <span class="vote-count-chip" id="vote-count-inns">168</span></button>
-          </div>
-        </div>
-
-        <!-- 스플렌더 찬란한 도시 -->
-        <div class="roadmap-card" id="preview-cities">
-          <div class="roadmap-card-badge">💎 스플렌더 확장</div>
-          <h4 class="roadmap-game-name">찬란한 도시</h4>
-          <span class="roadmap-en-name">Cities of Splendor</span>
-          <p class="roadmap-summary">도시 타일 점령 선착승, 강력한 거점 교역소 보너스 및 동방 상단 개발 카드의 대격변.</p>
-          <div class="roadmap-specs">
-            <span>👥 2~4인</span>
-            <span>⏱️ 35분</span>
-            <span>⚖️ 중급</span>
-          </div>
-          <div class="roadmap-actions">
-            <button type="button" class="btn-ballot-vote" data-id="cities">❤️ 확장팩 투표 <span class="vote-count-chip" id="vote-count-cities">184</span></button>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- 15초 룰북 팝업 모달 -->
@@ -1699,56 +1652,14 @@
   <!-- 푸터 -->
   <footer class="hub-footer">
     <div class="footer-inner">
-      <p><strong>BoardGame Suite</strong> — Crafted with precision by Bluehhhh &amp; Antigravity Suite.</p>
+      <p><strong>보드게임 컬렉션</strong> — 한 판 고르기</p>
       <div class="footer-links">
-        <a href="las-vegas/">#01 라스베가스</a>
-        <span>·</span>
-        <a href="high-society/">#02 하이 소사이어티</a>
-        <span>·</span>
-        <a href="liars-dice/">#03 라이어스 다이스</a>
-        <span>·</span>
-        <a href="splendor/">스플렌더</a>
-        <span>·</span>
-        <a href="modern-art/">모던 아트</a>
-        <span>·</span>
-        <a href="tichu/">티츄</a>
-        <span>·</span>
-        <a href="carcassonne/">카르카손</a>
-        <span>·</span>
-        <a href="othello/">#08 오델로</a>
-        <span>·</span>
-        <a href="triad/">#09 트라이어드</a>
-        <span>·</span>
-        <a href="azul/">#10 아줄</a>
-        <span>·</span>
-        <a href="rose-king/">#11 더 로즈 킹</a>
-        <span>·</span>
-        <a href="lantern/">#12 랜턴 라인즈</a>
-        <span>·</span>
-        <a href="koi/">#13 코이 가든</a>
-        <span>·</span>
-        <a href="isle/">#14 아일 클레임</a>
-        <span>·</span>
-        <a href="star/">#15 스타포지</a>
-        <span>·</span>
-        <a href="garden/">#16 가든 타임</a>
-        <span>·</span>
-        <a href="cactus/">#17 캑터스 셸프</a>
-        <a href="tide/">#18 타이드 키퍼즈</a>
-        <a href="plaza/">#19 모자이크 광장</a>
-        <a href="dune/">#20 사막 대상</a>
-        <a href="gaslight/">#21 가로등 골목</a>
-        <a href="harbor/">#22 항구 상회</a>
-        <a href="bridge/">#23 구름다리 마을</a>
-        <a href="shogun/">#24 쇼군</a>
-        <a href="daimyo/">#25 안개의 다이묘</a>
-        <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-y1"></script>
+  <script src="js/hub.js?v=20261205-3"></script>
   <script src="js/hub-catalog.js?v=20261205-2"></script>
 </body>
 </html>

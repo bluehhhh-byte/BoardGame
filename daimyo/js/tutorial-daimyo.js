@@ -1,44 +1,44 @@
-// 안개의 다이묘 — 인게임 튜토리얼 (공용 엔진: ../js/tutorial.js)
-// 판과 우물 뽑기를 정해 둔 연습 판(3계절)을 실제 엔진/화면으로 진행한다.
-//   ① 지도·지방 ② 명령 놓기(징세·징병) ③ 진군과 안개 우물 전투 ④ 우물에 남는 병력 ⑤ 축성 ⑥ 진군 순서 ⑦ 결산과 지방 보너스
+// 안개의 다이묘 v2 — 인게임 튜토리얼 (공용 엔진: ../js/tutorial.js)
+// 행동 순서와 탑 결과를 정해 둔 연습 판(3계절)을 실제 엔진/화면으로 진행한다.
+//   ① 지도·가문·지방 ② 카드 놓기 ③ 진군 ④ 행동 순서 펼치기 ⑤ 안개 탑 ⑥ 축성 ⑦ 결산
 (function () {
   'use strict';
   if (typeof document === 'undefined' || !window.BGTutorial || !window.DaimyoEngine || !window.DaimyoUI) return;
 
-  const STORAGE_KEY = 'boardgame-tutorial-daimyo-v1';
+  const STORAGE_KEY = 'boardgame-tutorial-daimyo-v2';
   const UI = window.DaimyoUI, E = window.DaimyoEngine;
+  const id = (n) => E.PROV.findIndex((p) => p.name === n);
+  const P = { owari: id('오와리'), mino: id('미노'), mikawa: id('미카와'), omi: id('오미'), toto: id('도토미') };
   const game = () => UI.getGame();
   const draft = () => UI.getDraft();
   const has = (pred) => draft().some(pred);
-  const lock = { allowed: [] };
-  const setLock = (list) => { lock.allowed = list || []; };
+  const lock = { allowed: [], provs: [] };
+  const setLock = (list, provs) => { lock.allowed = list || []; lock.provs = provs || []; };
 
+  // AI는 조용히 고향 한 곳에서 징세만 한다
   function aiScript(g) {
     const p = g.current;
     if (p === 0) return null;
-    if (g.round === 2 && p === 3 && g.owner[14] === 3) return { type: 'plan', orders: [{ prov: 14, kind: 'march', to: 13, n: 3 }] };
     const home = E.HOME[p].find((i) => g.owner[i] === p);
     return { type: 'plan', orders: home === undefined ? [] : [{ prov: home, kind: 'tax' }] };
   }
 
   function onClickCapture(e) {
     if (!tutorial.isActive() || !e.target.closest) return;
-    if (e.target.closest('.bgt-root')) return;
-    const ctl = e.target.closest('button, select, input, a, .prov');
+    if (e.target.closest('.bgt-root, .map-ctl, #score-modal, #tower-chip')) return;
+    const ctl = e.target.closest('button, select, input, a');
     if (!ctl) return;
-    if (lock.allowed.some((sel) => ctl.matches(sel))) return;
+    if (lock.allowed.some((sel) => ctl.matches(sel))) { setTimeout(() => window.dispatchEvent(new Event('resize')), 0); return; }
     e.stopPropagation();
     e.preventDefault();
   }
 
-  // 우물 뽑기 대본: 전투마다 꺼낼 색 목록(우물에서 그 색을 골라 꺼냄). 대본이 끝나면 원래 무작위.
-  const DRAWS = [[0, 0, 0, 0, 0, 4], [3, 3, 3, 4, 4], [0, 0, 0, 3]];
+  // 탑 대본: 전투마다 나올 색(4 = 회색 낭인). 행동 순서 대본: 계절별.
+  const DRAWS = [[0, 4, 4], [0, 0, 0, 0, 0]];
+  const ORDER = { 1: ['recruit', 'tax', 'march', 'build'], 2: ['build', 'march', 'recruit', 'tax'] };
   function practiceGame() {
-    const g = new E.DaimyoGame({ seed: 24 });
-    g.troops[10] = 5;           // 장원: 내 큰 부대
-    g.troops[14] = 4;           // 남천: 하야테
-    g.well = [0, 0, 4, 4, 4];   // 지난 싸움에서 남은 내 병력 2 + 낭인 3
-    g.reserve[0] = E.SUPPLY - 9 - 2; g.reserve[3] = E.SUPPLY - 8;
+    const g = new E.DaimyoGame({ seed: 25 });
+    g.troops[P.mino] = 3; g.reserve[0] -= 1; // 연습 판: 미노도 3으로 맞춰 진군을 보여 준다
     let call = 0;
     g._drawWell = function (k) {
       const want = DRAWS[call++];
@@ -48,103 +48,124 @@
       this.well = w;
       return out;
     };
+    g._kindOrder = function () { return ORDER[this.round] ? ORDER[this.round].slice() : E.DaimyoGame.prototype._kindOrder.call(this); };
     return g;
   }
 
+  let watchTimer = 0;
   function setup() {
     UI.setAIOverride(aiScript);
-    UI.startPractice(practiceGame());
+    UI.startPractice(practiceGame(), { cam: [P.owari, P.mino, P.mikawa, P.omi, P.toto] });
+    UI.setTapFilter((i) => !tutorial.isActive() || lock.provs.includes(i));
     setLock([]);
     document.addEventListener('click', onClickCapture, true);
+    // 공개 연출(카드 뒤집기·탑) 동안엔 말풍선을 숨겨 화면을 다 보여 준다
+    watchTimer = setInterval(() => document.body.classList.toggle('dm-tut-watch', UI.isBusy()), 100);
   }
 
   function teardown() {
     document.removeEventListener('click', onClickCapture, true);
+    clearInterval(watchTimer);
+    document.body.classList.remove('dm-tut-watch');
     UI.setAIOverride(null);
+    UI.setTapFilter(null);
     setLock([]);
   }
 
   const idle = () => !UI.isBusy();
-  const prov = (i) => `#map .prov[data-i="${i}"]`;
-  const tok = (k) => `#orders .tok[data-k="${k}"]`;
+  const mk = (...ids) => ids.map((i) => `#marks .mk[data-i="${i}"]`);
+  const card = (k) => `#hand .hc[data-k="${k}"]`;
+  // 지금 눌러야 할 곳만 구멍으로: 구니 표식 → 손 카드 → (진군) 목적지 표식 → 병력 패널
+  const focus = (from, to) => () => {
+    const m = UI.getMarch();
+    if (m && m.to !== null) return '#march-panel';
+    if (m) return mk(to);
+    if (UI.getSel() !== null || UI.getSelCard()) return '#hand';
+    return mk(...from);
+  };
   const steps = [
     {
       title: '안개의 다이묘, 어떤 게임일까요?',
-      text: '<p>안개 낀 섬 <strong>아키쓰</strong>에서 다이묘 넷이 구니(영지) 18곳을 두고 다퉈요. 나는 <strong>주홍</strong>, AI는 다케루(남색)·세이란(녹색)·하야테(자주).</p>' +
-            '<p>계절마다 모두 <strong>몰래 명령</strong>을 놓고 <strong>한꺼번에 공개</strong>해요. 2년(6계절) 동안 구니·성·지방 1위로 점수를 모아요.</p>' +
+      text: '<p>1560년 무렵 전국시대 일본. 나는 <strong>오다 가문</strong>(주홍)이 되어 <strong>우에스기</strong>(남색)·<strong>모리</strong>(녹색)·<strong>시마즈</strong>(자주)와 천하를 다퉈요.</p>' +
+            '<p>계절마다 모두 <strong>몰래 행동 카드</strong>를 놓고, 한꺼번에 공개해요. 어떤 행동이 먼저 일어날지는 <strong>그때 무작위로</strong> 펼쳐져요!</p>' +
             '<span class="bgt-note">연습 판 3계절을 직접 해 봐요. 언제든 &lsquo;건너뛰기&rsquo;를 누를 수 있어요.</span>',
     },
     {
-      target: '#map', title: '① 지도와 지방',
-      text: '<p>섬은 <strong>북·동·서·남</strong> 네 지방이에요. 나는 <strong>서쪽</strong>의 서산·장원·학야에서 시작해요.</p>' +
-            '<p>원 안의 숫자는 <strong>병력</strong>, 회색 원은 주인 없는 <strong>중립</strong>(낭인이 지켜요). 구니끼리는 <strong>길</strong>로 이어진 이웃으로만 움직여요.</p>',
+      target: ['#clans', '#map'], title: '① 지도와 가문',
+      text: '<p>진짜 옛 일본의 <strong>구니</strong>(지방 영지) 38곳이에요. 칠해진 색이 주인, 베이지색은 주인 없는 <strong>중립</strong>(낭인 1명)이에요.</p>' +
+            '<p>구니 위 <strong>나무 큐브</strong>가 병력이에요. 지도는 <strong>끌어서 이동</strong>, 두 손가락으로 <strong>확대</strong>할 수 있어요. 나는 오와리·미노·미카와에서 시작해요.</p>',
+      onEnter: () => UI.focus([P.owari, P.mino, P.mikawa, P.omi, P.toto]),
     },
     {
-      target: '#map', mode: 'wait', title: '② 명령 놓기 — 징세·징병',
-      text: '<p>내 구니를 누르고 아래 <strong>명령 토큰</strong>을 누르면 명령이 놓여요. 한 계절에 <strong>4개까지</strong>, 구니마다 1개.</p>' +
-            '<p><strong>장원</strong>(가운데 5) → <strong>징세</strong>(금 +2), <strong>학야</strong>(아래 2) → <strong>징병</strong>(병력 +2)을 놓으세요.</p>',
-      hint: '장원 → 징세, 학야 → 징병',
-      onEnter: () => setLock([prov(10), prov(12), tok('tax'), tok('recruit')]),
-      waitFor: () => has((o) => o.prov === 10 && o.kind === 'tax') && has((o) => o.prov === 12 && o.kind === 'recruit'),
+      target: focus([P.owari, P.mikawa]), mode: 'wait', title: '② 행동 카드 놓기',
+      text: '<p>내 구니를 누르고 아래 <strong>행동 카드</strong>를 누르면 그 구니에 카드가 놓여요(구니마다 1장, 계절마다 5장까지).</p>' +
+            '<p><strong>오와리</strong> → <strong>징세</strong>(금 +2), <strong>미카와</strong> → <strong>징병</strong>(병력 +2)을 놓으세요.</p>',
+      hint: '오와리 → 징세, 미카와 → 징병',
+      onEnter: () => setLock([card('tax'), card('recruit')], [P.owari, P.mikawa]),
+      waitFor: () => has((o) => o.prov === P.owari && o.kind === 'tax') && has((o) => o.prov === P.mikawa && o.kind === 'recruit'),
     },
     {
-      target: '#map', mode: 'wait', title: '③ 진군 — 바꿔 놓기',
-      text: '<p>이런, 장원은 징세보다 <strong>진군</strong>이 좋겠어요. 같은 구니에 다른 토큰을 누르면 <strong>바뀌어요</strong>. 징세는 다음 계절에!</p>' +
-            '<p><strong>장원</strong> → <strong>진군</strong> → 빛나는 이웃 <strong>월계</strong>(오른쪽 회색) → 병력 <strong>4</strong> 그대로 <strong>진군 명령</strong>.</p>',
-      hint: '장원 → 진군 → 월계 → 진군 명령',
-      onEnter: () => setLock([prov(10), prov(11), tok('march'), '#march-ok']),
-      waitFor: () => has((o) => o.prov === 10 && o.kind === 'march' && o.to === 11 && o.n === 4) && !UI.getMarch(),
+      target: focus([P.mino], P.omi), mode: 'wait', title: '③ 진군 카드',
+      text: '<p><strong>진군</strong>은 이웃 구니로 병력을 보내요. 남의 땅이나 중립이면 <strong>전투</strong>! 떠날 땐 1명을 남겨요.</p>' +
+            '<p><strong>미노</strong> → <strong>진군</strong> → 빛나는 이웃 <strong>오미</strong>(왼쪽, 낭인 1) → 병력 <strong>2</strong> 그대로 <strong>진군 명령</strong>.</p>',
+      hint: '미노 → 진군 → 오미 → 진군 명령',
+      onEnter: () => setLock([card('march'), '#march-ok'], [P.mino, P.omi]),
+      waitFor: () => has((o) => o.prov === P.mino && o.kind === 'march' && o.to === P.omi && o.n === 2) && !UI.getMarch(),
     },
     {
-      target: '#well', mode: 'wait', title: '안개 우물 전투',
-      text: '<p>전투가 나면 양쪽 병력을 모두 <strong>안개 우물</strong>에 넣고 <strong>합친 수만큼</strong> 무작위로 꺼내요. 꺼낸 내 색이 상대 색보다 <strong>많으면</strong> 승리!</p>' +
-            '<p>우물엔 지난 싸움에서 남은 <strong>내 병력 2</strong>와 낭인 3이 이미 들어 있어요. 운이 내 편일지도? <strong>계획 확정</strong>을 누르세요.</p>',
-      hint: '<strong>계획 확정</strong>',
+      target: ['.season', '#confirm-btn'], mode: 'wait', title: '④ 행동 순서가 펼쳐져요',
+      text: '<p>위쪽 <strong>카드 4장</strong>이 이번 계절의 행동 순서예요. 확정하면 모두의 카드가 뒤집히고, 순서 카드가 <strong>한 장씩 무작위로</strong> 펼쳐지며 그 행동을 모두가 실행해요.</p>' +
+            '<p>같은 행동끼리는 가문 그림의 <strong>번호 순</strong>(점수 낮은 쪽 먼저). 공개 중엔 아래 <strong>세력 저울</strong>이 경제·군사·문화 몫을 실시간으로 보여 줘요. <strong>계획 확정</strong>!</p>',
+      hint: '<strong>계획 확정</strong> → 공개 연출 감상',
       onEnter: () => setLock(['#confirm-btn']),
       waitFor: () => game().round === 2 && idle(),
     },
     {
-      target: '#well', title: '④ 꺼내지 못한 병력은 우물에 남아요',
-      text: '<p>4명을 보냈는데 <strong>5개</strong>가 내 색으로 나왔어요 — 우물에 남아 있던 내 병력이 함께 싸운 거예요. 월계 점령!</p>' +
-            '<p>이번엔 내 병력 <strong>1</strong>이 꺼내지지 못해 우물에 <strong>남았어요</strong>. 다음 전투에서 누구 편으로든 다시 나올 수 있어요. 우물은 <strong>결산 때 비워져</strong> 병력이 주인에게 돌아가요.</p>',
+      target: '#tower-chip', title: '⑤ 안개 탑 — 졌어요!',
+      text: '<p>2명 대 낭인 1명이었지만, 탑 속에 원래 있던 <strong>회색 큐브</strong>가 섞여 나와 1 : 2로 졌어요.</p>' +
+            '<p>탑에는 넣은 수만큼만 나와서, 내 큐브 <strong>1개는 탑 속에 걸려 남았어요</strong>. 걸린 큐브는 다음 전투에서 <strong>누구 편으로든</strong> 다시 나올 수 있어요. 왼쪽 아래 <strong>탑</strong> 칩에서 속을 볼 수 있어요.</p>',
     },
     {
-      target: '#map', mode: 'wait', title: '⑤ 축성과 다시 진군',
-      text: '<p>금이 4 있어요. <strong>축성</strong>(금 3)을 놓으면 그 구니에 <strong>성</strong>이 서요: 지킬 때 <strong>+2</strong>, 결산 때 <strong>+1점</strong>, 징세 <strong>+3</strong>.</p>' +
-            '<p><strong>월계</strong> → <strong>축성</strong>, 그리고 <strong>학야</strong> → <strong>진군</strong> → <strong>묵림</strong>(오른쪽 회색) → 병력 <strong>3</strong> 그대로 <strong>진군 명령</strong>.</p>',
-      hint: '월계 → 축성, 학야 → 진군 → 묵림',
-      onEnter: () => setLock([prov(11), prov(12), prov(13), tok('build'), tok('march'), '#march-ok']),
-      waitFor: () => has((o) => o.prov === 11 && o.kind === 'build') && has((o) => o.prov === 12 && o.kind === 'march' && o.to === 13 && o.n === 3) && !UI.getMarch(),
+      target: focus([P.owari, P.mikawa], P.toto), mode: 'wait', title: '⑥ 축성과 다시 진군',
+      text: '<p>금이 6이에요. <strong>축성</strong>(금 3)을 놓으면 <strong>성</strong>이 서요: 지킬 때 +2, 결산 +1점, 징세 +3. 행동 순서상 징세보다 먼저 나와도 금이 넉넉하면 안전!</p>' +
+            '<p><strong>오와리</strong> → <strong>축성</strong>, <strong>미카와</strong> → <strong>진군</strong> → <strong>도토미</strong>(오른쪽) → 병력 <strong>4</strong> 그대로 <strong>진군 명령</strong>.</p>',
+      hint: '오와리 → 축성, 미카와 → 진군 → 도토미',
+      onEnter: () => { setLock([card('build'), card('march'), '#march-ok'], [P.owari, P.mikawa, P.toto]); UI.focus([P.owari, P.mikawa, P.toto]); },
+      waitFor: () => has((o) => o.prov === P.owari && o.kind === 'build') && has((o) => o.prov === P.mikawa && o.kind === 'march' && o.to === P.toto && o.n === 4) && !UI.getMarch(),
     },
     {
-      target: '#round', mode: 'wait', title: '⑥ 진군 순서',
-      text: '<p>위쪽 줄의 <strong>진군 순서</strong>를 보세요. 점수가 낮은 쪽, 같으면 <strong>구니가 적은 쪽</strong>이 먼저 진군해요(그래도 같으면 계절마다 제비뽑기). 나는 구니 4개로 가장 많아서 <strong>마지막</strong>이에요.</p>' +
-            '<p>남쪽의 하야테도 묵림을 노릴지 몰라요… <strong>계획 확정</strong>!</p>',
+      target: '#confirm-btn', mode: 'wait', title: '확정!',
+      text: '<p>탑에 걸려 있던 내 큐브가 이번엔 도와줄까요? <strong>계획 확정</strong>!</p>',
       hint: '<strong>계획 확정</strong>',
       onEnter: () => setLock(['#confirm-btn']),
       waitFor: () => game().round === 3 && idle(),
     },
     {
-      target: '#map', title: '먼저 움직인 하야테',
-      text: '<p>하야테가 <strong>먼저</strong> 진군해 묵림을 빼앗았지만, 싸우느라 병력이 1만 남았어요. 뒤이어 내가 그 묵림을 <strong>다시 빼앗았어요</strong>!</p>' +
-            '<p>먼저 움직이면 빈 곳을 차지하기 쉽고, 나중에 움직이면 지친 상대를 칠 수 있어요. 월계엔 <strong>성</strong>도 섰어요.</p>',
+      target: () => mk(P.toto), title: '걸린 큐브가 돌아왔어요',
+      text: '<p>4명을 보냈는데 오다 큐브가 <strong>5개</strong> 나왔어요 — 지난번 탑에 걸려 있던 큐브가 함께 싸운 거예요. 도토미 점령!</p>' +
+            '<p>오와리엔 <strong>성</strong>도 섰어요. 탑은 운이지만, 걸려 있는 큐브 수를 보면 <strong>흐름을 읽을</strong> 수 있어요.</p>',
+      onEnter: () => UI.focus([P.owari, P.mikawa, P.toto]),
     },
     {
       target: '#confirm-btn', mode: 'wait', title: '⑦ 결산',
-      text: '<p>세 번째 계절(가을)이 끝나면 <strong>결산</strong>: 구니 1점, 성 1점, 그리고 지방마다 구니가 가장 많은 다이묘 <strong>+3</strong>(동률이면 모두 +1).</p>' +
-            '<p>이번 계절은 명령 없이 바로 <strong>계획 확정</strong>을 눌러 보세요.</p>',
-      hint: '<strong>계획 확정</strong>',
+      text: '<p>가을(3계절)이 끝나면 <strong>결산</strong>: 구니 1점, 성 1점, 그리고 <strong>지방</strong>(7곳)마다 구니가 가장 많은 다이묘 <strong>+3</strong>(동률이면 각 +1).</p>' +
+            '<p>이번엔 카드 없이 <strong>계획 확정</strong> → 결산 화면에서 <strong>계속</strong>을 누르세요.</p>',
+      hint: '<strong>계획 확정</strong> → <strong>계속</strong>',
       onEnter: () => setLock(['#confirm-btn']),
       waitFor: () => game().round === 4 && idle(),
     },
     {
-      title: '이제 진짜 아키쓰로!',
-      text: '<p>1년 결산: 구니 5 + 성 1 + 서 지방 1위 3 = <strong>9점</strong>! 다른 다이묘는 6점씩이에요.</p>' +
-            '<ul style="margin:0;padding-left:18px">' +
-            '<li>결산은 <strong>1년(3계절)마다</strong> 두 번, 2년째 가을 결산 뒤 끝</li>' +
-            '<li>진군은 병력을 <strong>1 남기고</strong> 떠나요. 병력이 1뿐인 구니는 진군 못 해요</li>' +
-            '<li>성은 방어 <strong>+2</strong> — 국경 구니에 지으면 든든해요</li>' +
-            '<li>AI의 계획은 <strong>공개 전엔 아무도 몰라요</strong>. AI도 내 계획을 보지 않아요</li></ul>',
+      title: '이제 진짜 천하로!',
+      text: () => {
+        const s = game().scores;
+        return `<p>1년 결산: 오다 <strong>${s[0]}점</strong>(구니 4 + 성 1 + 도카이 1위 3), 다른 가문 ${s[1]}·${s[2]}·${s[3]}점.</p>` +
+          '<ul style="margin:0;padding-left:18px">' +
+          '<li>결산은 <strong>1년(3계절)마다</strong> 두 번, 2년째 가을 뒤 끝</li>' +
+          '<li>행동 순서는 매 계절 <strong>무작위</strong> — 징병보다 진군이 먼저 나올 수도 있어요</li>' +
+          '<li>탑엔 큐브가 <strong>걸려 남아요</strong>. 결산 때 비워져 주인에게 돌아가요</li>' +
+          '<li>위쪽 <strong>📈</strong>(또는 세력 저울)을 누르면 경제·군사·문화 <strong>시세 그래프</strong>와 등락을 볼 수 있어요</li>' +
+          '<li>시작 화면의 <strong>AI끼리 관전하기</strong>로 AI 넷의 판을 구경할 수 있어요</li></ul>';
+      },
       nextLabel: '진짜 게임 시작',
     },
   ];

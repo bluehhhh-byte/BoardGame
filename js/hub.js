@@ -292,23 +292,18 @@
       playUrl: 'daimyo/',
       tutUrl: 'daimyo/?tutorial=1',
       highlights: [
-        '📜 <strong>1. 몰래 계획</strong>: 계절마다 내 구니에 명령을 4개까지(구니당 1개) 놓아요. 징세·징병·진군 2·축성. 모두 놓으면 한꺼번에 공개!',
-        '⚔️ <strong>2. 처리 순서</strong>: 징세(금 +2) → 징병(병력 +2) → 진군 → 축성(금 3, 성). 점수·구니가 적은 다이묘가 먼저 진군해요(동률은 제비뽑기).',
-        '🌫️ <strong>3. 안개 우물 전투</strong>: 양쪽 병력을 우물에 넣고 합친 수만큼 꺼내요. 내 색이 더 많으면 승리. 꺼내지 못한 병력은 우물에 남아 다음 전투에 섞여요. 성은 방어 +2.',
-        '🔔 <strong>4. 결산</strong>: 1년(3계절)마다 구니 1점·성 1점·지방 1위 +3(동률 +1). 2년 뒤 최고점이 승리.'
+        '🗾 <strong>1. 전국시대 일본</strong>: 오다(나)·우에스기·모리·시마즈가 실제 구니 38곳·지방 7곳을 다퉈요. 구니 위 나무 큐브가 병력이에요.',
+        '🃏 <strong>2. 몰래 계획</strong>: 계절마다 내 구니에 행동 카드를 5장까지(구니당 1장) 놓아요. 징세(금 +2)·징병(병력 +2)·진군 2장·축성(금 3, 성).',
+        '🎲 <strong>3. 행동 순서 펼치기</strong>: 공개하면 네 행동의 순서가 한 장씩 무작위로 뒤집히고, 같은 행동은 점수 낮은 가문부터 실행해요. 축성이 징세보다 먼저 나올 수도!',
+        '🗼 <strong>4. 안개 탑 전투</strong>: 양쪽 큐브를 탑에 넣으면 넣은 수만큼 쏟아져요. 탑에 걸려 있던 큐브가 섞여 나오기도 해요. 내 색이 많으면 승리, 성은 방어 +2.',
+        '🔔 <strong>5. 결산</strong>: 1년(3계절)마다 구니 1점·성 1점·지방 1위 +3(동률 +1). 2년 뒤 최고점이 승리.'
       ],
-      details: '살바엔 보드게임 스위트 독자 게임(동시 계획·영역 다툼 계열). 가상의 섬 아키쓰의 구니 18곳·지방 4곳, 나 + AI 다이묘 3명, 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 52종과 300판 시뮬레이션을 통과했습니다.'
+      details: '살바엔 보드게임 스위트 독자 게임(행동 프로그래밍·영역 다툼 계열). 실제 옛 구니 경계(令制国マップ, CC BY-SA 4.0 파생) 위에서 확대·이동하며 플레이하고, 카드 뒤집기·큐브 탑 연출, AI끼리 관전(빠르기 조절), 🧠 전략 연구소를 갖췄습니다. 규칙 검증 57종과 300판 시뮬레이션을 통과했습니다.'
     }
   };
 
-  const CANDIDATES = [
-    { id: 'inns', name: '여관과 대성당', defaultVotes: 168 },
-    { id: 'cities', name: '찬란한 도시', defaultVotes: 184 }
-  ];
-
   function init() {
     bindRulesModal();
-    renderBallot();
   }
 
   function bindRulesModal() {
@@ -356,61 +351,6 @@
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') close();
-    });
-  }
-
-  function renderBallot() {
-    const msgEl = document.getElementById('vote-thanks-msg');
-    const currentVote = localStorage.getItem('boardgame_suite_vote');
-
-    CANDIDATES.forEach(c => {
-      const countEl = document.getElementById(`vote-count-${c.id}`);
-      const cardEl = document.getElementById(`preview-${c.id}`);
-      const btn = document.querySelector(`.btn-ballot-vote[data-id="${c.id}"]`);
-
-      let votes = c.defaultVotes;
-      if (currentVote === c.id) {
-        votes += 1;
-      }
-
-      if (countEl) countEl.textContent = votes;
-      if (cardEl) {
-        if (currentVote === c.id) {
-          cardEl.classList.add('is-voted');
-        } else {
-          cardEl.classList.remove('is-voted');
-        }
-      }
-      if (btn) {
-        if (currentVote === c.id) {
-          btn.classList.add('active');
-          btn.innerHTML = `❤️ 투표 완료 <span class="vote-count-chip" id="vote-count-${c.id}">${votes}</span>`;
-        } else {
-          btn.classList.remove('active');
-          btn.innerHTML = `🤍 투표 <span class="vote-count-chip" id="vote-count-${c.id}">${votes}</span>`;
-        }
-      }
-    });
-
-    if (msgEl) {
-      if (currentVote) {
-        const found = CANDIDATES.find(c => c.id === currentVote);
-        msgEl.textContent = `✓ [${found ? found.name : currentVote}]에 투표하셨습니다! 차기작 우선 개발에 반영됩니다. (클릭하여 변경 가능)`;
-      } else {
-        msgEl.textContent = '원하는 게임 카드의 [투표]를 눌러 차기 출시 우선순위를 결정하세요.';
-      }
-    }
-
-    document.querySelectorAll('.btn-ballot-vote').forEach(btn => {
-      btn.onclick = () => {
-        const cid = btn.dataset.id;
-        if (currentVote === cid) {
-          localStorage.removeItem('boardgame_suite_vote');
-        } else {
-          localStorage.setItem('boardgame_suite_vote', cid);
-        }
-        renderBallot();
-      };
     });
   }
 
