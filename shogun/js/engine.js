@@ -368,7 +368,7 @@
         T.armies = res.defLeft;
         this.log(`⚔ ${this.name(pid)} ${NAMES[from]}→${NAMES[to]}(${defName}) 패배: 낙하 ${res.oa}:${res.od}, 수비 ${res.defLeft} 잔존`, 'battle');
       }
-      s.lastBattle = { from, to, att: pid, def: T.owner, attWins: res.attWins, oa: res.oa, od: res.od, round: s.round };
+      s.lastBattle = { from, to, att: pid, def: defCode, attWins: res.attWins, oa: res.oa, od: res.od, round: s.round, isRevolt: false, seq: (s.battleSeq = (s.battleSeq || 0) + 1) };
     }
 
     /** 큐브 타워 모델: 공격+방어+타워 잔류 큐브를 섞어 일부만 떨어뜨리고, 나머지는 타워에 남아 다음 전투로 이월 */
@@ -414,6 +414,7 @@
         pr.armies = res.defLeft; pr.revolt = false;
         this.log(`🔥 ${why}: ${this.name(owner)} 진압 성공(${res.oa}:${res.od}), 잔존 ${pr.armies}`, 'revolt');
       }
+      s.lastBattle = { from: id, to: id, att: -2, def: owner, attWins: res.attWins, oa: res.oa, od: res.od, round: s.round, isRevolt: true, seq: (s.battleSeq = (s.battleSeq || 0) + 1) };
     }
 
     // ---------- 겨울·점수 ----------
