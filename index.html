@@ -87,6 +87,10 @@
     .stage-dune.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-dune.has-photo .card-stage-kicker, .stage-dune.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-dune { background: rgba(230,160,90,.22); border: 1px solid rgba(245,200,150,.6); color: #fff0e0; }
+    .stage-gaslight { background: radial-gradient(80% 70% at 50% 35%, rgba(250,200,110,.28) 0%, rgba(250,200,110,0) 70%), linear-gradient(180deg, #1f2a4a 0%, #0b1020 100%); border-bottom: 1px solid rgba(250,215,150,.45); }
+    .stage-gaslight.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-gaslight.has-photo .card-stage-kicker, .stage-gaslight.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-gaslight { background: rgba(250,200,110,.22); border: 1px solid rgba(250,220,160,.6); color: #fff6e0; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -113,7 +117,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>20개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>21개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -1375,6 +1379,48 @@
           </div>
         </div>
       </article>
+
+      <article class="shelf-card" id="card-gaslight">
+        <div class="card-art-stage stage-gaslight">
+          <span class="card-stage-kicker kicker-gaslight">#21 GASLIGHT LANE</span>
+          <span class="card-stage-specs">2인 · 15분</span>
+          <img class="stage-photo" src="assets/gaslight/hub-card.webp" alt="해 질 녘 옛 도시 골목에 주황·파랑 지붕 집들이 서고 가스 가로등이 켜지는 가로등 골목 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">가로등 골목</h3>
+            <span class="card-en-title">Gaslight Lane</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2인 (나 vs AI)</span>
+            <span>⏱️ 15분</span>
+            <span>⚖️ 입문 (★☆☆)</span>
+          </div>
+          <p class="card-short-desc">
+            내 색과 회색 포석에만 <strong>건물 조각</strong>을 돌려 지어요. 가장 크게 이어진 <strong>덩어리</strong>와 <strong>가로등</strong> 불빛을 받는 집이 점수! 가로등은 상대 집도 밝히니 자리를 잘 골라요.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#조각놓기</span>
+            <span class="chip">#땅따먹기</span>
+            <span class="chip">#독자게임</span>
+            <span class="chip">#2인</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="gaslight/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="gaslight/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="gaslight" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -1490,12 +1536,13 @@
         <a href="tide/">#18 밀물 썰물</a>
         <a href="plaza/">#19 모자이크 광장</a>
         <a href="dune/">#20 사막 대상</a>
+        <a href="gaslight/">#21 가로등 골목</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-d1"></script>
+  <script src="js/hub.js?v=20261204-g1"></script>
 </body>
 </html>

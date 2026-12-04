@@ -1,0 +1,374 @@
+{
+  "game": "gaslight",
+  "gameName": "가로등 골목",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 15,
+    "pop": 16,
+    "seedsPerGen": 35,
+    "holdoutPairs": 600,
+    "seed": 1,
+    "trained": [
+      "groupW",
+      "lightW",
+      "oppLightDenyW",
+      "grayW",
+      "blockW",
+      "connectW",
+      "lampTimingW",
+      "lampSetupW",
+      "bigFirstW",
+      "packW"
+    ]
+  },
+  "baseline": {
+    "groupW": 1.35,
+    "lightW": 1.25,
+    "oppLightDenyW": 1.35,
+    "grayW": 0.85,
+    "blockW": 0.9,
+    "connectW": 0.8,
+    "lampTimingW": 0.95,
+    "lampSetupW": 0.65,
+    "bigFirstW": 0.75,
+    "packW": 0.45
+  },
+  "learned": {
+    "groupW": 1.367,
+    "lightW": 0.702,
+    "oppLightDenyW": 1.094,
+    "grayW": 1.309,
+    "blockW": 0.78,
+    "connectW": 0.747,
+    "lampTimingW": 0.662,
+    "lampSetupW": 0.86,
+    "bigFirstW": 0.188,
+    "packW": 0.505
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.6463,
+      "meanFit": 0.5146,
+      "bestVsBase": 0.6429,
+      "weights": {
+        "groupW": 1.442,
+        "lightW": 0.912,
+        "oppLightDenyW": 1.343,
+        "grayW": 0.969,
+        "blockW": 1.095,
+        "connectW": 0.809,
+        "lampTimingW": 1.073,
+        "lampSetupW": 0.644,
+        "bigFirstW": 0.507,
+        "packW": 0.585
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.609,
+      "meanFit": 0.531,
+      "bestVsBase": 0.6,
+      "weights": {
+        "groupW": 1.448,
+        "lightW": 0.696,
+        "oppLightDenyW": 1.474,
+        "grayW": 1.055,
+        "blockW": 0.942,
+        "connectW": 0.748,
+        "lampTimingW": 0.907,
+        "lampSetupW": 0.766,
+        "bigFirstW": 0.419,
+        "packW": 0.509
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.5578,
+      "meanFit": 0.5216,
+      "bestVsBase": 0.5714,
+      "weights": {
+        "groupW": 1.399,
+        "lightW": 0.763,
+        "oppLightDenyW": 1.24,
+        "grayW": 1.114,
+        "blockW": 0.855,
+        "connectW": 0.778,
+        "lampTimingW": 0.849,
+        "lampSetupW": 0.853,
+        "bigFirstW": 0.417,
+        "packW": 0.49
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.5576,
+      "meanFit": 0.5225,
+      "bestVsBase": 0.6143,
+      "weights": {
+        "groupW": 1.372,
+        "lightW": 0.752,
+        "oppLightDenyW": 1.316,
+        "grayW": 1.281,
+        "blockW": 0.875,
+        "connectW": 0.754,
+        "lampTimingW": 0.651,
+        "lampSetupW": 0.99,
+        "bigFirstW": 0.365,
+        "packW": 0.449
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.565,
+      "meanFit": 0.5228,
+      "bestVsBase": 0.6286,
+      "weights": {
+        "groupW": 1.441,
+        "lightW": 0.766,
+        "oppLightDenyW": 1.276,
+        "grayW": 1.271,
+        "blockW": 0.926,
+        "connectW": 0.749,
+        "lampTimingW": 0.69,
+        "lampSetupW": 0.876,
+        "bigFirstW": 0.278,
+        "packW": 0.459
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.617,
+      "meanFit": 0.574,
+      "bestVsBase": 0.6429,
+      "weights": {
+        "groupW": 1.456,
+        "lightW": 0.723,
+        "oppLightDenyW": 1.207,
+        "grayW": 1.289,
+        "blockW": 0.889,
+        "connectW": 0.762,
+        "lampTimingW": 0.658,
+        "lampSetupW": 0.73,
+        "bigFirstW": 0.258,
+        "packW": 0.515
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.559,
+      "meanFit": 0.5412,
+      "bestVsBase": 0.6143,
+      "weights": {
+        "groupW": 1.403,
+        "lightW": 0.706,
+        "oppLightDenyW": 1.223,
+        "grayW": 1.343,
+        "blockW": 0.867,
+        "connectW": 0.781,
+        "lampTimingW": 0.679,
+        "lampSetupW": 0.736,
+        "bigFirstW": 0.199,
+        "packW": 0.519
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.6093,
+      "meanFit": 0.587,
+      "bestVsBase": 0.6857,
+      "weights": {
+        "groupW": 1.382,
+        "lightW": 0.692,
+        "oppLightDenyW": 1.166,
+        "grayW": 1.316,
+        "blockW": 0.862,
+        "connectW": 0.773,
+        "lampTimingW": 0.686,
+        "lampSetupW": 0.843,
+        "bigFirstW": 0.22,
+        "packW": 0.522
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5724,
+      "meanFit": 0.5425,
+      "bestVsBase": 0.6429,
+      "weights": {
+        "groupW": 1.434,
+        "lightW": 0.672,
+        "oppLightDenyW": 1.141,
+        "grayW": 1.27,
+        "blockW": 0.853,
+        "connectW": 0.769,
+        "lampTimingW": 0.686,
+        "lampSetupW": 0.829,
+        "bigFirstW": 0.244,
+        "packW": 0.534
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5651,
+      "meanFit": 0.5292,
+      "bestVsBase": 0.6429,
+      "weights": {
+        "groupW": 1.415,
+        "lightW": 0.678,
+        "oppLightDenyW": 1.052,
+        "grayW": 1.254,
+        "blockW": 0.845,
+        "connectW": 0.783,
+        "lampTimingW": 0.724,
+        "lampSetupW": 0.821,
+        "bigFirstW": 0.229,
+        "packW": 0.534
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.5793,
+      "meanFit": 0.5539,
+      "bestVsBase": 0.6429,
+      "weights": {
+        "groupW": 1.418,
+        "lightW": 0.639,
+        "oppLightDenyW": 0.99,
+        "grayW": 1.258,
+        "blockW": 0.851,
+        "connectW": 0.809,
+        "lampTimingW": 0.696,
+        "lampSetupW": 0.863,
+        "bigFirstW": 0.231,
+        "packW": 0.523
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.601,
+      "meanFit": 0.5392,
+      "bestVsBase": 0.6429,
+      "weights": {
+        "groupW": 1.41,
+        "lightW": 0.691,
+        "oppLightDenyW": 1.058,
+        "grayW": 1.26,
+        "blockW": 0.832,
+        "connectW": 0.765,
+        "lampTimingW": 0.709,
+        "lampSetupW": 0.848,
+        "bigFirstW": 0.238,
+        "packW": 0.511
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.5722,
+      "meanFit": 0.5515,
+      "bestVsBase": 0.6286,
+      "weights": {
+        "groupW": 1.419,
+        "lightW": 0.702,
+        "oppLightDenyW": 1.054,
+        "grayW": 1.272,
+        "blockW": 0.804,
+        "connectW": 0.746,
+        "lampTimingW": 0.709,
+        "lampSetupW": 0.841,
+        "bigFirstW": 0.23,
+        "packW": 0.513
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.58,
+      "meanFit": 0.5433,
+      "bestVsBase": 0.6571,
+      "weights": {
+        "groupW": 1.4,
+        "lightW": 0.7,
+        "oppLightDenyW": 1.07,
+        "grayW": 1.28,
+        "blockW": 0.788,
+        "connectW": 0.748,
+        "lampTimingW": 0.688,
+        "lampSetupW": 0.848,
+        "bigFirstW": 0.209,
+        "packW": 0.499
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5728,
+      "meanFit": 0.5544,
+      "bestVsBase": 0.6143,
+      "weights": {
+        "groupW": 1.367,
+        "lightW": 0.702,
+        "oppLightDenyW": 1.094,
+        "grayW": 1.309,
+        "blockW": 0.78,
+        "connectW": 0.747,
+        "lampTimingW": 0.662,
+        "lampSetupW": 0.86,
+        "bigFirstW": 0.188,
+        "packW": 0.505
+      }
+    }
+  ],
+  "holdout": {
+    "games": 1200,
+    "winRate": 0.6108,
+    "ci95": [
+      0.5829,
+      0.638
+    ],
+    "scoreDiff": 1.07,
+    "seatWinRate": [
+      0.6717,
+      0.55
+    ],
+    "firstSeatWinShare": 0.5608,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 26.563,
+      "group": 13.532,
+      "light": 13.031,
+      "placedCells": 14.986,
+      "piecesUsed": 4.937,
+      "lampsUsed": 1.948,
+      "grayCells": 6.636,
+      "oppColorLamps": 1.642,
+      "passes": 1.02
+    },
+    "loser": {
+      "finalScore": 22.652,
+      "group": 11.318,
+      "light": 11.333,
+      "placedCells": 13.447,
+      "piecesUsed": 4.637,
+      "lampsUsed": 1.978,
+      "grayCells": 5.342,
+      "oppColorLamps": 1.633,
+      "passes": 1.013
+    },
+    "decidedGames": 1200
+  },
+  "elapsedSec": 138,
+  "createdAt": "2026-12-04T03:19:42.592Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 61.1% (95% 신뢰구간 58.3%–63.8%, 1200판).",
+    "이기는 쪽으로 진화한 AI는 조각 크기에 얽매이지 않고 상황에 맞는 작은 조각도 이른 시점에 유연하게 쓴다. (bigFirstW: 0.75 → 0.188)",
+    "이기는 쪽으로 진화한 AI는 불빛에 집착하기보다 튼튼한 건물 덩어리 확장을 우선한다. (lightW: 1.25 → 0.702)",
+    "이기는 쪽으로 진화한 AI는 양쪽 모두 쓸 수 있는 회색 포석 칸을 먼저 차지하는 자리 싸움을 중시한다. (grayW: 0.85 → 1.309)",
+    "이긴 쪽은 진 쪽보다 회색 칸 차지가 평균 1.3칸 많았다 (승패가 갈린 1200판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 덩어리가 평균 2.2칸 많았다 (승패가 갈린 1200판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 불빛이 평균 1.7점 많았다 (승패가 갈린 1200판 기준, 상관관계).",
+    "선 플레이어가 이긴 비율이 56.1%로 선공이 유리하다."
+  ]
+}

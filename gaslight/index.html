@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#111a32">
+  <title>가로등 골목 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-g2">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr">
+    <a href="../" class="icon-btn home" aria-label="허브로 돌아가기">⌂</a>
+    <h1 class="brand">가로등 골목</h1>
+    <div class="hdr-r">
+      <button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기 또는 끄기" aria-pressed="true">♫</button>
+      <button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♪</button>
+      <button class="icon-btn" id="rules-btn" type="button" aria-label="규칙 보기">?</button>
+      <button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button>
+    </div>
+  </header>
+  <section class="side rival" id="rival" aria-label="AI 상대">
+    <img class="rival-face" src="assets/rival.webp" alt="모자를 쓴 점잖은 노건축가 앙리">
+    <b class="rival-name">AI 건축가 · 앙리</b>
+    <span class="score" id="rival-score">0점</span>
+    <small class="detail" id="rival-detail">덩어리 0 · 불빛 0</small>
+    <span class="lamps" id="rival-lamps" aria-label="남은 가로등">🏮 2</span>
+    <span class="turn">앙리 차례</span>
+  </section>
+  <section id="board" aria-label="6 곱하기 6 가로등 골목"></section>
+  <div id="status" role="status" aria-live="polite">건물 조각을 골라 골목에 놓아 보세요.</div>
+  <section class="side my-side" id="my-side" aria-label="내 점수">
+    <b class="me-label">나</b>
+    <span class="score" id="my-score">0점</span>
+    <small class="detail" id="my-detail">덩어리 0 · 불빛 0</small>
+    <span class="lamps" id="my-lamps" aria-label="남은 가로등">🏮 2</span>
+  </section>
+  <section id="pieces" aria-label="내 건물 조각"></section>
+  <div class="actions">
+    <button id="lamp-btn" type="button">🏮 가로등</button>
+    <button id="rot-btn" type="button">⟳ 돌리기</button>
+    <button id="flip-btn" type="button">⇋ 뒤집기</button>
+    <button id="pass-btn" type="button">쉬기</button>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="modal-card start-card">
+    <p class="eyebrow">해 질 녘, 골목의 건축가</p>
+    <h2 id="start-title">가로등 골목</h2>
+    <img class="hero-art" src="../assets/gaslight/hub-card.webp" alt="해 질 녘 가스등이 켜지는 유럽풍 골목">
+    <p class="lead">내 색 포석과 회색 칸에 건물을 세우고, 가로등 불빛이 닿는 골목을 만들어 앙리와 겨뤄 보세요.</p>
+    <div id="setup-extra"></div>
+    <button class="cta wide" id="start-btn" type="button">골목에 들어가기</button>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button>
+  </div>
+</div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+  <div class="modal-card"><p class="eyebrow">골목의 밤이 깊었습니다</p><h2 id="end-title"></h2><div id="end-score"></div><button class="cta wide" id="again-btn" type="button">다시 하기</button></div>
+</div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+  <div class="modal-card rules"><p class="eyebrow">골목 짓기 안내</p><h2 id="rules-title">가로등 골목 규칙</h2>
+    <ol>
+      <li><b>내 색과 회색 칸에만 건물을 놓아요.</b> 조각을 골라 돌리거나 뒤집고, 조각의 모든 칸이 비어 있으며 내 색 또는 회색인 곳에 놓습니다.</li>
+      <li><b>가로등은 빈 칸 어디든 세울 수 있어요.</b> 포석 색과 상관없이 놓고, 건물 대신 칸 하나를 차지합니다.</li>
+      <li><b>덩어리와 불빛이 점수예요.</b> 가장 큰 건물 덩어리의 칸 수와, 가로등 옆에 붙은 내 건물 조각의 칸 수를 더합니다.</li>
+      <li><b>상대 가로등도 내 건물을 밝혀요.</b> 조각의 건물 칸 하나라도 가로등과 상하좌우로 닿으면 그 조각 전체가 불빛 점수를 얻습니다.</li>
+      <li><b>연달아 쉬면 게임이 끝나요.</b> 점수가 높은 쪽이 이깁니다. 비기면 남은 조각 칸 수가 적은 쪽, 그것도 같으면 나중에 두는 앙리가 이겨요(먼저 두는 쪽이 유리해서).</li>
+    </ol>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button>
+  </div>
+</div>
+<script src="js/engine.js?v=20261204-g2"></script><script src="js/ai.js?v=20261204-g2"></script><script src="js/audio-core.js?v=20261204-g2"></script><script src="js/audio.js?v=20261204-g2"></script><script src="../js/strategy-lab-ui.js?v=20261204-g2"></script><script src="js/ui.js?v=20261204-g2"></script><script src="../js/tutorial.js?v=20261204-g2"></script><script src="js/tutorial-gaslight.js?v=20261204-g2"></script>
+</body>
+</html>
