@@ -14,6 +14,7 @@
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
   const KINDS = ['tax', 'recruit', 'march', 'build'];
+  const OPEN_KINDS = 2; // 군령 순서판: 계획 때 앞 2장 공개, 뒤 2장은 공개 때 뒤집힘
   const ROUNDS = 6, SUPPLY = 30, GRAY = 5, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
   const id = (name) => { const i = PROV.findIndex((p) => p.name === name); if (i < 0) throw new Error('구니 없음: ' + name); return i; };
   const HOME = [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']].map((l) => l.map(id));
@@ -50,7 +51,7 @@
     { id: 'merchant', name: '상인 행렬', text: '모든 가문 금 +1' },
     { id: 'plague', name: '역병', text: '병력 4 이상 구니마다 −1' },
     { id: 'ronin', name: '떠도는 무사', text: '징병 +1명' },
-    { id: 'mist', name: '짙은 안개', text: '안개 탑에 회색 큐브 +3' },
+    { id: 'mist', name: '짙은 안개', text: '안개 탑에 회색 큐브 +3 · 순서판 1장만 공개' },
     { id: 'carpenter', name: '목수 조합', text: '축성 금 −1' },
   ];
   const SEA = MAP.SEA.map(([a, b]) => (a < b ? a + ',' + b : b + ',' + a));
@@ -67,6 +68,7 @@
       if (this.clans.length !== n || new Set(this.clans).size !== n || this.clans.some((c) => !CLAN_POOL[c])) throw new Error('가문 목록');
       this.nEdicts = Math.max(4, n);
       this.draft = !!opts.draft;
+      this.kindOrder = null; this.openKinds = OPEN_KINDS;
       this.owner = Array(PROV.length).fill(null);
       this.troops = Array(PROV.length).fill(1);
       this.troops[CAPITAL] = 3;
@@ -127,6 +129,8 @@
       if (e === 'merchant') for (let p = 0; p < this.n; p++) this.gold[p]++;
       if (e === 'plague') this.owner.forEach((o, i) => { if (o !== null && this.troops[i] >= 4) { this.troops[i]--; this.reserve[o]++; eff.push(i); } });
       if (e === 'mist') for (let k = 0; k < 3; k++) this.well.push(GRAY);
+      // 이번 계절 행동 순서를 미리 뽑아 둔다. 앞 openKinds장만 계획 때 보인다.
+      this.kindOrder = this._kindOrder(); this.openKinds = e === 'mist' ? 1 : OPEN_KINDS;
       ev.push({ type: 'season', round: this.round, event: e, provs: eff });
     }
 
@@ -139,6 +143,8 @@
     }
     recruitSize(p) { return 2 + this.edictVal(p, 'recruit') + (this.event === 'ronin' ? 1 : 0); }
     buildCost(p) { return Math.max(1, BUILD_COST - this.edictVal(p, 'build') - (this.event === 'carpenter' ? 1 : 0)); }
+    // 계획 때 보이는 군령 순서판(가려진 칸은 null). 게임이 끝났거나 공개 중이면 다 보인다.
+    visibleKinds() { if (!this.kindOrder) return KINDS.map(() => null); return this.kindOrder.map((k, i) => (i < this.openKinds || this.phase === 'over' ? k : null)); }
     marchLimit() { return this.event === 'rain' ? 1 : LIMIT.march; }
     canMarch(a, b) { return NB[a].includes(b) && !(this.event === 'typhoon' && isSea(a, b)); }
 
@@ -231,7 +237,7 @@
       const plans = this.plans;
       ev.push({ type: 'reveal', plans: plans.map((pl) => pl.map((o) => ({ ...o }))) });
       const order = this.marchOrder();
-      const kinds = this._kindOrder();
+      const kinds = this.kindOrder.slice();
       this.lastOrder = kinds.slice();
       ev.push({ type: 'order', kinds: kinds.slice(), players: order.slice() });
       for (const kind of kinds) {
@@ -337,6 +343,7 @@
       const g = Object.create(DaimyoGame.prototype);
       g.n = this.n; g.seats = this.seats.slice(); g.clans = this.clans.slice(); g.nEdicts = this.nEdicts; g.draft = this.draft;
       g.draftQueue = this.draftQueue.slice();
+      g.kindOrder = this.kindOrder ? this.kindOrder.slice() : null; g.openKinds = this.openKinds;
       g.owner = this.owner.slice(); g.troops = this.troops.slice(); g.castle = this.castle.slice();
       g.gold = this.gold.slice(); g.reserve = this.reserve.slice(); g.well = this.well.slice();
       g.round = this.round; g.phase = this.phase; g.current = this.current;
@@ -350,7 +357,7 @@
     }
   }
 
-  const api = { CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

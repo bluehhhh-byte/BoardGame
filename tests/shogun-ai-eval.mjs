@@ -1,9 +1,10 @@
 // 안개의 다이묘 (Daimyo of Mist) AI v3 검증:
-// API 계약 · 숨은 정보 규칙(bid 단계 bids/plans 미접근 Proxy + pick/plan 단계 plans 미접근 Proxy + 변조 불변) ·
+// API 계약 · 숨은 정보 규칙(bid 단계 bids/plans/kindOrder 미접근 Proxy + pick/plan 단계 plans/kindOrder 미접근 Proxy + 변조 불변 + kindOrder 숨은 꼬리 순열 불변) ·
 // 결정성 · 불변성 · 전 단계 합법성(bid/pick/plan, 장마/태풍 포함) ·
 // 전술/칙령/입찰 픽스처 ·
-// [기본 AI 1(좌석 회전) + 랜덤 3] 400판(AI 승률 >= 70%) · [랜덤 1(좌석 회전) + 기본 AI 3] 400판(랜덤 승률 <= 10%) ·
-// [기본 AI 4] 400판(좌석 0 오다 / 1 우에스기 / 2 모리 / 3 시마즈 지분 승률·평균 점수 · 평균 입찰 금 · 칙령별 선점/선택 비율 · 칙령 보유자 승률 · 속도 < 80ms/판)
+// [기본 AI 1(좌석 회전) + 랜덤 3] 400판(AI 승률 >= 92%) · [랜덤 1(좌석 회전) + 기본 AI 3] 400판(랜덤 승률 <= 10%) ·
+// [기본 AI 4] 400판(좌석 0 오다 / 1 우에스기 / 2 모리 / 3 시마즈 지분 승률·평균 점수 · 평균 입찰 금 · 칙령별 선점/선택 비율 · 칙령 보유자 승률 · 속도 < 80ms/판) ·
+// [순서판 공개 절제(Ablation): 무시 AI 1(좌석 회전) + 정상 AI 3] 400판
 // 실행: node tests/shogun-ai-eval.mjs
 import { createRequire } from 'node:module';
 
@@ -30,7 +31,8 @@ function mulberry32(a) {
 const snap = (g) => JSON.stringify({
   o: g.owner, t: g.troops, c: g.castle, g: g.gold, r: g.reserve, w: g.well,
   rd: g.round, ph: g.phase, cu: g.current, pl: g.plans, s: g.scores, x: g.isOver, wn: g.winners,
-  tb: g.tiebreak, tu: g.turn, ev: g.event, bd: g.bids, ed: g.edictOf, pq: g.pickQueue, z: g._rngState,
+  tb: g.tiebreak, tu: g.turn, ev: g.event, bd: g.bids, ed: g.edictOf, pq: g.pickQueue,
+  ko: g.kindOrder, ok: g.openKinds, z: g._rngState,
 });
 
 const moveKey = (m) => JSON.stringify(m);
@@ -103,9 +105,9 @@ console.log('=== 안개의 다이묘 AI v3 검증 ===');
 }
 
 // 2. 숨은 정보 규칙(HIDDEN INFO RULE):
-//    - bid 단계: game.bids / game.plans / _rngState 미접근 Proxy + 앞선 좌석 bids 변조 불변
-//    - pick 단계: game.plans / _rngState 미접근 Proxy
-//    - plan 단계: game.plans / _rngState 미접근 Proxy + 앞선 좌석 plans 변조 불변
+//    - bid 단계: game.bids / game.plans / game.kindOrder / _rngState 미접근 Proxy + 앞선 좌석 bids 변조 불변
+//    - pick 단계: game.plans / game.kindOrder / _rngState 미접근 Proxy
+//    - plan 단계: game.plans / game.kindOrder / _rngState 미접근 Proxy + 앞선 좌석 plans 변조 불변
 {
   let cheatViolation = null;
   let bidInvarianceOk = true;
@@ -122,7 +124,7 @@ console.log('=== 안개의 다이묘 AI v3 검증 ===');
 
       const gameProxy = new Proxy(g, {
         get(target, prop, receiver) {
-          if (prop === 'plans' || prop === '_rngState' || (ph === 'bid' && prop === 'bids')) {
+          if (prop === 'plans' || prop === '_rngState' || prop === 'kindOrder' || (ph === 'bid' && prop === 'bids')) {
             cheatViolation = `${String(prop)} accessed in phase=${ph} by seat ${me} round ${g.round}`;
             throw new Error(cheatViolation);
           }
@@ -175,9 +177,95 @@ console.log('=== 안개의 다이묘 AI v3 검증 ===');
     if (cheatViolation) break;
   }
 
-  check('숨은 정보 규칙 (bid: bids/plans 차단 + 앞선 입찰 변조 불변, pick/plan: plans 차단 + 앞선 계획 변조 불변)',
+  check('숨은 정보 규칙 (bid: bids/plans/kindOrder 차단 + 앞선 입찰 변조 불변, pick/plan: plans/kindOrder 차단 + 앞선 계획 변조 불변)',
     cheatViolation === null && bidInvarianceOk && planInvarianceOk && checkedBid > 0 && checkedPick > 0 && checkedPlan > 0,
     cheatViolation || `bid ${checkedBid}회 · pick ${checkedPick}회 · plan ${checkedPlan}회 통과`);
+}
+
+// 2b. 숨은 정보 규칙 (순서판 꼬리 순열 불변): 여러 중반 상태(bid/pick/plan, 일반 openKinds=2 및 짙은 안개 openKinds=1 포함)에서
+//     kindOrder[openKinds..] 를 임의로 치환해도 같은 RNG 시드에서 AI.choose 출력이 완전히 동일해야 한다.
+{
+  function allPerms(arr) {
+    if (arr.length <= 1) return [arr.slice()];
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const rest = arr.slice(0, i).concat(arr.slice(i + 1));
+      for (const p of allPerms(rest)) out.push([arr[i]].concat(p));
+    }
+    return out;
+  }
+
+  let tailInvariantOk = true;
+  let statesChecked = 0;
+  let permsChecked = 0;
+  let mistStatesChecked = 0;
+  const phasesChecked = new Set();
+
+  for (let seed = 30; seed < 42; seed++) {
+    const g = new DaimyoGame({ seed });
+    const r = mulberry32(seed * 41 + 9);
+    // 중반(2~5R)까지 랜덤/AI 혼합 진행하며 bid/pick/plan 상태 수집
+    let steps = 0;
+    while (!g.isOver && steps++ < 55) {
+      if (g.round >= 2 && g.round <= 5 && Array.isArray(g.kindOrder) && g.openKinds < g.kindOrder.length) {
+        const shouldCheck = (steps % 4 === 0) || (g.event === 'mist' && g.current === 0);
+        if (shouldCheck) {
+          statesChecked++;
+          phasesChecked.add(g.phase);
+          if (g.openKinds === 1) mistStatesChecked++;
+          const prefix = g.kindOrder.slice(0, g.openKinds);
+          const tail = g.kindOrder.slice(g.openKinds);
+          const rngSeed = 7777 + seed * 97 + steps;
+          const baseMove = AI.choose(g, mulberry32(rngSeed));
+          const baseKey = moveKey(baseMove);
+          const tailPerms = allPerms(tail);
+          for (let ti = 0; ti < tailPerms.length; ti++) {
+            const gAlt = g.clone();
+            gAlt.kindOrder = prefix.concat(tailPerms[ti]);
+            const altMove = AI.choose(gAlt, mulberry32(rngSeed));
+            permsChecked++;
+            if (moveKey(altMove) !== baseKey) {
+              tailInvariantOk = false;
+            }
+          }
+        }
+      }
+      g.play(steps % 2 === 0 ? AI.choose(g, r) : AI.randomPlan(g, r));
+    }
+  }
+
+  // 짙은 안개(openKinds=1) 명시 상태도 추가 검증 (6개 꼬리 순열 전부)
+  {
+    const gMist = new DaimyoGame({ seed: 999, events: false });
+    gMist.round = 3;
+    gMist.event = 'mist';
+    gMist.openKinds = 1;
+    gMist.kindOrder = ['march', 'tax', 'recruit', 'build'];
+    for (const ph of ['bid', 'pick', 'plan']) {
+      const gCur = gMist.clone();
+      if (ph === 'pick') {
+        gCur.phase = 'pick'; gCur.pickQueue = [0, 1, 2, 3]; gCur.edictOf = [null, null, null, null]; gCur.current = 0;
+      } else if (ph === 'plan') {
+        setPlanState(gCur, [1, 2, 3, 0], 'mist');
+        gCur.openKinds = 1;
+        gCur.kindOrder = ['march', 'tax', 'recruit', 'build'];
+      }
+      statesChecked++;
+      mistStatesChecked++;
+      phasesChecked.add(ph);
+      const baseKey = moveKey(AI.choose(gCur, mulberry32(4242 + ph.length)));
+      for (const tp of allPerms(['tax', 'recruit', 'build'])) {
+        const gAlt = gCur.clone();
+        gAlt.kindOrder = ['march'].concat(tp);
+        permsChecked++;
+        if (moveKey(AI.choose(gAlt, mulberry32(4242 + ph.length))) !== baseKey) tailInvariantOk = false;
+      }
+    }
+  }
+
+  check('숨은 정보 규칙 (kindOrder[openKinds..] 꼬리 순열 불변 — bid/pick/plan, 일반+짙은 안개)',
+    tailInvariantOk && statesChecked >= 20 && mistStatesChecked >= 3 && phasesChecked.size === 3,
+    `상태 ${statesChecked}건(안개 ${mistStatesChecked}건) · 순열 ${permsChecked}회 · 단계 ${[...phasesChecked].join('/')}`);
 }
 
 // 3. 결정성 및 불변성 (bid / pick / plan 전 단계)
@@ -385,7 +473,7 @@ const aiFracRate1v3 = aiFracWins1v3 / GAMES;
 
 check('전 단계(bid·pick·plan) 합법 수만 선택 (AI · randomPlan 전원)', illegal === 0, `${movesChecked}회 검사, 불법 ${illegal}건`);
 check('game 상태 불변 (변이 없음)', mutated === 0, `변이 ${mutated}건`);
-check(`[기본 AI 1 + 랜덤 3] 기본 AI 승률(공동승 포함) >= 70% (${GAMES}판, 좌석 회전)`, aiWinRate1v3 >= 0.70,
+check(`[기본 AI 1 + 랜덤 3] 기본 AI 승률(공동승 포함) >= 92% (${GAMES}판, 좌석 회전)`, aiWinRate1v3 >= 0.92,
   `AI ${(aiWinRate1v3 * 100).toFixed(2)}% (단독 ${aiSoloWins1v3}, 공동포함 ${aiAnyWins1v3}, 지분 ${(aiFracRate1v3 * 100).toFixed(2)}% | 평균 점수 AI ${(aiScore1v3 / GAMES).toFixed(2)} vs 랜덤 ${(randScore1v3 / GAMES).toFixed(2)}, ${elapsed1AI}ms)`);
 
 // 6. [randomPlan 1(좌석 회전) + 기본 AI 3] 400판 — 랜덤 승률 <= 10%
@@ -533,6 +621,46 @@ if (domEdicts.length > 0) {
 
 const base4pPass = pass;
 const base4pTotal = pass + fail;
+
+// 7b. 순서판 공개 절제(Ablation): 공개 접두사 무시 AI(visibleKinds -> all null) 1명(좌석 회전) vs 정상 AI 3명, 400판
+const ABLATION_GAMES = 400;
+let ablSeatShare = 0, infSeatShare = 0;
+let ablScoreSum = 0, infScoreSum = 0;
+const blindView = (g) => new Proxy(g, {
+  get(target, prop, receiver) {
+    if (prop === 'visibleKinds') return () => [null, null, null, null];
+    if (prop === 'openKinds') return 0;
+    const val = Reflect.get(target, prop, receiver);
+    return typeof val === 'function' ? val.bind(target) : val;
+  },
+});
+const tAbl = Date.now();
+for (let s = 0; s < ABLATION_GAMES; s++) {
+  const ablSeat = s % 4;
+  const g = new DaimyoGame({ seed: 200000 + s });
+  const rng = mulberry32(s * 53 + 17);
+  let guard = 0;
+  while (!g.isOver && guard++ < 120) {
+    const p = g.current;
+    const move = p === ablSeat ? AI.choose(blindView(g), rng) : AI.choose(g, rng);
+    g.play(move);
+  }
+  const share = 1 / g.winners.length;
+  for (const w of g.winners) {
+    if (w === ablSeat) ablSeatShare += share;
+    else infSeatShare += share / 3;
+  }
+  ablScoreSum += g.scores[ablSeat];
+  for (let p = 0; p < 4; p++) if (p !== ablSeat) infScoreSum += g.scores[p] / 3;
+}
+const elapsedAbl = Date.now() - tAbl;
+const ablRate = ablSeatShare / ABLATION_GAMES;
+const infRate = infSeatShare / ABLATION_GAMES;
+const ablDiffPp = (infRate - ablRate) * 100;
+console.log(`  ℹ [순서판 공개 절제(Ablation), ${ABLATION_GAMES}판] 정상 AI 좌석 지분 ${(infRate * 100).toFixed(2)}% vs 순서판 무시 AI ${(ablRate * 100).toFixed(2)}% (${ablDiffPp >= 0 ? '+' : ''}${ablDiffPp.toFixed(2)}pp | 평균 점수 정상 ${(infScoreSum / ABLATION_GAMES).toFixed(2)} vs 무시 ${(ablScoreSum / ABLATION_GAMES).toFixed(2)}, ${elapsedAbl}ms)`);
+check(`순서판 공개 절제(Ablation): 정상 AI 지분 >= 무시 AI − 3pp (${ABLATION_GAMES}판, 좌석 회전)`,
+  infRate >= ablRate - 0.03,
+  `정상 ${(infRate * 100).toFixed(2)}% vs 무시 ${(ablRate * 100).toFixed(2)}% (${ablDiffPp >= 0 ? '+' : ''}${ablDiffPp.toFixed(2)}pp)`);
 
 // 8. 다인원(3인·5인 역사 배치) 및 4인 거점 고르기(draft) 확장 검증
 function evalVariantMode({ label, players, draft, games = 200, seedBase }) {
@@ -695,7 +823,7 @@ function evalVariantMode({ label, players, draft, games = 200, seedBase }) {
       const before = snap(g);
       const proxy = new Proxy(g, {
         get(target, prop, receiver) {
-          if (prop === 'plans' || prop === 'bids' || prop === '_rngState') {
+          if (prop === 'plans' || prop === 'bids' || prop === '_rngState' || prop === 'kindOrder') {
             homeHiddenOk = false;
             throw new Error(`home hidden access: ${String(prop)}`);
           }

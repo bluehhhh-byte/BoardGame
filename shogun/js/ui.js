@@ -83,7 +83,7 @@
   const orderAt = (i) => draft.find((o) => o.prov === i);
   const countKind = (k, except) => draft.filter((o) => o.kind === k && o.prov !== except).length;
   const S = () => view || game;
-  const snapshot = (g) => ({ round: g.round, order: g.marchOrder(), owner: g.owner.slice(), troops: g.troops.slice(), castle: g.castle.slice(), gold: g.gold.slice(), reserve: g.reserve.slice(), well: g.well.slice(), scores: g.scores.slice() });
+  const snapshot = (g) => ({ round: g.round, order: g.marchOrder(), owner: g.owner.slice(), troops: g.troops.slice(), castle: g.castle.slice(), gold: g.gold.slice(), reserve: g.reserve.slice(), well: g.well.slice(), scores: g.scores.slice(), openKinds: g.openKinds });
   const seasonName = (r) => `${r <= 3 ? 1 : 2}년 · ${SEASON[(r - 1) % 3]}`;
 
   // ---------- 카메라 ----------
@@ -233,10 +233,13 @@
     $('season-name').textContent = game.isOver && !view ? '천하 결산' : seasonName(view ? view.round : game.round);
     const evx = game.event ? EVT(game.event) : null;
     $('season-sub').innerHTML = (evx ? `<span class="ev-chip" title="${evx.text}">${EVICON[evx.id]} ${evx.name}</span>` : '') + phaseLabel + ((view ? view.round : game.round) % 3 === 0 && !game.isOver ? ' · 이번 계절 끝에 결산' : '');
-    const kinds = track ? track.kinds : null;
+    // 군령 순서판: 계획 중엔 앞 openKinds장이 보이고, 공개 중엔 실행한 카드까지 + 미리 보이던 카드
+    const live = !!(track && track.live);
+    const kinds = live ? track.kinds : (game.isOver && track ? track.kinds : game.visibleKinds());
     $('order-track').innerHTML = [0, 1, 2, 3].map((k) => {
-      const open = track && k < track.open, kd = kinds && kinds[k];
-      return `<div class="ot${open ? ' open' : ''}${track && k === track.open - 1 && track.live ? ' now' : ''}"><i class="no">${k + 1}</i><div class="bk">?</div>` +
+      const kd = kinds && kinds[k];
+      const open = live ? (k < track.open || k < (track.known || 0)) : !!kd;
+      return `<div class="ot${open ? ' open' : ' hid'}${live && k === track.open - 1 ? ' now' : ''}"><i class="no">${k + 1}</i><div class="bk">?</div>` +
         `<div class="fc" style="${kd ? `background-image:url('assets/card-${kd}.webp')` : ''}"><span>${kd ? KIND[kd] : ''}</span></div></div>`;
     }).join('');
     // 탑
@@ -480,7 +483,7 @@
     $('edicts').className = 'edicts n' + g.nEdicts; $('bids').className = 'bids n' + g.n;
     $('ct-event').innerHTML = evx ? `${EVICON[evx.id]} ${evx.name}: ${evx.text}` : '평온한 계절';
     const pickable = g.phase === 'pick' && g.current === ME && !spectate && !!pickResolve;
-    $('edicts').innerHTML = E.EDICTS.map((ed, k) => {
+    $('edicts').innerHTML = E.EDICTS.slice(0, g.nEdicts).map((ed, k) => {
       const h = g.edictOf.indexOf(k);
       return `<button type="button" class="edict${h >= 0 ? ' taken' : ''}${pickable && h < 0 ? ' pick' : ''}" data-k="${k}"${pickable && h < 0 ? '' : ' disabled'}>` +
         `<i class="no">${k + 1}</i><span class="ic">${EICON[k]}</span><b>${ed.name}</b><small>${ed.text}</small>` +
@@ -537,7 +540,8 @@
     await auction(); if (my !== token) return;
     busy = false; phaseLabel = '계획'; render();
     if (spectate) { busy = true; render(); await aiPlans(my); return; }
-    banner(`${seasonName(game.round)} — 내 구니에 카드를 놓으세요`, 1400);
+    const vk = game.visibleKinds();
+    banner(`${seasonName(game.round)} — 순서판 ${vk.map((k, n) => `${n + 1}.${k ? KIND[k] : '?'}`).join(' ')}<br><small>보이는 칸을 보고 군령을 놓으세요</small>`, 1900);
     await tweenCam(homeCam(), 500);
   }
 
@@ -549,7 +553,8 @@
     $('lg-title').textContent = '세력 저울 · 실시간'; $('feed').innerHTML = '';
     const reveal = ev.find((e) => e.type === 'reveal');
     shown = reveal ? reveal.plans : null;
-    track = { kinds: null, open: 0, live: true };
+    const oe = ev.find((e) => e.type === 'order');
+    track = { kinds: oe ? oe.kinds : null, known: pre.openKinds || 0, open: 0, live: true };
     lastProv = []; render();
     sfx('reveal'); banner('공개! 모두의 행동 카드', 1100); say('모두의 카드가 뒤집혔어요');
     await tweenCam(allCam(), 500); await wait(900); if (my !== token) return;
@@ -558,7 +563,8 @@
       const e = ev[i++];
       if (e.type === 'order') { track.kinds = e.kinds; view.order = e.players; render(); continue; }
       if (e.type === 'card') {
-        track.open++; phaseLabel = `행동 ${track.open}/4 · ${KIND[e.kind]}`; render(); sfx('flip');
+        const wasKnown = track.open < (track.known || 0);
+        track.open++; phaseLabel = `행동 ${track.open}/4 · ${KIND[e.kind]}${wasKnown ? '' : ' (숨은 칸 공개!)'}`; render(); sfx('flip');
         const bc = $('big-card'); bc.style.backgroundImage = `url('assets/card-${e.kind}.webp')`; bc.innerHTML = `<span>${track.open}. ${KIND[e.kind]}</span>`;
         $('flip').hidden = false; bc.style.animation = 'none'; void bc.offsetWidth; bc.style.animation = '';
         say(`<b>${track.open}번째 행동: ${KIND[e.kind]}</b> — 차례 순서대로 모두 실행`);

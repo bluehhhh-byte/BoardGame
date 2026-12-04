@@ -23,7 +23,7 @@ const rig = (g, draws) => {
     return want.slice();
   };
 };
-const fixOrder = (g, kinds) => { g._kindOrder = () => kinds.slice(); };
+const fixOrder = (g, kinds) => { g._kindOrder = () => kinds.slice(); g.kindOrder = kinds.slice(); };
 // 규칙 픽스처용: 공매·칙령을 건너뛰고(효과 없는 상태) 계획 단계로. turn = 이번 계절 차례.
 const toPlan = (g, turn) => { if (g.phase !== 'bid') return g; g.phase = 'plan'; g.current = 0; g.edictOf = Array(g.n).fill(null); if (turn) g.turn = turn.slice(); return g; };
 const runRound = (g, plans, turn) => { toPlan(g, turn); let ev = []; for (let p = 0; p < g.n; p++) ev = g.play(P(plans[p] || [])); return ev; };
@@ -331,6 +331,28 @@ function randomPlan(g, rng) {
     g.play({ type: 'home', prov: f[Math.floor(rng() * f.length)] });
   }
   check('끝나면 가문마다 3곳·병력 9·예비 21·공매 시작', g.phase === 'bid' && g.seats.every((p) => g.provCount(p) === 3 && g.reserve[p] === SUPPLY - 9) && g.seats.every((p) => total(g, p) === SUPPLY) && p0 === g.tiebreak[0]);
+}
+
+// 17. 군령 순서판: 앞 2장 공개
+{
+  const g = new DaimyoGame({ seed: 21, events: false });
+  const vis = g.visibleKinds();
+  check('순서판: 계절 시작에 4장 뽑고 앞 2장만 보임', g.kindOrder.length === 4 && new Set(g.kindOrder).size === 4 && vis[0] === g.kindOrder[0] && vis[1] === g.kindOrder[1] && vis[2] === null && vis[3] === null);
+  const want = g.kindOrder.slice();
+  for (let p = 0; p < 4; p++) g.play({ type: 'bid', gold: 0 });
+  while (g.phase === 'pick') g.play({ type: 'edict', edict: g.freeEdicts()[0] });
+  check('공매 뒤에도 순서판 그대로', g.kindOrder.join() === want.join() && g.visibleKinds()[2] === null);
+  let ev = []; for (let p = 0; p < 4; p++) ev = g.play({ type: 'plan', orders: [] });
+  const ord = ev.find((e) => e.type === 'order'), cards = ev.filter((e) => e.type === 'card').map((e) => e.kind);
+  check('공개 때 뽑아 둔 순서대로 실행', ord && ord.kinds.join() === want.join() && cards.join() === want.join());
+  check('다음 계절은 새 순서판', g.round === 2 && g.kindOrder.length === 4 && g.visibleKinds().filter(Boolean).length === 2);
+  const m = new DaimyoGame({ seed: 21 }); m.eventDeck[1] = 'mist';
+  for (let p = 0; p < 4; p++) m.play({ type: 'bid', gold: 0 });
+  while (m.phase === 'pick') m.play({ type: 'edict', edict: m.freeEdicts()[0] });
+  for (let p = 0; p < 4; p++) m.play({ type: 'plan', orders: [] });
+  check('짙은 안개: 순서판 1장만 공개', m.event === 'mist' && m.openKinds === 1 && m.visibleKinds().filter(Boolean).length === 1);
+  const d = new DaimyoGame({ seed: 3, draft: true });
+  check('거점 고르기 중엔 순서판 없음', d.visibleKinds().every((k) => k === null));
 }
 
 let bad = 0;

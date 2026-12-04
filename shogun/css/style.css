@@ -366,3 +366,8 @@ body.dm-tut-watch .bgt-root { display: none !important; }
 .bids.n5 { grid-template-columns: repeat(5, 1fr); gap: 3px; }
 .bids.n5 .bid img { width: 30px; height: 30px; }
 .bids.n5 .bid b { font-size: 9.5px; letter-spacing: -.4px; white-space: nowrap; }
+/* 군령 순서판: 숨은 칸은 안개 */
+.ot.hid .bk { background: radial-gradient(circle at 50% 60%, #cfd6dccc, #6f7a8299 55%, #1b1512 90%), #1b1512 url('../assets/card-back.webp') center/cover; color: #fff; text-shadow: 0 0 4px #000; }
+.ot.open:not(.now) .fc span { background: #000c; }
+/* 상단 룰북 버튼(글자) — 공용 옆 탭 대신 */
+.ibtn.txt { flex: 0 0 auto; width: auto; padding: 0 9px; font: 800 12px/1 "Gowun Batang", serif; letter-spacing: .02em; white-space: nowrap; }

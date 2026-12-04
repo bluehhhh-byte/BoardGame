@@ -1,4 +1,4 @@
-// 안개의 다이묘 v2 — 인게임 튜토리얼 (공용 엔진: ../js/tutorial.js)
+// #24 쇼군 — 인게임 튜토리얼 (공용 엔진: ../js/tutorial.js)
 // 행동 순서와 탑 결과를 정해 둔 연습 판(3계절)을 실제 엔진/화면으로 진행한다.
 //   ① 지도·가문·지방 ② 카드 놓기 ③ 진군 ④ 행동 순서 펼치기 ⑤ 안개 탑 ⑥ 축성 ⑦ 결산
 (function () {
@@ -35,8 +35,8 @@
     e.preventDefault();
   }
 
-  // 탑 대본: 전투마다 나올 색(4 = 회색 낭인). 행동 순서 대본: 계절별.
-  const DRAWS = [[0, 4, 4], [0, 0, 0, 0, 0]];
+  // 탑 대본: 전투마다 나올 색(E.GRAY = 회색 낭인). 행동 순서 대본: 계절별.
+  const DRAWS = [[0, E.GRAY, E.GRAY], [0, 0, 0, 0, 0]];
   const ORDER = { 1: ['recruit', 'tax', 'march', 'build'], 2: ['build', 'march', 'recruit', 'tax'] };
   function practiceGame() {
     const g = new E.DaimyoGame({ seed: 25, events: false });
@@ -54,6 +54,7 @@
       return out;
     };
     g._kindOrder = function () { return ORDER[this.round] ? ORDER[this.round].slice() : E.DaimyoGame.prototype._kindOrder.call(this); };
+    g.kindOrder = g._kindOrder(); // 첫 계절 순서판도 대본대로
     return g;
   }
 
@@ -137,8 +138,8 @@
       waitFor: () => has((o) => o.prov === P.mino && o.kind === 'march' && o.to === P.omi && o.n === 2) && !UI.getMarch(),
     },
     {
-      target: ['.season', '#confirm-btn'], mode: 'wait', title: '④ 행동 순서가 펼쳐져요',
-      text: '<p>위쪽 <strong>카드 4장</strong>이 이번 계절의 행동 순서예요. 확정하면 모두의 카드가 뒤집히고, 순서 카드가 <strong>한 장씩 무작위로</strong> 펼쳐지며 그 행동을 모두가 실행해요.</p>' +
+      target: ['.season', '#confirm-btn'], mode: 'wait', title: '④ 군령 순서판',
+      text: '<p>위쪽 <strong>카드 4장</strong>이 이번 계절 행동 순서예요. <strong>앞 2장은 미리 보이고</strong>(징병 → 징세), 뒤 2장은 안개에 가려 있다가 공개 때 뒤집혀요. 펼쳐지는 순서대로 그 행동을 모두가 실행해요.</p>' +
             '<p>같은 행동끼리는 가문 그림의 <strong>번호 순</strong>(점수 낮은 쪽 먼저). 공개 중엔 아래 <strong>세력 저울</strong>이 경제·군사·문화 몫을 실시간으로 보여 줘요. <strong>계획 확정</strong>!</p>',
       hint: '<strong>계획 확정</strong> → 공개 연출 감상',
       onEnter: () => setLock(['#confirm-btn']),
@@ -201,7 +202,7 @@
           '<p style="margin:4px 0">칙령 공매는 <strong>금 vs 차례·효과</strong>의 거래예요. 먼저 움직이고 싶은 계절엔 금을 걸어요.</p>' +
           '<ul style="margin:0;padding-left:18px">' +
           '<li>결산은 <strong>1년(3계절)마다</strong> 두 번, 2년째 가을 뒤 끝</li>' +
-          '<li>행동 순서는 매 계절 <strong>무작위</strong> — 징병보다 진군이 먼저 나올 수도 있어요</li>' +
+          '<li>행동 순서는 매 계절 새로 뽑아요. <strong>앞 2장만 미리 보이고</strong> 뒤 2장은 공개 때 — 짙은 안개 땐 1장만 보여요</li>' +
           '<li>탑엔 큐브가 <strong>걸려 남아요</strong>. 결산 때 비워져 주인에게 돌아가요</li>' +
           '<li>위쪽 <strong>📈</strong>(또는 세력 저울)을 누르면 경제·군사·문화 <strong>시세 그래프</strong>와 등락을 볼 수 있어요</li>' +
           '<li>시작 화면의 <strong>AI끼리 관전하기</strong>로 AI 넷의 판을 구경할 수 있어요</li></ul>';
