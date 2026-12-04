@@ -41,3 +41,7 @@ li{border-bottom:1px solid var(--line)}
 .sub{overflow-wrap:anywhere}
 .search input{min-width:0}
 html,body{overflow-x:hidden}
+.chapter{display:flex;justify-content:space-between;align-items:baseline;padding:26px 2px 8px;border-bottom:1px solid var(--line);font-family:'Noto Serif KR',serif;font-weight:600;font-size:14px;color:var(--accent)}
+.chapter span:last-child{font-family:Pretendard,sans-serif;font-weight:400;font-size:12px;color:var(--mute)}
+.genre{color:var(--accent);opacity:.85}
+.side{white-space:nowrap}

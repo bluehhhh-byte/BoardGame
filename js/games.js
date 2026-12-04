@@ -27,3 +27,15 @@ window.GAMES=[
 [24,'shogun','쇼군',3,5,30,['전쟁'],'동시에 계획하고 큐브 타워로 싸운다'],
 [25,'daimyo','안개의 다이묘',4,4,25,['전쟁'],'행동을 미리 짜두고 안개 속에서 충돌한다'],
 ].map(([no,id,name,min,max,min_,tags,line])=>({no,id,name,min,max,time:min_,tags,line,img:`assets/${id}/hub-card.${id==='shogun'?'jpg':'webp'}`}));
+
+// 차례의 장(章). 순서대로 묶어 보여 준다.
+window.GENRES=[
+  ['주사위·블러핑',['las-vegas','liars-dice','triad']],
+  ['경매',['high-society','modern-art']],
+  ['카드',['tichu','cactus','tide','plaza']],
+  ['타일·퍼즐',['carcassonne','azul','garden','harbor']],
+  ['영역·추상전략',['othello','rose-king','lantern','koi','isle','gaslight','bridge']],
+  ['엔진·일꾼',['splendor','star','dune']],
+  ['전쟁',['shogun','daimyo']],
+];
+window.GENRES.forEach(([genre,ids])=>ids.forEach(id=>{window.GAMES.find(g=>g.id===id).genre=genre}));

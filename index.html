@@ -7,14 +7,14 @@
 <meta name="description" content="브라우저에서 바로 여는 보드게임 25종. AI와 한 판.">
 <meta property="og:title" content="보드게임 서재">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#15130f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><rect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%2315130f%27/><circle cx=%2750%27 cy=%2750%27 r=%2722%27 fill=%27%23f6f1e7%27/></svg>">
-<script>try{var t=localStorage.getItem('bg_theme_v2');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>var t;try{t=localStorage.getItem('bg_theme_v2');}catch(e){}document.documentElement.setAttribute('data-theme',t||'ink')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="css/home.css?v=20261205-v2">
+<link rel="stylesheet" href="css/home.css?v=20261205-v3">
 </head>
 <body>
 <div class="wrap">
@@ -34,14 +34,14 @@
     <div class="toc-head">
       <h2>차례</h2>
       <span class="meta"><span id="shown"></span>
-        <select id="sort" aria-label="정렬"><option value="no">번호순</option><option value="name">가나다순</option><option value="new">최근 추가순</option><option value="short">짧은 게임부터</option></select>
+        <select id="sort" aria-label="정렬"><option value="genre">장르별</option><option value="no">번호순</option><option value="name">가나다순</option><option value="new">최근 추가순</option><option value="short">짧은 게임부터</option></select>
       </span>
     </div>
     <ol id="list"></ol>
   </main>
   <p class="foot"><a href="https://github.com/bluehhhh-byte/BoardGame" style="color:inherit">GitHub</a></p>
 </div>
-<script src="js/games.js?v=20261205-v2"></script>
-<script src="js/home.js?v=20261205-v2"></script>
+<script src="js/games.js?v=20261205-v3"></script>
+<script src="js/home.js?v=20261205-v3"></script>
 </body>
 </html>
