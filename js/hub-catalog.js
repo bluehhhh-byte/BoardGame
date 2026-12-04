@@ -5,7 +5,15 @@
   const empty = document.getElementById('game-empty');
   if (!grid || !search || !count || !empty) return;
 
-  const cards = [...grid.querySelectorAll('.shelf-card')].map(card => {
+  const cards = [...grid.querySelectorAll('.shelf-card')].map((card, index) => {
+    const artwork = card.querySelector('.card-art-stage');
+    if (artwork) {
+      const number = document.createElement('span');
+      number.className = 'catalog-number';
+      number.textContent = String(index + 1).padStart(2, '0');
+      number.setAttribute('aria-hidden', 'true');
+      artwork.append(number);
+    }
     const title = card.querySelector('.card-game-title')?.textContent || '';
     const english = card.querySelector('.card-en-title')?.textContent || '';
     const specs = card.querySelector('.card-specs-row')?.textContent || '';

@@ -84,3 +84,71 @@ body { background:var(--catalog-paper); color:var(--catalog-ink); }
   .catalog-filter { padding:0 12px; font-size:13px; }
   .card-specs-row { font-size:11px; }
 }
+
+/* Second edition: stronger identity and consistent catalog rows. */
+:root { --catalog-ink:#18263b; --catalog-muted:#5b6773; --catalog-line:#d8d6cf; --catalog-paper:#f7f4ee; --catalog-card:#fffefa; --catalog-accent:#c34f30; }
+body { background:var(--catalog-paper); }
+.hub-header { background:rgba(255,254,250,.96); border-bottom-color:var(--catalog-line); }
+.brand-icon { background:var(--catalog-ink); border-radius:12px; }
+.brand-kicker { color:var(--catalog-accent); letter-spacing:.19em; }
+.brand-title { font-size:18px; letter-spacing:-.04em; }
+.live-dot { background:var(--catalog-accent); }
+.launcher-hero { position:relative; max-width:1064px; margin:24px auto 28px; padding:48px 52px 50px; border-radius:22px; background:var(--catalog-ink); overflow:hidden; }
+.launcher-hero::before { content:""; position:absolute; width:260px; height:260px; right:-55px; top:-100px; border:1px solid rgba(255,255,255,.17); border-radius:50%; box-shadow:0 0 0 42px rgba(255,255,255,.035),0 0 0 91px rgba(255,255,255,.025); pointer-events:none; }
+.hero-eyebrow { color:#f2ae8b; }
+.hero-heading { color:#fffaf1; font-size:clamp(42px,6vw,72px); line-height:1.05; }
+.hero-heading-dot { color:#f5a46b; }
+.hero-sub { color:#d6dce0; max-width:550px; }
+.catalog-tools { padding-top:0; border-top:0; }
+.catalog-search-label { color:var(--catalog-ink); font-size:15px; }
+.catalog-search-wrap { height:58px; border:1.5px solid #b8bdc0; background:#fff; box-shadow:0 3px 0 rgba(24,38,59,.045); }
+.catalog-search-wrap:focus-within { border-color:var(--catalog-accent); outline-color:var(--catalog-accent); }
+.catalog-filters { gap:9px; padding-top:17px; padding-bottom:28px; }
+.catalog-filter { border-color:#c7c6c2; background:#fffefa; font-weight:650; }
+.catalog-filter:hover { background:#fbebe4; }
+.catalog-filter.is-active { background:var(--catalog-ink); border-color:var(--catalog-ink); }
+.catalog-list-heading { margin:26px 0 16px; }
+.catalog-list-heading h3 { font-size:25px; }
+.catalog-list-heading output { color:var(--catalog-accent); font-weight:700; }
+.game-shelf-grid { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:12px; }
+.shelf-card { position:relative; grid-template-columns:100px minmax(0,1fr); min-height:154px; border-color:#d6d5cf; border-radius:15px; background:var(--catalog-card); box-shadow:0 2px 0 rgba(24,38,59,.035); }
+.shelf-card:hover { border-color:#b97c67; background:#fff; }
+.card-art-stage { min-height:154px; border-right-color:#ddd8d0; }
+.stage-photo { filter:saturate(.9); }
+.card-content { display:grid; grid-template-rows:auto auto 1fr auto; align-content:start; padding:16px 18px 13px; }
+.card-game-title { font-size:20px; font-weight:800; color:var(--catalog-ink); }
+.card-en-title { color:#8a6f62; font-size:11px; font-weight:650; }
+.card-specs-row { margin-top:8px; color:#526271; font-size:12px; }
+.card-control-bar { align-self:end; margin:0; padding-top:11px; }
+.btn-primary-play { background:var(--catalog-ink); }
+.btn-primary-play:hover { background:#304665; }
+.catalog-details-toggle { color:#9c3d24; }
+.catalog-number { position:absolute; z-index:4; top:8px; left:8px; display:grid; place-items:center; width:28px; height:28px; border-radius:7px; background:#fffaf1; color:#8b3a25; font-size:11px; font-weight:850; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+.shelf-card.is-expanded { grid-template-columns:150px minmax(0,1fr); }
+.shelf-card.is-expanded .card-content { display:flex; }
+.shelf-card.is-expanded .card-control-bar { align-self:stretch; margin-top:auto; }
+.roadmap-shelf-card { margin-top:46px; }
+.hub-footer { background:var(--catalog-ink); color:#e6e9e9; }
+.footer-links a { color:#f1b291; }
+@media (max-width:740px) {
+  .hub-header { padding:10px 18px; }
+  .launcher-hero { margin:14px 18px 25px; padding:32px 24px 35px; border-radius:18px; }
+  .launcher-hero::before { width:190px; height:190px; right:-90px; top:-65px; }
+  .hero-heading { font-size:clamp(40px,11vw,56px); }
+  .hero-sub { font-size:14px; line-height:1.65; }
+  .catalog-filters { flex-wrap:nowrap; overflow-x:auto; margin-right:-18px; padding-right:18px; scrollbar-width:none; scroll-snap-type:x proximity; }
+  .catalog-filters::-webkit-scrollbar { display:none; }
+  .catalog-filter { flex:none; scroll-snap-align:start; }
+  .game-shelf-grid { grid-template-columns:1fr; }
+  .shelf-card { grid-template-columns:88px minmax(0,1fr); min-height:148px; }
+  .card-art-stage { min-height:148px; }
+  .card-content { padding:13px 15px 12px; }
+  .card-game-title { font-size:19px; }
+  .shelf-card.is-expanded { grid-template-columns:88px minmax(0,1fr); }
+}
+@media (max-width:360px) {
+  .shelf-card { grid-template-columns:74px minmax(0,1fr); }
+  .shelf-card.is-expanded { grid-template-columns:74px minmax(0,1fr); }
+  .card-game-title { font-size:17px; }
+  .card-content { padding:12px; }
+}
