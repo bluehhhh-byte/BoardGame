@@ -91,6 +91,10 @@
     .stage-gaslight.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-gaslight.has-photo .card-stage-kicker, .stage-gaslight.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-gaslight { background: rgba(250,200,110,.22); border: 1px solid rgba(250,220,160,.6); color: #fff6e0; }
+    .stage-harbor { background: radial-gradient(80% 70% at 50% 35%, rgba(150,200,210,.28) 0%, rgba(150,200,210,0) 70%), linear-gradient(180deg, #24414a 0%, #0c1a20 100%); border-bottom: 1px solid rgba(170,215,225,.45); }
+    .stage-harbor.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-harbor.has-photo .card-stage-kicker, .stage-harbor.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-harbor { background: rgba(150,200,210,.22); border: 1px solid rgba(180,225,235,.6); color: #eafaff; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -117,7 +121,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>21개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>22개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -1421,6 +1425,48 @@
           </div>
         </div>
       </article>
+
+      <article class="shelf-card" id="card-harbor">
+        <div class="card-art-stage stage-harbor">
+          <span class="card-stage-kicker kicker-harbor">#22 HARBOR GUILDS</span>
+          <span class="card-stage-specs">3인 · 20분</span>
+          <img class="stage-photo" src="assets/harbor/hub-card.webp" alt="안개 낀 옛 항구 부두에 깃발 단 상회 건물과 범선, 등대가 보이는 항구 상회 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">항구 상회</h3>
+            <span class="card-en-title">Harbor Guilds</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 3인 (나 + AI 2)</span>
+            <span>⏱️ 20분</span>
+            <span>⚖️ 보통 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            부두 타일을 놓아 <strong>상회</strong>를 세우고 키워요. 지분을 사 모았다가 큰 상회가 작은 상회를 <strong>흡수</strong>할 때 <strong>주주 보너스</strong>를 챙기세요. 끝에 돈이 가장 많은 상인이 승리!
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#타일놓기</span>
+            <span class="chip">#지분투자</span>
+            <span class="chip">#독자게임</span>
+            <span class="chip">#3인</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="harbor/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="harbor/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="harbor" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -1537,12 +1583,13 @@
         <a href="plaza/">#19 모자이크 광장</a>
         <a href="dune/">#20 사막 대상</a>
         <a href="gaslight/">#21 가로등 골목</a>
+        <a href="harbor/">#22 항구 상회</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-g1"></script>
+  <script src="js/hub.js?v=20261204-h1"></script>
 </body>
 </html>

@@ -1,0 +1,10 @@
+# Harbor Guilds 이미지 프롬프트
+
+WebP 변환 전 원본 PNG는 `harbor/_src/`에 보관합니다. 이미지 생성 원본은 각 PNG에 맞게 잘라 저장했습니다.
+
+- **hub-card.png** — “Wide 2:1 landscape game hub card illustration, atmospheric semi-realistic painterly art of an old harbor at dawn in thick soft sea fog. Timber pier divided into distinct wooden guild-company sections, several historic merchant guild buildings each flying differently colored small flags, a moored wooden sailing ship, distant lighthouse. Muted teal, slate, warm timber, restrained golden lantern accents, rich detail but calm readable composition. No text, lettering, numbers, logos, or borders.”
+- **bg.png** — “Vertical 9:16 atmospheric background illustration for a mobile harbor board game. Calm dawn sea under dense mist, silhouettes of an old wooden pier and distant ship masts along the lower and side edges, deep teal and charcoal gray palette, layered fog, center quiet and low contrast for a game board. Painterly semi-realistic, no text.”
+- **co0–co4.png** — “Five separate round antique enamel heraldic badges: yellow lighthouse, red sail, green anchor, blue whale, purple pearl; ornate engraved gold rim, consistent size and painterly detail, transparent background, no text.” 개별 PNG로 분리했습니다.
+- **crate.png / coin.png / water.png** — “Isolated small stack of weathered wooden cargo crates; antique gold coin with generic wave engraving; seamless square tile of dark teal harbor water with subtle ripples. Consistent painterly semi-realism, no text.”
+- **dock.png** — “Seamless square top-down texture of weathered old harbor pier planks, warm gray-brown timber boards running horizontally, subtle grain and age marks, diffuse dawn fog lighting, tileable edges, no perspective or objects.”
+- **rival1.png / rival2.png** — “Transparent-background bust portraits in semi-realistic historical harbor merchant style. Lowell: seasoned grizzled sea captain with salt-and-pepper beard, weathered face, navy wool coat. Sera: young woman merchant wearing a broad-brimmed tricorn-inspired hat, teal coat, confident expression. No text.”

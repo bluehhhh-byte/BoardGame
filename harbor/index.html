@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#142a31">
+  <title>항구 상회 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-h1">
+</head>
+<body>
+<main class="app" id="app">
+<header class="hdr"><a href="../" class="icon-btn home" aria-label="허브로 돌아가기">⌂</a><h1 class="brand">항구 상회</h1><div class="hdr-r">
+<button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기 또는 끄기" aria-pressed="true">♫</button><button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♪</button><button class="icon-btn" id="rules-btn" type="button" aria-label="규칙 보기">?</button><button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button></div></header>
+<section class="side rival" id="rival-1" aria-label="AI 상인 로웰"><img class="rival-face" src="assets/rival1.webp" alt="수염 난 노선장 로웰"><b class="rival-name">로웰</b><span class="money" id="r1-money">30냥</span><span class="shares" id="r1-shares"></span><small class="hand-count"><span id="r1-hand">5</span>장</small><span class="turn">차례</span></section>
+<section class="side rival" id="rival-2" aria-label="AI 상인 세라"><img class="rival-face" src="assets/rival2.webp" alt="모자 쓴 무역상 세라"><b class="rival-name">세라</b><span class="money" id="r2-money">30냥</span><span class="shares" id="r2-shares"></span><small class="hand-count"><span id="r2-hand">5</span>장</small><span class="turn">차례</span></section>
+<section id="board" aria-label="9열 6행 항구 게임판"></section>
+<section id="companies" aria-label="상회 현황">
+<div class="co-head"><span>상회</span><span>크기</span><span>값</span><span>내 지분</span><span>은행</span><span>사기</span></div>
+<div class="co" data-k="0"><img src="assets/co0.webp" alt=""><b class="co-name">등대</b><span class="co-size">0칸</span><span class="co-price">—</span><span class="co-mine">0</span><span class="co-bank">10</span><div class="buy-qty"><button class="minus" type="button" aria-label="등대 지분 줄이기">−</button><span class="n">0</span><button class="plus" type="button" aria-label="등대 지분 늘리기">+</button></div></div>
+<div class="co" data-k="1"><img src="assets/co1.webp" alt=""><b class="co-name">돛</b><span class="co-size">0칸</span><span class="co-price">—</span><span class="co-mine">0</span><span class="co-bank">10</span><div class="buy-qty"><button class="minus" type="button" aria-label="돛 지분 줄이기">−</button><span class="n">0</span><button class="plus" type="button" aria-label="돛 지분 늘리기">+</button></div></div>
+<div class="co" data-k="2"><img src="assets/co2.webp" alt=""><b class="co-name">닻</b><span class="co-size">0칸</span><span class="co-price">—</span><span class="co-mine">0</span><span class="co-bank">10</span><div class="buy-qty"><button class="minus" type="button" aria-label="닻 지분 줄이기">−</button><span class="n">0</span><button class="plus" type="button" aria-label="닻 지분 늘리기">+</button></div></div>
+<div class="co" data-k="3"><img src="assets/co3.webp" alt=""><b class="co-name">고래</b><span class="co-size">0칸</span><span class="co-price">—</span><span class="co-mine">0</span><span class="co-bank">10</span><div class="buy-qty"><button class="minus" type="button" aria-label="고래 지분 줄이기">−</button><span class="n">0</span><button class="plus" type="button" aria-label="고래 지분 늘리기">+</button></div></div>
+<div class="co" data-k="4"><img src="assets/co4.webp" alt=""><b class="co-name">진주</b><span class="co-size">0칸</span><span class="co-price">—</span><span class="co-mine">0</span><span class="co-bank">10</span><div class="buy-qty"><button class="minus" type="button" aria-label="진주 지분 줄이기">−</button><span class="n">0</span><button class="plus" type="button" aria-label="진주 지분 늘리기">+</button></div></div></section>
+<div id="status" role="status" aria-live="polite">놓을 타일을 골라 부두에 놓으세요.</div>
+<section class="side my-side" id="my-side" aria-label="내 상인 정보"><b class="me-label">나</b><span class="money" id="my-money"><img src="assets/coin.webp" alt="">30냥</span></section>
+<section id="hand" aria-label="내 손 타일"></section>
+<div class="actions"><button id="place-btn" type="button" disabled>놓기</button><button id="skip-btn" type="button" disabled>건너뛰기</button><span class="buy-total" id="buy-total" hidden>합계 0냥 · 0장</span><button id="buy-btn" type="button" hidden disabled>사기</button><button id="nobuy-btn" type="button" hidden>안 사기</button></div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="found-modal" role="dialog" aria-modal="true" hidden><div class="modal-card found-card"><p class="eyebrow">첫 부두의 시작</p><h2>어느 상회를 세울까요?</h2><div id="found-opts"></div></div></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-card start-card"><p class="eyebrow">안개 걷히는 항구에서</p><h2 id="start-title">항구 상회</h2><img class="hero-art" src="../assets/harbor/hub-card.webp" alt="안개 낀 옛 항구의 상회와 범선"><p class="lead">부두에 타일을 놓아 상회를 세우고 지분을 모으세요. 상회가 흡수될 때 주주 보너스를 챙겨 가장 부유한 상인이 되어 보세요.</p><div class="vr-title">상대 상인</div><div class="ai-seg"><button class="on" type="button">로웰</button><button class="on" type="button">세라</button></div><p class="ai-note">AI 상인 두 명과 항구의 주도권을 겨룹니다.</p><div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">항구로 출항</button><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button></div></div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden><div class="modal-card"><p class="eyebrow">항구 결산</p><h2 id="end-title"></h2><div id="end-score"></div><button class="cta wide" id="again-btn" type="button">다시 항해</button></div></div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden><div class="modal-card rules"><p class="eyebrow">함께 읽는 항해 안내</p><h2 id="rules-title">항구 상회 규칙</h2><ol>
+<li><b>타일 하나를 놓으세요.</b> 주변에 타일이 없으면 외톨이로 남습니다. 외톨이 옆에 놓으면 아직 없는 상회를 세우고, 연결된 외톨이도 흡수합니다.</li>
+<li><b>상회를 세운 사람은 지분 1장을 공짜로 받아요.</b> 상회가 하나만 닿으면 그 상회가 커집니다. 두 곳 이상이면 흡수합니다.</li>
+<li><b>차례마다 지분을 최대 3장까지 살 수 있어요.</b> 지분 가격은 상회 크기와 등급으로 정해집니다. 영영 못 놓는 타일(안전한 상회 둘 사이)은 차례 끝에 버리고, 손을 5장까지 채웁니다.</li>
+<li><b>흡수된 상회는 주주 보너스를 줍니다.</b> 1위와 2위 주주가 보너스를 받고, 모두의 지분은 해당 값에 자동으로 팔립니다. 큰 상회가 살아남아요.</li>
+<li><b>11칸 이상 상회는 안전합니다.</b> 안전한 상회 둘을 잇는 타일은 놓을 수 없습니다.</li>
+<li><b>25칸 상회가 생기거나 모든 상회가 안전해지면 끝납니다.</b> 마지막 보너스와 지분 판매를 마친 뒤 돈이 가장 많은 사람이 이깁니다.</li>
+</ol><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button></div></div>
+<script src="js/engine.js?v=20261204-h1"></script><script src="js/ai.js?v=20261204-h1"></script><script src="js/audio-core.js?v=20261204-h1"></script><script src="js/audio.js?v=20261204-h1"></script><script src="../js/strategy-lab-ui.js?v=20261204-h1"></script><script src="js/ui.js?v=20261204-h1"></script><script src="../js/tutorial.js?v=20261204-h1"></script><script src="js/tutorial-harbor.js?v=20261204-h1"></script>
+</body></html>

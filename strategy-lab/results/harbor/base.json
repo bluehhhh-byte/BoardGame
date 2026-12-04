@@ -1,0 +1,506 @@
+{
+  "game": "harbor",
+  "gameName": "항구 상회",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 20,
+    "pop": 24,
+    "seedsPerGen": 75,
+    "holdoutPairs": 900,
+    "seed": 1,
+    "trained": [
+      "equityW",
+      "majorityLockW",
+      "minoritySnipeW",
+      "mergeTargetW",
+      "cashReserveW",
+      "safeDeadPenW",
+      "mergeTriggerW",
+      "foundW",
+      "foundTierW",
+      "growLeadW",
+      "growOppPenW",
+      "looseSetupW"
+    ]
+  },
+  "baseline": {
+    "equityW": 1,
+    "majorityLockW": 2.2,
+    "minoritySnipeW": 1.5,
+    "mergeTargetW": 1.8,
+    "cashReserveW": 2,
+    "safeDeadPenW": 2.6,
+    "mergeTriggerW": 1.25,
+    "foundW": 4.5,
+    "foundTierW": 2.4,
+    "growLeadW": 2,
+    "growOppPenW": 2.8,
+    "looseSetupW": 1.5
+  },
+  "learned": {
+    "equityW": 0.54,
+    "majorityLockW": 2.463,
+    "minoritySnipeW": 1.328,
+    "mergeTargetW": 2.133,
+    "cashReserveW": 3.315,
+    "safeDeadPenW": 1.97,
+    "mergeTriggerW": 1.089,
+    "foundW": 5.559,
+    "foundTierW": 2.736,
+    "growLeadW": 1.244,
+    "growOppPenW": 2.088,
+    "looseSetupW": 1.951
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5629,
+      "meanFit": 0.5187,
+      "bestVsBase": 0.56,
+      "weights": {
+        "equityW": 1.136,
+        "majorityLockW": 2.429,
+        "minoritySnipeW": 1.017,
+        "mergeTargetW": 1.8,
+        "cashReserveW": 2.089,
+        "safeDeadPenW": 2.312,
+        "mergeTriggerW": 1.013,
+        "foundW": 4.191,
+        "foundTierW": 3.159,
+        "growLeadW": 1.647,
+        "growOppPenW": 1.878,
+        "looseSetupW": 1.404
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5812,
+      "meanFit": 0.5084,
+      "bestVsBase": 0.5533,
+      "weights": {
+        "equityW": 0.903,
+        "majorityLockW": 2.398,
+        "minoritySnipeW": 1.459,
+        "mergeTargetW": 1.896,
+        "cashReserveW": 2.564,
+        "safeDeadPenW": 2.306,
+        "mergeTriggerW": 0.87,
+        "foundW": 4.76,
+        "foundTierW": 2.627,
+        "growLeadW": 1.367,
+        "growOppPenW": 1.936,
+        "looseSetupW": 1.79
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.5905,
+      "meanFit": 0.506,
+      "bestVsBase": 0.54,
+      "weights": {
+        "equityW": 0.765,
+        "majorityLockW": 2.108,
+        "minoritySnipeW": 1.39,
+        "mergeTargetW": 2.023,
+        "cashReserveW": 2.69,
+        "safeDeadPenW": 2.113,
+        "mergeTriggerW": 1.08,
+        "foundW": 5.146,
+        "foundTierW": 3.034,
+        "growLeadW": 1.362,
+        "growOppPenW": 2.276,
+        "looseSetupW": 2.168
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.5891,
+      "meanFit": 0.5158,
+      "bestVsBase": 0.5733,
+      "weights": {
+        "equityW": 0.659,
+        "majorityLockW": 2.339,
+        "minoritySnipeW": 1.293,
+        "mergeTargetW": 1.949,
+        "cashReserveW": 2.836,
+        "safeDeadPenW": 2.023,
+        "mergeTriggerW": 1.062,
+        "foundW": 5.243,
+        "foundTierW": 2.682,
+        "growLeadW": 1.633,
+        "growOppPenW": 2.117,
+        "looseSetupW": 2.123
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.6586,
+      "meanFit": 0.5598,
+      "bestVsBase": 0.6267,
+      "weights": {
+        "equityW": 0.622,
+        "majorityLockW": 2.526,
+        "minoritySnipeW": 1.244,
+        "mergeTargetW": 1.901,
+        "cashReserveW": 3.112,
+        "safeDeadPenW": 2.006,
+        "mergeTriggerW": 1.076,
+        "foundW": 5.115,
+        "foundTierW": 2.47,
+        "growLeadW": 1.574,
+        "growOppPenW": 1.996,
+        "looseSetupW": 2.12
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.5685,
+      "meanFit": 0.5091,
+      "bestVsBase": 0.62,
+      "weights": {
+        "equityW": 0.602,
+        "majorityLockW": 2.549,
+        "minoritySnipeW": 1.304,
+        "mergeTargetW": 1.877,
+        "cashReserveW": 3.125,
+        "safeDeadPenW": 2.029,
+        "mergeTriggerW": 1.166,
+        "foundW": 4.719,
+        "foundTierW": 2.231,
+        "growLeadW": 1.693,
+        "growOppPenW": 1.848,
+        "looseSetupW": 1.985
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.5647,
+      "meanFit": 0.4973,
+      "bestVsBase": 0.56,
+      "weights": {
+        "equityW": 0.58,
+        "majorityLockW": 2.53,
+        "minoritySnipeW": 1.287,
+        "mergeTargetW": 2.017,
+        "cashReserveW": 3.298,
+        "safeDeadPenW": 2.127,
+        "mergeTriggerW": 1.169,
+        "foundW": 4.928,
+        "foundTierW": 2.401,
+        "growLeadW": 1.599,
+        "growOppPenW": 1.879,
+        "looseSetupW": 1.989
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.5534,
+      "meanFit": 0.528,
+      "bestVsBase": 0.56,
+      "weights": {
+        "equityW": 0.568,
+        "majorityLockW": 2.441,
+        "minoritySnipeW": 1.123,
+        "mergeTargetW": 2.022,
+        "cashReserveW": 3.236,
+        "safeDeadPenW": 1.994,
+        "mergeTriggerW": 1.138,
+        "foundW": 4.935,
+        "foundTierW": 2.789,
+        "growLeadW": 1.527,
+        "growOppPenW": 1.941,
+        "looseSetupW": 2.054
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5968,
+      "meanFit": 0.5623,
+      "bestVsBase": 0.6267,
+      "weights": {
+        "equityW": 0.599,
+        "majorityLockW": 2.386,
+        "minoritySnipeW": 1.166,
+        "mergeTargetW": 1.976,
+        "cashReserveW": 3.25,
+        "safeDeadPenW": 2.014,
+        "mergeTriggerW": 1.116,
+        "foundW": 5.289,
+        "foundTierW": 2.752,
+        "growLeadW": 1.137,
+        "growOppPenW": 1.843,
+        "looseSetupW": 2.014
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5747,
+      "meanFit": 0.5512,
+      "bestVsBase": 0.54,
+      "weights": {
+        "equityW": 0.606,
+        "majorityLockW": 2.357,
+        "minoritySnipeW": 1.241,
+        "mergeTargetW": 1.971,
+        "cashReserveW": 3.323,
+        "safeDeadPenW": 2.061,
+        "mergeTriggerW": 1.11,
+        "foundW": 5.365,
+        "foundTierW": 2.754,
+        "growLeadW": 1.185,
+        "growOppPenW": 1.887,
+        "looseSetupW": 1.895
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.5834,
+      "meanFit": 0.5391,
+      "bestVsBase": 0.6067,
+      "weights": {
+        "equityW": 0.61,
+        "majorityLockW": 2.276,
+        "minoritySnipeW": 1.284,
+        "mergeTargetW": 2.003,
+        "cashReserveW": 3.289,
+        "safeDeadPenW": 1.875,
+        "mergeTriggerW": 1.116,
+        "foundW": 5.472,
+        "foundTierW": 2.69,
+        "growLeadW": 1.234,
+        "growOppPenW": 1.797,
+        "looseSetupW": 1.909
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.5804,
+      "meanFit": 0.5549,
+      "bestVsBase": 0.5733,
+      "weights": {
+        "equityW": 0.607,
+        "majorityLockW": 2.304,
+        "minoritySnipeW": 1.225,
+        "mergeTargetW": 2.086,
+        "cashReserveW": 3.243,
+        "safeDeadPenW": 1.813,
+        "mergeTriggerW": 1.113,
+        "foundW": 5.453,
+        "foundTierW": 2.775,
+        "growLeadW": 1.234,
+        "growOppPenW": 1.961,
+        "looseSetupW": 1.935
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.5579,
+      "meanFit": 0.5234,
+      "bestVsBase": 0.5667,
+      "weights": {
+        "equityW": 0.603,
+        "majorityLockW": 2.323,
+        "minoritySnipeW": 1.187,
+        "mergeTargetW": 2.05,
+        "cashReserveW": 3.378,
+        "safeDeadPenW": 1.841,
+        "mergeTriggerW": 1.073,
+        "foundW": 5.457,
+        "foundTierW": 2.448,
+        "growLeadW": 1.223,
+        "growOppPenW": 2.024,
+        "looseSetupW": 1.976
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5795,
+      "meanFit": 0.561,
+      "bestVsBase": 0.5933,
+      "weights": {
+        "equityW": 0.604,
+        "majorityLockW": 2.3,
+        "minoritySnipeW": 1.23,
+        "mergeTargetW": 2.031,
+        "cashReserveW": 3.372,
+        "safeDeadPenW": 1.957,
+        "mergeTriggerW": 1.095,
+        "foundW": 5.5,
+        "foundTierW": 2.636,
+        "growLeadW": 1.231,
+        "growOppPenW": 1.946,
+        "looseSetupW": 1.992
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5791,
+      "meanFit": 0.5384,
+      "bestVsBase": 0.6,
+      "weights": {
+        "equityW": 0.609,
+        "majorityLockW": 2.285,
+        "minoritySnipeW": 1.246,
+        "mergeTargetW": 2.007,
+        "cashReserveW": 3.222,
+        "safeDeadPenW": 1.964,
+        "mergeTriggerW": 1.088,
+        "foundW": 5.521,
+        "foundTierW": 2.693,
+        "growLeadW": 1.216,
+        "growOppPenW": 2.018,
+        "looseSetupW": 1.929
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.5545,
+      "meanFit": 0.5304,
+      "bestVsBase": 0.56,
+      "weights": {
+        "equityW": 0.608,
+        "majorityLockW": 2.353,
+        "minoritySnipeW": 1.244,
+        "mergeTargetW": 2.034,
+        "cashReserveW": 3.156,
+        "safeDeadPenW": 1.84,
+        "mergeTriggerW": 1.083,
+        "foundW": 5.445,
+        "foundTierW": 2.75,
+        "growLeadW": 1.192,
+        "growOppPenW": 1.998,
+        "looseSetupW": 1.937
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.5652,
+      "meanFit": 0.5347,
+      "bestVsBase": 0.5667,
+      "weights": {
+        "equityW": 0.589,
+        "majorityLockW": 2.33,
+        "minoritySnipeW": 1.265,
+        "mergeTargetW": 2.005,
+        "cashReserveW": 3.266,
+        "safeDeadPenW": 2.005,
+        "mergeTriggerW": 1.084,
+        "foundW": 5.475,
+        "foundTierW": 2.744,
+        "growLeadW": 1.226,
+        "growOppPenW": 2.027,
+        "looseSetupW": 1.94
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.5724,
+      "meanFit": 0.5547,
+      "bestVsBase": 0.58,
+      "weights": {
+        "equityW": 0.577,
+        "majorityLockW": 2.336,
+        "minoritySnipeW": 1.284,
+        "mergeTargetW": 2.063,
+        "cashReserveW": 3.226,
+        "safeDeadPenW": 1.919,
+        "mergeTriggerW": 1.084,
+        "foundW": 5.553,
+        "foundTierW": 2.703,
+        "growLeadW": 1.215,
+        "growOppPenW": 2.007,
+        "looseSetupW": 1.967
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.5689,
+      "meanFit": 0.5483,
+      "bestVsBase": 0.5667,
+      "weights": {
+        "equityW": 0.547,
+        "majorityLockW": 2.379,
+        "minoritySnipeW": 1.294,
+        "mergeTargetW": 2.118,
+        "cashReserveW": 3.257,
+        "safeDeadPenW": 1.976,
+        "mergeTriggerW": 1.094,
+        "foundW": 5.59,
+        "foundTierW": 2.652,
+        "growLeadW": 1.25,
+        "growOppPenW": 2.098,
+        "looseSetupW": 1.98
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.5216,
+      "meanFit": 0.5045,
+      "bestVsBase": 0.5067,
+      "weights": {
+        "equityW": 0.54,
+        "majorityLockW": 2.463,
+        "minoritySnipeW": 1.328,
+        "mergeTargetW": 2.133,
+        "cashReserveW": 3.315,
+        "safeDeadPenW": 1.97,
+        "mergeTriggerW": 1.089,
+        "foundW": 5.559,
+        "foundTierW": 2.736,
+        "growLeadW": 1.244,
+        "growOppPenW": 2.088,
+        "looseSetupW": 1.951
+      }
+    }
+  ],
+  "holdout": {
+    "games": 1800,
+    "winRate": 0.5383,
+    "ci95": [
+      0.5152,
+      0.5613
+    ],
+    "scoreDiff": 10.85,
+    "seatWinRate": [
+      0.3611,
+      0.7156
+    ],
+    "firstSeatWinShare": 0.3228,
+    "verdict": "slightly-better"
+  },
+  "metrics": {
+    "winner": {
+      "finalMoney": 264.512,
+      "bonusEarned": 189.627,
+      "founded": 2.744,
+      "mergesTriggered": 1.718,
+      "sharesBought": 19.776,
+      "cashSpent": 66.973,
+      "cashLeft": 114.068
+    },
+    "loser": {
+      "finalMoney": 211.317,
+      "bonusEarned": 142.656,
+      "founded": 1.949,
+      "mergesTriggered": 1.116,
+      "sharesBought": 18.221,
+      "cashSpent": 60.491,
+      "cashLeft": 97.234
+    },
+    "decidedGames": 1800
+  },
+  "elapsedSec": 147,
+  "createdAt": "2026-12-04T03:34:58.832Z",
+  "insights": [
+    "학습된 AI가 기본 AI보다 조금 낫다: 승률 53.8% (95% 신뢰구간 51.5%–56.1%, 1800판).",
+    "이기는 쪽으로 진화한 AI는 종합 기대가치보다 특정 전술 신호(흡수·설립·견제)에 더 과감히 반응한다. (equityW: 1 → 0.54)",
+    "이기는 쪽으로 진화한 AI는 초·중반에 일정 현금 여유를 남겨 설립·흡수전 대응력을 유지한다. (cashReserveW: 2 → 3.315)",
+    "이기는 쪽으로 진화한 AI는 우세 상회 키우기보다 설립·흡수 등 판면 주도권 수에 더 무게를 둔다. (growLeadW: 2 → 1.244)",
+    "이긴 쪽은 진 쪽보다 일으킨 흡수가 평균 0.6번 많았다 (승패가 갈린 1800판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 세운 상회가 평균 0.8곳 많았다 (승패가 갈린 1800판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 받은 보너스가 평균 47.0금 많았다 (승패가 갈린 1800판 기준, 상관관계).",
+    "선 플레이어가 이긴 비율이 32.3%로 후공이 유리하다."
+  ]
+}

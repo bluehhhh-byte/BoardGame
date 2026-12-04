@@ -129,6 +129,18 @@
       "createdAt": "2026-12-04T03:19:42.592Z"
     }
   },
+  "harbor": {
+    "base": {
+      "winRate": 0.5383,
+      "ci95": [
+        0.5152,
+        0.5613
+      ],
+      "verdict": "slightly-better",
+      "games": 1800,
+      "createdAt": "2026-12-04T03:34:58.832Z"
+    }
+  },
   "isle": {
     "base": {
       "winRate": 0.7495,
