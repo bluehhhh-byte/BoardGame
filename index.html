@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="css/hub.css?v=20261201-shelf1" />
+  <link rel="stylesheet" href="css/hub-catalog.css?v=20261205-1" />
   <style>
     /* #08 오델로 카드 (hub.css는 수정 범위 밖이라 여기서 정의) */
     .stage-othello {
@@ -133,7 +134,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>24개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>25개 게임 · 브라우저에서 바로 플레이</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -141,19 +142,30 @@
   <!-- 컴팩트 런처 히어로 -->
   <section class="launcher-hero">
     <div class="hero-text-col">
-      <span class="hero-eyebrow">ARCADE LOUNGE · SELECT GAME</span>
-      <h2 class="hero-heading">클래식 명작의 디지털 리마스터</h2>
-      <p class="hero-sub">설치 없이 브라우저에서 바로 즐기는 정통 보드게임. 15초 인터랙티브 튜토리얼과 영리한 AI가 기다립니다.</p>
-    </div>
-    <div class="hero-pills">
-      <span class="info-pill">⚡ 다운로드 불필요</span>
-      <span class="info-pill">🤖 4종 스마트 AI</span>
-      <span class="info-pill">🎓 연습판 튜토리얼</span>
+      <span class="hero-eyebrow">BOARDGAME COLLECTION</span>
+      <h2 class="hero-heading">오늘은 어떤 게임을 할까요?</h2>
+      <p class="hero-sub">이름으로 찾거나, 인원과 플레이 시간에 맞춰 골라보세요.</p>
     </div>
   </section>
 
   <!-- 메인 게임 선반 (2열 쇼케이스) -->
   <main class="hub-content">
+    <section class="catalog-tools" aria-label="게임 찾기">
+      <label class="catalog-search-label" for="game-search">게임 이름 검색</label>
+      <div class="catalog-search-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <input id="game-search" type="search" placeholder="게임 이름이나 키워드 검색" autocomplete="off" />
+      </div>
+      <div class="catalog-filters" role="group" aria-label="게임 필터">
+        <button type="button" class="catalog-filter is-active" data-filter="all" aria-pressed="true">전체</button>
+        <button type="button" class="catalog-filter" data-filter="two" aria-pressed="false">2인 가능</button>
+        <button type="button" class="catalog-filter" data-filter="group" aria-pressed="false">여럿이</button>
+        <button type="button" class="catalog-filter" data-filter="quick" aria-pressed="false">20분 이내</button>
+        <button type="button" class="catalog-filter" data-filter="strategy" aria-pressed="false">전략</button>
+      </div>
+      <div class="catalog-list-heading"><h3>게임 차례</h3><output id="game-result-count" aria-live="polite"></output></div>
+      <p id="game-empty" class="catalog-empty" hidden>맞는 게임이 없어요. 검색어나 필터를 바꿔보세요.</p>
+    </section>
     <div class="game-shelf-grid">
       <!-- #01 라스베가스 카드 -->
       <article class="shelf-card" id="card-las-vegas">
@@ -1737,5 +1749,6 @@
   </footer>
 
   <script src="js/hub.js?v=20261204-y1"></script>
+  <script src="js/hub-catalog.js?v=20261205-1"></script>
 </body>
 </html>
