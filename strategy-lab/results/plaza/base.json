@@ -1,0 +1,565 @@
+{
+  "game": "plaza",
+  "gameName": "모자이크 광장",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 24,
+    "pop": 22,
+    "seedsPerGen": 100,
+    "holdoutPairs": 1000,
+    "seed": 1,
+    "trained": [
+      "lineBuildW",
+      "gemMultW",
+      "patternNowW",
+      "blockW",
+      "forkW",
+      "handSynergyW",
+      "wildSaveW",
+      "crackW",
+      "crackSaveW",
+      "twinUrgencyW",
+      "centerW"
+    ]
+  },
+  "baseline": {
+    "lineBuildW": 1,
+    "gemMultW": 2,
+    "patternNowW": 20,
+    "blockW": 1.2,
+    "forkW": 1.5,
+    "handSynergyW": 1,
+    "wildSaveW": 10,
+    "crackW": 1,
+    "crackSaveW": 8,
+    "twinUrgencyW": 1.5,
+    "centerW": 1.5
+  },
+  "learned": {
+    "lineBuildW": 1.02,
+    "gemMultW": 2.529,
+    "patternNowW": 21.684,
+    "blockW": 0.716,
+    "forkW": 1.276,
+    "handSynergyW": 2.21,
+    "wildSaveW": 7.416,
+    "crackW": 0.486,
+    "crackSaveW": 5.617,
+    "twinUrgencyW": 0.786,
+    "centerW": 2.35
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5453,
+      "meanFit": 0.4814,
+      "bestVsBase": 0.545,
+      "weights": {
+        "lineBuildW": 1.134,
+        "gemMultW": 2.063,
+        "patternNowW": 19.399,
+        "blockW": 1.38,
+        "forkW": 1.959,
+        "handSynergyW": 0.667,
+        "wildSaveW": 8.897,
+        "crackW": 1.231,
+        "crackSaveW": 7.103,
+        "twinUrgencyW": 1.415,
+        "centerW": 1.331
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.563,
+      "meanFit": 0.5002,
+      "bestVsBase": 0.5475,
+      "weights": {
+        "lineBuildW": 0.96,
+        "gemMultW": 2.29,
+        "patternNowW": 22.753,
+        "blockW": 1.284,
+        "forkW": 1.846,
+        "handSynergyW": 0.786,
+        "wildSaveW": 10.419,
+        "crackW": 0.864,
+        "crackSaveW": 5.72,
+        "twinUrgencyW": 0.952,
+        "centerW": 1.373
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.5212,
+      "meanFit": 0.4829,
+      "bestVsBase": 0.5125,
+      "weights": {
+        "lineBuildW": 0.914,
+        "gemMultW": 2.499,
+        "patternNowW": 23.741,
+        "blockW": 1.166,
+        "forkW": 1.825,
+        "handSynergyW": 1.217,
+        "wildSaveW": 12.071,
+        "crackW": 0.893,
+        "crackSaveW": 4.97,
+        "twinUrgencyW": 0.867,
+        "centerW": 1.667
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.539,
+      "meanFit": 0.4957,
+      "bestVsBase": 0.53,
+      "weights": {
+        "lineBuildW": 0.874,
+        "gemMultW": 2.345,
+        "patternNowW": 23.502,
+        "blockW": 1.185,
+        "forkW": 2.052,
+        "handSynergyW": 1.422,
+        "wildSaveW": 12.047,
+        "crackW": 0.792,
+        "crackSaveW": 5.533,
+        "twinUrgencyW": 1.051,
+        "centerW": 1.58
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.5618,
+      "meanFit": 0.5231,
+      "bestVsBase": 0.5675,
+      "weights": {
+        "lineBuildW": 0.885,
+        "gemMultW": 2.495,
+        "patternNowW": 23.291,
+        "blockW": 1.213,
+        "forkW": 2.327,
+        "handSynergyW": 1.632,
+        "wildSaveW": 9.948,
+        "crackW": 0.766,
+        "crackSaveW": 5.717,
+        "twinUrgencyW": 1.034,
+        "centerW": 1.358
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.5655,
+      "meanFit": 0.4969,
+      "bestVsBase": 0.555,
+      "weights": {
+        "lineBuildW": 0.937,
+        "gemMultW": 2.445,
+        "patternNowW": 22.547,
+        "blockW": 1.167,
+        "forkW": 2.524,
+        "handSynergyW": 1.668,
+        "wildSaveW": 9.127,
+        "crackW": 0.695,
+        "crackSaveW": 5.609,
+        "twinUrgencyW": 0.747,
+        "centerW": 2.219
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.5377,
+      "meanFit": 0.4952,
+      "bestVsBase": 0.5575,
+      "weights": {
+        "lineBuildW": 0.923,
+        "gemMultW": 2.414,
+        "patternNowW": 22.697,
+        "blockW": 1.031,
+        "forkW": 2.333,
+        "handSynergyW": 1.747,
+        "wildSaveW": 7.508,
+        "crackW": 0.685,
+        "crackSaveW": 5.264,
+        "twinUrgencyW": 0.68,
+        "centerW": 2.228
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.5556,
+      "meanFit": 0.5272,
+      "bestVsBase": 0.55,
+      "weights": {
+        "lineBuildW": 0.879,
+        "gemMultW": 2.438,
+        "patternNowW": 22.273,
+        "blockW": 0.801,
+        "forkW": 2.343,
+        "handSynergyW": 1.975,
+        "wildSaveW": 7.332,
+        "crackW": 0.675,
+        "crackSaveW": 5.206,
+        "twinUrgencyW": 0.75,
+        "centerW": 2.111
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5228,
+      "meanFit": 0.5019,
+      "bestVsBase": 0.52,
+      "weights": {
+        "lineBuildW": 0.871,
+        "gemMultW": 2.474,
+        "patternNowW": 22.785,
+        "blockW": 0.857,
+        "forkW": 2.246,
+        "handSynergyW": 2.052,
+        "wildSaveW": 7.371,
+        "crackW": 0.646,
+        "crackSaveW": 5.105,
+        "twinUrgencyW": 0.788,
+        "centerW": 2.171
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5429,
+      "meanFit": 0.5157,
+      "bestVsBase": 0.545,
+      "weights": {
+        "lineBuildW": 0.847,
+        "gemMultW": 2.452,
+        "patternNowW": 22.059,
+        "blockW": 0.89,
+        "forkW": 2.19,
+        "handSynergyW": 2.142,
+        "wildSaveW": 7.692,
+        "crackW": 0.642,
+        "crackSaveW": 5.172,
+        "twinUrgencyW": 0.738,
+        "centerW": 2.156
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.5403,
+      "meanFit": 0.5055,
+      "bestVsBase": 0.5375,
+      "weights": {
+        "lineBuildW": 0.944,
+        "gemMultW": 2.46,
+        "patternNowW": 22.328,
+        "blockW": 0.895,
+        "forkW": 1.937,
+        "handSynergyW": 2.027,
+        "wildSaveW": 7.702,
+        "crackW": 0.636,
+        "crackSaveW": 5.182,
+        "twinUrgencyW": 0.763,
+        "centerW": 2.222
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.5504,
+      "meanFit": 0.5234,
+      "bestVsBase": 0.5975,
+      "weights": {
+        "lineBuildW": 1.009,
+        "gemMultW": 2.476,
+        "patternNowW": 22.367,
+        "blockW": 0.869,
+        "forkW": 1.919,
+        "handSynergyW": 1.956,
+        "wildSaveW": 7.617,
+        "crackW": 0.613,
+        "crackSaveW": 5.185,
+        "twinUrgencyW": 0.77,
+        "centerW": 2.364
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.524,
+      "meanFit": 0.5052,
+      "bestVsBase": 0.5375,
+      "weights": {
+        "lineBuildW": 0.994,
+        "gemMultW": 2.472,
+        "patternNowW": 22.146,
+        "blockW": 0.902,
+        "forkW": 1.667,
+        "handSynergyW": 1.984,
+        "wildSaveW": 7.572,
+        "crackW": 0.602,
+        "crackSaveW": 5.284,
+        "twinUrgencyW": 0.759,
+        "centerW": 2.388
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5316,
+      "meanFit": 0.5065,
+      "bestVsBase": 0.5625,
+      "weights": {
+        "lineBuildW": 0.995,
+        "gemMultW": 2.458,
+        "patternNowW": 22.004,
+        "blockW": 0.895,
+        "forkW": 1.569,
+        "handSynergyW": 2.102,
+        "wildSaveW": 7.718,
+        "crackW": 0.602,
+        "crackSaveW": 5.183,
+        "twinUrgencyW": 0.785,
+        "centerW": 2.339
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5429,
+      "meanFit": 0.5114,
+      "bestVsBase": 0.5425,
+      "weights": {
+        "lineBuildW": 1.003,
+        "gemMultW": 2.453,
+        "patternNowW": 21.72,
+        "blockW": 0.833,
+        "forkW": 1.411,
+        "handSynergyW": 2.156,
+        "wildSaveW": 7.669,
+        "crackW": 0.563,
+        "crackSaveW": 5.373,
+        "twinUrgencyW": 0.803,
+        "centerW": 2.3
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.5302,
+      "meanFit": 0.5022,
+      "bestVsBase": 0.53,
+      "weights": {
+        "lineBuildW": 1.023,
+        "gemMultW": 2.446,
+        "patternNowW": 21.9,
+        "blockW": 0.762,
+        "forkW": 1.316,
+        "handSynergyW": 2.225,
+        "wildSaveW": 7.606,
+        "crackW": 0.529,
+        "crackSaveW": 5.426,
+        "twinUrgencyW": 0.826,
+        "centerW": 2.287
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.5201,
+      "meanFit": 0.5041,
+      "bestVsBase": 0.545,
+      "weights": {
+        "lineBuildW": 1.025,
+        "gemMultW": 2.455,
+        "patternNowW": 21.788,
+        "blockW": 0.756,
+        "forkW": 1.324,
+        "handSynergyW": 2.273,
+        "wildSaveW": 7.669,
+        "crackW": 0.524,
+        "crackSaveW": 5.539,
+        "twinUrgencyW": 0.816,
+        "centerW": 2.274
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.514,
+      "meanFit": 0.4994,
+      "bestVsBase": 0.5275,
+      "weights": {
+        "lineBuildW": 1.027,
+        "gemMultW": 2.458,
+        "patternNowW": 21.774,
+        "blockW": 0.719,
+        "forkW": 1.391,
+        "handSynergyW": 2.295,
+        "wildSaveW": 7.505,
+        "crackW": 0.501,
+        "crackSaveW": 5.703,
+        "twinUrgencyW": 0.806,
+        "centerW": 2.292
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.5353,
+      "meanFit": 0.5127,
+      "bestVsBase": 0.535,
+      "weights": {
+        "lineBuildW": 1.014,
+        "gemMultW": 2.479,
+        "patternNowW": 21.608,
+        "blockW": 0.711,
+        "forkW": 1.393,
+        "handSynergyW": 2.26,
+        "wildSaveW": 7.651,
+        "crackW": 0.474,
+        "crackSaveW": 5.68,
+        "twinUrgencyW": 0.8,
+        "centerW": 2.319
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.5291,
+      "meanFit": 0.509,
+      "bestVsBase": 0.5325,
+      "weights": {
+        "lineBuildW": 1.005,
+        "gemMultW": 2.502,
+        "patternNowW": 21.376,
+        "blockW": 0.719,
+        "forkW": 1.356,
+        "handSynergyW": 2.264,
+        "wildSaveW": 7.564,
+        "crackW": 0.475,
+        "crackSaveW": 5.68,
+        "twinUrgencyW": 0.824,
+        "centerW": 2.307
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.5227,
+      "meanFit": 0.5133,
+      "bestVsBase": 0.54,
+      "weights": {
+        "lineBuildW": 0.992,
+        "gemMultW": 2.532,
+        "patternNowW": 21.704,
+        "blockW": 0.722,
+        "forkW": 1.274,
+        "handSynergyW": 2.281,
+        "wildSaveW": 7.393,
+        "crackW": 0.493,
+        "crackSaveW": 5.524,
+        "twinUrgencyW": 0.822,
+        "centerW": 2.286
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.5403,
+      "meanFit": 0.5169,
+      "bestVsBase": 0.5575,
+      "weights": {
+        "lineBuildW": 0.989,
+        "gemMultW": 2.507,
+        "patternNowW": 21.424,
+        "blockW": 0.732,
+        "forkW": 1.254,
+        "handSynergyW": 2.292,
+        "wildSaveW": 7.387,
+        "crackW": 0.485,
+        "crackSaveW": 5.665,
+        "twinUrgencyW": 0.777,
+        "centerW": 2.314
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.5517,
+      "meanFit": 0.5277,
+      "bestVsBase": 0.56,
+      "weights": {
+        "lineBuildW": 1.019,
+        "gemMultW": 2.518,
+        "patternNowW": 21.473,
+        "blockW": 0.732,
+        "forkW": 1.228,
+        "handSynergyW": 2.255,
+        "wildSaveW": 7.398,
+        "crackW": 0.462,
+        "crackSaveW": 5.644,
+        "twinUrgencyW": 0.726,
+        "centerW": 2.32
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.5377,
+      "meanFit": 0.5259,
+      "bestVsBase": 0.5475,
+      "weights": {
+        "lineBuildW": 1.02,
+        "gemMultW": 2.529,
+        "patternNowW": 21.684,
+        "blockW": 0.716,
+        "forkW": 1.276,
+        "handSynergyW": 2.21,
+        "wildSaveW": 7.416,
+        "crackW": 0.486,
+        "crackSaveW": 5.617,
+        "twinUrgencyW": 0.786,
+        "centerW": 2.35
+      }
+    }
+  ],
+  "holdout": {
+    "games": 2000,
+    "winRate": 0.5347,
+    "ci95": [
+      0.5128,
+      0.5565
+    ],
+    "scoreDiff": 0.14,
+    "seatWinRate": [
+      0.5945,
+      0.475
+    ],
+    "firstSeatWinShare": 0.5613,
+    "verdict": "slightly-better"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 3.072,
+      "patterns": 1.969,
+      "gemPatterns": 1.104,
+      "blocks": 2.834,
+      "cracks": 1.65,
+      "wilds": 1.989,
+      "swaps": 0.451,
+      "stones": 20.123,
+      "gemStones": 2.283,
+      "passes": 0.043
+    },
+    "loser": {
+      "finalScore": 0.712,
+      "patterns": 0.594,
+      "gemPatterns": 0.119,
+      "blocks": 2.797,
+      "cracks": 1.264,
+      "wilds": 1.311,
+      "swaps": 0.415,
+      "stones": 19.607,
+      "gemStones": 1.271,
+      "passes": 0.09
+    },
+    "decidedGames": 1951
+  },
+  "elapsedSec": 133,
+  "createdAt": "2026-12-04T02:36:28.619Z",
+  "insights": [
+    "학습된 AI가 기본 AI보다 조금 낫다: 승률 53.5% (95% 신뢰구간 51.3%–55.6%, 2000판).",
+    "이기는 쪽으로 진화한 AI는 중앙 보석과 분수 인접처럼 여러 줄이 지나는 요충지를 먼저 잡는다. (centerW: 1.5 → 2.35)",
+    "이기는 쪽으로 진화한 AI는 균열의 파괴 효과보다 내 돌을 직접 놓는 전개 속도를 우선한다. (crackW: 1 → 0.486)",
+    "이기는 쪽으로 진화한 AI는 방어에 손을 쓰기보다 내 다섯 줄을 먼저 완성하는 속도전을 선호한다. (blockW: 1.2 → 0.716)",
+    "이긴 쪽은 진 쪽보다 보석 무늬가 평균 1.0개 많았다 (승패가 갈린 1951판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 완성 무늬가 평균 1.4개 많았다 (승패가 갈린 1951판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 보석 칸 점유가 평균 1.0개 많았다 (승패가 갈린 1951판 기준, 상관관계).",
+    "선 플레이어가 이긴 비율이 56.1%로 선공이 유리하다."
+  ]
+}

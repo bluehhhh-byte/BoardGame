@@ -141,6 +141,18 @@
       "createdAt": "2026-12-03T23:49:10.507Z"
     }
   },
+  "plaza": {
+    "base": {
+      "winRate": 0.5347,
+      "ci95": [
+        0.5128,
+        0.5565
+      ],
+      "verdict": "slightly-better",
+      "games": 2000,
+      "createdAt": "2026-12-04T02:36:28.619Z"
+    }
+  },
   "rose": {
     "base": {
       "winRate": 0.7869,

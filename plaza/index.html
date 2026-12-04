@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#a65f43">
+  <title>모자이크 광장 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-p3">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr">
+    <a href="../" class="icon-btn home" aria-label="허브로 돌아가기">⌂</a>
+    <h1 class="brand">모자이크 광장</h1>
+    <div class="hdr-r">
+      <button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기 또는 끄기" aria-pressed="true">♫</button>
+      <button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♪</button>
+      <button class="icon-btn" id="rules-btn" type="button" aria-label="규칙 보기">?</button>
+      <button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button>
+    </div>
+  </header>
+  <section class="side rival" id="rival" aria-label="AI 상대">
+    <img class="rival-face" src="assets/rival.webp" alt="친근한 수염 난 타일 장인 마르코">
+    <b class="rival-name">AI 장인 · 마르코</b>
+    <span class="rival-hand">손 <b id="rival-hand">6</b></span>
+    <span class="score" id="rival-score">0/3점</span>
+    <span class="turn">마르코 차례</span>
+  </section>
+  <div id="deck-info" aria-live="polite">덱 <b id="deck-left">56</b> · 버림 <b id="discard-count">0</b></div>
+  <section id="board" aria-label="8 곱하기 8 모자이크 광장"></section>
+  <div id="status" role="status" aria-live="polite">손패에서 카드를 골라 광장에 놓으세요.</div>
+  <section class="side my-side" id="my-side" aria-label="내 점수">
+    <b class="me-label">나</b><span class="score" id="my-score">0/3점</span>
+  </section>
+  <section id="hand" aria-label="내 손패"></section>
+  <div class="actions"><button id="swap-btn" type="button" disabled>↻ 카드 바꾸기</button><button id="pass-btn" type="button" hidden>쉬기</button></div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="modal-card start-card">
+    <p class="eyebrow">지중해 광장의 타일 장인</p>
+    <h2 id="start-title">모자이크 광장</h2>
+    <img class="hero-art" src="../assets/plaza/hub-card.webp" alt="햇살 드는 광장에서 모자이크 타일을 놓는 두 장인">
+    <p class="lead">무늬 카드의 두 칸 중 하나에 돌을 놓아 다섯 줄 무늬를 만드세요. 보석을 지나는 줄은 2점, 먼저 3점을 얻으면 이겨요.</p>
+    <div id="setup-extra"></div>
+    <button class="cta wide" id="start-btn" type="button">광장 열기</button>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button>
+  </div>
+</div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+  <div class="modal-card"><p class="eyebrow">광장의 승부</p><h2 id="end-title"></h2><p id="end-score" class="hint"></p><button class="cta wide" id="again-btn" type="button">다시 하기</button></div>
+</div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+  <div class="modal-card rules"><p class="eyebrow">함께 만드는 타일 바닥</p><h2 id="rules-title">모자이크 광장 규칙</h2>
+    <ol>
+      <li><b>무늬 카드는 두 칸을 가리켜요.</b> 카드의 색과 숫자가 같은 칸 두 곳 중 비어 있는 곳에 내 돌을 놓아요.</li>
+      <li><b>분수 칸은 모두의 칸이에요.</b> 모서리 분수에는 돌을 놓을 수 없지만, 내 돌과 AI 돌 모두처럼 줄에 포함돼요.</li>
+      <li><b>다섯 줄 무늬를 완성해요.</b> 가로·세로·대각선으로 내 돌(또는 분수) 다섯 칸이 이어지면 1점을 얻어요. 완성 무늬의 내 돌은 잠겨요. 새 줄은 기존 줄과 한 칸까지만 겹칠 수 있어요.</li>
+      <li><b>보석 칸을 지나면 2점!</b> 중앙의 보석 칸 하나라도 포함한 줄은 2점이에요.</li>
+      <li><b>바람과 균열을 활용해요.</b> 바람은 분수를 뺀 빈 곳 어디든 놓을 수 있어요. 균열은 잠기지 않은 상대 돌 하나를 없애요.</li>
+      <li><b>쓸 곳 없는 카드는 바꿀 수 있어요.</b> 한 차례에 한 번, 지금 낼 수 없는 카드 한 장을 버리고 새 카드를 받아요.</li>
+      <li><b>먼저 3점을 얻으면 승리해요.</b> 손이 비거나 두 사람이 연달아 쉬면 점수와 판 위 돌 수로 승부를 정해요.</li>
+    </ol>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button>
+  </div>
+</div>
+<script src="js/engine.js?v=20261204-p3"></script>
+<script src="js/ai.js?v=20261204-p3"></script>
+<script src="js/audio-core.js?v=20261204-p3"></script>
+<script src="js/audio.js?v=20261204-p3"></script>
+<script src="../js/strategy-lab-ui.js?v=20261204-p3"></script>
+<script src="js/ui.js?v=20261204-p3"></script>
+<script src="../js/tutorial.js?v=20261204-p3"></script>
+<script src="js/tutorial-plaza.js?v=20261204-p3"></script>
+</body>
+</html>

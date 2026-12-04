@@ -79,6 +79,10 @@
     .stage-tide.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-tide.has-photo .card-stage-kicker, .stage-tide.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-tide { background: rgba(90,190,210,.22); border: 1px solid rgba(150,215,230,.6); color: #e6fbff; }
+    .stage-plaza { background: radial-gradient(80% 70% at 50% 35%, rgba(240,190,120,.28) 0%, rgba(240,190,120,0) 70%), linear-gradient(180deg, #6a4128 0%, #24140c 100%); border-bottom: 1px solid rgba(245,205,150,.45); }
+    .stage-plaza.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-plaza.has-photo .card-stage-kicker, .stage-plaza.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-plaza { background: rgba(240,190,120,.22); border: 1px solid rgba(250,215,165,.6); color: #fff4e2; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -105,7 +109,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>18개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>19개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -1283,6 +1287,48 @@
           </div>
         </div>
       </article>
+
+      <article class="shelf-card" id="card-plaza">
+        <div class="card-art-stage stage-plaza">
+          <span class="card-stage-kicker kicker-plaza">#19 MOSAIC PLAZA</span>
+          <span class="card-stage-specs">2인 · 15분</span>
+          <img class="stage-photo" src="assets/plaza/hub-card.webp" alt="햇살 드는 지중해 광장에서 두 장인이 분수 둘레에 색 모자이크 타일을 까는 모자이크 광장 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">모자이크 광장</h3>
+            <span class="card-en-title">Mosaic Plaza</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2인 (나 vs AI)</span>
+            <span>⏱️ 15분</span>
+            <span>⚖️ 입문 (★☆☆)</span>
+          </div>
+          <p class="card-short-desc">
+            카드에 그려진 무늬 칸에 타일 돌을 놓아 <strong>다섯 줄 무늬</strong>를 만들어요. 가운데 <strong>보석 칸</strong>이 든 무늬는 2점! 바람·균열 카드로 뒤집으며 <strong>3점</strong>을 먼저 내면 승리.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#카드</span>
+            <span class="chip">#다섯줄</span>
+            <span class="chip">#독자게임</span>
+            <span class="chip">#2인</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="plaza/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="plaza/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="plaza" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -1396,12 +1442,13 @@
         <span>·</span>
         <a href="cactus/">#17 선인장 선반</a>
         <a href="tide/">#18 밀물 썰물</a>
+        <a href="plaza/">#19 모자이크 광장</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-t1"></script>
+  <script src="js/hub.js?v=20261204-p1"></script>
 </body>
 </html>
