@@ -4,12 +4,12 @@
 // 전술/칙령/입찰 픽스처 ·
 // [기본 AI 1(좌석 회전) + 랜덤 3] 400판(AI 승률 >= 70%) · [랜덤 1(좌석 회전) + 기본 AI 3] 400판(랜덤 승률 <= 10%) ·
 // [기본 AI 4] 400판(좌석 0 오다 / 1 우에스기 / 2 모리 / 3 시마즈 지분 승률·평균 점수 · 평균 입찰 금 · 칙령별 선점/선택 비율 · 칙령 보유자 승률 · 속도 < 80ms/판)
-// 실행: node tests/daimyo-ai-eval.mjs
+// 실행: node tests/shogun-ai-eval.mjs
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const Engine = require('../daimyo/js/engine.js');
-const AI = require('../daimyo/js/ai.js');
+const Engine = require('../shogun/js/engine.js');
+const AI = require('../shogun/js/ai.js');
 const { DaimyoGame, PROV, NB, CLANS, HOME, GRAY, EDICTS, isSea } = Engine;
 
 const provId = (name) => {

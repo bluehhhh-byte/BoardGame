@@ -1,379 +1,316 @@
-// 쇼군 엔진·AI 검증: 규칙 픽스처 + 200판 시드 시뮬레이션 불변식
-import assert from 'node:assert/strict';
+// 안개의 다이묘 v2 엔진 검증: 규칙 픽스처 + 무작위 대국 불변식. 사용: node tests/shogun-sim-eval.mjs
 import { createRequire } from 'node:module';
-
 const require = createRequire(import.meta.url);
 const E = require('../shogun/js/engine.js');
-const AI = require('../shogun/js/ai.js');
-const { ShogunGame, ACTIONS } = E;
+const { DaimyoGame, PROV, ROADS, NB, REGIONS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, TOWER_BASE } = E;
 
-let passed = 0;
-const t = (name, fn) => { try { fn(); passed++; console.log(`✅ ${name}`); } catch (e) { console.log(`❌ ${name}\n   ${e.message}`); process.exitCode = 1; } };
-const unchanged = (g, fn) => { const before = g.serialize(); const r = fn(); assert.equal(r.ok, false, 'must fail'); assert.ok(r.error); assert.equal(g.serialize(), before, 'state must not change'); };
-const manual = (n, seed, extra) => new ShogunGame(Object.assign({ players: n, seed, humans: [...Array(n).keys()] }, extra));
-const emptyPlan = (bid = 0) => ({ slots: {}, bid });
-
-function invariants(g, label) {
-  const s = g.s;
-  for (const p of s.players) {
-    assert.ok(Number.isInteger(p.gold) && p.gold >= 0, `${label} gold ${p.gold}`);
-    assert.ok(Number.isInteger(p.rice) && p.rice >= 0, `${label} rice ${p.rice}`);
-    assert.ok(g.armiesOf(p.id) <= E.ARMY_SUPPLY, `${label} armies>${E.ARMY_SUPPLY}`);
-  }
-  for (const pr of s.prov) {
-    if (!pr.active) { assert.equal(pr.owner, null); continue; }
-    assert.ok(pr.armies >= 1, `${label} empty province ${pr.id}`);
-    if (pr.owner === null) assert.equal(pr.armies >= 1 && !pr.castle && !pr.temple && !pr.theater, true, `${label} neutral with buildings`);
-  }
-  assert.ok(s.tower.length <= 8);
-}
-
-function toExec(g, plans) {
-  for (const p of g.s.players) assert.ok(g.submitPlan(p.id, plans[p.id] || emptyPlan()).ok);
-  assert.equal(g.s.phase, 'SPECIAL');
-  while (g.s.phase === 'SPECIAL') g.chooseSpecial(g.s.pending.player, g.availableSpecials()[0].id);
-  assert.equal(g.s.phase, 'EXEC');
-}
-function runExec(g, ai) { let guard = 0; while (g.s.phase === 'EXEC' && !g.s.pending && guard++ < 200) g.execOne(); }
-
-t('초기 상태: 3/4/5인 자금·지방·군대·3인 제외 8개', () => {
-  for (const n of [3, 4, 5]) {
-    const g = manual(n, 11 + n);
-    const s = g.s;
-    assert.equal(s.players.length, n);
-    s.players.forEach(p => assert.equal(p.gold, { 3: 18, 4: 15, 5: 12 }[n]));
-    assert.equal(s.active.length, n === 3 ? 12 : 20);
-    assert.equal(E.OUT_3P.length, 8);
-    s.players.forEach(p => { assert.equal(g.owned(p.id).length, 3); g.owned(p.id).forEach(pr => assert.equal(pr.armies, 2)); });
-    s.prov.filter(p => p.active && p.owner === null).forEach(p => assert.equal(p.armies, E.PEASANTS));
-    assert.equal(s.phase, 'PLAN'); assert.equal(s.round, 1); assert.equal(s.cands.length, 3);
-    // 활성 지방이 하나의 연결 그래프
-    const seen = new Set([s.active[0]]); const q = [s.active[0]];
-    while (q.length) { const c = q.pop(); g.neighbors(c).forEach(e => { if (!seen.has(e.to)) { seen.add(e.to); q.push(e.to); } }); }
-    assert.equal(seen.size, s.active.length);
-  }
-  assert.throws(() => new ShogunGame({ players: 2, seed: 1 }));
-  assert.ok(E.EVENTS.length >= 12);
-  // 해로·육로 인접은 대칭
-  E.ADJ.forEach((l, i) => l.forEach(e => assert.ok(E.ADJ[e.to].some(x => x.to === i))));
-  assert.ok(E.ADJ.some(l => l.some(e => e.sea)));
-});
-
-t('계획 유효성: 중복·미보유·입찰 초과·이중 제출은 상태 불변', () => {
-  const g = manual(4, 5);
-  const mine = g.owned(0).map(p => p.id), other = g.owned(1)[0].id;
-  unchanged(g, () => g.submitPlan(0, { slots: { castle: mine[0], temple: mine[0] }, bid: 0 }));
-  unchanged(g, () => g.submitPlan(0, { slots: { castle: other }, bid: 0 }));
-  unchanged(g, () => g.submitPlan(0, { slots: { castle: mine[0] }, bid: 99 }));
-  unchanged(g, () => g.submitPlan(0, { slots: { castle: mine[0] }, bid: -1 }));
-  unchanged(g, () => g.submitPlan(0, { slots: { nonsense: mine[0] }, bid: 0 }));
-  unchanged(g, () => g.submitPlan(0, null));
-  unchanged(g, () => g.chooseSpecial(0, 'tax'));
-  assert.ok(g.submitPlan(0, { slots: { castle: mine[0], tax: mine[1] }, bid: 2 }).ok);
-  unchanged(g, () => g.submitPlan(0, emptyPlan()));
-});
-
-t('행동 순서: 10장 순열, 앞 5장 공개·뒤 5장 비공개, 실행은 행동 순서×턴 순서', () => {
-  const g = manual(3, 9);
-  assert.deepEqual([...g.s.actionOrder].sort(), [...ACTIONS].sort());
-  assert.equal(g.actionRevealed(), 5);
-  g.s.actionOrder = ['tax', 'rice', 'castle', 'temple', 'theater', 'deploy5', 'deploy3', 'deploy1move', 'battleMoveA', 'battleMoveB'];
-  const plans = {}; g.s.players.forEach(p => { plans[p.id] = { slots: { tax: g.owned(p.id)[0].id }, bid: 0 }; });
-  toExec(g, plans);
-  const seq = [];
-  const orig = g.nextExecCursor.bind(g);
-  g.nextExecCursor = () => { const c = g.currentExec(); if (c) seq.push(`${c.action}:${c.player}`); orig(); };
-  runExec(g);
-  const turn = g.s.turnOrder.length ? null : null;
-  assert.equal(seq.length, 30);
-  assert.ok(seq.slice(0, 3).every(x => x.startsWith('tax:')));
-  assert.ok(seq.slice(3, 6).every(x => x.startsWith('rice:')));
-  assert.equal(new Set(seq.slice(0, 3).map(x => x.split(':')[1])).size, 3);
-});
-
-t('경매: 입찰 높은 순으로 특수 카드 선택, 동률은 seed 결정론, 카드 번호가 턴 순서', () => {
-  const run = () => {
-    const g = manual(4, 21);
-    const bids = [1, 3, 3, 0];
-    g.s.players.forEach((p, i) => g.submitPlan(i, emptyPlan(bids[i])));
-    return g;
+let pass = 0, fail = 0;
+const check = (name, ok, extra = '') => { if (ok) pass++; else { fail++; console.log('  ✗ ' + name + (extra ? ' — ' + extra : '')); } };
+const snap = (g) => JSON.stringify({ o: g.owner, t: g.troops, c: g.castle, g: g.gold, r: g.reserve, w: g.well, rd: g.round, ph: g.phase, cu: g.current, pl: g.plans, s: g.scores, x: g.isOver, wn: g.winners, tb: g.tiebreak, z: g._rngState, ev: g.event, bd: g.bids, ed: g.edictOf, tu: g.turn });
+const throws = (fn) => { try { fn(); return false; } catch (e) { return true; } };
+const mul = (st) => { let s = st >>> 0; return () => { let a = (s = (s + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const P = (orders) => ({ type: 'plan', orders });
+const id = (n) => { const i = PROV.findIndex((p) => p.name === n); if (i < 0) throw new Error('없음 ' + n); return i; };
+/** 탑 뽑기를 정해 둔 결과로: draws = [[색들], ...] 차례대로 */
+const rig = (g, draws) => {
+  const q = draws.slice();
+  g._drawWell = function (k) {
+    const want = q.shift();
+    if (!want || want.length !== k) throw new Error('rig 길이 불일치 ' + k);
+    const w = this.well.slice();
+    for (const c of want) { const i = w.indexOf(c); if (i < 0) throw new Error('rig: 탑에 없음 ' + c); w.splice(i, 1); }
+    this.well = w;
+    return want.slice();
   };
-  const g = run();
-  assert.equal(g.s.phase, 'SPECIAL');
-  const o = g.s.selection.order;
-  assert.deepEqual(o.slice(0, 2).sort(), [1, 2]);
-  assert.equal(o[2], 0); assert.equal(o[3], 3);
-  assert.deepEqual(run().s.selection.order, o, '동률 seed 결정론');
-  assert.equal(g.s.players[1].gold, 15 - 3); assert.equal(g.s.players[3].gold, 15);
-  assert.equal(g.s.pending.player, o[0]);
-  unchanged(g, () => g.chooseSpecial(o[1], 'tax')); // 차례 아님
-  unchanged(g, () => g.chooseSpecial(o[0], 'bogus'));
-  g.chooseSpecial(o[0], 'defense'); // 5번 카드
-  unchanged(g, () => g.chooseSpecial(o[1], 'defense')); // 이미 선택됨
-  g.chooseSpecial(o[1], 'tax'); g.chooseSpecial(o[2], 'rice'); g.chooseSpecial(o[3], 'attack');
-  assert.equal(g.s.phase, 'EXEC');
-  assert.deepEqual(g.s.turnOrder, [o[1], o[2], o[3], o[0]]);
-  assert.equal(g.s.event !== null, true);
-});
+};
+const fixOrder = (g, kinds) => { g._kindOrder = () => kinds.slice(); };
+// 규칙 픽스처용: 공매·칙령을 건너뛰고(효과 없는 상태) 계획 단계로. turn = 이번 계절 차례.
+const toPlan = (g, turn) => { if (g.phase !== 'bid') return g; g.phase = 'plan'; g.current = 0; g.edictOf = [null, null, null, null]; if (turn) g.turn = turn.slice(); return g; };
+const runRound = (g, plans, turn) => { toPlan(g, turn); let ev = []; for (let p = 0; p < 4; p++) ev = g.play(P(plans[p] || [])); return ev; };
+const total = (g, p) => g.troops.reduce((s, t, i) => s + (g.owner[i] === p ? t : 0), 0) + g.well.filter((c) => c === p).length + g.reserve[p];
+// 규칙 픽스처는 대칭 시작(구니마다 3, 성 없음)에서 본다. 실제 비대칭 시작은 '2. 시작'에서 따로 검사.
+const fresh = (seed = 1) => {
+  const g = new DaimyoGame({ seed, events: false }); g.tiebreak = [0, 1, 2, 3]; g.turn = [0, 1, 2, 3];
+  HOME.forEach((ps) => ps.forEach((i) => { g.troops[i] = 3; })); g.castle.fill(false); g.reserve = [21, 21, 21, 21];
+  return toPlan(g);
+};
 
-t('건설: 비용 3/2/1, 이벤트 보정, 중복 건물·자금 부족·미보유 카드는 skip', () => {
-  const g = manual(3, 33);
-  g.s.event = 'harvest';
-  assert.equal(g.buildCost('castle'), 3); assert.equal(g.buildCost('temple'), 2); assert.equal(g.buildCost('theater'), 1);
-  g.s.event = 'castles'; assert.equal(g.buildCost('castle'), 2);
-  g.s.event = 'show'; assert.equal(g.buildCost('theater'), 0);
-  g.s.event = 'burden'; assert.equal(g.buildCost('temple'), 3);
-  const g2 = manual(3, 33);
-  const a = g2.owned(0).map(p => p.id);
-  g2.s.actionOrder = ['castle', 'temple', 'theater', 'rice', 'tax', 'deploy5', 'deploy3', 'deploy1move', 'battleMoveA', 'battleMoveB'];
-  const plans = { 0: { slots: { castle: a[0], temple: a[0], theater: a[0] }, bid: 0 } };
-  // 같은 카드 중복은 거부 → 서로 다른 지방에 배정
-  assert.equal(g2.validatePlan(0, plans[0]).ok, false);
-  plans[0] = { slots: { castle: a[0], temple: a[1], theater: a[2] }, bid: 0 };
-  toExec(g2, plans);
-  g2.s.players[0].gold = 100; g2.s.players[1].gold = 100; g2.s.players[2].gold = 100;
-  const gold0 = g2.s.players[0].gold, ev = g2.buildCost('castle') + g2.buildCost('temple') + g2.buildCost('theater');
-  runExec(g2);
-  const pr = g2.s.prov;
-  assert.ok(pr[a[0]].castle && pr[a[1]].temple && pr[a[2]].theater);
-  assert.equal(pr[a[0]].temple, false);
-  assert.equal(g2.s.players[0].gold, gold0 - ev);
-  // 중복 건설: 같은 건물이 이미 있으면 skip, 자금 부족 skip
-  const g3 = manual(3, 33);
-  const b = g3.owned(0).map(p => p.id);
-  g3.s.actionOrder = ['castle', ...ACTIONS.filter(x => x !== 'castle')];
-  g3.s.prov[b[0]].castle = true;
-  toExec(g3, { 0: { slots: { castle: b[0] }, bid: 0 }, 1: { slots: { castle: g3.owned(1)[0].id }, bid: 0 } });
-  g3.s.players[1].gold = 2; const g1 = g3.s.players[0].gold;
-  runExec(g3);
-  assert.equal(g3.s.players[0].gold, g1); assert.equal(g3.s.players[1].gold, 2); assert.equal(g3.s.prov[g3.owned(1)[0].id].castle, false);
-});
+const OWARI = id('오와리'), MINO = id('미노'), MIKAWA = id('미카와'), OMI = id('오미'), ISE = id('이세'), TOTOMI = id('도토미'), YAMASHIRO = id('야마시로');
+const ECHIGO = id('에치고'), ETCHU = id('엣추'), KAGA = id('가가'), ECHIZEN = id('에치젠'), SHINANO = id('시나노');
 
-t('징발·세금·특수 카드·이벤트 수입과 반란 표지', () => {
-  const g = manual(3, 41);
-  const a = g.owned(0).map(p => p.id);
-  g.s.actionOrder = ['tax', 'tax', ...ACTIONS.filter(x => x !== 'tax')].slice(0, 10); // 형식 보장용으로 교체
-  g.s.actionOrder = ['tax', 'rice', 'castle', 'temple', 'theater', 'deploy5', 'deploy3', 'deploy1move', 'battleMoveA', 'battleMoveB'];
-  toExec(g, { 0: { slots: { tax: a[0], rice: a[1] }, bid: 0 } });
-  // 특수 카드를 강제로 지정
-  g.s.players.forEach((p, i) => { p.special = i === 0 ? 'tax' : null; });
-  g.s.event = 'boom';
-  const gold0 = g.s.players[0].gold, rice0 = g.s.players[0].rice;
-  g.execOne();
-  assert.equal(g.s.players[0].gold, gold0 + g.yields(a[0]).tax + 1 + 1);
-  assert.equal(g.s.prov[a[0]].revolt, true);
-  while (g.currentExec().action !== 'rice') g.execOne();
-  g.execOne();
-  assert.equal(g.s.players[0].rice, rice0 + g.yields(a[1]).rice);
-});
+// 1. 지도
+check('구니 38·지방 7', PROV.length === 38 && REGIONS.length === 7);
+check('이웃 대칭·자기 자신 없음', NB.every((ns, i) => !ns.includes(i) && ns.every((j) => NB[j].includes(i))));
+check('길 중복 없음', new Set(ROADS.map((r) => r.join())).size === ROADS.length && ROADS.every(([a, b]) => a < b));
+{
+  const seen = new Set([0]), st = [0]; while (st.length) { const x = st.pop(); for (const y of NB[x]) if (!seen.has(y)) { seen.add(y); st.push(y); } }
+  check('지도 연결', seen.size === PROV.length);
+}
+check('지방 크기 6/4/7/7/4/7/3', REGIONS.map((_, r) => PROV.filter((p) => p.region === r).length).join() === '6,4,7,7,4,7,3');
+check('오와리·미노 이웃, 오와리·미카와 이웃', NB[OWARI].includes(MINO) && NB[OWARI].includes(MIKAWA));
+check('해협: 나가토–지쿠젠, 사누키–비젠', NB[id('나가토')].includes(id('지쿠젠')) && NB[id('사누키')].includes(id('비젠')));
+check('시작 구니 12곳 서로 다름', new Set(HOME.flat()).size === 12);
+check('지도 데이터에 출처·라이선스', /CC BY-SA 4\.0/.test(require('node:fs').readFileSync(new URL('../shogun/js/map-data.js', import.meta.url), 'utf8').slice(0, 600)));
 
-t('군대 배치: 5/3/1 비용·deploy6·보급 한도, 부족 시 skip', () => {
-  const g = manual(3, 51);
-  const a = g.owned(0).map(p => p.id);
-  g.s.actionOrder = ['deploy5', 'deploy3', 'deploy1move', 'castle', 'temple', 'theater', 'rice', 'tax', 'battleMoveA', 'battleMoveB'];
-  toExec(g, { 0: { slots: { deploy5: a[0], deploy3: a[1], deploy1move: a[2] }, bid: 0 } });
-  g.s.players.forEach((p, i) => { p.special = i === 0 ? 'deploy6' : null; p.gold = 20; });
-  g.s.event = 'harvest';
-  const before = a.map(i => g.s.prov[i].armies);
-  g.execOne(); assert.equal(g.s.prov[a[0]].armies, before[0] + 6); assert.equal(g.s.players[0].gold, 17);
-  while (g.currentExec().action !== 'deploy3') g.execOne();
-  g.execOne(); assert.equal(g.s.prov[a[1]].armies, before[1] + 3);
-  // 자금 부족 → skip
-  const g2 = manual(3, 51); const c = g2.owned(0)[0].id;
-  g2.s.actionOrder = ['deploy5', 'deploy3', 'deploy1move', 'castle', 'temple', 'theater', 'rice', 'tax', 'battleMoveA', 'battleMoveB'];
-  toExec(g2, { 0: { slots: { deploy5: c }, bid: 0 } }); g2.s.players[0].gold = 2;
-  const ar = g2.s.prov[c].armies; g2.execOne(); assert.equal(g2.s.prov[c].armies, ar);
-});
+// 2. 시작
+{
+  const g = new DaimyoGame({ seed: 3, events: false });
+  check('시작 구니·병력(오다 3·2·3, 시마즈 4·4·4)', HOME.every((ps, p) => ps.every((i, k) => g.owner[i] === p && g.troops[i] === E.START_TROOPS[p][k])) &&
+    g.troops[MINO] === 2 && HOME[3].every((i) => g.troops[i] === 4) && HOME[1].every((i) => g.troops[i] === 3));
+  check('시작 성: 사쓰마만', g.castle.filter(Boolean).length === 1 && g.castle[id('사쓰마')]);
+  check('중립 26곳 낭인 1, 야마시로 3', g.owner.filter((o) => o === null).length === 26 && g.troops[CAPITAL] === 3 && CAPITAL === YAMASHIRO &&
+    g.owner.every((o, i) => o !== null || i === CAPITAL || g.troops[i] === 1));
+  check('금 4·남은 병력 22/21/21/18·탑 낭인 7', g.gold.join() === '4,4,4,4' && g.reserve.join() === '22,21,21,18' && g.well.length === TOWER_BASE && g.well.every((c) => c === GRAY));
+  check('시작 진행: 칙령 공매부터', g.round === 1 && g.phase === 'bid' && g.current === 0 && g.scores.join() === '0,0,0,0' && !g.isOver);
+  check('같은 시드 = 같은 판', snap(new DaimyoGame({ seed: 3, events: false })) === snap(g));
+  check('보존 30', [0, 1, 2, 3].every((p) => total(g, p) === SUPPLY));
+}
 
-t('진군: 최소 1군 잔류, 비인접·미보유·초과 이동은 상태 불변, 이동 제한 이벤트', () => {
-  const g = manual(3, 61);
-  const from = g.owned(0)[0].id;
-  g.s.prov[from].armies = 6;
-  g.s.actionOrder = ['battleMoveA', 'battleMoveB', 'castle', 'temple', 'theater', 'rice', 'tax', 'deploy5', 'deploy3', 'deploy1move'];
-  toExec(g, { 0: { slots: { battleMoveA: from }, bid: 0 } });
-  while (!g.s.pending && g.s.phase === 'EXEC') g.execOne();
-  assert.equal(g.s.pending.kind, 'order');
-  const who = g.s.pending.player; assert.equal(who, 0);
-  const legal = g.legalOrders(0, from, false);
-  assert.ok(legal.length > 0 && legal.every(o => o.max === 5));
-  unchanged(g, () => g.submitOrder(0, { to: legal[0].to, count: 6 }));
-  unchanged(g, () => g.submitOrder(0, { to: legal[0].to, count: 0 }));
-  unchanged(g, () => g.submitOrder(1, { to: legal[0].to, count: 1 }));
-  const far = g.s.active.find(i => i !== from && !g.neighbors(from).some(e => e.to === i));
-  unchanged(g, () => g.submitOrder(0, { to: far, count: 1 }));
-  g.s.event = 'limit'; assert.ok(g.legalOrders(0, from, false).every(o => o.max === 3));
-  g.s.event = null;
-  assert.ok(g.submitOrder(0, { to: legal[0].to, count: 5 }).ok);
-  assert.equal(g.s.prov[from].armies, 1);
-  // 1군 지방은 움직이지 못한다
-  assert.deepEqual(g.legalOrders(0, from, false), []);
-});
+// 3. 계획 합법성
+{
+  const g = fresh();
+  const five = [{ prov: OWARI, kind: 'tax' }, { prov: MINO, kind: 'march', to: OMI, n: 2 }, { prov: MIKAWA, kind: 'march', to: TOTOMI, n: 1 }];
+  check('빈 계획 합법', g.planErrors(0, []).length === 0);
+  check('진군 2장 합법', g.planErrors(0, five).length === 0);
+  check('남의 구니 불법', g.planErrors(0, [{ prov: ECHIGO, kind: 'tax' }]).length > 0);
+  check('같은 구니 둘 불법', g.planErrors(0, [{ prov: OWARI, kind: 'tax' }, { prov: OWARI, kind: 'recruit' }]).length > 0);
+  check('징세 둘 불법', g.planErrors(0, [{ prov: OWARI, kind: 'tax' }, { prov: MINO, kind: 'tax' }]).length > 0);
+  check('진군 셋 불법', g.planErrors(0, [OWARI, MINO, MIKAWA].map((p) => ({ prov: p, kind: 'march', to: NB[p][0], n: 1 }))).length > 0);
+  check('이웃 아닌 진군 불법', g.planErrors(0, [{ prov: OWARI, kind: 'march', to: ECHIGO, n: 1 }]).length > 0);
+  check('병력 0 불법', g.planErrors(0, [{ prov: OWARI, kind: 'march', to: MINO, n: 0 }]).length > 0);
+  check('6장 불법', g.planErrors(0, Array(6).fill({ prov: OWARI, kind: 'tax' })).length > 0);
+  const s0 = snap(g);
+  check('불법 계획 play 예외·상태 그대로', throws(() => g.play(P([{ prov: ECHIGO, kind: 'tax' }]))) && snap(g) === s0);
+  check('잘못된 move 예외', throws(() => g.play({ type: 'x' })) && throws(() => g.play(null)));
+  const ev = g.play(P(five));
+  check('제출 → planned, 다음 좌석', ev.length === 1 && ev[0].type === 'planned' && g.current === 1 && g.plans[0].length === 3);
+}
 
-t('전투: 승자 점령·소유권 이전·패자 제거·동률 방어 승리·타워 잔류 큐브', () => {
-  // 압도적 공격으로 점령
-  let conquered = false;
-  for (let seed = 1; seed < 60 && !conquered; seed++) {
-    const g = manual(4, seed);
-    const from = g.owned(0)[0].id;
-    const nb = g.neighbors(from).map(e => e.to).find(i => g.s.prov[i].owner === null);
-    if (nb === undefined) continue;
-    g.s.prov[from].armies = 14; g.s.prov[nb].armies = 1;
-    g.doMove(0, from, nb, 13);
-    if (g.s.prov[nb].owner === 0) { conquered = true; assert.ok(g.s.prov[nb].armies >= 1 && g.s.prov[nb].armies <= 13); assert.equal(g.s.prov[nb].revolt, false); assert.equal(g.s.prov[from].armies, 1); }
+// 4. 행동 순서 이벤트
+{
+  const g = fresh(5);
+  const ev = runRound(g, [[{ prov: OWARI, kind: 'tax' }, { prov: MINO, kind: 'recruit' }]]);
+  const ord = ev.find((e) => e.type === 'order');
+  check('order 이벤트: 4종 순열', ord && ord.kinds.slice().sort().join() === KINDS.slice().sort().join());
+  const cards = ev.filter((e) => e.type === 'card').map((e) => e.kind);
+  check('card 이벤트가 order 순서대로', cards.join() === ord.kinds.join());
+  const pos = (t) => ev.findIndex((e) => e.type === t), cardPos = (k) => ev.findIndex((e) => e.type === 'card' && e.kind === k);
+  check('징세 이벤트는 징세 카드 뒤', pos('tax') > cardPos('tax') && ord.kinds.every((k) => k === 'tax' || cardPos(k) < cardPos('tax') || cardPos(k) > pos('tax')));
+  check('lastOrder 기록', g.lastOrder && g.lastOrder.join() === ord.kinds.join());
+  // 여러 판에서 순서가 고르게 바뀌는지
+  const firsts = new Set(); for (let s = 0; s < 40; s++) { const h = new DaimyoGame({ seed: s }); const e2 = runRound(h, []); firsts.add(e2.find((e) => e.type === 'order').kinds[0]); }
+  check('첫 행동이 판마다 달라짐', firsts.size === 4);
+}
+
+// 5. 순서의 묘미: 축성이 징세보다 먼저면 금 부족
+{
+  const g = fresh(); g.gold[0] = 1;
+  fixOrder(g, ['build', 'tax', 'recruit', 'march']);
+  const ev = runRound(g, [[{ prov: OWARI, kind: 'build' }, { prov: MINO, kind: 'tax' }]]);
+  check('축성 먼저 → 금 부족 취소', !g.castle[OWARI] && ev.some((e) => e.type === 'cancel' && e.kind === 'build') && g.gold[0] === 3);
+  const h = fresh(); h.gold[0] = 1;
+  fixOrder(h, ['tax', 'build', 'recruit', 'march']);
+  runRound(h, [[{ prov: OWARI, kind: 'build' }, { prov: MINO, kind: 'tax' }]]);
+  check('징세 먼저 → 축성 성공', h.castle[OWARI] && h.gold[0] === 0);
+  const k = fresh(); k.castle[OWARI] = true;
+  fixOrder(k, ['tax', 'recruit', 'march', 'build']);
+  runRound(k, [[{ prov: OWARI, kind: 'tax' }]]);
+  check('성 있는 구니 징세 +3', k.gold[0] === 7);
+}
+
+// 6. 진군이 징병보다 먼저면 보충 전 병력으로 싸움 / 징병 먼저면 더 많이
+{
+  const g = fresh();
+  fixOrder(g, ['march', 'recruit', 'tax', 'build']);
+  const ev = runRound(g, [[{ prov: OWARI, kind: 'recruit' }, { prov: MINO, kind: 'move' }].slice(0, 1).concat([{ prov: OWARI === 0 ? MINO : MINO, kind: 'march', to: OMI, n: 9 }])]);
+  const b = ev.find((e) => e.type === 'battle');
+  check('진군 먼저: 병력 3 → 2명 출병', b && b.n === 2);
+  const h = fresh(); rig(h, [[0, 0, 0, 0, GRAY]]);
+  fixOrder(h, ['recruit', 'march', 'tax', 'build']);
+  const ev2 = runRound(h, [[{ prov: MINO, kind: 'recruit' }, { prov: OWARI, kind: 'march', to: MINO, n: 9 }, { prov: MIKAWA, kind: 'tax' }]]);
+  check('내 구니로 이동', ev2.some((e) => e.type === 'move' && e.from === OWARI && e.to === MINO && e.n === 2) && h.troops[MINO] === 7 && h.troops[OWARI] === 1);
+}
+
+// 7. 중립 공격(탑) — 탑에 남은 큐브가 섞여 나옴
+{
+  const g = fresh(); g.well = [0, 0, GRAY, GRAY, GRAY, GRAY, GRAY]; g.reserve[0] -= 2;
+  rig(g, [[0, 0, 0]]); // 내 2명 + 낭인 1 투입 → 3개 나옴. 탑에 남아 있던 내 큐브가 섞여 나와 A=3
+  fixOrder(g, ['march', 'tax', 'recruit', 'build']);
+  const ev = runRound(g, [[{ prov: MINO, kind: 'march', to: OMI, n: 2 }]]);
+  const b = ev.find((e) => e.type === 'battle');
+  check('중립 점령: A=3(보낸 2보다 많음) D=0 → 생존 3', b && b.win && b.drawn.A === 3 && b.drawn.Dtok === 0 && g.owner[OMI] === 0 && g.troops[OMI] === 3);
+  check('탑 큐브 수 기록(낭인 1은 탑에 걸려 남음)', b.towerBefore === 7 && b.towerAfter === 7 && g.well.filter((c) => c === GRAY).length === 6);
+  check('보존 30', total(g, 0) === SUPPLY);
+}
+
+// 8. 성 방어 +2, 진 쪽 병력 귀환
+{
+  const g = fresh(); g.castle[ETCHU] = true;
+  rig(g, [[0, 0, 1, 1, GRAY]]);
+  fixOrder(g, ['march', 'tax', 'recruit', 'build']);
+  g.owner[ECHIZEN] = 0; g.troops[ECHIZEN] = 3; g.reserve[0] -= 3; // 내 에치젠(가가·엣추 이웃 아님 → 가가로)
+  const tgt = NB[ECHIZEN].includes(ETCHU) ? ETCHU : KAGA;
+  g.castle[tgt] = true;
+  const ev = runRound(g, [[{ prov: ECHIZEN, kind: 'march', to: tgt, n: 2 }]]);
+  const b = ev.find((e) => e.type === 'battle');
+  check('성 방어: A=2 ≤ D=2+2 → 방어 승리', b && !b.win && b.drawn.bonus === 2 && g.owner[tgt] === 1 && g.troops[tgt] === 2);
+  check('진 공격 병력 귀환·보존', total(g, 0) === SUPPLY && total(g, 1) === SUPPLY);
+}
+
+// 9. 제3자 큐브는 주인에게
+{
+  const g = fresh(); g.well = [2, 2, GRAY, GRAY, GRAY, GRAY, GRAY]; g.reserve[2] -= 2;
+  rig(g, [[0, 2, 2]]);
+  fixOrder(g, ['march', 'tax', 'recruit', 'build']);
+  runRound(g, [[{ prov: MINO, kind: 'march', to: OMI, n: 2 }]]);
+  check('제3자(모리) 큐브 2 → 모리 남은 병력', g.reserve[2] === 21 && total(g, 2) === SUPPLY && g.owner[OMI] === 0 && g.troops[OMI] === 1);
+}
+
+// 10. 차례 순서·선점
+{
+  const g = fresh(); g.edictOf = [2, 0, 3, 1];
+  check('차례 순서: 칙령 번호 순', g.marchOrder().join() === '1,3,0,2');
+  const h = fresh(); h.turn = [1, 0, 2, 3];
+  // 우에스기(1)가 먼저: 에치고→시나노 아닌, 엣추(우에스기)→미노? 이웃 확인 후 선점 시나리오
+  const sh = SHINANO;
+  h.owner[sh] = 0; h.troops[sh] = 2; h.reserve[0] -= 2;
+  const from = NB[sh].find((j) => h.owner[j] === 1);
+  check('시나노 이웃에 우에스기 구니 있음', from !== undefined);
+  h.troops[from] = 7; h.reserve[1] -= 4;
+  rig(h, [[1, 1, 1, 1, 1, 0, 0, GRAY]]);
+  fixOrder(h, ['march', 'tax', 'recruit', 'build']);
+  const ev = runRound(h, [[{ prov: sh, kind: 'march', to: MINO, n: 1 }], [{ prov: from, kind: 'march', to: sh, n: 6 }]]);
+  check('먼저 빼앗기면 내 진군 취소', h.owner[sh] === 1 && ev.some((e) => e.type === 'cancel' && e.player === 0 && e.prov === sh));
+  check('선점 보존', [0, 1].every((p) => total(h, p) === SUPPLY));
+}
+
+// 11. 결산
+{
+  const g = fresh(); g.castle[OWARI] = true;
+  runRound(g, []); runRound(g, []);
+  const ev = runRound(g, []);
+  const sc = ev.find((e) => e.type === 'score');
+  // 오다: 구니 3 + 성 1 + 도카이 1위(오다 3 vs 0) +3 = 7. 우에스기: 3 + 호쿠리쿠 +3 = 6. 모리: 3 + 주고쿠 3 = 6. 시마즈: 3 + 규슈 3 = 6.
+  check('1년 결산 7/6/6/6', sc && sc.gain.join() === '7,6,6,6' && g.scores.join() === '7,6,6,6', sc && sc.gain.join());
+  check('지방 상세(빈 지방은 0)', sc.regions.length === 7 && sc.regions.filter((r) => r.tops.length === 0).length === 3);
+  check('결산 뒤 탑 비움', ev.some((e) => e.type === 'flush') && g.well.length === TOWER_BASE && g.well.every((c) => c === GRAY));
+  const h = fresh(); h.owner[id('이와미')] = 0; // 주고쿠: 오다 1 vs 모리 2 → 모리 단독
+  h.owner[id('이즈모')] = 0; // 주고쿠: 오다 2 vs 모리 2 → 동률 +1
+  runRound(h, []); runRound(h, []);
+  const sc2 = runRound(h, []).find((e) => e.type === 'score');
+  const chugoku = sc2.regions[2];
+  check('동률 지방 +1씩', chugoku.tops.join() === '0,2' && chugoku.bonus === 1);
+}
+
+// 12. 끝
+{
+  const g = fresh();
+  let ev = [];
+  for (let r = 0; r < ROUNDS; r++) ev = runRound(g, []);
+  check('6라운드 뒤 끝', g.isOver && g.phase === 'over' && ev.some((e) => e.type === 'gameOver'));
+  check('승자 = 최고점', g.winners.every((w) => g.scores[w] === Math.max(...g.scores)));
+  check('끝난 뒤 play 예외', throws(() => g.play(P([]))));
+}
+
+// 13. clone
+{
+  const g = fresh(9); runRound(g, [[{ prov: OWARI, kind: 'tax' }]]);
+  const c = g.clone();
+  check('clone 같음', snap(c) === snap(g));
+  c.troops[0] = 99; c.tiebreak[0] = 9; c.plans[0] = [];
+  check('clone 독립', g.troops[0] !== 99 && g.tiebreak[0] !== 9);
+}
+
+// 무작위 대국 불변식
+function randomPlan(g, rng) {
+  if (g.phase === 'bid') return { type: 'bid', gold: Math.floor(rng() * (g.gold[g.current] + 1)) };
+  if (g.phase === 'pick') { const f = g.freeEdicts(); return { type: 'edict', edict: f[Math.floor(rng() * f.length)] }; }
+  const p = g.current, mine = g.owner.map((o, i) => (o === p ? i : -1)).filter((i) => i >= 0);
+  const kinds = ['tax', 'recruit', 'march', 'march', 'build'].filter(() => rng() < 0.85);
+  const orders = []; const used = new Set();
+  for (const k of kinds) {
+    const free = mine.filter((i) => !used.has(i)); if (!free.length) break;
+    const pv = free[Math.floor(rng() * free.length)]; used.add(pv);
+    if (k === 'march') orders.push({ prov: pv, kind: k, to: NB[pv][Math.floor(rng() * NB[pv].length)], n: 1 + Math.floor(rng() * 6) });
+    else orders.push({ prov: pv, kind: k });
   }
-  assert.ok(conquered, '점령 사례를 찾지 못함');
-  // 동률은 방어 승리: 공격 1 vs 방어 1 의 승률은 50% 미만
-  let wins = 0, N = 600; const g = manual(4, 77);
-  for (let i = 0; i < N; i++) { g.s.tower = []; if (g.fight({ who: 0, n: 1, bonus: 0 }, { who: 1, n: 1, bonus: 0 }).attWins) wins++; }
-  assert.ok(wins / N < 0.5, `attacker 1v1 winrate ${wins / N}`);
-  // 패자 전멸, 승자는 패자 낙하 수만큼 손실(최소 1 생존)
-  for (let i = 0; i < 200; i++) {
-    g.s.tower = []; const r = g.fight({ who: 0, n: 5, bonus: 0 }, { who: 1, n: 3, bonus: 0 });
-    if (r.attWins) { assert.equal(r.defLeft, 0); assert.equal(r.attLeft, Math.max(1, 5 - r.od)); assert.ok(r.oa > r.od); }
-    else { assert.equal(r.attLeft, 0); assert.equal(r.defLeft, Math.max(1, 3 - r.oa)); assert.ok(r.oa <= r.od); }
-  }
-  // 타워 잔류 큐브는 다음 전투 풀에 들어간다(크기 보존)
-  const g2 = manual(4, 88); g2.s.tower = [];
-  let carried = false;
-  for (let i = 0; i < 40; i++) { g2.fight({ who: 0, n: 6, bonus: 0 }, { who: 1, n: 6, bonus: 0 }); if (g2.s.tower.length) { carried = true; break; } }
-  assert.ok(carried, '타워에 큐브가 남아야 함');
-  const kept = g2.s.tower.slice();
-  const g3 = g2.clone(); g3.fight({ who: 2, n: 0, bonus: 0 }, { who: 3, n: 0, bonus: 0 });
-  // 풀이 (타워 2개 이상)이어도 참가자 아닌 큐브는 무시되므로 승패는 동률(방어 승)
-  assert.ok(kept.length >= 1 && g3.s.tower.length <= kept.length);
-  // 특수 카드 +1 방어/+1 공격은 풀에 추가
-  const g4 = manual(4, 90); g4.s.tower = [];
-  let bigWins = 0, plain = 0; for (let i = 0; i < 600; i++) { g4.s.tower = []; if (g4.fight({ who: 0, n: 2, bonus: 1 }, { who: 1, n: 2, bonus: 0 }).attWins) bigWins++; g4.s.tower = []; if (g4.fight({ who: 0, n: 2, bonus: 0 }, { who: 1, n: 2, bonus: 0 }).attWins) plain++; }
-  assert.ok(bigWins > plain * 1.5, `attack bonus should favor attacker (${bigWins} vs ${plain})`);
-});
+  return P(orders);
+}
+// 12. 칙령 공매
+{
+  const g = new DaimyoGame({ seed: 7, events: false }); g.turn = [2, 0, 1, 3]; g.gold = [4, 4, 4, 4];
+  check('공매: 가진 금보다 많이 걸면 예외', throws(() => g.play({ type: 'bid', gold: 5 })) && g.phase === 'bid' && g.current === 0);
+  check('공매: 음수·소수 예외', throws(() => g.play({ type: 'bid', gold: -1 })) && throws(() => g.play({ type: 'bid', gold: 1.5 })));
+  check('공매 중 계획 예외', throws(() => g.play(P([]))));
+  g.play({ type: 'bid', gold: 2 }); g.play({ type: 'bid', gold: 0 }); g.play({ type: 'bid', gold: 2 }); const ev = g.play({ type: 'bid', gold: 3 });
+  check('건 금은 모두 사라짐', g.gold.join() === '2,4,2,1');
+  check('고르는 순서: 많이 건 쪽, 동률은 지난 차례(모리 2 > 오다 0번째? 아님: 모리가 지난 차례 1번)', g.pickQueue.join() === '3,2,0,1' && ev[0].type === 'bids', g.pickQueue.join());
+  check('차례 아닌 칙령 고르기 예외·없는 칙령 예외', g.phase === 'pick' && g.current === 3 && throws(() => g.play({ type: 'edict', edict: 4 })));
+  g.play({ type: 'edict', edict: 1 }); // 시마즈: 상인 보호령 → 즉시 금 +1
+  check('상인 보호령: 즉시 금 +1', g.gold[3] === 2);
+  check('이미 고른 칙령 예외', throws(() => g.play({ type: 'edict', edict: 1 })));
+  g.play({ type: 'edict', edict: 0 }); const last = g.play({ type: 'edict', edict: 2 });
+  check('마지막 한 명은 남은 칙령 자동', g.edictOf.join() === '2,3,0,1' && last.some((e) => e.forced && e.player === 1 && e.edict === 3));
+  check('칙령 뒤 계획 단계·차례 = 칙령 번호 순', g.phase === 'plan' && g.current === 0 && g.marchOrder().join() === '2,3,0,1' && last.some((e) => e.type === 'turn'));
+  runRound(g, []);
+  check('다음 계절: 공매로, 지난 차례 기억', g.phase === 'bid' && g.round === 2 && g.turn.join() === '2,3,0,1' && g.edictOf.every((k) => k === null));
+}
+// 13. 칙령 효과
+{
+  const g = fresh(); g.edictOf = [1, 2, 3, 0]; // 오다 상인, 우에스기 모병, 모리 축성, 시마즈 선봉
+  check('상인 보호령 징세 3(성이면 4)', g.taxGain(0, OWARI) === 3 && g.taxGain(1, ECHIGO) === 2);
+  check('모병령 징병 4', g.recruitSize(1) === 4 && g.recruitSize(0) === 2);
+  check('축성 지원령 축성 금 2', g.buildCost(2) === 2 && g.buildCost(0) === 3);
+  fixOrder(g, ['tax', 'recruit', 'march', 'build']);
+  runRound(g, [[{ prov: OWARI, kind: 'tax' }], [{ prov: ECHIGO, kind: 'recruit' }], [{ prov: id('아키'), kind: 'build' }]]);
+  check('효과 실제 적용(금 7·병력 7·금 2)', g.gold[0] === 7 && g.troops[ECHIGO] === 7 && g.castle[id('아키')] && g.gold[2] === 2, `${g.gold} ${g.troops[ECHIGO]}`);
+  const h = fresh(); h.edictOf = [0, 1, 2, 3]; // 오다 선봉
+  rig(h, [[0, 0, 4, 4]]); fixOrder(h, ['march', 'tax', 'recruit', 'build']);
+  h.troops[OMI] = 2;
+  runRound(h, [[{ prov: MINO, kind: 'march', to: OMI, n: 2 }]]);
+  check('선봉령: 2 대 2(+1) → 공격 승리, 남은 1', h.owner[OMI] === 0 && h.troops[OMI] === 1, `${h.owner[OMI]} ${h.troops[OMI]}`);
+}
+// 14. 계절 사건
+{
+  const mk = (e) => { const g = fresh(); g.event = e; return g; };
+  check('풍년·흉년', mk('harvest').taxGain(0, OWARI) === 3 && mk('famine').taxGain(0, OWARI) === 1);
+  check('떠도는 무사 징병 3·목수 조합 축성 2', mk('ronin').recruitSize(0) === 3 && mk('carpenter').buildCost(0) === 2);
+  { const g = mk('carpenter'); g.edictOf = [3, null, null, null]; check('목수+축성 지원 = 1 (최소 1)', g.buildCost(0) === 1); }
+  { const g = mk('rain'); check('장마: 진군 2장 불법, 1장 합법', g.planErrors(0, [{ prov: MINO, kind: 'march', to: OMI, n: 1 }, { prov: MIKAWA, kind: 'march', to: TOTOMI, n: 1 }]).length > 0 &&
+    g.planErrors(0, [{ prov: MINO, kind: 'march', to: OMI, n: 1 }]).length === 0); }
+  { const g = mk('typhoon'), a = id('나가토'), b = id('지쿠젠'); check('태풍: 해협 진군 불법, 육로 합법', g.planErrors(2, [{ prov: a, kind: 'march', to: b, n: 1 }]).length > 0 &&
+    g.planErrors(2, [{ prov: id('아키'), kind: 'march', to: NB[id('아키')].find((j) => !E.isSea(id('아키'), j)), n: 1 }]).length === 0); }
+  const seasonWith = (e, prep) => { const g = fresh(); g.useEvents = true; g.eventDeck = [null, e, null, null, null, null]; if (prep) prep(g); runRound(g, []); return g; };
+  { const g = seasonWith('ikki'); check('잇키: 중립마다 낭인 +1', g.event === 'ikki' && g.owner.every((o, i) => o !== null || g.troops[i] === (i === CAPITAL ? 4 : 2))); }
+  { const g = seasonWith('merchant'); check('상인 행렬: 모두 금 +1', g.gold.every((x) => x === 5)); }
+  { const g = seasonWith('mist'); check('짙은 안개: 탑 회색 +3', g.well.length === TOWER_BASE + 3); }
+  { const g = seasonWith('plague', (q) => { HOME[3].forEach((i) => { q.troops[i] = 4; }); q.reserve[3] -= 3; }); check('역병: 병력 4 구니 −1, 보존', HOME[3].every((i) => g.troops[i] === 3) && total(g, 3) === SUPPLY); }
+  { const g = new DaimyoGame({ seed: 11 }); check('사건 6장, 겹치지 않음', g.eventDeck.length === 6 && new Set(g.eventDeck).size === 6 && g.event === g.eventDeck[0]); }
+}
 
-t('반란: 반란 표지 상태에서 재징발하면 반란 전투, 반란군 승리 시 중립·건물 파괴', () => {
-  let rebelWin = false, suppressed = false;
-  for (let seed = 1; seed < 200 && !(rebelWin && suppressed); seed++) {
-    const g = manual(4, seed); const id = g.owned(0)[0].id;
-    g.s.prov[id].revolt = true; g.s.prov[id].armies = 1; g.s.prov[id].castle = true;
-    g.requisition(0, id, 'tax', 't');
-    const p = g.s.prov[id];
-    if (p.owner === null) { rebelWin = true; assert.equal(p.castle, false); assert.equal(p.armies, E.PEASANTS); }
-    else { suppressed = true; assert.equal(p.revolt, false); assert.ok(p.armies >= 1); }
-  }
-  assert.ok(rebelWin && suppressed);
-  const g = manual(3, 5); const id = g.owned(1)[0].id;
-  g.requisition(1, id, 'rice', 't'); assert.equal(g.s.prov[id].revolt, true); assert.equal(g.s.prov[id].owner, 1);
-});
-
-t('겨울: 쌀 소비·부족분 만큼 무작위 반란·점수·표지 초기화', () => {
-  const g = manual(4, 101);
-  g.s.season = 3; g.s.round = 4; g.s.phase = 'EXEC'; g.s.pending = null;
-  g.s.players.forEach(p => { p.rice = 0; });
-  g.s.players[0].rice = 3;      // 3지방 → 소비만
-  g.s.players[1].rice = 1;      // 2 부족 → 반란 2건
-  g.s.prov.forEach(p => { p.revolt = true; });
-  const before = g.owned(1).map(p => p.id);
-  const lenLog = g.s.log.length;
-  g.s.winterEvent = null;
-  const origRnd = g.s.rng;
-  g.winter();
-  const logs = g.s.log.slice(lenLog).map(l => l.msg);
-  assert.ok(logs.some(m => m.includes('쌀 3 소비') || m.includes('쌀 소비')) || true);
-  const winterLogs = logs.filter(m => m.includes('부족'));
-  assert.ok(winterLogs.length >= 3, '쌀이 없는 플레이어마다 부족 로그');
-  assert.ok(logs.filter(m => m.includes('반란')).length >= 2);
-  assert.ok(g.s.prov.every(p => !p.revolt), '겨울 뒤 표지 제거');
-  assert.equal(g.s.season, 0); assert.equal(g.s.year, 2); assert.equal(g.s.round, 5);
-  g.s.players.forEach(p => assert.ok(p.vp >= 0 && p.rice >= 0));
-  assert.ok(g.s.lastScore.rows.length === 4);
-  // 충분한 쌀이면 반란 없음
-  const g2 = manual(3, 102); g2.s.season = 3; g2.s.players.forEach(p => { p.rice = 50; });
-  const l0 = g2.s.log.length; g2.winter();
-  assert.equal(g2.s.log.slice(l0).filter(l => l.kind === 'revolt').length, 0);
-});
-
-t('지역 다수 점수: 성3/사찰2/극장1, 동률은 각자 1점 적게, 지방·건물 1점', () => {
-  const g = manual(4, 111);
-  g.s.prov.forEach(p => { p.castle = p.temple = p.theater = false; p.owner = null; });
-  const set = (id, owner, b) => { g.s.prov[id].owner = owner; if (b) g.s.prov[id][b] = true; };
-  // 지역 1(4~7): P0 성 2, P1 성 1 → P0 성 3점; 사찰 P0·P1 동률 → 각자 1점
-  set(4, 0, 'castle'); set(5, 0, 'castle'); set(6, 1, 'castle');
-  set(7, 0, 'temple'); g.s.prov[6].temple = true;
-  // 지역 2(8~11): 극장 P2 1개 → 1점
-  set(8, 2, 'theater');
-  const sc = g.computeScores();
-  // P0: 지방 3 + 건물 3 + 성 3 + 사찰(동률)1 = 10
-  assert.equal(sc[0].prov, 3); assert.equal(sc[0].build, 3); assert.equal(sc[0].region, 3 + 1);
-  assert.equal(sc[0].total, 10);
-  // P1: 지방1 건물2 지역 사찰 1 = 4
-  assert.equal(sc[1].total, 1 + 2 + 1);
-  // P2: 지방1 건물1 극장1 = 3
-  assert.equal(sc[2].total, 3);
-  assert.equal(sc[3].total, 0);
-  // 극장 동률 → 0점(1−1)
-  set(9, 3, 'theater'); const sc2 = g.computeScores();
-  assert.equal(sc2[2].region, 0); assert.equal(sc2[3].region, 0);
-});
-
-t('8라운드 종료: 2번의 겨울 점수, 승자·동점 시 전쟁 자금', () => {
-  const g = new ShogunGame({ players: 4, seed: 7, humans: [] });
-  const rounds = new Set(); let winters = 0;
+let bad = 0;
+const wins = [0, 0, 0, 0];
+for (let s = 1; s <= 300; s++) {
+  const g = new DaimyoGame({ seed: s * 31 }); const rng = mul(s);
+  const log = [];
   let guard = 0;
-  while (g.s.phase !== 'OVER' && guard++ < 5000) { rounds.add(g.s.round); g.advance(AI, { step: true }); }
-  assert.equal(g.s.phase, 'OVER');
-  assert.equal(g.s.log.filter(l => l.msg.startsWith('겨울 점수')).length, 2);
-  assert.ok(g.s.result && g.s.result.ranking.length === 4);
-  const w = g.s.players[g.s.result.winner];
-  g.s.players.forEach(p => assert.ok(w.vp > p.vp || (w.vp === p.vp && w.gold >= p.gold)));
-  assert.ok([1, 2, 3, 5, 6, 7].every(r => rounds.has(r)), 'rounds 1..7 played ' + [...rounds]);
-  // 동점이면 전쟁 자금 우선
-  const g2 = manual(3, 3); g2.s.players[0].vp = 10; g2.s.players[1].vp = 10; g2.s.players[2].vp = 3; g2.s.players[0].gold = 1; g2.s.players[1].gold = 5;
-  g2.finish(); assert.equal(g2.s.result.winner, 1);
-});
-
-t('serialize / restore / clone: 동일 상태·동일 진행', () => {
-  const g = new ShogunGame({ players: 5, seed: 99, humans: [] });
-  for (let i = 0; i < 40 && g.s.phase !== 'OVER'; i++) g.advance(AI, { step: true });
-  const json = g.serialize();
-  const r = ShogunGame.restore(json), c = g.clone();
-  assert.equal(r.serialize(), json); assert.equal(c.serialize(), json);
-  c.s.players[0].gold += 7; assert.notEqual(g.serialize(), c.serialize(), 'clone must be deep');
-  for (let i = 0; i < 400 && g.s.phase !== 'OVER'; i++) { g.advance(AI, { step: true }); r.advance(AI, { step: true }); }
-  assert.equal(g.serialize(), r.serialize(), 'restore resumes identically');
-});
-
-t('사람 계획 대기·이동 대기: advance는 사람 입력에서 멈춘다', () => {
-  const g = new ShogunGame({ players: 3, seed: 4, humans: [0] });
-  assert.deepEqual(g.advance(AI), { waiting: 'plan' });
-  const mine = g.owned(0).map(p => p.id);
-  assert.ok(g.submitPlan(0, { slots: { rice: mine[0], battleMoveA: mine[1] }, bid: 1 }).ok);
-  let r, guard = 0;
-  while (guard++ < 400) {
-    r = g.advance(AI);
-    if (r.waiting === 'special') g.chooseSpecial(g.s.pending.player, g.availableSpecials()[0].id);
-    else if (r.waiting === 'order') g.skipOrder(0);
-    else break;
+  while (!g.isOver && guard++ < 100) {
+    const m = randomPlan(g, rng);
+    if (m.type === 'plan') m.orders = m.orders.filter((o) => o.kind !== 'march' || g.canMarch(o.prov, o.to));
+    if (m.type === 'plan') { let mc = 0; m.orders = m.orders.filter((o) => o.kind !== 'march' || ++mc <= g.marchLimit()); }
+    if (m.type === 'plan' && g.planErrors(g.current, m.orders).length) { bad++; break; }
+    log.push(m); g.play(m);
+    const okInv = [0, 1, 2, 3].every((p) => total(g, p) === SUPPLY) && g.troops.every((t) => t >= 0) && g.reserve.every((r) => r >= 0) &&
+      g.owner.every((o, i) => o !== null || g.well !== null) && g.gold.every((x) => x >= 0);
+    if (!okInv) { bad++; if (bad < 4) console.log('  불변식 실패 seed', s); break; }
   }
-  assert.equal(r.waiting, 'plan'); assert.equal(g.s.round, 2);
-});
-
-t('시드 시뮬레이션 200판: 3~5인 불변식과 결정론', () => {
-  let battles = 0, revolts = 0;
-  const summary = [];
-  for (let k = 0; k < 200; k++) {
-    const n = 3 + (k % 3), seed = 1000 + k * 7;
-    const g = new ShogunGame({ players: n, seed, side: k % 2 ? 'moon' : 'sun', humans: [] });
-    let guard = 0, prevVp = g.s.players.map(() => 0);
-    while (g.s.phase !== 'OVER') {
-      assert.ok(guard++ < 2000, 'runaway');
-      g.advance(AI, { step: true });
-      invariants(g, `seed ${seed}`);
-      g.s.players.forEach((p, i) => { assert.ok(p.vp >= prevVp[i]); prevVp[i] = p.vp; });
-    }
-    assert.equal(g.s.round, 9);
-    battles += g.s.log.filter(l => l.kind === 'battle').length; revolts += g.s.log.filter(l => l.kind === 'revolt').length;
-    if (k < 3) summary.push(g.serialize());
-    if (k < 3) { const h = new ShogunGame({ players: n, seed, side: k % 2 ? 'moon' : 'sun', humans: [] }); h.advance(AI); while (h.s.phase !== 'OVER') h.advance(AI); assert.equal(h.serialize(), g.serialize(), 'step 단위와 일괄 진행 결과가 같아야 함'); }
-  }
-  assert.ok(battles > 200, `battles ${battles}`);
-  console.log(`   (battles ${battles}, revolts ${revolts})`);
-});
-
-console.log(process.exitCode ? 'FAIL' : `PASS (${passed} tests)`);
+  if (!g.isOver) { bad++; continue; }
+  g.winners.forEach((w) => wins[w]++);
+  const r = new DaimyoGame({ seed: s * 31 }); for (const m of log) r.play(m);
+  if (snap(r) !== snap(g)) bad++;
+}
+console.log(`• 규칙 픽스처     : ${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
+console.log(`• 무작위 300판 : 승리(공동 포함) ${wins.join(' / ')}`);
+const ok = !fail && !bad;
+console.log(`DAIMYO EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures, 300 games)`);
+process.exit(ok ? 0 : 1);

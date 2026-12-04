@@ -24,9 +24,8 @@ window.GAMES=[
 [21,'gaslight','가로등 골목',2,2,15,['영역'],'조각을 놓아 골목을 밝히는 땅따먹기'],
 [22,'harbor','항구 상회',3,3,20,['타일','경매'],'타일을 놓고 상회 지분에 투자한다'],
 [23,'bridge','구름다리 마을',2,2,15,['영역'],'다리를 놓아 마을 과반을 장악'],
-[24,'shogun','쇼군',3,5,30,['전쟁'],'동시에 계획하고 큐브 타워로 싸운다'],
-[25,'daimyo','안개의 다이묘',4,4,25,['전쟁'],'행동을 미리 짜두고 안개 속에서 충돌한다'],
-].map(([no,id,name,min,max,min_,tags,line])=>({no,id,name,min,max,time:min_,tags,line,img:`assets/${id}/hub-card.${id==='shogun'?'jpg':'webp'}`}));
+[24,'shogun','쇼군',4,4,25,['전쟁'],'몰래 군령을 짜고 칙령을 사서 천하를 다툰다'],
+].map(([no,id,name,min,max,min_,tags,line])=>({no,id,name,min,max,time:min_,tags,line,img:`assets/${id}/hub-card.webp`}));
 
 // 차례의 장(章). 순서대로 묶어 보여 준다.
 window.GENRES=[
@@ -36,6 +35,6 @@ window.GENRES=[
   ['타일·퍼즐',['carcassonne','azul','garden','harbor']],
   ['영역·추상전략',['othello','rose-king','lantern','koi','isle','gaslight','bridge']],
   ['엔진·일꾼',['splendor','star','dune']],
-  ['전쟁',['shogun','daimyo']],
+  ['전쟁',['shogun']],
 ];
 window.GENRES.forEach(([genre,ids])=>ids.forEach(id=>{window.GAMES.find(g=>g.id===id).genre=genre}));

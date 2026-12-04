@@ -1,6 +1,6 @@
 // 안개의 다이묘 (Daimyo of Mist) 오디오 검증:
 // 효과음 19종 레시피(기존 14종 + v2 5종) + 안개 낀 전국시대 D마이너 펜타토닉 배경 음악 악보 + DaimyoAudio API 확인
-// 실행: node tests/daimyo-audio-eval.mjs
+// 실행: node tests/shogun-audio-eval.mjs
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const C = require(path.join(ROOT, 'daimyo', 'js', 'audio-core.js'));
+const C = require(path.join(ROOT, 'shogun', 'js', 'audio-core.js'));
 const Core = C.DaimyoAudioCore || C;
 
 let failed = 0, total = 0;
@@ -226,8 +226,8 @@ check(
   };
   ctx.self = ctx;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'daimyo', 'js', 'audio-core.js'), 'utf8'), ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'daimyo', 'js', 'audio.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'shogun', 'js', 'audio-core.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'shogun', 'js', 'audio.js'), 'utf8'), ctx);
   const A = ctx.DaimyoAudio;
   const apiOk = A && typeof A.play === 'function' && typeof A.toggleSfx === 'function' &&
     typeof A.toggleMusic === 'function' && typeof A.isSfxOn === 'function' && typeof A.isMusicOn === 'function';

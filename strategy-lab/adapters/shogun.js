@@ -14,13 +14,13 @@
 (function (root) {
   'use strict';
 
-  const files = ['daimyo/js/map-data.js', 'daimyo/js/engine.js', 'daimyo/js/ai.js'];
+  const files = ['shogun/js/map-data.js', 'shogun/js/engine.js', 'shogun/js/ai.js'];
 
   function register(Lab) {
-    Lab.registerGame('daimyo', (deps) => {
+    Lab.registerGame('shogun', (deps) => {
       const isNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
-      const DaimyoEngine = (deps && deps.DaimyoEngine) || (root && root.DaimyoEngine) || (isNode ? require('../../daimyo/js/engine.js') : null);
-      const rawAI = (deps && deps.DaimyoAI) || (root && root.DaimyoAI) || (isNode ? require('../../daimyo/js/ai.js') : null);
+      const DaimyoEngine = (deps && deps.DaimyoEngine) || (root && root.DaimyoEngine) || (isNode ? require('../../shogun/js/engine.js') : null);
+      const rawAI = (deps && deps.DaimyoAI) || (root && root.DaimyoAI) || (isNode ? require('../../shogun/js/ai.js') : null);
       const DaimyoAI = rawAI && rawAI.DaimyoAI ? rawAI.DaimyoAI : rawAI;
       if (!DaimyoEngine || !DaimyoAI) return null;
 
@@ -197,5 +197,5 @@
   const adapter = { files, register };
   if (typeof module !== 'undefined' && module.exports) module.exports = adapter;
   root.StrategyLabAdapters = root.StrategyLabAdapters || {};
-  root.StrategyLabAdapters.daimyo = adapter;
+  root.StrategyLabAdapters.shogun = adapter;
 }(typeof self !== 'undefined' ? self : this));
