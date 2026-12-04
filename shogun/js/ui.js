@@ -8,11 +8,11 @@
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const DAIMYO_META = [
-    { full: '오다 노부나가', img: '../assets/shogun/oda.jpg', quote: '“천하포무! 주저하는 자에게 천하는 없다.”', warcry: '전군 출진하라! 천하포무!' },
-    { full: '다케다 신겐', img: '../assets/shogun/takeda.jpg', quote: '“풍림화산! 바람처럼 빠르고 불처럼 몰아쳐라.”', warcry: '풍림화산의 기세로 짓밟아라!' },
-    { full: '우에스기 겐신', img: '../assets/shogun/uesugi.jpg', quote: '“비사문천의 의로움으로 난세를 평정하리라.”', warcry: '비사문천의 검을 받아라!' },
-    { full: '도쿠가와 이에야스', img: '../assets/shogun/tokugawa.jpg', quote: '“때를 기다려 단단히 쌓고 천하를 품겠노라.”', warcry: '굳건히 나아가 승기를 잡아라!' },
-    { full: '모리 모토나리', img: '../assets/shogun/mori.jpg', quote: '“세 개의 화살처럼 지략으로 대적을 꺾으리라.”', warcry: '치밀한 계책으로 적진을 무너뜨려라!' }
+    { full: '오다 노부나가', sym: 'ODA', img: '../assets/shogun/oda.jpg', quote: '“천하포무! 주저하는 자에게 천하는 없다.”', warcry: '전군 출진하라! 천하포무!' },
+    { full: '다케다 신겐', sym: 'TKD', img: '../assets/shogun/takeda.jpg', quote: '“풍림화산! 바람처럼 빠르고 불처럼 몰아쳐라.”', warcry: '풍림화산의 기세로 짓밟아라!' },
+    { full: '우에스기 겐신', sym: 'USG', img: '../assets/shogun/uesugi.jpg', quote: '“비사문천의 의로움으로 난세를 평정하리라.”', warcry: '비사문천의 검을 받아라!' },
+    { full: '도쿠가와 이에야스', sym: 'TKG', img: '../assets/shogun/tokugawa.jpg', quote: '“때를 기다려 단단히 쌓고 천하를 품겠노라.”', warcry: '굳건히 나아가 승기를 잡아라!' },
+    { full: '모리 모토나리', sym: 'MRI', img: '../assets/shogun/mori.jpg', quote: '“세 개의 화살처럼 지략으로 대적을 꺾으리라.”', warcry: '치밀한 계책으로 적진을 무너뜨려라!' }
   ];
 
   const ACTION_ICONS = {
@@ -86,13 +86,16 @@
     paused: false,
     fast: false,
     fx: null,
-    cutin: null // { who, color, face, bg, line, sub }
+    cutin: null,
+    marketOpen: false,
+    marketTab: 'total', // total | econ | mil | cult
+    marketHistory: []   // [{ round, data: [{econ, mil, cult, total}] }]
   };
   let settings = Object.assign({ n: 4, color: 0, seed: 1 + Math.floor(Math.random() * 99999), side: 'sun' }, store.get(SETK) || {});
 
   function save() {
     if (G && ui.mode === 'PLAY') {
-      store.set(SAVE, { s: G.serialize(), ui: { draft: ui.draft, seenYear: ui.seenYear, overShown: ui.overShown } });
+      store.set(SAVE, { s: G.serialize(), ui: { draft: ui.draft, seenYear: ui.seenYear, overShown: ui.overShown, marketHistory: ui.marketHistory } });
     }
   }
   function load() {
@@ -101,9 +104,42 @@
       G = ShogunGame.restore(d.s);
       Object.assign(ui, d.ui || {});
       ui.mode = 'PLAY'; ui.sel = null; ui.sheetOpen = false; ui.target = null;
-      ui.towerOpen = false; ui.paused = false; ui.fx = null; ui.cutin = null;
+      ui.towerOpen = false; ui.paused = false; ui.fx = null; ui.cutin = null; ui.marketOpen = false;
+      if (!Array.isArray(ui.marketHistory) || ui.marketHistory.length === 0) { ui.marketHistory = []; recordMarketPoint(true); }
       return true;
     } catch (e) { store.del(SAVE); return false; }
+  }
+
+  // ---------- 실시간 국력 시황(경제·군사·문화) 스냅샷 ----------
+  function computeMetrics() {
+    return G.s.players.map(p => {
+      const owned = G.owned(p.id);
+      let ySum = 0, castles = 0, temples = 0, theaters = 0;
+      for (const pr of owned) {
+        const y = G.yields(pr.id);
+        ySum += y.rice + y.tax;
+        if (pr.castle) castles++;
+        if (pr.temple) temples++;
+        if (pr.theater) theaters++;
+      }
+      const armies = G.armiesOf(p.id);
+      const econ = Math.round((p.gold + p.rice * 1.5 + ySum) * 10) / 10;
+      const mil = armies * 2 + owned.length * 3;
+      const cult = Math.round((castles * 4 + temples * 3 + theaters * 2 + p.vp * 1.5) * 10) / 10;
+      const total = Math.round((econ + mil + cult) * 10) / 10;
+      return { econ, mil, cult, total };
+    });
+  }
+
+  function recordMarketPoint(force) {
+    if (!G) return;
+    const data = computeMetrics();
+    const last = ui.marketHistory[ui.marketHistory.length - 1];
+    if (!force && last && last.data.every((m, i) => m.total === data[i].total && m.econ === data[i].econ && m.mil === data[i].mil)) {
+      return;
+    }
+    ui.marketHistory.push({ round: G.s.round, data });
+    if (ui.marketHistory.length > 48) ui.marketHistory.shift();
   }
 
   // ---------- 카메라 (드래그 패닝 + 줌 + 자동 포커스) ----------
@@ -223,9 +259,11 @@
       mode: 'PLAY', draftPicks: [], sel: null, sheetOpen: false,
       draft: { slots: {}, bid: 0 }, target: null, count: 1,
       seenYear: 0, overShown: false, lastBattleKey: null, towerOpen: false,
-      paused: false, fast: false, fx: null, cutin: null
+      paused: false, fast: false, fx: null, cutin: null,
+      marketOpen: false, marketTab: 'total', marketHistory: []
     };
     store.del(SAVE);
+    recordMarketPoint(true);
     SND.play('phase');
     const firstMine = G.owned(0)[0];
     if (firstMine) { ui.sel = firstMine.id; focusProvince(firstMine.id); }
@@ -354,6 +392,7 @@
     try { r = G.advance(AI, { step: true }); } catch (e) { console.error(e); r = { waiting: 'error' }; }
     const fx = buildFx(before);
     if (fx) ui.fx = fx;
+    recordMarketPoint(false);
 
     if (G.s.phase !== prevPhase) {
       SND.play('phase');
@@ -386,6 +425,8 @@
     renderTopHud();
     renderCutin();
     if (ui.mode === 'DRAFT') {
+      $('#ticker-bar').hidden = true;
+      $('#market-overlay').hidden = true;
       renderDraftSvg();
       $('#cmd-sheet').hidden = true;
       $('#tower-overlay').hidden = true;
@@ -394,6 +435,8 @@
       return;
     }
 
+    renderTicker();
+    renderMarketOverlay();
     renderMapSvg();
     renderTowerOverlay();
     renderSpecialOverlay();
@@ -773,6 +816,121 @@
     $('#log-list').innerHTML = G.s.log.slice(-120).reverse().map(l => `<li class="${l.kind}">${l.msg}</li>`).join('');
   }
 
+  // ---------- 실시간 주식 스타일 천하 시황 티커 & SVG 차트 ----------
+  function renderTicker() {
+    const el = $('#ticker-bar');
+    if (!G || ui.marketHistory.length === 0) { el.hidden = true; return; }
+    el.hidden = false;
+    const cur = ui.marketHistory[ui.marketHistory.length - 1].data;
+    const prev = ui.marketHistory[Math.max(0, ui.marketHistory.length - 2)].data;
+    const items = G.s.players.map((p, i) => {
+      const c = COLORS[p.color], m = DAIMYO_META[p.color];
+      const val = cur[i].total, diff = Math.round((val - prev[i].total) * 10) / 10;
+      const dCls = diff > 0 ? 'tk-up' : (diff < 0 ? 'tk-dn' : 'tk-flat');
+      const dTxt = diff > 0 ? `▲${diff}` : (diff < 0 ? `▼${Math.abs(diff)}` : '—');
+      return `<span class="tk-chip"><span style="color:${c.color}">${c.crest}</span>${m.sym} <b>${val.toFixed(0)}</b> <span class="${dCls}">${dTxt}</span></span>`;
+    }).join('');
+    el.innerHTML = `${items}<span style="color:var(--gold);font-weight:800;white-space:nowrap">📈시황</span>`;
+  }
+
+  function renderMarketOverlay() {
+    const el = $('#market-overlay');
+    if (!ui.marketOpen || !G) { el.hidden = true; return; }
+    el.hidden = false;
+    const tab = ui.marketTab || 'total';
+    const hist = ui.marketHistory.length ? ui.marketHistory : [{ round: G.s.round, data: computeMetrics() }];
+    const latest = hist[hist.length - 1].data;
+    const prev = hist[Math.max(0, hist.length - 2)].data;
+
+    // SVG 멀티라인 차트 계산 (viewBox 400 x 170)
+    const W = 400, H = 170, padL = 34, padR = 16, padT = 14, padB = 22;
+    const innerW = W - padL - padR, innerH = H - padT - padB;
+    let maxV = 10, minV = Infinity;
+    for (const pt of hist) {
+      for (const m of pt.data) {
+        if (m[tab] > maxV) maxV = m[tab];
+        if (m[tab] < minV) minV = m[tab];
+      }
+    }
+    minV = Math.max(0, Math.floor(minV * 0.85));
+    maxV = Math.ceil(maxV * 1.12) || 10;
+    const range = Math.max(1, maxV - minV);
+
+    let gridSvg = '';
+    for (let g = 0; g <= 3; g++) {
+      const y = padT + (innerH * g) / 3;
+      const v = Math.round(maxV - (range * g) / 3);
+      gridSvg += `<line class="chart-grid" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>
+        <text class="chart-lbl" x="${padL - 5}" y="${y + 3}" text-anchor="end">${v}</text>`;
+    }
+
+    let linesSvg = '';
+    G.s.players.forEach((p, idx) => {
+      const c = COLORS[p.color];
+      const pts = hist.map((pt, i) => {
+        const x = hist.length === 1 ? padL + innerW : padL + (innerW * i) / (hist.length - 1);
+        const y = padT + innerH - ((pt.data[idx][tab] - minV) / range) * innerH;
+        return { x, y };
+      });
+      const dStr = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+      const lastPt = pts[pts.length - 1];
+      linesSvg += `<path d="${dStr}" fill="none" stroke="${c.color}" stroke-width="${p.human ? 3 : 2.2}" stroke-linecap="round" stroke-linejoin="round" opacity="${p.human ? 1 : 0.88}"/>
+        <circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="${p.human ? 4.5 : 3.5}" fill="${c.color}" stroke="#fff" stroke-width="1.3"/>`;
+    });
+
+    const maxEcon = Math.max(1, ...latest.map(m => m.econ));
+    const maxMil = Math.max(1, ...latest.map(m => m.mil));
+    const maxCult = Math.max(1, ...latest.map(m => m.cult));
+
+    const ranked = G.s.players.map((p, i) => ({ p, i, cur: latest[i], prv: prev[i] }))
+      .sort((a, b) => b.cur[tab] - a.cur[tab]);
+
+    const rowsHtml = ranked.map(({ p, cur, prv }) => {
+      const c = COLORS[p.color], meta = DAIMYO_META[p.color];
+      const val = cur[tab], diff = Math.round((val - prv[tab]) * 10) / 10;
+      const dCls = diff > 0 ? 'tk-up' : (diff < 0 ? 'tk-dn' : 'tk-flat');
+      const dTxt = diff > 0 ? `▲ +${diff}` : (diff < 0 ? `▼ ${diff}` : '0.0');
+      return `<div class="mk-row" style="--cc:${c.color}">
+        <div class="mk-row-top">
+          <div class="mk-who"><img src="${meta.img}" alt=""><span>${c.crest} ${c.name}${p.human ? '(나)' : ''}</span><span class="mk-sym">${meta.sym}</span></div>
+          <div class="mk-val"><span>${val.toFixed(1)}</span><small class="${dCls}" style="font-size:11px">${dTxt}</small></div>
+        </div>
+        <div class="pillar-bars">
+          <div class="pb-item"><div class="pb-head"><span>🪙경제</span><b>${cur.econ}</b></div><div class="pb-track"><div class="pb-fill" style="width:${Math.round((cur.econ / maxEcon) * 100)}%;background:#f59e0b"></div></div></div>
+          <div class="pb-item"><div class="pb-head"><span>⚔️군사</span><b>${cur.mil}</b></div><div class="pb-track"><div class="pb-fill" style="width:${Math.round((cur.mil / maxMil) * 100)}%;background:#ef4444"></div></div></div>
+          <div class="pb-item"><div class="pb-head"><span>🏯문화</span><b>${cur.cult}</b></div><div class="pb-track"><div class="pb-fill" style="width:${Math.round((cur.cult / maxCult) * 100)}%;background:#38bdf8"></div></div></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const tabs = [
+      { id: 'total', lbl: '종합 국력' },
+      { id: 'econ', lbl: '🪙 경제' },
+      { id: 'mil', lbl: '⚔️ 군사' },
+      { id: 'cult', lbl: '🏯 문화' }
+    ];
+
+    el.innerHTML = `<div class="market-card">
+      <div class="mk-head">
+        <div><div class="mk-sub">SENGOKU POWER EXCHANGE · LIVE</div><h3>📈 천하 국력 시황판</h3></div>
+        <button type="button" class="hud-btn" data-act="closeMarket">✕</button>
+      </div>
+      <div class="mk-tabs">
+        ${tabs.map(t => `<button type="button" class="mk-tab ${tab === t.id ? 'on' : ''}" data-act="marketTab" data-tab="${t.id}">${t.lbl}</button>`).join('')}
+      </div>
+      <div class="chart-box">
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+          ${gridSvg}
+          ${linesSvg}
+          <text class="chart-lbl" x="${padL}" y="${H - 5}">개전</text>
+          <text class="chart-lbl" x="${W - padR}" y="${H - 5}" text-anchor="end">현재 (${G.s.year}년차 ${SEASONS[G.s.season]})</text>
+        </svg>
+      </div>
+      <div class="mk-rows">${rowsHtml}</div>
+      <button type="button" class="btn primary wide" data-act="closeMarket">전장으로 돌아가기 ▶</button>
+    </div>`;
+  }
+
   // ---------- 모달 ----------
   function openModal(html) { $('#modal-box').innerHTML = html; $('#modal').hidden = false; $('#modal-box').focus(); }
   function closeModal() { $('#modal').hidden = true; }
@@ -827,6 +985,9 @@
       case 'zoomOut': cam.scale = Math.max(0.9, cam.scale - 0.25); applyCam(true); return;
       case 'zoomReset': resetCam(); return;
       case 'closeSheet': ui.sheetOpen = false; renderCmdSheet(); return;
+      case 'marketModal': ui.marketOpen = true; renderMarketOverlay(); return;
+      case 'closeMarket': ui.marketOpen = false; renderMarketOverlay(); return;
+      case 'marketTab': ui.marketTab = d.tab; renderMarketOverlay(); return;
       case 'closeTower': ui.towerOpen = false; renderTowerOverlay(); if (!ui.paused) pump(false); return;
       case 'closeModal': closeModal(); return;
       case 'sound': b.setAttribute('aria-pressed', String(SND.toggle())); return;
@@ -948,6 +1109,7 @@
         const r = G.submitOrder(me(), { to: ui.target, count: ui.count });
         if (!r.ok) { alert(r.error); return; }
         ui.fx = buildFx(before);
+        recordMarketPoint(false);
         ui.target = null; ui.paused = false;
         render();
         if (!ui.towerOpen) pump(false);

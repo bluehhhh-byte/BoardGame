@@ -227,9 +227,75 @@ html, body {
   display: flex; flex-direction: column; gap: 5px;
 }
 
-/* ========== 3. 코에이 스타일 다이묘 컷인 배너 ========== */
+/* ========== 3. 실시간 천하 시황 티커 & 컷인 ========== */
+.ticker-bar {
+  position: fixed; top: calc(52px + var(--safe-t)); left: 8px; right: 8px; z-index: 29;
+  max-width: 560px; margin: 0 auto;
+  height: 28px; padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 192, 108, 0.45);
+  background: rgba(12, 10, 18, 0.88);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  overflow-x: auto; scrollbar-width: none; cursor: pointer;
+  font-size: 11px; font-variant-numeric: tabular-nums;
+}
+.ticker-bar::-webkit-scrollbar { display: none; }
+.tk-chip { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-weight: 700; }
+.tk-up { color: #34d399; font-weight: 800; }
+.tk-dn { color: #f87171; font-weight: 800; }
+.tk-flat { color: var(--muted); }
+
+/* 천하 시황 차트 (네오-클래식 에도 금융 터미널) */
+.market-card {
+  width: 100%; max-width: 460px; max-height: 88dvh; overflow-y: auto;
+  background: linear-gradient(180deg, #16131f, #0d0b14);
+  border: 1.5px solid var(--border-hi); border-radius: 16px;
+  padding: 13px; box-shadow: 0 22px 64px rgba(0, 0, 0, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+.mk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mk-head h3 { margin: 0; font-family: 'Gowun Batang', serif; font-size: 18px; color: var(--gold-soft); }
+.mk-sub { font-size: 10.5px; letter-spacing: 0.08em; color: var(--gold); font-weight: 700; }
+
+.mk-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 9px; }
+.mk-tab {
+  min-height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04); color: var(--muted);
+  font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.mk-tab.on { border-color: var(--gold); background: rgba(223,192,108,0.22); color: var(--gold-soft); }
+
+.chart-box {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(223,192,108,0.08), rgba(10,8,16,0.95));
+  border: 1px solid rgba(223,192,108,0.3); border-radius: 11px;
+  padding: 8px 6px 4px; margin-bottom: 10px;
+}
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: rgba(223,192,108,0.13); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart-lbl { fill: #9c91ad; font-size: 10px; font-weight: 600; }
+
+.mk-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.mk-row {
+  background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
+  border-left: 3px solid var(--cc); border-radius: 9px; padding: 7px 9px;
+}
+.mk-row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+.mk-who { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; }
+.mk-who img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--cc); }
+.mk-sym { font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: 0.05em; }
+.mk-val { font-size: 14px; font-weight: 900; color: #fff; display: inline-flex; align-items: center; gap: 5px; }
+
+.pillar-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pb-item { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+.pb-head { display: flex; justify-content: space-between; }
+.pb-head b { color: var(--text); }
+.pb-track { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.pb-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
 .cutin {
-  position: fixed; top: calc(58px + var(--safe-t)); left: 10px; right: 54px; z-index: 28;
+  position: fixed; top: calc(86px + var(--safe-t)); left: 10px; right: 54px; z-index: 28;
   max-width: 420px;
   border-radius: 12px; overflow: hidden;
   border: 1.5px solid var(--border-hi);
