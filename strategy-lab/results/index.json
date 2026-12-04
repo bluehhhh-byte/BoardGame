@@ -81,6 +81,18 @@
       "createdAt": "2026-12-03T18:50:42.187Z"
     }
   },
+  "isle": {
+    "base": {
+      "winRate": 0.7495,
+      "ci95": [
+        0.73,
+        0.768
+      ],
+      "verdict": "improved",
+      "games": 2000,
+      "createdAt": "2026-12-04T00:23:39.305Z"
+    }
+  },
   "koi": {
     "base": {
       "winRate": 0.6725,

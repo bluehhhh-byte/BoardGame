@@ -58,6 +58,11 @@
     .stage-koi.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-koi.has-photo .card-stage-kicker, .stage-koi.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-koi { background: rgba(80,200,180,.22); border: 1px solid rgba(150,235,215,.6); color: #d8fff4; }
+    /* #14 군도 쟁탈 */
+    .stage-isle { background: radial-gradient(80% 70% at 50% 35%, rgba(60,190,200,.28) 0%, rgba(60,190,200,0) 70%), linear-gradient(180deg, #0f4d5c 0%, #06222b 100%); border-bottom: 1px solid rgba(120,220,230,.45); }
+    .stage-isle.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-isle.has-photo .card-stage-kicker, .stage-isle.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-isle { background: rgba(60,190,200,.22); border: 1px solid rgba(130,225,235,.6); color: #d6fbff; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -84,7 +89,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>13개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>14개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -1052,6 +1057,48 @@
           </div>
         </div>
       </article>
+      <!-- #14 군도 쟁탈 카드 -->
+      <article class="shelf-card" id="card-isle">
+        <div class="card-art-stage stage-isle">
+          <span class="card-stage-kicker kicker-isle">#14 ISLE CLAIM</span>
+          <span class="card-stage-specs">2인 · 15분</span>
+          <img class="stage-photo" src="assets/isle/hub-card.webp" alt="청록 바다 위 4×4로 늘어선 섬들 사이에 붉은 깃발과 푸른 깃발이 꽂힌 군도 쟁탈 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">군도 쟁탈</h3>
+            <span class="card-en-title">Isle Claim</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2인 (vs AI)</span>
+            <span>⏱️ 15분</span>
+            <span>⚖️ 입문~중급 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            섬 사이 <strong>해협</strong>에 숫자 깃발을 꽂아 세력을 겨뤄요. 두 섬 사이 깃발은 <strong>양쪽 섬 모두</strong>에 힘을 보태고, 섬을 둘러싸는 순간 합이 큰 쪽이 차지! 마지막 해협을 채운 사람은 <strong>진주·등대</strong> 보너스까지.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#다수결</span>
+            <span class="chip">#영역</span>
+            <span class="chip">#독자게임</span>
+            <span class="chip">#2인전용</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="isle/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="isle/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="isle" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -1060,7 +1107,7 @@
         <div class="roadmap-title-col">
           <span class="roadmap-kicker">SUITE ALL-STARS COMPLETED</span>
           <h3 class="roadmap-heading">차기 확장팩 &amp; 커뮤니티 투표</h3>
-          <p class="roadmap-desc">#01 라스베가스부터 #07 카르카손까지 7종의 불후의 명작에 더해 #08 오델로, #09 트라이어드, #10 아줄, #11 장미전쟁, #12 등롱 잇기, #13 물빛 정원까지 13종이 모두 완비되었습니다! 다음에 만나보고 싶은 공식 확장팩에 투표해 주세요.</p>
+          <p class="roadmap-desc">#01 라스베가스부터 #07 카르카손까지 7종의 불후의 명작에 더해 #08 오델로, #09 트라이어드, #10 아줄, #11 장미전쟁, #12 등롱 잇기, #13 물빛 정원, #14 군도 쟁탈까지 14종이 모두 완비되었습니다! 다음에 만나보고 싶은 공식 확장팩에 투표해 주세요.</p>
         </div>
         <div class="ballot-status-wrap">
           <span id="vote-thanks-msg" class="vote-thanks-msg">원하는 확장팩 카드의 [투표하기]를 눌러 차기 출시 우선순위를 결정하세요.</span>
@@ -1157,11 +1204,13 @@
         <span>·</span>
         <a href="koi/">#13 물빛 정원</a>
         <span>·</span>
+        <a href="isle/">#14 군도 쟁탈</a>
+        <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-k1"></script>
+  <script src="js/hub.js?v=20261204-i1"></script>
 </body>
 </html>

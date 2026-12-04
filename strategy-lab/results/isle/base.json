@@ -1,0 +1,553 @@
+{
+  "game": "isle",
+  "gameName": "군도 쟁탈",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 25,
+    "pop": 24,
+    "seedsPerGen": 120,
+    "holdoutPairs": 1000,
+    "seed": 1,
+    "trained": [
+      "claimW",
+      "pearlW",
+      "lightW",
+      "chainW",
+      "giveawayW",
+      "leadW",
+      "sharedW",
+      "saveBigW",
+      "tieAvoidW",
+      "bonusFocusW"
+    ]
+  },
+  "baseline": {
+    "claimW": 5,
+    "pearlW": 4.8,
+    "lightW": 3.6,
+    "chainW": 2.6,
+    "giveawayW": 4.2,
+    "leadW": 1.8,
+    "sharedW": 1.2,
+    "saveBigW": 1.5,
+    "tieAvoidW": 0.8,
+    "bonusFocusW": 1.1
+  },
+  "learned": {
+    "claimW": 6.664,
+    "pearlW": 7.393,
+    "lightW": 0.019,
+    "chainW": 1.939,
+    "giveawayW": 0.334,
+    "leadW": 2.09,
+    "sharedW": 1.311,
+    "saveBigW": 3.693,
+    "tieAvoidW": 0.69,
+    "bonusFocusW": 1.683
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.572,
+      "meanFit": 0.4196,
+      "bestVsBase": 0.5708,
+      "weights": {
+        "claimW": 5.797,
+        "pearlW": 5.321,
+        "lightW": 3.774,
+        "chainW": 2.711,
+        "giveawayW": 3.618,
+        "leadW": 1.529,
+        "sharedW": 1.389,
+        "saveBigW": 2.081,
+        "tieAvoidW": 1.303,
+        "bonusFocusW": 1.139
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.6739,
+      "meanFit": 0.5029,
+      "bestVsBase": 0.6771,
+      "weights": {
+        "claimW": 6.028,
+        "pearlW": 5.947,
+        "lightW": 2.024,
+        "chainW": 3.391,
+        "giveawayW": 2.358,
+        "leadW": 1.583,
+        "sharedW": 1.053,
+        "saveBigW": 2.319,
+        "tieAvoidW": 0.959,
+        "bonusFocusW": 1.102
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.6061,
+      "meanFit": 0.5213,
+      "bestVsBase": 0.6917,
+      "weights": {
+        "claimW": 6.084,
+        "pearlW": 6.707,
+        "lightW": 1.765,
+        "chainW": 2.928,
+        "giveawayW": 2.018,
+        "leadW": 1.919,
+        "sharedW": 0.902,
+        "saveBigW": 2.388,
+        "tieAvoidW": 1.335,
+        "bonusFocusW": 1.273
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.6355,
+      "meanFit": 0.5385,
+      "bestVsBase": 0.7167,
+      "weights": {
+        "claimW": 6.514,
+        "pearlW": 6.922,
+        "lightW": 1.353,
+        "chainW": 2.737,
+        "giveawayW": 2.295,
+        "leadW": 2.097,
+        "sharedW": 1.129,
+        "saveBigW": 2.104,
+        "tieAvoidW": 0.99,
+        "bonusFocusW": 1.613
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.6718,
+      "meanFit": 0.5764,
+      "bestVsBase": 0.7438,
+      "weights": {
+        "claimW": 6.652,
+        "pearlW": 6.932,
+        "lightW": 0.901,
+        "chainW": 2.997,
+        "giveawayW": 2.055,
+        "leadW": 1.979,
+        "sharedW": 1.31,
+        "saveBigW": 2.27,
+        "tieAvoidW": 0.882,
+        "bonusFocusW": 1.546
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.6231,
+      "meanFit": 0.5661,
+      "bestVsBase": 0.7063,
+      "weights": {
+        "claimW": 6.718,
+        "pearlW": 6.972,
+        "lightW": 0.543,
+        "chainW": 2.852,
+        "giveawayW": 1.679,
+        "leadW": 1.844,
+        "sharedW": 1.342,
+        "saveBigW": 2.251,
+        "tieAvoidW": 0.886,
+        "bonusFocusW": 1.631
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.6833,
+      "meanFit": 0.6247,
+      "bestVsBase": 0.7646,
+      "weights": {
+        "claimW": 6.782,
+        "pearlW": 6.884,
+        "lightW": 0.327,
+        "chainW": 2.544,
+        "giveawayW": 1.492,
+        "leadW": 1.809,
+        "sharedW": 1.342,
+        "saveBigW": 2.643,
+        "tieAvoidW": 0.941,
+        "bonusFocusW": 1.655
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.6197,
+      "meanFit": 0.5859,
+      "bestVsBase": 0.725,
+      "weights": {
+        "claimW": 6.831,
+        "pearlW": 6.96,
+        "lightW": 0.287,
+        "chainW": 2.487,
+        "giveawayW": 1.475,
+        "leadW": 1.773,
+        "sharedW": 1.481,
+        "saveBigW": 2.947,
+        "tieAvoidW": 1.001,
+        "bonusFocusW": 1.671
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.6261,
+      "meanFit": 0.5939,
+      "bestVsBase": 0.7063,
+      "weights": {
+        "claimW": 6.781,
+        "pearlW": 6.755,
+        "lightW": 0.223,
+        "chainW": 2.12,
+        "giveawayW": 1.395,
+        "leadW": 1.851,
+        "sharedW": 1.469,
+        "saveBigW": 3.307,
+        "tieAvoidW": 0.957,
+        "bonusFocusW": 1.633
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.6409,
+      "meanFit": 0.5989,
+      "bestVsBase": 0.7188,
+      "weights": {
+        "claimW": 6.869,
+        "pearlW": 7.008,
+        "lightW": 0.202,
+        "chainW": 2.259,
+        "giveawayW": 1.406,
+        "leadW": 1.821,
+        "sharedW": 1.352,
+        "saveBigW": 3.492,
+        "tieAvoidW": 0.859,
+        "bonusFocusW": 1.602
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6126,
+      "meanFit": 0.5837,
+      "bestVsBase": 0.7083,
+      "weights": {
+        "claimW": 6.95,
+        "pearlW": 7.08,
+        "lightW": 0.177,
+        "chainW": 2.32,
+        "giveawayW": 1.297,
+        "leadW": 1.802,
+        "sharedW": 1.171,
+        "saveBigW": 3.644,
+        "tieAvoidW": 0.914,
+        "bonusFocusW": 1.559
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.6273,
+      "meanFit": 0.5919,
+      "bestVsBase": 0.7375,
+      "weights": {
+        "claimW": 6.909,
+        "pearlW": 7.033,
+        "lightW": 0.132,
+        "chainW": 2.144,
+        "giveawayW": 1.203,
+        "leadW": 1.835,
+        "sharedW": 1.125,
+        "saveBigW": 3.648,
+        "tieAvoidW": 0.902,
+        "bonusFocusW": 1.574
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.6273,
+      "meanFit": 0.6094,
+      "bestVsBase": 0.7354,
+      "weights": {
+        "claimW": 6.823,
+        "pearlW": 6.987,
+        "lightW": 0.068,
+        "chainW": 2.132,
+        "giveawayW": 1.162,
+        "leadW": 1.882,
+        "sharedW": 1.139,
+        "saveBigW": 3.775,
+        "tieAvoidW": 0.89,
+        "bonusFocusW": 1.565
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.6138,
+      "meanFit": 0.5922,
+      "bestVsBase": 0.6833,
+      "weights": {
+        "claimW": 6.844,
+        "pearlW": 7.223,
+        "lightW": 0.068,
+        "chainW": 1.988,
+        "giveawayW": 1.065,
+        "leadW": 1.905,
+        "sharedW": 1.244,
+        "saveBigW": 3.581,
+        "tieAvoidW": 0.982,
+        "bonusFocusW": 1.576
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.6516,
+      "meanFit": 0.6238,
+      "bestVsBase": 0.7667,
+      "weights": {
+        "claimW": 6.795,
+        "pearlW": 7.255,
+        "lightW": 0.038,
+        "chainW": 1.928,
+        "giveawayW": 1.052,
+        "leadW": 1.894,
+        "sharedW": 1.18,
+        "saveBigW": 3.56,
+        "tieAvoidW": 0.9,
+        "bonusFocusW": 1.587
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.6347,
+      "meanFit": 0.6018,
+      "bestVsBase": 0.725,
+      "weights": {
+        "claimW": 6.719,
+        "pearlW": 7.32,
+        "lightW": 0.064,
+        "chainW": 1.937,
+        "giveawayW": 0.938,
+        "leadW": 1.905,
+        "sharedW": 1.255,
+        "saveBigW": 3.527,
+        "tieAvoidW": 0.868,
+        "bonusFocusW": 1.608
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.6627,
+      "meanFit": 0.633,
+      "bestVsBase": 0.7667,
+      "weights": {
+        "claimW": 6.778,
+        "pearlW": 7.261,
+        "lightW": 0.05,
+        "chainW": 1.991,
+        "giveawayW": 0.828,
+        "leadW": 1.931,
+        "sharedW": 1.328,
+        "saveBigW": 3.52,
+        "tieAvoidW": 0.873,
+        "bonusFocusW": 1.588
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.6366,
+      "meanFit": 0.6168,
+      "bestVsBase": 0.7562,
+      "weights": {
+        "claimW": 6.877,
+        "pearlW": 7.31,
+        "lightW": 0.036,
+        "chainW": 1.997,
+        "giveawayW": 0.728,
+        "leadW": 1.896,
+        "sharedW": 1.334,
+        "saveBigW": 3.607,
+        "tieAvoidW": 0.901,
+        "bonusFocusW": 1.564
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.6094,
+      "meanFit": 0.5918,
+      "bestVsBase": 0.6917,
+      "weights": {
+        "claimW": 6.796,
+        "pearlW": 7.406,
+        "lightW": 0.069,
+        "chainW": 2.023,
+        "giveawayW": 0.661,
+        "leadW": 1.864,
+        "sharedW": 1.364,
+        "saveBigW": 3.593,
+        "tieAvoidW": 0.915,
+        "bonusFocusW": 1.587
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.6334,
+      "meanFit": 0.6158,
+      "bestVsBase": 0.7583,
+      "weights": {
+        "claimW": 6.781,
+        "pearlW": 7.39,
+        "lightW": 0.034,
+        "chainW": 1.995,
+        "giveawayW": 0.627,
+        "leadW": 1.868,
+        "sharedW": 1.355,
+        "saveBigW": 3.598,
+        "tieAvoidW": 0.858,
+        "bonusFocusW": 1.592
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.6412,
+      "meanFit": 0.5941,
+      "bestVsBase": 0.725,
+      "weights": {
+        "claimW": 6.677,
+        "pearlW": 7.409,
+        "lightW": 0.055,
+        "chainW": 1.994,
+        "giveawayW": 0.42,
+        "leadW": 1.907,
+        "sharedW": 1.337,
+        "saveBigW": 3.625,
+        "tieAvoidW": 0.789,
+        "bonusFocusW": 1.629
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.6567,
+      "meanFit": 0.6369,
+      "bestVsBase": 0.7729,
+      "weights": {
+        "claimW": 6.689,
+        "pearlW": 7.476,
+        "lightW": 0.051,
+        "chainW": 1.942,
+        "giveawayW": 0.321,
+        "leadW": 1.934,
+        "sharedW": 1.303,
+        "saveBigW": 3.664,
+        "tieAvoidW": 0.774,
+        "bonusFocusW": 1.635
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.6452,
+      "meanFit": 0.6252,
+      "bestVsBase": 0.7708,
+      "weights": {
+        "claimW": 6.603,
+        "pearlW": 7.447,
+        "lightW": 0.041,
+        "chainW": 1.944,
+        "giveawayW": 0.382,
+        "leadW": 1.983,
+        "sharedW": 1.318,
+        "saveBigW": 3.668,
+        "tieAvoidW": 0.776,
+        "bonusFocusW": 1.678
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.6387,
+      "meanFit": 0.6176,
+      "bestVsBase": 0.7583,
+      "weights": {
+        "claimW": 6.671,
+        "pearlW": 7.386,
+        "lightW": 0.012,
+        "chainW": 1.918,
+        "giveawayW": 0.376,
+        "leadW": 2.039,
+        "sharedW": 1.352,
+        "saveBigW": 3.631,
+        "tieAvoidW": 0.712,
+        "bonusFocusW": 1.679
+      }
+    },
+    {
+      "gen": 25,
+      "best": 0.6071,
+      "meanFit": 0.5913,
+      "bestVsBase": 0.6792,
+      "weights": {
+        "claimW": 6.664,
+        "pearlW": 7.393,
+        "lightW": 0.019,
+        "chainW": 1.939,
+        "giveawayW": 0.334,
+        "leadW": 2.09,
+        "sharedW": 1.311,
+        "saveBigW": 3.693,
+        "tieAvoidW": 0.69,
+        "bonusFocusW": 1.683
+      }
+    }
+  ],
+  "holdout": {
+    "games": 2000,
+    "winRate": 0.7495,
+    "ci95": [
+      0.73,
+      0.768
+    ],
+    "scoreDiff": 2.23,
+    "seatWinRate": [
+      0.7175,
+      0.7815
+    ],
+    "firstSeatWinShare": 0.4662,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 13.248,
+      "islands": 8.19,
+      "completed": 7.91,
+      "pearls": 5.059,
+      "extraTurns": 1.602,
+      "ties": 0.32,
+      "doubleClaims": 0.338,
+      "innerMoves": 12.164,
+      "avgInnerTile": 3.394
+    },
+    "loser": {
+      "finalScore": 10.126,
+      "islands": 7.184,
+      "completed": 8.09,
+      "pearls": 2.941,
+      "extraTurns": 3.279,
+      "ties": 0.306,
+      "doubleClaims": 0.164,
+      "innerMoves": 11.836,
+      "avgInnerTile": 3.378
+    },
+    "decidedGames": 1894
+  },
+  "elapsedSec": 69,
+  "createdAt": "2026-12-04T00:23:39.305Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 75.0% (95% 신뢰구간 73.0%–76.8%, 2000판).",
+    "이기는 쪽으로 진화한 AI는 마지막 해협 양보 위험을 일부 감수하고서라도 유리한 자리를 선점한다. (giveawayW: 4.2 → 0.334)",
+    "이기는 쪽으로 진화한 AI는 큰 깃발 타일을 아껴 두고 과투자를 줄이며 결정적 순간에 쓴다. (saveBigW: 1.5 → 3.693)",
+    "이기는 쪽으로 진화한 AI는 등대 추가 차례보다 즉각적인 섬 점유와 진주를 우선한다. (lightW: 3.6 → 0.019)",
+    "이긴 쪽은 진 쪽보다 등대 추가 차례가 평균 1.7번 적었다 (승패가 갈린 1894판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 진주가 평균 2.1개 많았다 (승패가 갈린 1894판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 동시 결판이 평균 0.2번 많았다 (승패가 갈린 1894판 기준, 상관관계)."
+  ]
+}
