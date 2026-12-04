@@ -2,7 +2,8 @@
  * 전략 연구소 화면(아줄·장미전쟁 공용).
  *  - 연구 결과: Node로 미리 학습해 둔 결과(strategy-lab/results/<game>/<변형>.json)를 보여 준다.
  *  - 직접 학습: 브라우저 워커에서 자기대국 학습을 돌리고, 결과 AI와 바로 대국할 수 있다.
- * 사용: StrategyLabUI.create({ game, gameName, variantDefs, getVariants, onPlayWith })
+ * 사용: StrategyLabUI.create({ game, gameName, variantDefs, getVariants, onPlayWith, extraTabs })
+ *  - extraTabs(선택): 게임별 추가 탭 [{ id, label, onShow(pane) }] — 탭을 열 때마다 onShow가 불린다.
  */
 (function () {
   'use strict';
@@ -69,6 +70,17 @@
       </div></div>`;
     document.body.appendChild(modal);
     const q = (s) => modal.querySelector(s);
+    const extra = cfg.extraTabs || [];
+    if (extra.length) {
+      const tabs = q('.sl-tabs');
+      tabs.style.gridTemplateColumns = `repeat(${2 + extra.length}, 1fr)`;
+      extra.forEach((t) => {
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.t = 'x-' + t.id; b.textContent = t.label;
+        tabs.appendChild(b);
+        const pane = document.createElement('div'); pane.className = 'sl-pane'; pane.dataset.p = 'x-' + t.id; pane.hidden = true;
+        q('.sl-card').appendChild(pane);
+      });
+    }
     const variantText = () => {
       const v = cfg.getVariants();
       const on = cfg.variantDefs.filter((d) => v[d.key]).map((d) => d.name);
@@ -80,6 +92,8 @@
     modal.querySelectorAll('.sl-tabs button').forEach((b) => b.addEventListener('click', () => {
       modal.querySelectorAll('.sl-tabs button').forEach((x) => x.classList.toggle('on', x === b));
       modal.querySelectorAll('.sl-pane').forEach((p) => { p.hidden = p.dataset.p !== b.dataset.t; });
+      const t = extra.find((x) => 'x-' + x.id === b.dataset.t);
+      if (t && t.onShow) t.onShow(q(`[data-p="x-${t.id}"]`));
     }));
     q('[data-k="len"]').innerHTML = Object.entries(presets).map(([k, p]) => `<button type="button" data-m="${k}" class="${k === mode ? 'on' : ''}">${p.label}<small>${p.eta}</small></button>`).join('');
     q('[data-k="len"]').addEventListener('click', (e) => {
@@ -172,7 +186,7 @@
       <p class="ai-note" aria-live="polite"></p>
       <button type="button" class="lab-launch">🧠 전략 연구소 열기</button>`;
     container.appendChild(wrap);
-    const lab = create({ game, gameName: opts.gameName, variantDefs, presets: opts.presets, getVariants: () => ({ ...variants }), onPlayWith: (w, label) => { ai = label === '내 학습' ? 'mine' : 'lab'; sync(); opts.onPlayWith(w, label); }, onTrained: () => sync() });
+    const lab = create({ game, gameName: opts.gameName, variantDefs, presets: opts.presets, extraTabs: opts.extraTabs, getVariants: () => ({ ...variants }), onPlayWith: (w, label) => { ai = label === '내 학습' ? 'mine' : 'lab'; sync(); opts.onPlayWith(w, label); }, onTrained: () => sync() });
     const note = wrap.querySelector('.ai-note');
     function sync() {
       wrap.querySelectorAll('.vr').forEach((b) => b.setAttribute('aria-pressed', String(!!variants[b.dataset.k])));

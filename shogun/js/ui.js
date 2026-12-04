@@ -1,7 +1,7 @@
-/* #24 쇼군 화면: 나 = 좌석 0(고른 가문), AI = 나머지 2~4가문. 엔진 DaimyoEngine(+DaimyoMap), AI DaimyoAI, 소리 DaimyoAudio.
+/* #24 쇼군 화면: 나 = 좌석 0(고른 가문), AI = 나머지 2~5가문. 엔진 DaimyoEngine(+DaimyoMap), AI DaimyoAI, 소리 DaimyoAudio.
    계획: 내 구니 탭 → 손의 행동 카드 탭(또는 카드 먼저 → 구니). 진군은 이웃 탭 → 병력 −/+ → 진군 명령.
    공개: 모두의 카드가 뒤집히고, 행동 순서 카드 4장이 한 장씩 펼쳐지며 그 행동을 차례로 보여 준다. 전투는 안개 탑 연출.
-   관전: AI 넷이 두는 판을 빠르기 조절하며 본다. */
+   관전: AI끼리 두는 판을 빠르기 조절하며 본다(2·5·10년). */
 (function () {
   'use strict';
   const E = window.DaimyoEngine, M = E.MAP;
@@ -23,7 +23,7 @@
   const HAND = ['tax', 'recruit', 'march', 'march', 'build'];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
   const SEASON = ['봄', '여름', '가을'];
-  const EICON = ['⚔️', '💰', '🥁', '🏯', '🛡️'];
+  const EICON = ['⚔️', '💰', '🥁', '🏯', '🛡️', '🍙'];
   const EVICON = { harvest: '🌾', famine: '🥀', rain: '🌧️', typhoon: '🌀', ikki: '🔥', merchant: '🪙', plague: '☠️', ronin: '🗡️', mist: '🌫️', carpenter: '🔨' };
   const EVT = (id) => E.EVENTS.find((e) => e.id === id);
   const PN = (i) => E.PROV[i].name;
@@ -93,7 +93,8 @@
   const countKind = (k, except) => draft.filter((o) => o.kind === k && o.prov !== except).length;
   const S = () => view || game;
   const snapshot = (g) => ({ round: g.round, order: g.marchOrder(), owner: g.owner.slice(), troops: g.troops.slice(), castle: g.castle.slice(), gold: g.gold.slice(), reserve: g.reserve.slice(), well: g.well.slice(), scores: g.scores.slice(), openKinds: g.openKinds, unrest: g.unrest.slice() });
-  const seasonName = (r) => `${r <= 3 ? 1 : 2}년 · ${SEASON[(r - 1) % 3]}`;
+  const yearOf = (r) => Math.ceil(r / 3);
+  const seasonName = (r) => `${yearOf(r)}년 · ${SEASON[(r - 1) % 3]}`;
 
   // ---------- 카메라 ----------
   const mapEl = $('map'), board = $('board'), marks = $('marks');
@@ -237,7 +238,7 @@
       let ord = null, op = 0;
       plans.forEach((pl, p) => (pl || []).forEach((x) => { if (x.prov === i) { ord = x; op = p; } }));
       const up = !!shown || op === ME;
-      m.innerHTML = `<b class="nm">${E.PROV[i].name}</b>${cubesHTML(s.troops[i], o === null ? E.GRAY : o)}` + (s.castle[i] ? '<i class="cs"></i>' : '') + (s.unrest && s.unrest[i] && o !== null ? `<i class="ur" title="불만 ${s.unrest[i]}">🔥${s.unrest[i] > 1 ? s.unrest[i] : ''}</i>` : '') +
+      m.innerHTML = `<b class="nm">${E.PROV[i].name}</b>${cubesHTML(s.troops[i], o === null ? E.GRAY : o)}` + (s.castle[i] ? '<i class="cs"></i>' : '') + (i === E.CAPITAL ? '<i class="kyo" title="교토: 계절마다 승점·금 +1">⛩</i>' : '') + (s.unrest && s.unrest[i] && o !== null ? `<i class="ur" title="불만 ${s.unrest[i]}">🔥${s.unrest[i] > 1 ? s.unrest[i] : ''}</i>` : '') +
         (ord ? `<i class="tok c${op}${up ? ' up' : ''}" data-k="${up ? KIND[ord.kind] : ''}"${up && ord.kind === 'march' ? ` data-n="${ord.n}"` : ''} style="${up ? `background-image:url('assets/card-${ord.kind}.webp')` : ''}"></i>` : '');
       m.setAttribute('aria-label', `${E.PROV[i].name}, ${o === null ? '중립' : CL[o]}, 병력 ${s.troops[i]}`);
     });
@@ -263,7 +264,7 @@
         `<div class="fc" style="${kd ? `background-image:url('assets/card-${kd}.webp')` : ''}"><span>${kd ? KIND[kd] : ''}</span></div></div>`;
     }).join('');
     // 탑
-    const wc = [0, 0, 0, 0, 0, 0]; s.well.forEach((c) => wc[c]++);
+    const wc = Array(E.GRAY + 1).fill(0); s.well.forEach((c) => wc[c]++);
     $('tower-chip').innerHTML = `<span>탑 ${s.well.length}</span>` + wc.map((n, c) => (n ? `<i class="c${c}"><i class="cube"></i>${n}</i>` : '')).join('');
     // 손 카드
     const can = planning();
@@ -310,6 +311,7 @@
       if (homeResolve) return `<b>${CL[ME]}</b> 차례 (${k + 1}/3) · ${k === 0 ? '<b>본거지</b>: 다른 가문과 붙지 않은 <b>빛나는 구니</b>' : '내 구니 옆 <b>빛나는 구니</b>'}를 누르세요`;
       return `<b>${J(CL[p], '이/가')}</b> 거점을 고르는 중… (${k + 1}/3)`;
     }
+    if (summaryOn()) return `⏩ 요약 관전 · <b>${game.years}년</b> 중 ${yearOf(game.round)}년째`;
     if (game.phase === 'bid' || game.phase === 'pick') return '<b>칙령 공매</b> 중';
     if (spectate) return busy ? '다이묘들이 계획하는 중…' : '관전 중';
     if (busy) return '다이묘들이 몰래 계획하는 중…';
@@ -411,9 +413,9 @@
     const z = () => SEATS.map(() => 0), pc = z(), cs = z(), tr = z();
     s.owner.forEach((o, i) => { if (o !== null) { pc[o]++; tr[o] += s.troops[i]; if (s.castle[i]) cs[o]++; } });
     s.well.forEach((c) => { if (c !== E.GRAY && c < tr.length) tr[c]++; });
-    return { eco: SEATS.map((p) => s.gold[p] + pc[p]), mil: tr, cul: SEATS.map((p) => pc[p] + cs[p] * 2) };
+    return { eco: SEATS.map((p) => s.gold[p] + pc[p]), mil: tr, cul: SEATS.map((p) => pc[p] + cs[p] * 2), sc: SEATS.map((p) => s.scores[p]) };
   }
-  function pushTick(label) { hist.push({ ...metrics(S()), label }); if (hist.length > 160) { hist.shift(); seasonStart = Math.max(0, seasonStart - 1); } }
+  function pushTick(label) { hist.push({ ...metrics(S()), label }); if (hist.length > 1200) { hist.shift(); seasonStart = Math.max(0, seasonStart - 1); } }
   const pctOf = (a, b) => (b ? ((a - b) / b) * 100 : 0);
   const arrow = (v, unit = '%') => `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '▲' : '▼'}${Math.abs(v).toFixed(unit === 'p' ? 1 : 0)}${unit}</span>`;
   function drawLedger() {
@@ -442,19 +444,22 @@
   }
   function drawDetail() {
     if (!hist.length) return;
-    const m = dtTab, W = 296, H = 132, n = hist.length;
-    const all = hist.flatMap((h) => h[m]), lo = Math.min(...all), hi = Math.max(...all) + 1;
+    // 긴 판(라벨 9개 이상)은 계절 시작점만 찍어 계절마다 같은 간격으로
+    const nLab = hist.filter((h) => h.label).length, longView = nLab > 8;
+    const pts = longView ? hist.filter((h, k) => h.label || k === hist.length - 1) : hist;
+    const m = dtTab, W = 296, H = 132, n = pts.length;
+    const all = pts.flatMap((h) => h[m]), lo = Math.min(...all), hi = Math.max(...all) + 1;
     const X = (k) => 18 + (n > 1 ? (k / (n - 1)) * W : W), Y = (v) => 12 + H - ((v - lo) / (hi - lo || 1)) * H;
     let g = '';
     for (let k = 0; k < 5; k++) g += `<line x1="0" x2="320" y1="${12 + (k * H) / 4}" y2="${12 + (k * H) / 4}" stroke="#ffffff14"/>`;
-    hist.forEach((h, k) => { if (h.label && k) g += `<line x1="${X(k)}" x2="${X(k)}" y1="6" y2="150" stroke="#d8b25a44" stroke-dasharray="2 3"/><text x="${X(k) + 2}" y="158" font-size="8" fill="#bfb299">${h.label}</text>`; });
+    pts.forEach((h, k) => { if (h.label && k && (!longView || /봄$/.test(h.label))) g += `<line x1="${X(k)}" x2="${X(k)}" y1="6" y2="150" stroke="#d8b25a44" stroke-dasharray="2 3"/><text x="${X(k) + 2}" y="158" font-size="8" fill="#bfb299">${longView ? h.label.replace(' 봄', '') : h.label}</text>`; });
     SEATS.forEach((p) => {
-      const ser = hist.map((h) => h[m][p]), col = getComputedStyle(document.documentElement).getPropertyValue('--c' + p).trim();
+      const ser = pts.map((h) => h[m][p]), col = getComputedStyle(document.documentElement).getPropertyValue('--c' + p).trim();
       g += `<path d="${ser.map((v, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
       g += `<circle cx="${X(n - 1)}" cy="${Y(ser[n - 1])}" r="3.5" fill="${col}"/><text x="${X(n - 1) - 5}" y="${Y(ser[n - 1]) - 5}" font-size="9" font-weight="900" fill="${col}" text-anchor="end">${ser[n - 1]}</text>`;
     });
     $('dt-chart').innerHTML = g;
-    const cur = hist[n - 1], ss = hist[seasonStart] || hist[0], first = hist[0];
+    const cur = hist[hist.length - 1], ss = hist[seasonStart] || hist[0], first = hist[0];
     $('dt-rows').innerHTML = SEATS.slice().sort((a, b) => cur[m][b] - cur[m][a] || a - b).map((p, r) =>
       `<div class="r c${p}"><b style="width:12px;color:var(--ink-dim)">${r + 1}</b><span class="seal"><img src="assets/${FACE[p]}.webp" alt=""></span><span class="nm">${CL[p]}</span><span class="v">${cur[m][p]}</span>` +
       `<span class="p">${arrow(pctOf(cur[m][p], ss[m][p]))} <small style="color:var(--ink-dim)">(${pctOf(cur[m][p], first[m][p]) >= 0 ? '+' : ''}${pctOf(cur[m][p], first[m][p]).toFixed(0)}%)</small></span></div>`).join('');
@@ -570,8 +575,43 @@
     $('court').hidden = true;
     pushTick(''); drawLedger();
   }
+  // ⏩ 요약 관전: 연출 없이 한 계절씩 엔진을 돌리고 지도·세력 저울·시세만 갱신한다(긴 판에서 AI가 크는 모습 보기).
+  const SUMMARY = 99;
+  const summaryOn = () => spectate && speed >= SUMMARY;
+  let summaryCam = false;
+  async function rawWait(ms) { const my = token; let left = ms; while (left > 0) { await sleepRaw(40); if (my !== token) return; if (!paused || stepping) left -= 40; } }
+  async function summarySeason(my) {
+    busy = true; view = null; shown = null; draft = []; $('court').hidden = true; $('flip').hidden = true; $('score-modal').hidden = true;
+    if (!summaryCam) { summaryCam = true; Object.assign(cam, allCam()); applyCam(); } // 요약에 들어설 때 한 번만 전체 지도로
+    const r = game.round, ev = [];
+    let guard = 0;
+    while (!game.isOver && game.round === r && guard++ < 60) ev.push(...game.play(aiChoose(game)));
+    seasonStart = hist.length; pushTick(`${yearOf(r)}년 ${SEASON[(r - 1) % 3]}`);
+    phaseLabel = '⏩ 요약'; lastProv = []; render(); drawLedger();
+    // 소식: 가문끼리 전투·교토 주인·봉기·결산만 짧게
+    const f = $('feed'); f.innerHTML = '';
+    const clanFights = ev.filter((e) => e.type === 'battle' && e.defender !== null);
+    const kyo = ev.find((e) => e.type === 'kyoto');
+    const ups = ev.filter((e) => e.type === 'uprising' && !e.hold);
+    const sc = ev.find((e) => e.type === 'score');
+    clanFights.slice(0, 4).forEach((e) => feedEv(e.player, e.win ? '⚔️' : '🛡️', `${CL[e.defender]}의 ${PN(e.to)} ${e.win ? '점령' : '공격 실패'}`));
+    ups.slice(0, 2).forEach((e) => feedEv(e.player, '🔥', `${PN(e.prov)} 봉기로 잃음`));
+    if (kyo) feedEv(kyo.player, '⛩', '교토 차지 · 상경 +1점');
+    $('lg-title').textContent = `${seasonName(r)} 요약 · 가문 전투 ${clanFights.length}`;
+    if (sc) {
+      const lead = SEATS.slice().sort((a, b) => sc.scores[b] - sc.scores[a])[0];
+      banner(`${yearOf(r)}년 결산 — 선두 <b>${CL[lead]}</b> ${sc.scores[lead]}점`, 1200);
+    }
+    boundary();
+    await rawWait(sc ? 1100 : 450); if (my !== token) return;
+    busy = false;
+    if (game.isOver) { render(); showEnd(); return; }
+    await seasonFlow(ev.filter((e) => e.type === 'season').pop());
+  }
+
   async function seasonFlow(sev) {
     const my = token;
+    if (summaryOn()) { await summarySeason(my); return; }
     busy = true; phaseLabel = '칙령 공매'; draft = []; render();
     if (sev) await showEvent(sev); if (my !== token) return;
     await auction(); if (my !== token) return;
@@ -586,7 +626,7 @@
     const my = token;
     view = pre; busy = true; phaseLabel = '공개';
     const say = (h) => { $('status').innerHTML = h; };
-    seasonStart = hist.length; pushTick(`${pre.round <= 3 ? 1 : 2}년 ${SEASON[(pre.round - 1) % 3]}`);
+    seasonStart = hist.length; pushTick(`${yearOf(pre.round)}년 ${SEASON[(pre.round - 1) % 3]}`);
     $('lg-title').textContent = '세력 저울 · 실시간'; $('feed').innerHTML = '';
     const reveal = ev.find((e) => e.type === 'reveal');
     shown = reveal ? reveal.plans : null;
@@ -603,7 +643,7 @@
         boundary();
         // 이 카드의 행동들을 먼저 모은다. 아무도 안 놓은 카드는 연출 없이 바로 넘긴다.
         const grp = [];
-        while (i < ev.length && !['card', 'score', 'flush', 'gameOver', 'upkeep'].includes(ev[i].type)) grp.push(ev[i++]);
+        while (i < ev.length && !['card', 'score', 'flush', 'gameOver', 'upkeep', 'kyoto'].includes(ev[i].type)) grp.push(ev[i++]);
         const wasKnown = track.open < (track.known || 0);
         track.open++;
         if (!grp.length) { phaseLabel = `행동 ${track.open}/4 · ${KIND[e.kind]} (없음)`; render(); await wait(120); if (my !== token) return; continue; }
@@ -622,6 +662,17 @@
         continue;
       }
       if (e.type === 'season') { nextSeason = e; continue; }
+      if (e.type === 'kyoto') {
+        // 상경: 교토(야마시로) 주인에게 계절 끝 금·승점
+        boundary();
+        view.gold[e.player] += e.gold; view.scores = e.scores.slice();
+        phaseLabel = '상경'; lastProv = [E.CAPITAL]; render();
+        await follow(fitTo([E.CAPITAL, ...E.NB[E.CAPITAL]], 170, 14), 300, [E.CAPITAL]);
+        flashProv(E.CAPITAL); fx(E.CAPITAL, `⛩ 상경 +${e.pts}점 +${e.gold}금`, 'big'); sfx('tax');
+        sayLine(e.player, `${CL[e.player]} · 상경`, `교토를 쥔 가문에 조정의 하사품! <b>승점 +${e.pts} · 금 +${e.gold}</b>`); feedEv(e.player, '⛩', `상경 +${e.pts}점`);
+        pushTick(''); drawLedger(); await wait(800); if (my !== token) return;
+        continue;
+      }
       if (e.type === 'upkeep' || e.type === 'uprising') {
         if (e.type === 'upkeep' && e.player === SEATS[0]) { phaseLabel = '겨울 군량'; render(); banner('❄️ 겨울 — 구니 2곳마다 금 1을 군량으로', 1500); say('<b>겨울 군량</b> — 모자라면 구니가 들고일어나요'); await tweenCam(allCam(), 400); await wait(900); if (my !== token) return; }
         await showAct(e); if (my !== token) return;
@@ -645,8 +696,8 @@
     const tick = () => { pushTick(''); drawLedger(); };
     if (['tax', 'recruit', 'build', 'cancel'].includes(g.type)) await follow(fitTo([g.prov, ...E.NB[g.prov]], 170, 14), 300, [g.prov]);
     if (g.type === 'tax') {
-      s.gold[p] += g.gain; if (s.unrest) s.unrest[g.prov] = g.unrest || 1; lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, `+${g.gain}금 💰`, 'big'); sfx('tax');
-      sayLine(p, `${nm} · 징세`, `${PN(g.prov)}의 세곡을 거두어라! <b>금 +${g.gain}</b>`); feedEv(p, '💰', `징세 +${g.gain}`); tick(); await wait(700); return;
+      s.gold[p] += g.gain; if (s.unrest) s.unrest[g.prov] = g.unrest || 1; lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, `+${g.gain}금 💰${g.trade ? ' 🤝교역' : ''}`, 'big'); sfx('tax');
+      sayLine(p, `${nm} · 징세`, `${PN(g.prov)}의 세곡을 거두어라! <b>금 +${g.gain}</b>${g.trade ? ' · 국경 교역 +1 포함' : ''}`); feedEv(p, g.trade ? '🤝' : '💰', `징세 +${g.gain}${g.trade ? '(교역)' : ''}`); tick(); await wait(700); return;
     }
     if (g.type === 'recruit') {
       s.troops[g.prov] += g.n; s.reserve[p] -= g.n; lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, `+${g.n}병 🛡`, 'big'); sfx('recruit');
@@ -785,7 +836,7 @@
       return `<div class="sc-row"><span class="rg">${E.REGIONS[r.region]}</span><div class="sc-bars">${bars}</div><span class="sc-win">${win}</span></div>`;
     }).join('');
     const tot = SEATS.map((p) => `<div class="c${p}">${CL[p]}<b>${e.scores[p]}</b><em>+${e.gain[p]}</em></div>`).join('');
-    $('score-title').textContent = `${e.round === 3 ? '1년' : '2년'} 결산`;
+    $('score-title').textContent = `${yearOf(e.round)}년 결산${game.years > 2 ? ` (${game.years}년 중)` : ''}`;
     $('score-body').innerHTML = `<p class="lead" style="margin:0 0 6px;font-size:11px">구니 1점 · 성 1점 · 지방 1위 +3(동률 +1)</p>${rows}<div class="sc-tot">${tot}</div>`;
     $('score-modal').hidden = false;
     return new Promise((res) => {
@@ -814,7 +865,7 @@
     await aiPlans(my);
   }
   document.querySelectorAll('#spec-bar [data-speed]').forEach((b) => b.addEventListener('click', () => {
-    speed = +b.dataset.speed; document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', x === b));
+    speed = +b.dataset.speed; summaryCam = false; document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', x === b));
   }));
   $('spec-pause').addEventListener('click', () => { paused = !paused; stepping = false; $('spec-pause').textContent = paused ? '계속' : '일시정지'; $('spec-step').disabled = !paused; });
   $('spec-step').addEventListener('click', () => { if (paused) stepping = true; });
@@ -835,7 +886,7 @@
     reset();
     aiWeights = weights || null;
     spectate = !!watch;
-    game = new E.DaimyoGame({ seed: (Math.random() * 2 ** 32) >>> 0, ...setupOpts() });
+    game = new E.DaimyoGame({ seed: (Math.random() * 2 ** 32) >>> 0, ...setupOpts(), years: watch ? setupState.years : 2 });
     syncClans(game);
     $('start-modal').hidden = true; $('end-modal').hidden = true;
     pushTick('시작'); drawLedger();
@@ -847,54 +898,74 @@
   }
 
   // ---------- 시작 설정: 인원·배치·내 가문 ----------
-  const setupState = { n: 4, mode: 'hist', clan: 0 };
+  const setupState = { n: 4, mode: 'hist', clan: 0, years: 2 };
   function setupOpts() {
     const { n, mode, clan } = setupState, hist = E.HISTORIC[n].clans;
     const others = hist.filter((c) => c !== clan);
     if (others.length === n) others.pop(); // 고른 가문이 역사 배치 밖(거점 고르기)이면 마지막 가문을 뺀다
     return { players: n, clans: [clan, ...others], draft: mode === 'draft' };
   }
+  // 관전 길이(2·5·10년)는 AI끼리 관전할 때만 쓴다. 직접 두는 판은 늘 2년.
   function renderSetup() {
     const { n, mode } = setupState, hist = E.HISTORIC[n].clans;
-    if (mode === 'hist' && !hist.includes(setupState.clan)) setupState.clan = hist[0];
     document.querySelectorAll('#seg-n button').forEach((b) => b.classList.toggle('on', +b.dataset.n === n));
     document.querySelectorAll('#seg-mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
     $('clan-pick').innerHTML = E.CLAN_POOL.map((c, k) => {
-      const ok = mode === 'draft' || hist.includes(k);
-      return `<button type="button" data-c="${k}" style="--cc:${CLAN_COLOR[k]}" class="${setupState.clan === k ? 'on' : ''}"${ok ? '' : ' disabled'} aria-pressed="${setupState.clan === k}">` +
+      // 역사 배치 밖 가문도 고를 수 있다: 남는 역사 자리(본거지)를 받는다.
+      return `<button type="button" data-c="${k}" style="--cc:${CLAN_COLOR[k]}" class="${setupState.clan === k ? 'on' : ''}" aria-pressed="${setupState.clan === k}">` +
         `<img src="assets/${c.face}.webp" alt="">${c.name}</button>`;
     }).join('');
     const rivals = setupOpts().clans.slice(1).map((c) => E.CLAN_POOL[c].name).join('·');
-    $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : '역사 속 본거지에서 시작해요. ') + `상대: ${rivals}`;
+    const hk = hist.indexOf(setupState.clan), slot = hk >= 0 ? hk : hist.findIndex((c) => !setupOpts().clans.includes(c));
+    const where = mode === 'hist' && slot >= 0 ? `(${E.HISTORIC[n].home[slot].join('·')})` : '';
+    $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : `${hk >= 0 ? '역사 속 본거지' : '빈 역사 자리'}${where}에서 시작해요. `) + `상대: ${rivals}`;
+    document.querySelectorAll('#seg-years button').forEach((b) => b.classList.toggle('on', +b.dataset.y === setupState.years));
+    $('watch-btn').textContent = `👁 AI끼리 관전하기 (${setupState.years}년)`;
     $('start-btn').textContent = `⚔ 출진 (${E.CLAN_POOL[setupState.clan].name} 가문)`;
   }
   $('seg-n').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setupState.n = +b.dataset.n; renderSetup(); } });
   $('seg-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setupState.mode = b.dataset.mode; renderSetup(); } });
+  $('seg-years').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setupState.years = +b.dataset.y; renderSetup(); } });
   $('clan-pick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { setupState.clan = +b.dataset.c; renderSetup(); } });
   renderSetup();
 
-  // ---------- AI 성향 100판 벤치마크 ----------
+  // ---------- AI 성향 벤치마크(전략 연구소 탭) ----------
+  // 규칙·배치를 바꾼 뒤 공격형·내정형·수비형 중 한 성향만 너무 센지, 가문(자리)별 승률이 고른지 볼 때 쓴다.
   let benchRun = null;
-  $('bench-btn').addEventListener('click', async () => {
-    if (!window.ShogunBench) return;
-    const o = setupOpts();
-    $('bench-modal').hidden = false; $('bench-body').innerHTML = ''; $('bench-prog').style.width = '0%';
-    $('bench-sub').innerHTML = `${o.players}인 · ${o.draft ? '거점 고르기' : '역사 배치'} · 기본·공격형·내정형·수비형 AI가 자리를 돌려 가며 100판`;
-    benchRun = window.ShogunBench.run({ games: 100, ...o }, (i, N) => { $('bench-prog').style.width = `${(i / N) * 100}%`; $('bench-title').textContent = `AI 성향 벤치마크 ${i}/${N}`; });
-    const r = await benchRun; benchRun = null;
-    if (!r) return;
-    const pct = (x) => `${(x * 100).toFixed(1)}%`;
-    const fair = 1 / r.players;
-    const rows = r.personas.filter((p) => p.seats).sort((a, b) => b.win / b.seats - a.win / a.seats).map((p) => {
-      const w = p.win / p.seats;
-      return `<tr><th>${p.name}</th><td><span class="bm"><i style="width:${Math.min(100, w * 100 * 2)}%"></i></span>${pct(w)}</td><td>${(p.score / p.seats).toFixed(1)}</td><td>${(p.lost / p.seats).toFixed(2)}</td><td>${(p.short / p.seats).toFixed(2)}</td></tr>`;
-    }).join('');
-    const cl = Object.entries(r.clans).map(([k, v]) => `${k} ${pct(v.win / v.seats)}`).join(' · ');
-    $('bench-title').textContent = `AI 성향 벤치마크 · ${r.games}판`;
-    $('bench-body').innerHTML = `<table class="bench"><thead><tr><th>성향</th><th>승률(공동승 나눔)</th><th>평균 점수</th><th>봉기로 잃은 구니</th><th>군량 부족</th></tr></thead><tbody>${rows}</tbody></table>` +
-      `<p class="sg-note">공평하면 승률 ${pct(fair)} · 가문별 승률: ${cl}<br>${(r.ms / 1000).toFixed(1)}초 · 같은 설정이면 결과가 늘 같아요(고정 시드)</p>`;
-  });
-  $('bench-close').addEventListener('click', () => { if (benchRun) benchRun.cancel(); benchRun = null; $('bench-modal').hidden = true; $('bench-title').textContent = 'AI 성향 벤치마크'; });
+  function benchTab(pane) {
+    if (pane.dataset.ready) return;
+    pane.dataset.ready = '1';
+    pane.innerHTML = `<p class="sl-lead">기본·공격형·내정형·수비형 AI 넷이 자리를 돌려 가며 같은 판을 여러 번 둬요. <b>규칙이나 시작 배치를 바꾼 뒤</b> 한 성향만 너무 세지 않은지, 가문마다 승률이 고른지 확인할 때 써요. 평소 대국엔 필요 없어요.</p>
+      <p class="sl-rule" data-k="bset"></p>
+      <div class="sl-seg" data-k="bn"><button type="button" data-g="50">50판<small>빠름</small></button><button type="button" data-g="100" class="on">100판<small>보통</small></button><button type="button" data-g="300">300판<small>정확</small></button></div>
+      <button type="button" class="sl-go" data-k="bgo">비교 시작</button>
+      <div class="bench-bar"><i data-k="bprog"></i></div><p class="sl-note" data-k="btext"></p>
+      <div data-k="bbody"></div>`;
+    let N = 100;
+    const q = (k) => pane.querySelector(`[data-k="${k}"]`);
+    const desc = () => { const o = setupOpts(); return `설정: ${o.players}인 · ${o.draft ? '거점 고르기' : '역사 배치'} · 2년 (시작 창에서 바꿔요)`; };
+    q('bset').textContent = desc();
+    pane._refresh = () => { q('bset').textContent = desc(); };
+    q('bn').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || benchRun) return; N = +b.dataset.g; q('bn').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
+    q('bgo').addEventListener('click', async () => {
+      if (!window.ShogunBench) return;
+      if (benchRun) { benchRun.cancel(); return; }
+      const o = setupOpts();
+      q('bbody').innerHTML = ''; q('bprog').style.width = '0%'; q('bgo').textContent = '중지';
+      benchRun = window.ShogunBench.run({ games: N, ...o }, (i, n) => { q('bprog').style.width = `${(i / n) * 100}%`; q('btext').textContent = `${i}/${n}판`; });
+      const r = await benchRun; benchRun = null; q('bgo').textContent = '비교 시작';
+      if (!r) { q('btext').textContent = '중지했어요'; return; }
+      const pct = (x) => `${(x * 100).toFixed(1)}%`;
+      const rows = r.personas.filter((p) => p.seats).sort((a, b) => b.win / b.seats - a.win / a.seats).map((p) => {
+        const w = p.win / p.seats;
+        return `<tr><th>${p.name}</th><td><span class="bm"><i style="width:${Math.min(100, w * 100 * 2)}%"></i></span>${pct(w)}</td><td>${(p.score / p.seats).toFixed(1)}</td><td>${(p.lost / p.seats).toFixed(2)}</td><td>${(p.short / p.seats).toFixed(2)}</td></tr>`;
+      }).join('');
+      const cl = Object.entries(r.clans).map(([k, v]) => `${k} ${pct(v.win / v.seats)}`).join(' · ');
+      q('btext').textContent = `${r.games}판 · ${(r.ms / 1000).toFixed(1)}초 · 같은 설정이면 결과가 늘 같아요(고정 시드)`;
+      q('bbody').innerHTML = `<table class="bench"><thead><tr><th>성향</th><th>승률(공동승 나눔)</th><th>평균 점수</th><th>봉기로 잃은 구니</th><th>군량 부족</th></tr></thead><tbody>${rows}</tbody></table>` +
+        `<p class="sl-note">공평하면 승률 ${pct(1 / r.players)} · 가문별 승률: ${cl}</p>`;
+    });
+  }
 
   // 거점 고르기(지그재그 3바퀴). 끝나면 첫 계절 사건 이벤트를 돌려준다.
   async function homeFlow() {
@@ -928,6 +999,7 @@
 
   const setup = window.StrategyLabUI ? window.StrategyLabUI.mountSetup({
     container: $('setup-extra'), game: 'shogun', gameName: '쇼군', variantDefs: [],
+    extraTabs: [{ id: 'bench', label: '성향 비교', onShow: (pane) => { benchTab(pane); if (pane._refresh) pane._refresh(); } }],
     onPlayWith: (w) => newGame(w),
   }) : null;
   const start = (watch) => { if (setup) setup.getWeights().then((w) => newGame(w, watch)); else newGame(null, watch); };
@@ -938,7 +1010,7 @@
   $('rules-btn').addEventListener('click', () => { $('rules-modal').hidden = false; });
   $('rules-close').addEventListener('click', () => { $('rules-modal').hidden = true; });
   $('tower-chip').addEventListener('click', () => {
-    const s = S(), wc = [0, 0, 0, 0, 0, 0]; s.well.forEach((c) => wc[c]++);
+    const s = S(), wc = Array(E.GRAY + 1).fill(0); s.well.forEach((c) => wc[c]++);
     const names = wc.map((_, c) => (c === E.GRAY ? '낭인' : CL[c] || ''));
     toast(`안개 탑 속 큐브 ${s.well.length}개: ` + wc.map((n, c) => (n ? `${names[c]} ${n}` : '')).filter(Boolean).join(' · ') + '<br><small>전투 때 섞여 나올 수 있어요. 결산 때 비워져요.</small>', 2600);
   });

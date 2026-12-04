@@ -20,7 +20,7 @@
     ? require('./engine.js')
     : root.DaimyoEngine;
 
-  const { PROV, NB, REGIONS, ROUNDS, GRAY, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS, REBELS, UPKEEP_PER } = DaimyoEngine;
+  const { PROV, NB, REGIONS, ROUNDS, GRAY, KYOTO_PTS = 0, KYOTO_GOLD = 0, TRADE_GOLD = 0, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS, REBELS, UPKEEP_PER } = DaimyoEngine;
   const NPROV = PROV.length;
   const NREG = REGIONS.length;
   const MAX_ORDERS = 5;
@@ -117,6 +117,8 @@
     PROV.map((pv, i) => (pv.region === r ? i : -1)).filter((i) => i >= 0)
   );
   const REGION_SIZE = REGION_PROVS.map((rp) => rp.length);
+  // 교토(야마시로)까지 길 거리
+  const CAP_DIST = (() => { const d = Array(NPROV).fill(99); d[CAPITAL] = 0; const q = [CAPITAL]; while (q.length) { const u = q.shift(); for (const v of NB[u]) if (d[v] > d[u] + 1) { d[v] = d[u] + 1; q.push(v); } } return d; })();
 
   // 이항계수 테이블 C[n][k] (n <= 80) — 안개 탑 초기하분포 전투 계산용
   const MAX_BINOM = 80;
@@ -419,7 +421,15 @@
       if (oldO === q) dq -= provPts;
       dOpp += dq * oppWeights[q];
     }
-    return (dMe - dOpp) * scoringMult;
+    let out = (dMe - dOpp) * scoringMult;
+    // 상경: 야마시로 주인은 계절 끝마다 승점·금. 남은 계절(최대 3)만큼 바로 들어오는 점수로 본다.
+    if (prov === CAPITAL && ctx.kyotoVal) {
+      const kv = ctx.kyotoVal;
+      if (newOwner === me) out += kv; else if (oldO === me) out -= kv;
+      if (oldO !== null && oldO !== me && oldO >= 0 && oldO < n) out += kv * oppWeights[oldO];
+      if (newOwner !== null && newOwner !== me && newOwner >= 0 && newOwner < n) out -= kv * oppWeights[newOwner];
+    }
+    return out;
   }
 
   /**
@@ -537,7 +547,8 @@
 
     // 현재 보드 포함 예상 총점으로 선두 상대 가중치 계산 (동률이면 균등 분배)
     const nOpp = Math.max(1, n - 1);
-    const estTotal = seats.map((q) => scores[q] + curGain[q] * (round <= 3 ? 1.5 : 1.0));
+    const totalRounds = game.rounds || ROUNDS, early = totalRounds - round >= 3; // 결산이 2번 이상 남음
+    const estTotal = seats.map((q) => scores[q] + curGain[q] * (early ? 1.5 : 1.0));
     let maxOppEst = -Infinity;
     for (let q = 0; q < n; q++) if (q !== me && estTotal[q] > maxOppEst) maxOppEst = estTotal[q];
     let nLeaders = 0;
@@ -564,10 +575,10 @@
     const provTie = new Float64Array(NPROV);
     for (let i = 0; i < NPROV; i++) provTie[i] = (rand() - 0.5) * 1e-4;
 
-    const isScoring = (round === 3 || round === 6);
-    const isFinal = (round === ROUNDS);
-    const roundsToScore = round <= 3 ? (3 - round) : (6 - round);
-    const scoringMult = round <= 3 ? 1.85 : 1.0;
+    const isScoring = round % 3 === 0;
+    const isFinal = (round === totalRounds);
+    const roundsToScore = (3 - (round % 3)) % 3;
+    const scoringMult = early ? 1.85 : 1.0;
 
     // 인접 정보 및 국경 분류
     const adjEnemies = Array.from({ length: NPROV }, () => []);
@@ -683,7 +694,9 @@
     }
 
     const ctx = {
-      n, seats, nEdicts,
+      n, seats, nEdicts, totalRounds, early,
+      tradeGold: TRADE_GOLD,
+      kyotoVal: (KYOTO_PTS + 0.45 * KYOTO_GOLD) * Math.min(3, totalRounds - round + 1),
       me, owner, troops, castle, unrest, gold, reserve, round, scores, event, orderProbs,
       myAtkBonus, oppAtkBonus, myDefBonus, oppDefBonus, myBuildCost, myRecruitSize, marchLim, marchNB, myTaxGain,
       wellCounts, wellTotal, effWell, effWellTotal,
@@ -825,6 +838,13 @@
         if (bridgesOtherReg) reachBoost += 0.35;
       }
       bonus += (slotBoost + easyBoost + emptyRegBoost + reachBoost) * W.expandW * 0.55;
+    }
+    if (!isFinal && v !== CAPITAL && ctx.kyotoVal) {
+      // 상경로: 지금보다 교토에 가까워지는 구니는 발판
+      let myCap = 99; for (let k = 0; k < mine.length; k++) if (CAP_DIST[mine[k]] < myCap) myCap = CAP_DIST[mine[k]];
+      if (owner[CAPITAL] !== me && CAP_DIST[v] < myCap) bonus += (CAP_DIST[v] === 1 ? 0.35 : 0.2) * ctx.kyotoVal * W.attackW * 0.5;
+      // 국경 교역: 다른 가문과 맞닿게 되면 징세 금 +1
+      if (ctx.tradeGold) { let other = false; for (const j of NB[v]) if (owner[j] !== null && owner[j] !== me) { other = true; break; } if (other) bonus += 0.5 * ctx.tradeGold * W.goldW * 0.5; }
     }
     return bonus;
   }
@@ -1087,7 +1107,8 @@
           : 0;
         const recSurv = pRbm + (1 - pRbm) * (1 - th);
         const stageVal = isFinal ? 0
-          : ((hasE ? 1.10 : 0) + (hasN ? 1.15 : 0) + (distToFront[p] === 1 ? 0.55 : 0))
+          : ((hasE ? 1.10 : 0) + (hasN ? 1.15 : 0) + (distToFront[p] === 1 ? 0.55 : 0)
+            + (ctx.kyotoVal && ctx.owner[CAPITAL] !== me && NB[p].includes(CAPITAL) && troops[p] <= ctx.troops[CAPITAL] + 2 ? 0.3 * ctx.kyotoVal : 0))
             * (troops[p] <= 4 ? 1.20 : 0.65) * recSurv;
         const winterNeed = (isScoring && gold[me] < ctx.curUpkeep)
           ? ((ctx.unrest[p] > 0 ? 1.8 : 0.7) * (troops[p] <= 2 ? 1.5 : 0.6))
@@ -1618,7 +1639,8 @@
     for (let b = 0; b < battles.length; b++) {
       const bt = battles[b];
       const lFac = bt.defender !== null ? leaderFactor[bt.defender] : 0;
-      const targetVal = 1.0 + (bt.targetHasCastle ? 1.1 : 0) + lFac * 0.55 * W.leaderTargetW;
+      const targetVal = 1.0 + (bt.targetHasCastle ? 1.1 : 0) + lFac * 0.55 * W.leaderTargetW
+        + (bt.to === CAPITAL ? 0.6 * ctx.kyotoVal : 0); // 상경
       attackScore += bt.winProb * targetVal;
       const neutralFloor = bt.defender === null ? 0.34 : 0.48;
       if (bt.rawWinProb < neutralFloor) {
@@ -1634,12 +1656,12 @@
     // 6. 축성 장기 가치 (방어 +2, 다음 징세 +3금, 남은 결산 라운드 반영)
     let castleScore = 0;
     if (buildProv >= 0) {
-      const futureRounds = ROUNDS - round;
+      const futureRounds = ctx.totalRounds - round;
       const futureDefVal = futureRounds > 0
         ? (adjEnemies[buildProv].length > 0 ? 1.35 : (adjNeutrals[buildProv].length > 0 ? 0.55 : 0.22))
           * Math.min(1.5, futureRounds * 0.35) * W.frontierCastleW
         : 0;
-      const vpLongTerm = (round <= 3 ? 2.0 : 1.0) + (futureRounds >= 2 ? 0.45 : 0);
+      const vpLongTerm = (ctx.early ? 2.0 : 1.0) + (futureRounds >= 2 ? 0.45 : 0);
       castleScore = buildProb * (vpLongTerm * W.castleW + futureDefVal);
     }
 
@@ -1750,7 +1772,7 @@
     let winterPrepPen = 0;
     let unrestSpreadPen = 0;
     if (!isFinal) {
-      const remBuildOps = ROUNDS - round;
+      const remBuildOps = ctx.totalRounds - round;
       let uncastled = 0;
       for (let idx = 0; idx < mine.length; idx++) {
         if (!castle[mine[idx]] && mine[idx] !== buildProv) uncastled++;
@@ -1768,7 +1790,7 @@
       goldScore = (gTier1 * 0.65 + gTier2 * tier2Val) * W.goldW;
       // 다음 계절에 행동 순서 걱정 없이 즉시 안전 축성(금 >= 3)할 수 있으면 큰 보너스!
       if (carryGold >= BUILD_COST && uncastled >= 1) {
-        goldScore += (round === 2 || round === 5 ? 0.65 : 0.35) * W.goldW * (0.6 + 0.35 * W.orderRiskW);
+        goldScore += (round % 3 === 2 ? 0.65 : 0.35) * W.goldW * (0.6 + 0.35 * W.orderRiskW);
       }
 
       // 비결산 라운드(1·2·4·5R): 다가오는 겨울 군량 대비 (특히 2R·5R은 다음 계절이 바로 겨울!)
@@ -2197,7 +2219,7 @@
       + orderProbs.pMarchTaxBuild * (survT * survB)
     );
 
-    const castleUnitVal = (round <= 3 ? 2.0 : 1.0) * W.castleW * 0.65 + (isScoring ? 0.9 : 0.45);
+    const castleUnitVal = (ctx.early ? 2.0 : 1.0) * W.castleW * 0.65 + (isScoring ? 0.9 : 0.45);
     const goldMult = 0.55 + 0.30 * W.goldW;
     const estProvEnd = mine.length + board.estExpectedWins;
     const cLo = Math.floor(estProvEnd);
@@ -2281,7 +2303,7 @@
         const t2 = Math.max(0, gClamped - BUILD_COST);
         gVal = (t1 * 0.65 + t2 * 0.32) * goldMult;
         if (carryG >= BUILD_COST && board.uncastledMine > (modeBuild === 1 ? 1 : 0)) {
-          gVal += (round === 2 || round === 5 ? 0.48 : 0.26) * goldMult;
+          gVal += (round % 3 === 2 ? 0.48 : 0.26) * goldMult;
         }
         if (!isScoring) {
           const cleanAfter = board.cleanProvCount - (doTax && board.bestTaxUnrest === 0 ? 1 : 0)
@@ -2407,8 +2429,8 @@
   function estimateOppBidDist(game, q, baseBuildCost, orderProbs, provCount) {
     const gq = Math.max(0, Math.floor(game.gold[q] || 0));
     if (gq === 0) return [1.0];
-    const isFinal = game.round === ROUNDS;
-    const isScoring = game.round === 3 || game.round === 6;
+    const isFinal = game.round === (game.rounds || ROUNDS);
+    const isScoring = game.round % 3 === 0;
     const oppUpkeep = provCount ? upkeepForCount(provCount[q]) : 2;
 
     let mu;
@@ -2427,7 +2449,7 @@
       else mu = 0.25;
       if (isScoring) {
         mu += gq >= oppUpkeep + 2 ? 0.15 : (gq <= oppUpkeep ? -0.35 : -0.10);
-      } else if (game.round === 2 || game.round === 5) {
+      } else if (game.round % 3 === 2) {
         if (gq <= oppUpkeep) mu -= 0.15;
       }
       if (game.event === 'carpenter' && gq >= 3) mu += 0.25;
@@ -2514,7 +2536,13 @@
       } else if (n >= 5) {
         valAtRank[3] = 0.35 * v2 + 0.65 * v3;
         const v4 = sc[ord[4]];
-        valAtRank[4] = 0.15 * v3 + 0.85 * v4;
+        if (n === 5) valAtRank[4] = 0.15 * v3 + 0.85 * v4;
+        else {
+          // 6인: 여섯째 순위까지(병량령 포함)
+          const v5 = sc[ord[5]];
+          valAtRank[4] = 0.35 * v3 + 0.65 * v4;
+          valAtRank[5] = 0.15 * v4 + 0.85 * v5;
+        }
       }
 
       // 포아송-이항 DP: 나보다 먼저 고르는 상대 수 r(0..n-1)의 정확한 확률 분포 pRank[r]

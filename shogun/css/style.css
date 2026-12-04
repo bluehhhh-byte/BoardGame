@@ -2,8 +2,8 @@
 :root {
   --ink: #f3e9d2; --ink-dim: #bfb299; --gold: #d8b25a; --gold-hi: #f2d68a;
   --lac: #15110e; --lac-2: #221b16; --lac-3: #2f261f; --line: #d8b25a55;
-  --c0: #d9532b; --c1: #3a5aa6; --c2: #3d8a4f; --c3: #8a46a0; --c4: #c9a227; --c5: #8a8478;
-  --f0: #c65a35; --f1: #4e69a8; --f2: #4f8d5c; --f3: #8a5a9c; --f4: #b8962e;
+  --c0: #d9532b; --c1: #3a5aa6; --c2: #3d8a4f; --c3: #8a46a0; --c4: #c9a227; --c5: #1f9aa8; --c6: #8a8478;
+  --f0: #c65a35; --f1: #4e69a8; --f2: #4f8d5c; --f3: #8a5a9c; --f4: #b8962e; --f5: #2b8d98;
   --sea: #10283a; --paper: #e8dcbf;
 }
 * { box-sizing: border-box; }
@@ -11,7 +11,7 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-
 body { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; color: var(--ink); background: #0b0907 url('../assets/bg.webp') center/cover; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
-.c0 { --c: var(--c0); } .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); } .c5 { --c: var(--c5); }
+.c0 { --c: var(--c0); } .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); } .c5 { --c: var(--c5); } .c6 { --c: var(--c6); }
 
 .app { width: min(100vw, 440px); height: 100svh; max-height: 920px; margin: auto; padding: 5px 6px 6px; display: flex; flex-direction: column; gap: 4px; position: relative; overflow: hidden;
   background: linear-gradient(180deg, #0e0b09e6, #17120fd9 40%, #0e0b09f0); }
@@ -57,7 +57,7 @@ button:disabled { cursor: default; }
 .backdrop { fill: #3b352c; stroke: #0007; stroke-width: .4; }
 .prov { stroke: #1a120c; stroke-width: .55; stroke-linejoin: round; cursor: pointer; transition: fill .35s; vector-effect: non-scaling-stroke; }
 .prov.neutral { fill: #d9c9a2; }
-.prov.o0 { fill: var(--f0); } .prov.o1 { fill: var(--f1); } .prov.o2 { fill: var(--f2); } .prov.o3 { fill: var(--f3); } .prov.o4 { fill: var(--f4); }
+.prov.o0 { fill: var(--f0); } .prov.o1 { fill: var(--f1); } .prov.o2 { fill: var(--f2); } .prov.o3 { fill: var(--f3); } .prov.o4 { fill: var(--f4); } .prov.o5 { fill: var(--f5); }
 .prov.sel { stroke: var(--gold-hi); stroke-width: 2.4; }
 .prov.target { animation: tgt 0.8s ease-in-out infinite alternate; stroke: #fff6c8; stroke-width: 1.8; }
 .prov.last { animation: lastf .9s ease-out 2; }
@@ -67,7 +67,7 @@ button:disabled { cursor: default; }
 .region-line { fill: none; stroke: #f4e2a8; stroke-width: 1.4; stroke-opacity: .35; vector-effect: non-scaling-stroke; pointer-events: none; }
 .link-sea { stroke: #9fd0ff; stroke-width: 1.1; stroke-dasharray: 3 3; stroke-opacity: .7; vector-effect: non-scaling-stroke; pointer-events: none; }
 .arrow { stroke-width: 3; stroke-linecap: round; fill: none; vector-effect: non-scaling-stroke; pointer-events: none; filter: drop-shadow(0 0 2px #000); }
-.arrow.c0, .arrow.c1, .arrow.c2, .arrow.c3, .arrow.c4 { stroke: color-mix(in srgb, var(--c) 55%, #fff); }
+.arrow.c0, .arrow.c1, .arrow.c2, .arrow.c3, .arrow.c4, .arrow.c5 { stroke: color-mix(in srgb, var(--c) 55%, #fff); }
 .arrow.pending { stroke-dasharray: 6 4; }
 .arrow-head { pointer-events: none; }
 
@@ -414,3 +414,22 @@ table.bench .bm i { display: block; height: 100%; background: var(--gold); }
 }
 @media (min-width: 900px) and (min-height: 560px) { .ledger[hidden] { display: block; } }
 @media (max-width: 420px) { .march-panel { gap: 3px; } .march-panel button { padding: 0 6px; white-space: nowrap; font-size: 12px; } #march-label { max-width: 58px; line-height: 1.15; } }
+
+/* v9: 6인 — 가문 줄·칙령은 3칸 2줄 */
+.clans.n6 { flex-basis: 66px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 2px; }
+.clans.n6 .clan { grid-template-rows: 11px 10px 9px; grid-template-columns: 20px 1fr; padding: 1px 3px; }
+.clans.n6 .clan .face { width: 20px; height: 28px; }
+.clans.n6 .clan b { font-size: 10px; }
+.clans.n6 .clan .sc { font-size: 10px; }
+.clans.n6 .clan .mt { font-size: 8px; }
+.edicts.n6 { grid-template-columns: repeat(3, 1fr); gap: 4px; row-gap: 16px; }
+.edicts.n6 .edict { min-height: 84px; padding: 14px 2px 5px; }
+.edicts.n6 .edict .ic { font-size: 17px; }
+.edicts.n6 .edict .holder { width: 26px; height: 26px; margin-left: -13px; }
+.bids.n6 { grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.bids.n6 .bid img { width: 28px; height: 28px; }
+.bids.n6 .bid b { font-size: 9px; letter-spacing: -.5px; white-space: nowrap; }
+@media (min-width: 900px) and (min-height: 560px) { .clans.n6 { height: 70px; } }
+.mk .kyo { position: absolute; right: -11px; top: -10px; font-size: 11px; line-height: 1; font-style: normal; filter: drop-shadow(0 0 2px #000); pointer-events: none; }
+.spec-bar button { white-space: nowrap; }
+@media (min-width: 900px) and (min-height: 560px) { .spec-bar > span { display: none; } .spec-bar { gap: 3px; } .spec-bar button { padding: 0 6px; font-size: 11px; } }

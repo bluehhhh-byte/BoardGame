@@ -1,4 +1,4 @@
-/* #24 쇼군 엔진 v5 (옛 안개의 다이묘 엔진 기반, 3~5인) — 규칙: docs/spec/shogun-rules.md. UMD: 전역 DaimyoEngine (DaimyoMap 필요) */
+/* #24 쇼군 엔진 v9 (옛 안개의 다이묘 엔진 기반, 3~6인) — 규칙: docs/spec/shogun-rules.md. UMD: 전역 DaimyoEngine (DaimyoMap 필요) */
 (function (root) {
   'use strict';
   const MAP = (typeof module !== 'undefined' && module.exports) ? require('./map-data.js') : root.DaimyoMap;
@@ -6,7 +6,7 @@
   const ROADS = MAP.ROADS;
   const NB = PROV.map((_, i) => ROADS.filter((r) => r.includes(i)).map((r) => (r[0] === i ? r[1] : r[0])).sort((a, b) => a - b));
   const REGIONS = MAP.REGIONS;
-  // 가문 6개(번호 = 가문 id). 한 판에는 3~5가문이 앉는다. 좌석 번호(큐브 색)와 가문 id는 다를 수 있다.
+  // 가문 6개(번호 = 가문 id). 한 판에는 3~6가문이 앉는다. 좌석 번호(큐브 색)와 가문 id는 다를 수 있다.
   const CLAN_POOL = [
     { name: '오다', face: 'oda' }, { name: '우에스기', face: 'uesugi' }, { name: '모리', face: 'mori' },
     { name: '시마즈', face: 'shimazu' }, { name: '다케다', face: 'takeda' }, { name: '도쿠가와', face: 'tokugawa' },
@@ -16,7 +16,9 @@
   const KINDS = ['tax', 'recruit', 'march', 'build'];
   const REBELS = 1, UPKEEP_PER = 2; // 봉기군 = 1 + 불만, 겨울 군량 = 구니 2곳마다 금 1(올림)
   const OPEN_KINDS = 2; // 군령 순서판: 계획 때 앞 2장 공개, 뒤 2장은 공개 때 뒤집힘
-  const ROUNDS = 6, SUPPLY = 30, GRAY = 5, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
+  const ROUNDS = 6, SUPPLY = 30, GRAY = 6, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
+  const KYOTO_GOLD = 1, KYOTO_PTS = 1, TRADE_GOLD = 1; // 상경: 야마시로 주인은 계절 끝마다 금·승점 +1 · 국경 교역: 다른 가문과 맞닿은 구니 징세 금 +1
+  const MAX_YEARS = 10; // 관전 전용 긴 판(기본 2년)
   const id = (name) => { const i = PROV.findIndex((p) => p.name === name); if (i < 0) throw new Error('구니 없음: ' + name); return i; };
   const HOME = [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']].map((l) => l.map(id));
   const CAPITAL = id('야마시로');
@@ -30,10 +32,13 @@
     4: { clans: [0, 1, 2, 3], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: START_TROOPS, castles: ['사쓰마'] },
     // 5인: 서쪽에 모리·시마즈 둘. 다케다 병력 4, 모리 2, 빈 시코쿠(3)·주고쿠(2)에 낭인 수비 (AI 200판 좌석 19/15/20/23/23%)
     5: { clans: [0, 4, 1, 2, 3], home: [['오와리', '미노', '이세'], ['가이', '시나노', '고즈케'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: [[3, 3, 3], [4, 4, 4], [3, 3, 3], [2, 2, 2], [3, 3, 3]], castles: [], garrison: { 1: 3, 2: 2 } },
+    // 6인: 동쪽 넷(오다·다케다·우에스기·도쿠가와)이 붐벼 서쪽 모리가 크게 이기던 것을 맞춤. 다케다는 에치고까지, 우에스기는 호쿠리쿠 서쪽.
+    // 다케다·우에스기·도쿠가와 병력 4, 모리 2, 가이·에치고·스루가 성, 빈 시코쿠(3)·주고쿠(2) 낭인 수비 (AI 400판 좌석 12/20/15/21/14/18%)
+    6: { clans: [0, 4, 1, 2, 3, 5], home: [['미노', '오미', '이세'], ['가이', '시나노', '에치고'], ['엣추', '가가', '에치젠'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고'], ['미카와', '도토미', '스루가']], troops: [[3, 3, 3], [4, 4, 4], [4, 4, 4], [2, 2, 2], [3, 3, 3], [4, 4, 4]], castles: ['가이', '스루가', '에치고'], garrison: { 1: 3, 2: 2 } },
   };
   const DRAFT_PICKS = 3, DRAFT_TROOPS = [3, 3, 3];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
-  // 칙령: 번호 = 이번 계절 차례. 3·4인은 앞 4장, 5인은 5장 모두.
+  // 칙령: 번호 = 이번 계절 차례. 3·4인은 앞 4장, 5인은 5장, 6인은 6장 모두.
   const EDICTS = [
     // 수치: atk 공격 보너스 · tax 징세 금 · recruit 징병 · build 축성 할인 · gold 고르는 즉시 금
     { id: 'vanguard', name: '선봉령', text: '공격 전투 +1', atk: 1, tax: 0, recruit: 0, build: 0, gold: 0 },
@@ -41,6 +46,7 @@
     { id: 'levy', name: '모병령', text: '징병 +2명', atk: 0, tax: 0, recruit: 2, build: 0, gold: 0 },
     { id: 'castle', name: '축성 지원령', text: '축성 금 −1', atk: 0, tax: 0, recruit: 0, build: 1, gold: 0 },
     { id: 'guard', name: '수비령', text: '방어 전투 +1', atk: 0, def: 1, tax: 0, recruit: 0, build: 0, gold: 0 },
+    { id: 'rice', name: '병량령', text: '즉시 금 +2', atk: 0, tax: 0, recruit: 0, build: 0, gold: 2 },
   ];
   // 계절 사건: 계절마다 1장(10장 중 6장).
   const EVENTS = [
@@ -62,17 +68,20 @@
     constructor(opts = {}) {
       this._rngState = (opts.seed === undefined ? Date.now() : opts.seed) >>> 0;
       const n = opts.players === undefined ? 4 : opts.players;
-      if (![3, 4, 5].includes(n)) throw new Error('인원은 3~5');
+      if (![3, 4, 5, 6].includes(n)) throw new Error('인원은 3~6');
       const hist = HISTORIC[n];
       this.n = n; this.seats = [...Array(n).keys()];
       this.clans = Array.isArray(opts.clans) ? opts.clans.slice() : hist.clans.slice();
       if (this.clans.length !== n || new Set(this.clans).size !== n || this.clans.some((c) => !CLAN_POOL[c])) throw new Error('가문 목록');
       this.nEdicts = Math.max(4, n);
+      const years = opts.years === undefined ? 2 : opts.years;
+      if (!Number.isInteger(years) || years < 1 || years > MAX_YEARS) throw new Error('햇수는 1~' + MAX_YEARS);
+      this.years = years; this.rounds = years * 3;
       this.draft = !!opts.draft;
       this.kindOrder = null; this.openKinds = OPEN_KINDS;
       this.owner = Array(PROV.length).fill(null);
       this.troops = Array(PROV.length).fill(1);
-      this.troops[CAPITAL] = 3;
+      this.troops[CAPITAL] = 1; // 교토도 다른 중립처럼 낭인 1(상경 보너스로 다툼을 부른다)
       this.castle = Array(PROV.length).fill(false);
       this.unrest = Array(PROV.length).fill(0); // 징발 불만(해마다 결산 뒤 0)
       this.gold = Array(n).fill(START_GOLD);
@@ -95,7 +104,10 @@
       this.useEvents = opts.events !== false;
       this._drawTiebreak();
       this.turn = this.tiebreak.slice(); // 지난 계절 차례(첫 계절은 제비뽑기) — 공매 동률 깨기
-      this.eventDeck = this.useEvents ? this._shuffle(EVENTS.map((e) => e.id)).slice(0, ROUNDS) : [];
+      this.eventDeck = [];
+      // 사건 더미: 10장을 섞어 계절마다 1장. 긴 판은 다 쓰면 다시 섞어 잇는다(2년 판은 예전과 같은 순서).
+      if (this.useEvents) while (this.eventDeck.length < this.rounds) this.eventDeck.push(...this._shuffle(EVENTS.map((e) => e.id)));
+      this.eventDeck = this.eventDeck.slice(0, this.useEvents ? this.rounds : 0);
       this.seasonLog = [];
       this.bids = Array(n).fill(null); this.edictOf = Array(n).fill(null); this.pickQueue = [];
       if (this.draft) {
@@ -140,9 +152,11 @@
     has(p, edictId) { const k = this.edictOf[p]; return k !== null && EDICTS[k].id === edictId; }
     edictVal(p, key) { const k = this.edictOf[p]; return k === null || k === undefined ? 0 : EDICTS[k][key] || 0; }
     taxGain(p, prov) {
-      let g = (this.castle[prov] ? 3 : 2) + this.edictVal(p, 'tax') + (this.event === 'harvest' ? 1 : 0) - (this.event === 'famine' ? 1 : 0);
+      let g = (this.castle[prov] ? 3 : 2) + this.edictVal(p, 'tax') + (this.tradeOk(p, prov) ? TRADE_GOLD : 0) + (this.event === 'harvest' ? 1 : 0) - (this.event === 'famine' ? 1 : 0);
       return Math.max(1, g);
     }
+    // 국경 교역: 다른 가문 구니와 길로 맞닿은 내 구니
+    tradeOk(p, prov) { return !!NB[prov] && NB[prov].some((j) => this.owner[j] !== null && this.owner[j] !== p); }
     recruitSize(p) { return 2 + this.edictVal(p, 'recruit') + (this.event === 'ronin' ? 1 : 0); }
     buildCost(p) { return Math.max(1, BUILD_COST - this.edictVal(p, 'build') - (this.event === 'carpenter' ? 1 : 0)); }
     // 계획 때 보이는 군령 순서판(가려진 칸은 null). 게임이 끝났거나 공개 중이면 다 보인다.
@@ -246,8 +260,9 @@
         ev.push({ type: 'card', kind });
         for (const p of order) for (const o of plans[p]) if (o.kind === kind) this._act(p, o, ev);
       }
+      this._kyoto(ev);
       if (this.round % 3 === 0) { this._winter(ev); this._score(ev); this._flush(ev); this.unrest.fill(0); }
-      if (this.round === ROUNDS) {
+      if (this.round === this.rounds) {
         this.isOver = true; this.phase = 'over';
         const best = Math.max(...this.scores);
         this.winners = this.seats.filter((q) => this.scores[q] === best);
@@ -265,7 +280,7 @@
         // 불만이 쌓인 구니를 또 징세하면 농민 봉기부터
         if (this.unrest[o.prov] > 0 && !this._uprising(o.prov, REBELS + this.unrest[o.prov], 'tax', ev)) return;
         const gain = this.taxGain(p, o.prov); this.gold[p] += gain; this.unrest[o.prov]++;
-        ev.push({ type: 'tax', player: p, prov: o.prov, gain, unrest: this.unrest[o.prov] });
+        ev.push({ type: 'tax', player: p, prov: o.prov, gain, unrest: this.unrest[o.prov], trade: this.tradeOk(p, o.prov) });
       } else if (o.kind === 'recruit') {
         if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
         const n = Math.min(this.recruitSize(p), this.reserve[p]);
@@ -372,6 +387,14 @@
       return hold;
     }
 
+    // 상경: 계절 끝에 야마시로를 가진 가문은 금·승점 +1
+    _kyoto(ev) {
+      const o = this.owner[CAPITAL];
+      if (o === null) return;
+      this.gold[o] += KYOTO_GOLD; this.scores[o] += KYOTO_PTS;
+      ev.push({ type: 'kyoto', player: o, gold: KYOTO_GOLD, pts: KYOTO_PTS, scores: this.scores.slice() });
+    }
+
     // 겨울 군량: 구니 2곳마다 금 1. 모자란 만큼 불만 큰(같으면 병력 적은) 구니부터 봉기.
     _winter(ev) {
       for (const p of this.seats) {
@@ -415,7 +438,7 @@
 
     clone() {
       const g = Object.create(DaimyoGame.prototype);
-      g.n = this.n; g.seats = this.seats.slice(); g.clans = this.clans.slice(); g.nEdicts = this.nEdicts; g.draft = this.draft;
+      g.n = this.n; g.seats = this.seats.slice(); g.clans = this.clans.slice(); g.nEdicts = this.nEdicts; g.draft = this.draft; g.years = this.years; g.rounds = this.rounds;
       g.draftQueue = this.draftQueue.slice();
       g.kindOrder = this.kindOrder ? this.kindOrder.slice() : null; g.openKinds = this.openKinds;
       g.owner = this.owner.slice(); g.troops = this.troops.slice(); g.castle = this.castle.slice(); g.unrest = this.unrest.slice();
@@ -431,7 +454,7 @@
     }
   }
 
-  const api = { REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

@@ -749,7 +749,7 @@ check(`순서판 공개 절제(Ablation): 정상 AI 지분 >= 무시 AI − 3pp 
   `정상 ${(infRate * 100).toFixed(2)}% vs 무시 ${(ablRate * 100).toFixed(2)}% (${ablDiffPp >= 0 ? '+' : ''}${ablDiffPp.toFixed(2)}pp)`);
 
 // 8. 다인원(3인·5인 역사 배치) 및 4인 거점 고르기(draft) 확장 검증
-function evalVariantMode({ label, players, draft, games = 200, seedBase }) {
+function evalVariantMode({ label, players, draft, games = 200, seedBase, years = 2 }) {
   const n = players;
   const nEdicts = Math.max(4, n);
   const edictsUsed = EDICTS.slice(0, nEdicts);
@@ -761,12 +761,12 @@ function evalVariantMode({ label, players, draft, games = 200, seedBase }) {
   const tv0 = Date.now();
   for (let s = 0; s < games; s++) {
     const aiSeat = s % n;
-    const g = new DaimyoGame({ seed: seedBase + s, players: n, draft });
+    const g = new DaimyoGame({ seed: seedBase + s, players: n, draft, years });
     const aiRng = mulberry32((seedBase + s) * 31 + 7);
     const randRng = mulberry32((seedBase + s) * 97 + 13);
     let guard = 0;
     try {
-      while (!g.isOver && guard++ < 160) {
+      while (!g.isOver && guard++ < 160 * years) {
         const p = g.current;
         const move = p === aiSeat ? AI.choose(g, aiRng) : AI.randomPlan(g, randRng);
         movesCnt++;
@@ -806,14 +806,14 @@ function evalVariantMode({ label, players, draft, games = 200, seedBase }) {
 
   const tv1 = Date.now();
   for (let s = 0; s < games; s++) {
-    const g = new DaimyoGame({ seed: seedBase + 10000 + s, players: n, draft });
+    const g = new DaimyoGame({ seed: seedBase + 10000 + s, players: n, draft, years });
     if (!clanNames) clanNames = g.seats.map((p) => `${p} ${g.clanName(p)}`);
     const rng = mulberry32((seedBase + s) * 17 + 3);
     const seasonHolders = [];
     let firstPicker = true;
     let guard = 0;
     try {
-      while (!g.isOver && guard++ < 160) {
+      while (!g.isOver && guard++ < 160 * years) {
         const ph = g.phase;
         const m = AI.choose(g, rng);
         movesCnt++;
@@ -932,6 +932,8 @@ function evalVariantMode({ label, players, draft, games = 200, seedBase }) {
 evalVariantMode({ label: '3인 역사', players: 3, draft: false, games: 200, seedBase: 70000 });
 evalVariantMode({ label: '5인 역사', players: 5, draft: false, games: 200, seedBase: 90000 });
 evalVariantMode({ label: '4인 거점 고르기', players: 4, draft: true, games: 200, seedBase: 110000 });
+evalVariantMode({ label: '6인 역사', players: 6, draft: false, games: 200, seedBase: 130000 });
+evalVariantMode({ label: '4인 10년 관전', players: 4, draft: false, games: 60, seedBase: 150000, years: 10 });
 
 const ok = fail === 0;
 console.log(`DAIMYO AI EVAL (4p historic): ${base4pPass === base4pTotal ? 'PASS' : 'FAIL'} (1AI-vs-3rand ${(aiWinRate1v3 * 100).toFixed(1)}%, 1rand-vs-3AI ${(randWinRateIn3AI * 100).toFixed(1)}%, 4AI seats [${seatFracRates.map((r) => (r * 100).toFixed(1) + '%').join(',')}], avgBid ${avgBid.toFixed(2)}, ${avgMsPerGame.toFixed(2)}ms/game, checks ${base4pPass}/${base4pTotal})`);
