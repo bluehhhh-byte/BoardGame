@@ -27,6 +27,13 @@
   const EVICON = { harvest: '🌾', famine: '🥀', rain: '🌧️', typhoon: '🌀', ikki: '🔥', merchant: '🪙', plague: '☠️', ronin: '🗡️', mist: '🌫️', carpenter: '🔨' };
   const EVT = (id) => E.EVENTS.find((e) => e.id === id);
   const PN = (i) => E.PROV[i].name;
+  // 조사 붙이기: 받침에 맞춰 이/가·을/를·은/는·으로/로(ㄹ 받침은 '로')를 고른다.
+  function J(w, pair) {
+    const c = String(w).charCodeAt(String(w).length - 1), han = c >= 0xAC00 && c <= 0xD7A3, jong = han ? (c - 0xAC00) % 28 : 0;
+    const [withB, noB] = pair.split('/');
+    if (pair === '으로/로') return w + (jong && jong !== 8 ? '으로' : '로');
+    return w + (jong ? withB : noB);
+  }
   const NS = 'http://www.w3.org/2000/svg';
 
   let homeResolve = null; // 거점 고르기: 내 차례에 구니 탭을 기다림
@@ -301,7 +308,7 @@
     if (game.phase === 'home') {
       const p = game.current, k = game.provCount(p);
       if (homeResolve) return `<b>${CL[ME]}</b> 차례 (${k + 1}/3) · ${k === 0 ? '<b>본거지</b>: 다른 가문과 붙지 않은 <b>빛나는 구니</b>' : '내 구니 옆 <b>빛나는 구니</b>'}를 누르세요`;
-      return `<b>${CL[p]}</b>(이)가 거점을 고르는 중… (${k + 1}/3)`;
+      return `<b>${J(CL[p], '이/가')}</b> 거점을 고르는 중… (${k + 1}/3)`;
     }
     if (game.phase === 'bid' || game.phase === 'pick') return '<b>칙령 공매</b> 중';
     if (spectate) return busy ? '다이묘들이 계획하는 중…' : '관전 중';
@@ -322,7 +329,7 @@
     if (draft.filter((o) => o.prov !== i).length >= 5) { flashStatus('카드는 <b>5장까지</b>예요'); return; }
     if (countKind(k, i) >= (k === 'march' ? game.marchLimit() : LIMIT[k])) { flashStatus(`<b>${KIND[k]}</b> 카드는 이미 다 놓았어요 · 놓인 카드를 눌러 거둘 수 있어요`); return; }
     if (k === 'march') {
-      if (game.troops[i] < 2) { flashStatus(`<b>${PN(i)}</b>은(는) 병력이 1이라 진군할 수 없어요`); return; }
+      if (game.troops[i] < 2) { flashStatus(`<b>${J(PN(i), '은/는')}</b> 병력이 1이라 진군할 수 없어요`); return; }
       march = { from: i, to: null, n: 1 }; sel = null; selCard = null; sfx('pick'); render();
       follow(fitTo([i, ...E.NB[i]], 120, 16), 300, [i]); return;
     }
@@ -344,7 +351,7 @@
     sfx('tap-map');
     if (homeResolve && game.phase === 'home') {
       if (game.homeOptions(ME).includes(i)) { const f = homeResolve; homeResolve = null; f(i); }
-      else flashStatus(`<b>${PN(i)}</b>은(는) 고를 수 없어요 · 빛나는 구니 중에서 고르세요`);
+      else flashStatus(`<b>${J(PN(i), '은/는')}</b> 고를 수 없어요 · 빛나는 구니 중에서 고르세요`);
       return;
     }
     if (!planning()) return;
@@ -545,7 +552,7 @@
     await wait(500); if (my !== token) return;
     sfx('reveal'); renderCourt(true);
     const top = game.pickQueue[0];
-    $('ct-msg').innerHTML = `봉투 공개! <b>${CL[top]}</b>(이)가 ${game.bids[top]}금으로 먼저 칙령을 골라요`;
+    $('ct-msg').innerHTML = `봉투 공개! <b>${J(CL[top], '이/가')}</b> ${game.bids[top]}금으로 먼저 칙령을 골라요`;
     render(); await wait(1500); if (my !== token) return;
     while (game.phase === 'pick') { boundary();
       const p = game.current; let k;
@@ -553,7 +560,7 @@
       if (p === ME && !spectate) {
         $('ct-msg').innerHTML = '<b>내 차례</b> — 원하는 칙령을 누르세요 (번호 = 이번 계절 차례)';
         k = await new Promise((r) => { pickResolve = r; renderCourt(true); }); if (my !== token) return;
-      } else { $('ct-msg').innerHTML = `<b>${CL[p]}</b>(이)가 고르는 중…`; await wait(900); if (my !== token) return; k = aiChoose(game).edict; }
+      } else { $('ct-msg').innerHTML = `<b>${J(CL[p], '이/가')}</b> 고르는 중…`; await wait(900); if (my !== token) return; k = aiChoose(game).edict; }
       const ev = game.play({ type: 'edict', edict: k }); sfx('order');
       $('ct-msg').innerHTML = ev.filter((x) => x.type === 'edict').map((x) => `<b>${CL[x.player]}</b> → ${EICON[x.edict]} ${E.EDICTS[x.edict].name}${x.forced ? '(남은 칙령)' : ''}`).join(' · ');
       renderCourt(true); render(); await wait(800); if (my !== token) return;
@@ -603,7 +610,7 @@
         phaseLabel = `행동 ${track.open}/4 · ${KIND[e.kind]}${wasKnown ? '' : ' (숨은 칸 공개!)'}`; render(); sfx('flip');
         const bc = $('big-card'); bc.style.backgroundImage = `url('assets/card-${e.kind}.webp')`; bc.innerHTML = `<span>${track.open}. ${KIND[e.kind]}</span>`;
         $('flip').hidden = false; bc.style.animation = 'none'; void bc.offsetWidth; bc.style.animation = '';
-        say(`<b>${track.open}번째 행동: ${KIND[e.kind]}</b> — 차례 순서대로 모두 실행`);
+        say(`<b>${['첫', '두', '세', '네'][track.open - 1] || track.open} 번째 행동: ${KIND[e.kind]}</b> — 차례 순서대로 모두 실행`);
         await wait(950); $('flip').hidden = true; if (my !== token) return;
         for (const g of grp) { await showAct(g); if (my !== token) return; }
         continue;
@@ -656,7 +663,7 @@
     }
     if (g.type === 'move') {
       await follow(fitTo([g.from, g.to], 130, 20), 350, [g.from, g.to]);
-      sayLine(p, `${nm} · 진군`, `${PN(g.from)}의 군세 <b>${g.n}</b>, ${PN(g.to)}(으)로 이동!`); sfx('march');
+      sayLine(p, `${nm} · 진군`, `${PN(g.from)}의 군세 <b>${g.n}</b>, ${J(PN(g.to), '으로/로')} 이동!`); sfx('march');
       s.troops[g.from] -= g.n; lastProv = [g.from, g.to]; render();
       await marchAnim(p, g.from, g.to, g.n);
       s.troops[g.to] += g.n; render(); flashProv(g.to); feedEv(p, '⚑', '이동'); tick(); await wait(300); return;
@@ -709,7 +716,7 @@
     const dc = e.defender === null ? E.GRAY : e.defender, dn = e.defender === null ? '낭인' : CL[e.defender];
     await follow(fitTo([e.from, e.to], 130, 20), 350, [e.from, e.to]);
     s.troops[e.from] -= e.n; lastProv = [e.from, e.to]; render(); sfx('march');
-    sayLine(e.player, `${CL[e.player]} · 공격`, `${PN(e.to)}을(를) 쳐라! <b>${e.n}</b> 대 ${dn} <b>${e.m}</b>${e.drawn.bonus ? ' (성 +2)' : ''}`);
+    sayLine(e.player, `${CL[e.player]} · 공격`, `${J(PN(e.to), '을/를')} 쳐라! <b>${e.n}</b> 대 ${dn} <b>${e.m}</b>${e.drawn.bonus ? ' (성 +2)' : ''}`);
     await marchAnim(e.player, e.from, e.to, e.n); if (my !== token) return;
     clashAt(e.to); sfx('battle'); await wait(500); if (my !== token) return;
     const cube = (c) => `<i class="cube c${c === 'x' ? E.GRAY : c}"></i>`;
@@ -747,7 +754,7 @@
     $('tower').hidden = true;
     flashProv(e.to);
     sayLine(e.win ? e.player : (e.defender === null ? e.player : e.defender), e.win ? `${CL[e.player]} · 점령!` : `${dn} · 방어 성공`,
-      e.win ? `${PN(e.to)}을(를) 손에 넣었다! 남은 병력 <b>${e.survivors}</b>` : `${PN(e.to)}을(를) 지켜 냈다. ${CL[e.player]}의 공격 실패`);
+      e.win ? `${J(PN(e.to), '을/를')} 손에 넣었다! 남은 병력 <b>${e.survivors}</b>` : `${J(PN(e.to), '을/를')} 지켜 냈다. ${CL[e.player]}의 공격 실패`);
     fx(e.to, e.win ? '점령!' : '격퇴', 'big');
     await wait(600);
   }
@@ -906,7 +913,7 @@
         if (my !== token) return null;
         busy = true;
       } else {
-        render(); flashStatus(`<b>${CL[p]}</b>(이)가 거점을 고르는 중… (${k + 1}/3)`);
+        render(); flashStatus(`<b>${J(CL[p], '이/가')}</b> 거점을 고르는 중… (${k + 1}/3)`);
         await wait(spectate ? 450 : 650); if (my !== token) return null;
         prov = aiChoose(game).prov;
       }
