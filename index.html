@@ -104,6 +104,8 @@
     .stage-daimyo.has-photo .card-stage-kicker, .stage-daimyo.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-daimyo { background: rgba(217,83,43,.22); border: 1px solid rgba(240,170,140,.6); color: #ffe6da; }
     .stage-shogun { background: radial-gradient(80% 70% at 50% 35%, rgba(201,59,43,.32) 0%, rgba(201,59,43,0) 70%), linear-gradient(180deg, #2b1822 0%, #110d14 100%); border-bottom: 1px solid rgba(223,192,108,.55); }
+    .stage-shogun.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-shogun.has-photo .card-stage-kicker, .stage-shogun.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-shogun { background: rgba(201,59,43,.24); border: 1px solid rgba(223,192,108,.65); color: #f4df9e; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
@@ -1524,6 +1526,7 @@
         <div class="card-art-stage stage-shogun">
           <span class="card-stage-kicker kicker-shogun">#24 SHOGUN</span>
           <span class="card-stage-specs">3~5인 · 30분</span>
+          <img class="stage-photo" src="assets/shogun/hub-card.jpg" alt="전국시대 다이묘가 천하 통일을 향해 진군하는 군세와 성곽을 내려다보는 쇼군 메인 일러스트" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
           <svg class="art-svg-scene" viewBox="0 0 320 180" aria-hidden="true">
             <circle cx="160" cy="86" r="52" fill="rgba(201,59,43,0.35)" stroke="rgba(223,192,108,0.65)" stroke-width="2"/>
             <text x="160" y="99" text-anchor="middle" fill="#f4df9e" font-size="46" font-weight="700" font-family="serif">將軍</text>
