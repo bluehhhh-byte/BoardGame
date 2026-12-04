@@ -81,6 +81,18 @@
       "createdAt": "2026-12-03T18:50:42.187Z"
     }
   },
+  "bridge": {
+    "base": {
+      "winRate": 0.6481,
+      "ci95": [
+        0.6244,
+        0.6711
+      ],
+      "verdict": "improved",
+      "games": 1600,
+      "createdAt": "2026-12-04T03:56:14.517Z"
+    }
+  },
   "cactus": {
     "base": {
       "winRate": 0.5847,

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#263e55">
+  <title>구름다리 마을 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-b1">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr">
+    <a href="../" class="icon-btn home" aria-label="허브로 돌아가기">⌂</a>
+    <h1 class="brand">구름다리 마을</h1>
+    <div class="hdr-r">
+      <button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기 또는 끄기" aria-pressed="true">♫</button>
+      <button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♪</button>
+      <button class="icon-btn" id="rules-btn" type="button" aria-label="규칙 보기">?</button>
+      <button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button>
+    </div>
+  </header>
+  <section class="side rival" id="rival" aria-label="AI 산지기 도담">
+    <img class="rival-face" src="assets/rival.webp" alt="털모자를 쓴 쾌활한 산지기 도담">
+    <b class="rival-name">산지기 도담</b>
+    <span class="money" id="rival-score">5점</span>
+    <span class="ctrl" id="rival-ctrl">장악 3</span>
+    <small class="hand-count" id="rival-hand">손 4장</small>
+    <span class="turn">도담 차례</span>
+  </section>
+  <div id="round" aria-live="polite">1번째 점수까지 덱 9장 · ×1</div>
+  <section id="board" aria-label="구름 위 산마을 다리 판">
+    <svg id="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="마을 사이 다리">
+      <g class="link" data-l="0"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="1"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="2"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="3"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="4"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="5"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="6"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="7"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="8"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="9"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="10"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="11"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="12"><line class="hit"/><line class="rope"/></g>
+      <g class="link" data-l="13"><line class="hit"/><line class="rope"/></g>
+    </svg>
+    <div class="peak" data-q="0" style="left:13%;top:18%"><img src="assets/peak.webp" alt=""><b class="pname">솔봉</b><i class="pval">★</i><span class="pcount">2/3</span></div>
+    <div class="peak" data-q="1" style="left:50%;top:12%"><img src="assets/peak.webp" alt=""><b class="pname">매봉</b><i class="pval">★</i><span class="pcount">2/3</span></div>
+    <div class="peak" data-q="2" style="left:87%;top:18%"><img src="assets/peak.webp" alt=""><b class="pname">학봉</b><i class="pval">★</i><span class="pcount">2/3</span></div>
+    <div class="peak" data-q="3" style="left:13%;top:52%"><img src="assets/peak.webp" alt=""><b class="pname">운봉</b><i class="pval">★</i><span class="pcount">2/3</span></div>
+    <div class="peak big" data-q="4" style="left:50%;top:49%"><img src="assets/peak-big.webp" alt=""><b class="pname">구름봉</b><i class="pval">★★★</i><span class="pcount">2/7</span></div>
+    <div class="peak" data-q="5" style="left:87%;top:52%"><img src="assets/peak.webp" alt=""><b class="pname">별봉</b><i class="pval">★</i><span class="pcount">2/3</span></div>
+    <div class="peak" data-q="6" style="left:30%;top:84%"><img src="assets/peak.webp" alt=""><b class="pname">범봉</b><i class="pval">★</i><span class="pcount">2/3</span></div>
+    <div class="peak" data-q="7" style="left:70%;top:84%"><img src="assets/peak.webp" alt=""><b class="pname">꽃봉</b><i class="pval">★</i><span class="pcount">2/3</span></div>
+  </section>
+  <section id="market" aria-label="시장과 덱">
+    <button class="card market-card q0" type="button" data-i="0"><span class="cname">솔봉</span><i class="cicon"></i></button>
+    <button class="card market-card q4" type="button" data-i="1"><span class="cname">구름봉</span><i class="cicon"></i></button>
+    <button class="card market-card q6" type="button" data-i="2"><span class="cname">범봉</span><i class="cicon"></i></button>
+    <button class="card deck" id="deck-btn" type="button" aria-label="덱에서 가져오기"><b id="deck-n">9</b></button>
+  </section>
+  <div id="status" role="status" aria-live="polite">마을 카드를 골라 다리를 놓아 보세요.</div>
+  <section class="side my-side" id="my-side" aria-label="내 점수와 장악 마을">
+    <b class="me-label">나</b><span class="money" id="my-score">0점</span><span class="ctrl" id="my-ctrl">장악 0</span>
+  </section>
+  <section id="hand" aria-label="내 손 카드">
+    <button class="card q0" type="button" data-c="0"><span class="cname">솔봉</span><i class="cicon"></i></button>
+    <button class="card q1" type="button" data-c="1"><span class="cname">매봉</span><i class="cicon"></i></button>
+    <button class="card q2" type="button" data-c="2"><span class="cname">학봉</span><i class="cicon"></i></button>
+  </section>
+  <div class="actions">
+    <button id="cancel-btn" type="button" disabled>고르기 취소</button>
+    <button id="cut-btn" type="button" aria-pressed="false">✂ 끊기 모드</button>
+    
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
+  <div class="modal-card start-card"><p class="eyebrow">구름 위 마을을 잇는 모험</p><h2 id="start-title">구름다리 마을</h2>
+    <img class="hero-art" src="../assets/bridge/hub-card.webp" alt="구름바다 산봉우리 마을을 잇는 출렁다리">
+    <p class="lead">주황과 파랑 다리를 놓아 산마을을 장악하세요. 구름 위 연결망을 넓혀 가장 높은 점수를 얻어 보세요.</p>
+    <div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">마을로 출발</button>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button>
+  </div>
+</div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+  <div class="modal-card"><p class="eyebrow">구름 위 마을 결산</p><h2 id="end-title"></h2><div id="end-score"></div><button class="cta wide" id="again-btn" type="button">다시 하기</button></div>
+</div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+  <div class="modal-card rules"><p class="eyebrow">함께 읽는 마을 안내</p><h2 id="rules-title">구름다리 마을 규칙</h2>
+    <ol>
+      <li><b>마을 카드 1장으로 다리를 놓아요.</b> 카드에 적힌 마을에 닿은 빈 다리 자리를 고르세요. 다리 양 끝 가운데 한 곳의 카드면 됩니다.</li>
+      <li><b>마을을 장악하면 상대 다리가 끊겨요.</b> 닿은 다리의 과반을 차지하면 그 마을을 장악하고, 그 마을에 닿은 상대 다리가 모두 사라집니다.</li>
+      <li><b>같은 마을 카드 2장으로 상대 다리를 끊을 수 있어요.</b> 그 카드를 고르고 붉게 빛나는 상대 다리를 누르세요.</li>
+      <li><b>상대가 장악한 마을에는 다리를 놓을 수 없어요.</b> 장악된 마을을 다리 끝으로 쓰지 못합니다.</li>
+      <li><b>차례가 끝나면 카드 1장을 가져와요.</b> 시장이나 덱에서 고르세요. 손은 5장까지이며 넘으면 1장을 버립니다.</li>
+      <li><b>덱이 빌 때마다 점수를 계산해요.</b> 점수 계산은 ×1, ×2, ×3 순서로 세 번 진행합니다. 장악한 마을 값에 배수를 곱해 점수를 얻어요.</li>
+      <li><b>구름봉은 3점이에요.</b> 다른 마을은 1점씩입니다. 세 번째 점수를 계산하면 게임이 끝나요.</li>
+    <li>나중에 두는 도담은 구름봉에 닿지 않는 바깥 자리 하나에 다리 1개를 놓고 시작해요(먼저 두는 쪽이 유리해서). 점수가 같으면 마지막 장악 값, 그것도 같으면 도담이 이겨요.</li></ol>
+    <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button>
+  </div>
+</div>
+<script src="js/engine.js?v=20261204-b1"></script>
+<script src="js/ai.js?v=20261204-b1"></script>
+<script src="js/audio-core.js?v=20261204-b1"></script>
+<script src="js/audio.js?v=20261204-b1"></script>
+<script src="../js/strategy-lab-ui.js?v=20261204-b1"></script>
+<script src="js/ui.js?v=20261204-b1"></script>
+<script src="../js/tutorial.js?v=20261204-b1"></script>
+<script src="js/tutorial-bridge.js?v=20261204-b1"></script>
+</body></html>

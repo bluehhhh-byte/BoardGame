@@ -1,0 +1,461 @@
+{
+  "game": "bridge",
+  "gameName": "구름다리 마을",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 20,
+    "pop": 20,
+    "seedsPerGen": 50,
+    "holdoutPairs": 800,
+    "seed": 1,
+    "trained": [
+      "controlW",
+      "centerW",
+      "progressW",
+      "fortifyW",
+      "exposePenW",
+      "oppThreatW",
+      "handCardW",
+      "pairW",
+      "marketDenyW",
+      "scoringPaceW"
+    ]
+  },
+  "baseline": {
+    "controlW": 1.3,
+    "centerW": 1.2,
+    "progressW": 1.05,
+    "fortifyW": 0.9,
+    "exposePenW": 1.15,
+    "oppThreatW": 1.15,
+    "handCardW": 0.95,
+    "pairW": 1.05,
+    "marketDenyW": 0.85,
+    "scoringPaceW": 1.25
+  },
+  "learned": {
+    "controlW": 1.344,
+    "centerW": 1.176,
+    "progressW": 1.381,
+    "fortifyW": 0.881,
+    "exposePenW": 1.245,
+    "oppThreatW": 1.532,
+    "handCardW": 1.27,
+    "pairW": 0.554,
+    "marketDenyW": 0.061,
+    "scoringPaceW": 1.144
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.6724,
+      "meanFit": 0.4768,
+      "bestVsBase": 0.64,
+      "weights": {
+        "controlW": 1.429,
+        "centerW": 1.128,
+        "progressW": 1.199,
+        "fortifyW": 0.886,
+        "exposePenW": 1.17,
+        "oppThreatW": 1.369,
+        "handCardW": 1.164,
+        "pairW": 1.089,
+        "marketDenyW": 0.499,
+        "scoringPaceW": 1.303
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5978,
+      "meanFit": 0.4665,
+      "bestVsBase": 0.64,
+      "weights": {
+        "controlW": 1.51,
+        "centerW": 1.138,
+        "progressW": 1.214,
+        "fortifyW": 1.03,
+        "exposePenW": 1.144,
+        "oppThreatW": 1.388,
+        "handCardW": 1.116,
+        "pairW": 1.033,
+        "marketDenyW": 0.319,
+        "scoringPaceW": 1.291
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.616,
+      "meanFit": 0.5281,
+      "bestVsBase": 0.62,
+      "weights": {
+        "controlW": 1.424,
+        "centerW": 1.157,
+        "progressW": 1.202,
+        "fortifyW": 1.092,
+        "exposePenW": 1.107,
+        "oppThreatW": 1.402,
+        "handCardW": 1.07,
+        "pairW": 1.04,
+        "marketDenyW": 0.252,
+        "scoringPaceW": 1.104
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.634,
+      "meanFit": 0.555,
+      "bestVsBase": 0.63,
+      "weights": {
+        "controlW": 1.427,
+        "centerW": 1.125,
+        "progressW": 1.319,
+        "fortifyW": 1.027,
+        "exposePenW": 1.207,
+        "oppThreatW": 1.457,
+        "handCardW": 1.065,
+        "pairW": 0.941,
+        "marketDenyW": 0.172,
+        "scoringPaceW": 1.093
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.6697,
+      "meanFit": 0.5764,
+      "bestVsBase": 0.71,
+      "weights": {
+        "controlW": 1.419,
+        "centerW": 1.11,
+        "progressW": 1.396,
+        "fortifyW": 1.009,
+        "exposePenW": 1.161,
+        "oppThreatW": 1.5,
+        "handCardW": 1.049,
+        "pairW": 0.869,
+        "marketDenyW": 0.065,
+        "scoringPaceW": 1.238
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.6347,
+      "meanFit": 0.58,
+      "bestVsBase": 0.7,
+      "weights": {
+        "controlW": 1.424,
+        "centerW": 1.131,
+        "progressW": 1.44,
+        "fortifyW": 1.002,
+        "exposePenW": 1.118,
+        "oppThreatW": 1.501,
+        "handCardW": 1.101,
+        "pairW": 0.813,
+        "marketDenyW": 0.06,
+        "scoringPaceW": 1.206
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.5732,
+      "meanFit": 0.5308,
+      "bestVsBase": 0.61,
+      "weights": {
+        "controlW": 1.412,
+        "centerW": 1.127,
+        "progressW": 1.422,
+        "fortifyW": 0.978,
+        "exposePenW": 1.141,
+        "oppThreatW": 1.504,
+        "handCardW": 1.084,
+        "pairW": 0.847,
+        "marketDenyW": 0.047,
+        "scoringPaceW": 1.151
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.6142,
+      "meanFit": 0.5738,
+      "bestVsBase": 0.68,
+      "weights": {
+        "controlW": 1.399,
+        "centerW": 1.117,
+        "progressW": 1.327,
+        "fortifyW": 0.97,
+        "exposePenW": 1.122,
+        "oppThreatW": 1.505,
+        "handCardW": 1.167,
+        "pairW": 0.702,
+        "marketDenyW": 0.042,
+        "scoringPaceW": 1.114
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5911,
+      "meanFit": 0.5473,
+      "bestVsBase": 0.63,
+      "weights": {
+        "controlW": 1.415,
+        "centerW": 1.118,
+        "progressW": 1.327,
+        "fortifyW": 0.968,
+        "exposePenW": 1.127,
+        "oppThreatW": 1.506,
+        "handCardW": 1.163,
+        "pairW": 0.647,
+        "marketDenyW": 0.042,
+        "scoringPaceW": 1.088
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.592,
+      "meanFit": 0.5608,
+      "bestVsBase": 0.61,
+      "weights": {
+        "controlW": 1.398,
+        "centerW": 1.143,
+        "progressW": 1.355,
+        "fortifyW": 0.949,
+        "exposePenW": 1.135,
+        "oppThreatW": 1.505,
+        "handCardW": 1.165,
+        "pairW": 0.602,
+        "marketDenyW": 0.048,
+        "scoringPaceW": 1.103
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6225,
+      "meanFit": 0.5871,
+      "bestVsBase": 0.66,
+      "weights": {
+        "controlW": 1.375,
+        "centerW": 1.139,
+        "progressW": 1.358,
+        "fortifyW": 0.962,
+        "exposePenW": 1.173,
+        "oppThreatW": 1.512,
+        "handCardW": 1.173,
+        "pairW": 0.645,
+        "marketDenyW": 0.052,
+        "scoringPaceW": 1.086
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.6436,
+      "meanFit": 0.6,
+      "bestVsBase": 0.7,
+      "weights": {
+        "controlW": 1.382,
+        "centerW": 1.146,
+        "progressW": 1.361,
+        "fortifyW": 0.969,
+        "exposePenW": 1.179,
+        "oppThreatW": 1.516,
+        "handCardW": 1.202,
+        "pairW": 0.619,
+        "marketDenyW": 0.03,
+        "scoringPaceW": 1.096
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.6032,
+      "meanFit": 0.5651,
+      "bestVsBase": 0.63,
+      "weights": {
+        "controlW": 1.378,
+        "centerW": 1.178,
+        "progressW": 1.388,
+        "fortifyW": 0.966,
+        "exposePenW": 1.205,
+        "oppThreatW": 1.513,
+        "handCardW": 1.204,
+        "pairW": 0.608,
+        "marketDenyW": 0.038,
+        "scoringPaceW": 1.103
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5855,
+      "meanFit": 0.5565,
+      "bestVsBase": 0.64,
+      "weights": {
+        "controlW": 1.386,
+        "centerW": 1.191,
+        "progressW": 1.384,
+        "fortifyW": 0.959,
+        "exposePenW": 1.197,
+        "oppThreatW": 1.498,
+        "handCardW": 1.218,
+        "pairW": 0.558,
+        "marketDenyW": 0.033,
+        "scoringPaceW": 1.093
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.626,
+      "meanFit": 0.5979,
+      "bestVsBase": 0.71,
+      "weights": {
+        "controlW": 1.383,
+        "centerW": 1.182,
+        "progressW": 1.394,
+        "fortifyW": 0.934,
+        "exposePenW": 1.211,
+        "oppThreatW": 1.499,
+        "handCardW": 1.224,
+        "pairW": 0.556,
+        "marketDenyW": 0.03,
+        "scoringPaceW": 1.099
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.6352,
+      "meanFit": 0.586,
+      "bestVsBase": 0.7,
+      "weights": {
+        "controlW": 1.365,
+        "centerW": 1.183,
+        "progressW": 1.384,
+        "fortifyW": 0.894,
+        "exposePenW": 1.209,
+        "oppThreatW": 1.514,
+        "handCardW": 1.235,
+        "pairW": 0.573,
+        "marketDenyW": 0.026,
+        "scoringPaceW": 1.136
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.6289,
+      "meanFit": 0.6008,
+      "bestVsBase": 0.67,
+      "weights": {
+        "controlW": 1.354,
+        "centerW": 1.184,
+        "progressW": 1.374,
+        "fortifyW": 0.903,
+        "exposePenW": 1.221,
+        "oppThreatW": 1.513,
+        "handCardW": 1.274,
+        "pairW": 0.586,
+        "marketDenyW": 0.083,
+        "scoringPaceW": 1.143
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.6098,
+      "meanFit": 0.5825,
+      "bestVsBase": 0.66,
+      "weights": {
+        "controlW": 1.341,
+        "centerW": 1.182,
+        "progressW": 1.364,
+        "fortifyW": 0.89,
+        "exposePenW": 1.216,
+        "oppThreatW": 1.528,
+        "handCardW": 1.282,
+        "pairW": 0.566,
+        "marketDenyW": 0.055,
+        "scoringPaceW": 1.139
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.605,
+      "meanFit": 0.5774,
+      "bestVsBase": 0.64,
+      "weights": {
+        "controlW": 1.327,
+        "centerW": 1.168,
+        "progressW": 1.377,
+        "fortifyW": 0.874,
+        "exposePenW": 1.234,
+        "oppThreatW": 1.521,
+        "handCardW": 1.286,
+        "pairW": 0.563,
+        "marketDenyW": 0.068,
+        "scoringPaceW": 1.16
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.6087,
+      "meanFit": 0.5859,
+      "bestVsBase": 0.65,
+      "weights": {
+        "controlW": 1.344,
+        "centerW": 1.176,
+        "progressW": 1.381,
+        "fortifyW": 0.881,
+        "exposePenW": 1.245,
+        "oppThreatW": 1.532,
+        "handCardW": 1.27,
+        "pairW": 0.554,
+        "marketDenyW": 0.061,
+        "scoringPaceW": 1.144
+      }
+    }
+  ],
+  "holdout": {
+    "games": 1600,
+    "winRate": 0.6481,
+    "ci95": [
+      0.6244,
+      0.6711
+    ],
+    "scoreDiff": 16.39,
+    "seatWinRate": [
+      0.6038,
+      0.6925
+    ],
+    "firstSeatWinShare": 0.4556,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 51.625,
+      "claims": 14.913,
+      "builds": 20.314,
+      "cuts": 0.314,
+      "lostControls": 7.391,
+      "centerClaims": 2.138,
+      "removedBridges": 7.174,
+      "marketTakes": 14.896
+    },
+    "loser": {
+      "finalScore": 1.479,
+      "claims": 4.832,
+      "builds": 7.134,
+      "cuts": 7.029,
+      "lostControls": 4.803,
+      "centerClaims": 0.129,
+      "removedBridges": 1.614,
+      "marketTakes": 13.384
+    },
+    "decidedGames": 1600
+  },
+  "elapsedSec": 130,
+  "createdAt": "2026-12-04T03:56:14.517Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 64.8% (95% 신뢰구간 62.4%–67.1%, 1600판).",
+    "이기는 쪽으로 진화한 AI는 시장 견제보다 내 손패·덱 기대값에 맞는 카드를 고르는 데 집중한다. (marketDenyW: 0.85 → 0.061)",
+    "이기는 쪽으로 진화한 AI는 쌍을 유지하기보다 단장 건설로 빠르게 판을 채우는 쪽을 택한다. (pairW: 1.05 → 0.554)",
+    "이기는 쪽으로 진화한 AI는 상대 장악 임박 마을과 핵심 연결을 끊기·견제로 철저히 차단한다. (oppThreatW: 1.15 → 1.532)",
+    "이긴 쪽은 진 쪽보다 끊은 다리가 평균 6.7개 적었다 (승패가 갈린 1600판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 구름봉 장악이 평균 2.0번 많았다 (승패가 갈린 1600판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 치운 상대 다리가 평균 5.6개 많았다 (승패가 갈린 1600판 기준, 상관관계)."
+  ]
+}
