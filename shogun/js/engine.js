@@ -14,6 +14,7 @@
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
   const KINDS = ['tax', 'recruit', 'march', 'build'];
+  const REBELS = 1, UPKEEP_PER = 2; // 봉기군 = 1 + 불만, 겨울 군량 = 구니 2곳마다 금 1(올림)
   const OPEN_KINDS = 2; // 군령 순서판: 계획 때 앞 2장 공개, 뒤 2장은 공개 때 뒤집힘
   const ROUNDS = 6, SUPPLY = 30, GRAY = 5, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
   const id = (name) => { const i = PROV.findIndex((p) => p.name === name); if (i < 0) throw new Error('구니 없음: ' + name); return i; };
@@ -73,6 +74,7 @@
       this.troops = Array(PROV.length).fill(1);
       this.troops[CAPITAL] = 3;
       this.castle = Array(PROV.length).fill(false);
+      this.unrest = Array(PROV.length).fill(0); // 징발 불만(해마다 결산 뒤 0)
       this.gold = Array(n).fill(START_GOLD);
       this.reserve = Array(n).fill(SUPPLY);
       if (!this.draft) {
@@ -244,7 +246,7 @@
         ev.push({ type: 'card', kind });
         for (const p of order) for (const o of plans[p]) if (o.kind === kind) this._act(p, o, ev);
       }
-      if (this.round % 3 === 0) { this._score(ev); this._flush(ev); }
+      if (this.round % 3 === 0) { this._winter(ev); this._score(ev); this._flush(ev); this.unrest.fill(0); }
       if (this.round === ROUNDS) {
         this.isOver = true; this.phase = 'over';
         const best = Math.max(...this.scores);
@@ -260,7 +262,10 @@
     _act(p, o, ev) {
       if (o.kind === 'tax') {
         if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'tax' }); return; }
-        const gain = this.taxGain(p, o.prov); this.gold[p] += gain; ev.push({ type: 'tax', player: p, prov: o.prov, gain });
+        // 불만이 쌓인 구니를 또 징세하면 농민 봉기부터
+        if (this.unrest[o.prov] > 0 && !this._uprising(o.prov, REBELS + this.unrest[o.prov], 'tax', ev)) return;
+        const gain = this.taxGain(p, o.prov); this.gold[p] += gain; this.unrest[o.prov]++;
+        ev.push({ type: 'tax', player: p, prov: o.prov, gain, unrest: this.unrest[o.prov] });
       } else if (o.kind === 'recruit') {
         if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
         const n = Math.min(this.recruitSize(p), this.reserve[p]);
@@ -311,6 +316,75 @@
       ev.push({ type: 'battle', player: p, from, to, n, defender: d, m, drawn: { A, Dtok, bonus, atk, cubes: drawn.slice() }, towerBefore: before, towerAfter: this.well.length, win, survivors });
     }
 
+    // ---------- 확률 계산(규칙을 바꾸지 않는 순수 계산) ----------
+    // 안개 탑에서 K개를 뽑을 때 x(공격 색)·y(방어 색) 개수의 정확한 분포(다변량 초기하). 반환 [[a, d, prob], ...]
+    _towerDist(x, y, z, K) {
+      const C = (nn, kk) => { if (kk < 0 || kk > nn) return 0; let r = 1; for (let i = 1; i <= kk; i++) r = (r * (nn - kk + i)) / i; return r; };
+      const tot = C(x + y + z, K), out = [];
+      for (let a = 0; a <= Math.min(x, K); a++) for (let d = 0; d <= Math.min(y, K - a); d++) {
+        const w = C(x, a) * C(y, d) * C(z, K - a - d);
+        if (w) out.push([a, d, w / tot]);
+      }
+      return out;
+    }
+    // p가 from에서 to로 n명 공격할 때: 이길 확률, 이겼을 때 기대 생존, 방어 쪽 기대 생존(지금 탑 상태 기준)
+    battleOdds(p, to, n) {
+      const d = this.owner[to], dc = d === null ? GRAY : d, m = this.troops[to];
+      const x = this.well.filter((c) => c === p).length + n, y = this.well.filter((c) => c === dc).length + m;
+      const z = this.well.length + n + m - x - y;
+      const atk = this.edictVal(p, 'atk'), bonus = (this.castle[to] ? 2 : 0) + (d === null ? 0 : this.edictVal(d, 'def'));
+      let win = 0, surv = 0, defSurv = 0;
+      for (const [A, Dt, pr] of this._towerDist(x, y, z, n + m)) {
+        const AA = A + atk, D = Dt + bonus;
+        if (AA > D) { win += pr; surv += pr * Math.min(A, AA - D); } else defSurv += pr * Math.min(Dt, D - AA);
+      }
+      return { win, survIfWin: win ? surv / win : 0, defSurvIfHold: win < 1 ? defSurv / (1 - win) : 0 };
+    }
+    // 불만 구니를 또 징세하면 일어날 봉기를 진압할 확률
+    uprisingOdds(i, r) {
+      const p = this.owner[i], m = this.troops[i];
+      if (r === undefined) r = REBELS + this.unrest[i];
+      const x = this.well.filter((c) => c === p).length + m, y = this.well.filter((c) => c === GRAY).length + r;
+      const z = this.well.length + m + r - x - y, bonus = this.castle[i] ? 2 : 0;
+      let hold = 0;
+      for (const [Dt, R, pr] of this._towerDist(x, y, z, m + r)) if (Dt + bonus >= R && Math.min(Dt, Dt + bonus - R) >= 1) hold += pr;
+      return { hold, rebels: r };
+    }
+
+    upkeep(p) { return Math.ceil(this.provCount(p) / UPKEEP_PER); }
+
+    // 농민 봉기: 구니 병력 vs 봉기군(회색) — 안개 탑. 지키면 true, 뺏기면 중립(성 무너짐) false.
+    _uprising(i, r, cause, ev) {
+      const p = this.owner[i], m = this.troops[i], before = this.well.length;
+      for (let k = 0; k < m; k++) this.well.push(p);
+      for (let k = 0; k < r; k++) this.well.push(GRAY);
+      this.troops[i] = 0;
+      const drawn = this._drawWell(m + r);
+      const Dtok = drawn.filter((c) => c === p).length, R = drawn.filter((c) => c === GRAY).length;
+      const bonus = this.castle[i] ? 2 : 0, D = Dtok + bonus;
+      const keep0 = Math.min(Dtok, D - R), hold = D >= R && keep0 >= 1;
+      let keep = hold ? keep0 : 0;
+      for (const c of drawn) { if (c === p && keep > 0) { keep--; continue; } if (c !== GRAY) this.reserve[c]++; }
+      const castleLost = !hold && this.castle[i];
+      if (hold) this.troops[i] = keep0;
+      else { this.owner[i] = null; this.castle[i] = false; this.troops[i] = Math.max(1, R - D); this.unrest[i] = 0; }
+      ev.push({ type: 'uprising', player: p, prov: i, cause, rebels: r, m, drawn: { Dtok, R, bonus, cubes: drawn.slice() }, towerBefore: before, towerAfter: this.well.length, hold, survivors: this.troops[i], castleLost });
+      return hold;
+    }
+
+    // 겨울 군량: 구니 2곳마다 금 1. 모자란 만큼 불만 큰(같으면 병력 적은) 구니부터 봉기.
+    _winter(ev) {
+      for (const p of this.seats) {
+        const need = this.upkeep(p), paid = Math.min(need, this.gold[p]), short = need - paid;
+        this.gold[p] -= paid;
+        ev.push({ type: 'upkeep', player: p, need, paid, short });
+        if (!short) continue;
+        const cand = PROV.map((_, i) => i).filter((i) => this.owner[i] === p)
+          .sort((a, b) => this.unrest[b] - this.unrest[a] || this.troops[a] - this.troops[b] || a - b).slice(0, short);
+        for (const i of cand) this._uprising(i, REBELS + 1 + this.unrest[i], 'winter', ev);
+      }
+    }
+
     regionCounts(r) {
       const c = Array(this.n).fill(0);
       PROV.forEach((pv, i) => { if (pv.region === r && this.owner[i] !== null) c[this.owner[i]]++; });
@@ -344,7 +418,7 @@
       g.n = this.n; g.seats = this.seats.slice(); g.clans = this.clans.slice(); g.nEdicts = this.nEdicts; g.draft = this.draft;
       g.draftQueue = this.draftQueue.slice();
       g.kindOrder = this.kindOrder ? this.kindOrder.slice() : null; g.openKinds = this.openKinds;
-      g.owner = this.owner.slice(); g.troops = this.troops.slice(); g.castle = this.castle.slice();
+      g.owner = this.owner.slice(); g.troops = this.troops.slice(); g.castle = this.castle.slice(); g.unrest = this.unrest.slice();
       g.gold = this.gold.slice(); g.reserve = this.reserve.slice(); g.well = this.well.slice();
       g.round = this.round; g.phase = this.phase; g.current = this.current;
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
@@ -357,7 +431,7 @@
     }
   }
 
-  const api = { OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

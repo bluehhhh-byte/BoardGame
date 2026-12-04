@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/tutorial.css">
   <link rel="stylesheet" href="../css/strategy-lab.css">
-  <link rel="stylesheet" href="css/style.css?v=20261205-sg5">
+  <link rel="stylesheet" href="css/style.css?v=20261205-sg9">
 </head>
 <body>
 <main class="app" id="app">
@@ -54,7 +54,7 @@
 
   <section id="hand" class="hand" aria-label="행동 카드"></section>
   <div id="march-panel" class="march-panel" hidden>
-    <span id="march-label">보낼 병력</span>
+    <span id="march-label">보낼 병력</span><span id="march-odds" class="odds"></span>
     <button type="button" id="march-minus" aria-label="병력 줄이기">−</button>
     <b id="march-n">1</b>
     <button type="button" id="march-plus" aria-label="병력 늘리기">+</button>
@@ -67,6 +67,7 @@
     <button type="button" data-speed="1" class="on">보통</button>
     <button type="button" data-speed="2.5">빠르게</button>
     <button type="button" id="spec-pause">일시정지</button>
+    <button type="button" id="spec-step" disabled title="일시정지 중 다음 장면까지만">한 단계 ▶</button>
   </div>
   <div class="actions" id="actions">
     <button type="button" id="clear-btn">카드 모두 거두기</button>
@@ -119,7 +120,18 @@
     <div id="setup-extra"></div>
     <button class="hot wide" id="start-btn" type="button">⚔ 출진</button>
     <button class="ghost wide" id="watch-btn" type="button">👁 AI끼리 관전하기</button>
+    <button class="ghost wide" id="bench-btn" type="button">📊 AI 성향 100판 벤치마크</button>
     <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼 (2분)</button>
+  </div>
+</div>
+
+<div class="modal" id="bench-modal" role="dialog" aria-modal="true" aria-labelledby="bench-title" hidden>
+  <div class="card-modal">
+    <h2 id="bench-title">AI 성향 벤치마크</h2>
+    <p class="lead" id="bench-sub" style="font-size:12px">기본·공격형·내정형·수비형 AI가 자리를 돌려 가며 100판을 둬요.</p>
+    <div class="bench-bar"><i id="bench-prog"></i></div>
+    <div id="bench-body"></div>
+    <button class="hot wide" id="bench-close" type="button">닫기</button>
   </div>
 </div>
 
@@ -165,6 +177,8 @@
       <li><b>진군</b>은 구니에 1명을 남기고 떠나요. 병력이 1뿐이면 진군 못 해요.</li>
       <li><b>시작</b>: 3~5가문, 금 4. <b>역사 배치</b>는 가문마다 본거지 구니 3곳(병력 3 안팎, 4인은 시마즈가 병력 4·사쓰마 성)에서, <b>거점 고르기</b>는 제비뽑기 차례로 지그재그(1→끝→1) 돌며 구니를 3곳씩 직접 골라요. 첫 곳은 남의 구니와 붙지 않은 곳, 다음부터는 내 구니 옆. 수도 야마시로는 못 골라요.</li>
       <li><b>세력 저울·시세</b>: 공개 중 아래 막대가 경제(금+구니)·군사(병력)·문화(구니+성×2) 몫을 보여 줘요. 📈을 누르면 시세 그래프와 등락. 문화는 보여 주기용이에요.</li>
+      <li><b>징발 불만·농민 봉기</b>: 징세한 구니엔 <b>불만 🔥</b>이 1 쌓여요. 불만이 있는 구니를 같은 해에 또 징세하면 <b>봉기군(1+불만)</b>과 안개 탑에서 싸워요. 지키면(내 큐브+성 ≥ 봉기군) 세금도 받지만, 지면 구니가 중립이 되고 성이 무너져요.</li>
+      <li><b>겨울 군량</b>: 1년 결산 직전 <b>구니 2곳마다 금 1</b>(올림)을 내요. 모자라면 모자란 만큼 불만 큰 구니(같으면 병력 적은 구니)부터 봉기(봉기군 2+불만). 결산 뒤 불만은 모두 사라져요.</li>
       <li><b>결산</b>: 구니 1점, 성 1점, 지방(7곳)마다 구니가 가장 많은 다이묘 +3(동률은 각 +1). 결산 때 탑이 비워져요.</li>
     </ol>
     <p class="credit">지도 경계: 令制国マップ / みるラボ 令制国ポリゴン / 幕末期近世村領域データセット(CODH)·本田謙一 / 農林水産省 農業集落境界 — CC BY-SA 4.0 파생 데이터</p>
@@ -173,15 +187,16 @@
   </div>
 </div>
 
-<script src="js/map-data.js?v=20261205-sg5"></script>
-<script src="js/engine.js?v=20261205-sg5"></script>
-<script src="js/ai.js?v=20261205-sg5"></script>
-<script src="js/audio-core.js?v=20261205-sg5"></script>
-<script src="js/audio.js?v=20261205-sg5"></script>
-<script src="../js/strategy-lab-ui.js?v=20261205-sg5"></script>
-<script src="js/ui.js?v=20261205-sg5"></script>
-<script src="../js/tutorial.js?v=20261205-sg5"></script>
-<script src="js/tutorial-shogun.js?v=20261205-sg5"></script>
+<script src="js/map-data.js?v=20261205-sg9"></script>
+<script src="js/engine.js?v=20261205-sg9"></script>
+<script src="js/ai.js?v=20261205-sg9"></script>
+<script src="js/audio-core.js?v=20261205-sg9"></script>
+<script src="js/audio.js?v=20261205-sg9"></script>
+<script src="../js/strategy-lab-ui.js?v=20261205-sg9"></script>
+<script src="js/bench.js?v=20261205-sg9"></script>
+<script src="js/ui.js?v=20261205-sg9"></script>
+<script src="../js/tutorial.js?v=20261205-sg9"></script>
+<script src="js/tutorial-shogun.js?v=20261205-sg9"></script>
 <script src="../js/rules-data.js?v=20261205b"></script>
 <script src="../js/rulebook.js?v=20261205" data-game="shogun"></script>
 </body>

@@ -20,11 +20,14 @@
     ? require('./engine.js')
     : root.DaimyoEngine;
 
-  const { PROV, NB, REGIONS, ROUNDS, GRAY, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS } = DaimyoEngine;
+  const { PROV, NB, REGIONS, ROUNDS, GRAY, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS, REBELS, UPKEEP_PER } = DaimyoEngine;
   const NPROV = PROV.length;
   const NREG = REGIONS.length;
   const MAX_ORDERS = 5;
   const NCOLORS = GRAY + 1;
+  const REBEL_BASE = Number.isInteger(REBELS) ? REBELS : 1;
+  const UPKEEP_DIV = Number.isInteger(UPKEEP_PER) ? UPKEEP_PER : 2;
+  const upkeepForCount = (cnt) => Math.ceil(Math.max(0, cnt) / UPKEEP_DIV);
 
   // 행동 순서 4! = 24 순열 사전 생성 (공개된 순서판 visibleKinds() 와 일치하는 순열만 균등 가중 평가)
   const ALL_KINDS = Array.isArray(KINDS) && KINDS.length === 4 ? KINDS.slice() : ['tax', 'recruit', 'march', 'build'];
@@ -206,6 +209,43 @@
       BATTLE_CACHE.set(key, res);
     }
     return res;
+  }
+
+  /**
+   * 농민/겨울 봉기(구니 병력 m vs 회색 봉기군 r, 성 +2, 수비령 미적용) 방어 성공 확률·기대 생존 병력.
+   * 기존 battleEval(초기하분포+캐시)을 재사용한다.
+   * 엔진 판정: hold = (Dtok + bonus >= R) && (min(Dtok, Dtok + bonus - R) >= 1)
+   *                 = (Dtok + bonus >= R + 1) && (Dtok >= 1).
+   * battleEval(Wa=wellGray+r, Wd=wellP+m, Wother, k=m+r, bonus, atk=1) 에서
+   *   ev.winProb = P(R + 1 > Dtok + bonus) = P(R >= Dtok + bonus) 이므로
+   *   P(Dtok + bonus >= R + 1) = 1 - ev.winProb.
+   * 여기서 Dtok === 0 이면서 bonus - R >= 1 (성 있을 때 R=0 또는 R=1)인 경우만 빼면 정확한 holdProb.
+   */
+  function uprisingEval(wellP, wellGray, wellOther, m, r, hasCastle) {
+    m = Math.max(0, Math.round(m));
+    r = Math.max(0, Math.round(r));
+    if (m <= 0) return { holdProb: 0, expSurv: 0, expTroopLoss: 0 };
+    const Wa = Math.max(0, Math.round(wellGray)) + r;
+    const Wd = Math.max(0, Math.round(wellP)) + m;
+    const Wother = Math.max(0, Math.round(wellOther));
+    const bonus = hasCastle ? 2 : 0;
+    const N = Wa + Wd + Wother;
+    const k = Math.min(N, m + r);
+    const ev = battleEval(Wa, Wd, Wother, k, bonus, 1);
+    let zeroDtokFail = 0;
+    if (bonus === 2 && N > 0) {
+      const denom = binom(N, k);
+      if (denom > 0) {
+        zeroDtokFail = (binom(Wa, 0) * binom(Wother, k) + binom(Wa, 1) * binom(Wother, k - 1)) / denom;
+      }
+    }
+    const holdProb = Math.max(0, Math.min(1, 1 - ev.winProb - zeroDtokFail));
+    const rawSurv = (1 - ev.winProb) > 1e-9
+      ? (ev.expDefSurv * (1 - ev.winProb)) / Math.max(1e-9, holdProb)
+      : 0;
+    const expSurv = holdProb > 1e-6 ? Math.min(m, Math.max(1, rawSurv + 0.85)) : 0;
+    const expTroopLoss = holdProb * Math.max(0, m - expSurv) + (1 - holdProb) * m;
+    return { holdProb, expSurv, expTroopLoss };
   }
 
   /**
@@ -396,6 +436,7 @@
     const owner = game.owner;
     const troops = game.troops;
     const castle = game.castle;
+    const unrest = Array.isArray(game.unrest) ? game.unrest : new Int8Array(NPROV);
     const gold = overrides && overrides.myGold !== undefined
       ? seats.map((q) => (q === me ? overrides.myGold : game.gold[q]))
       : game.gold;
@@ -643,10 +684,13 @@
 
     const ctx = {
       n, seats, nEdicts,
-      me, owner, troops, castle, gold, reserve, round, scores, event, orderProbs,
+      me, owner, troops, castle, unrest, gold, reserve, round, scores, event, orderProbs,
       myAtkBonus, oppAtkBonus, myDefBonus, oppDefBonus, myBuildCost, myRecruitSize, marchLim, marchNB, myTaxGain,
       wellCounts, wellTotal, effWell, effWellTotal,
       mOrder, rankOf, mine, provCount,
+      curUpkeep: upkeepForCount(mine.length),
+      cleanProvCount: 0,
+      hasCleanCastleTax: false,
       baseRegCnt, baseRegPts, curGain, estTotal, oppWeights, leaderFactor, provTie,
       isScoring, isFinal, roundsToScore, scoringMult,
       adjEnemies, adjNeutrals, adjFriends, isFrontier, hasEnemyAdj,
@@ -654,12 +698,20 @@
       baseThreat: new Float64Array(NPROV),
       preEmptThreat: new Float64Array(NPROV),
       lossSwingOf: new Float64Array(NPROV),
+      uprisingLossSwingOf: new Float64Array(NPROV),
+      taxUprising: new Array(NPROV),
       _swingCnt: Array(n).fill(0),
       _swingPts: Array(n).fill(0),
       W,
     };
 
-    // 각 내 구니 기준 위협도 및 잃었을 때 손실 스윙 사전 계산
+    // 각 내 구니 기준 위협도 · 손실 스윙 · 재징세 봉기 확률 사전 계산
+    const pTbm = orderProbs.pTaxBeforeMarch;
+    const taxWMe = wellCounts[me] * pTbm + effWell[me] * (1 - pTbm);
+    const taxWGray = wellCounts[GRAY] * pTbm + effWell[GRAY] * (1 - pTbm);
+    const taxWTotal = wellTotal * pTbm + effWellTotal * (1 - pTbm);
+    const taxWOther = Math.max(0, taxWTotal - taxWMe - taxWGray);
+
     for (let idx = 0; idx < mine.length; idx++) {
       const p = mine[idx];
       const th = computeProvinceThreat(
@@ -671,6 +723,14 @@
       ctx.preEmptThreat[p] = th.beforeMeProb;
       const worstOpp = th.worstOpp >= 0 ? th.worstOpp : (me + 1) % n;
       ctx.lossSwingOf[p] = Math.max(1.4, -provinceSwingFast(ctx, p, worstOpp));
+      ctx.uprisingLossSwingOf[p] = Math.max(1.2, -provinceSwingFast(ctx, p, null));
+      if (unrest[p] > 0) {
+        ctx.taxUprising[p] = uprisingEval(taxWMe, taxWGray, taxWOther, troops[p], REBEL_BASE + unrest[p], castle[p]);
+      } else {
+        ctx.cleanProvCount++;
+        if (castle[p]) ctx.hasCleanCastleTax = true;
+        ctx.taxUprising[p] = { holdProb: 1.0, expSurv: troops[p], expTroopLoss: 0 };
+      }
     }
 
     return ctx;
@@ -1020,7 +1080,7 @@
         buildRank.push({ prov: p, sc });
       }
 
-      // 징병 후보 점수 (공개 순서판 기준 recruit < march 확률 pRbm 반영)
+      // 징병 후보 점수 (공개 순서판 기준 recruit < march 확률 pRbm 반영 + 결산 겨울 부족 시 약한/불만 구니 보강)
       if (reserve[me] > 0) {
         const defNeed = (th > 0.05 && pRbm > 0)
           ? th * (castle[p] ? 4.0 : 3.0) * (troops[p] <= 2 ? 1.55 : 1.0) * (isScoring ? 1.65 : 1.0) * (2.0 * pRbm)
@@ -1029,14 +1089,33 @@
         const stageVal = isFinal ? 0
           : ((hasE ? 1.10 : 0) + (hasN ? 1.15 : 0) + (distToFront[p] === 1 ? 0.55 : 0))
             * (troops[p] <= 4 ? 1.20 : 0.65) * recSurv;
-        const sc = defNeed * W.defenseW + stageVal * W.recruitW + provTie[p];
+        const winterNeed = (isScoring && gold[me] < ctx.curUpkeep)
+          ? ((ctx.unrest[p] > 0 ? 1.8 : 0.7) * (troops[p] <= 2 ? 1.5 : 0.6))
+          : 0;
+        const sc = defNeed * W.defenseW + stageVal * W.recruitW + winterNeed + provTie[p];
         recruitRank.push({ prov: p, sc });
       }
 
-      // 징세 후보 점수: 엔진 taxGain(성·상인 보호령·풍년/흉년 반영). march < tax 일 때만 위협 페널티
+      // 징세 후보 점수: 불만 0 구니 우선(분산 징세), 불만 >= 1 구니는 농민 봉기 기대 손실 강하게 반영
       const taxGain = ctx.myTaxGain[p];
+      const u = ctx.unrest[p];
       const busyPen = (troops[p] >= 3 && (hasE || hasN) ? 0.65 : 0) + th * 3.2 * (1 - pTbm);
-      taxRank.push({ prov: p, gain: taxGain, sc: taxGain * 2.0 - busyPen + provTie[p] });
+      let taxSc;
+      if (u === 0) {
+        // 결산 라운드(3R/6R)엔 결산 후 불만 0 초기화 → 불만 배치 페널티 불필요
+        const spreadPen = !isScoring
+          ? ((troops[p] <= 1 ? 0.35 : (troops[p] === 2 ? 0.12 : 0)) + (castle[p] ? 0.12 : 0))
+          : 0;
+        taxSc = taxGain * 2.1 - busyPen - spreadPen + provTie[p];
+      } else {
+        const up = ctx.taxUprising[p];
+        const failProb = 1 - up.holdProb;
+        const castleExtra = castle[p] ? (isFinal ? 1.5 : 3.2) : 0.6;
+        const revoltCost = failProb * (ctx.uprisingLossSwingOf[p] * (isScoring ? 1.55 : 1.15) * W.scoreW + castleExtra)
+          + up.expTroopLoss * (hasE ? 0.60 : 0.28);
+        taxSc = up.holdProb * taxGain * 2.1 - revoltCost - busyPen - 0.85 * u + provTie[p];
+      }
+      taxRank.push({ prov: p, gain: taxGain, unrest: u, holdProb: u > 0 ? ctx.taxUprising[p].holdProb : 1.0, sc: taxSc });
     }
 
     buildRank.sort((a, b) => b.sc - a.sc);
@@ -1208,12 +1287,14 @@
    * 단일 계획(orders)을 공개 순서판(visibleKinds)과 일치하는 행동 순서 순열들의 균등 가중 조건부 확률 + 안개 탑 초기하분포 기대값으로 평가한다.
    */
   function evaluatePlan(ctx, orders, W) {
-    const { n, me, owner, troops, castle, gold, reserve, round, scores, orderProbs,
+    const { n, me, owner, troops, castle, unrest, gold, reserve, round, scores, orderProbs,
       myAtkBonus, oppAtkBonus, myDefBonus, oppDefBonus, myBuildCost, myRecruitSize, marchNB, myTaxGain,
       wellCounts, wellTotal, effWell, effWellTotal, rankOf, mine, leaderFactor,
+      cleanProvCount, hasCleanCastleTax,
       isScoring, isFinal, roundsToScore, scoringMult,
       adjEnemies, adjNeutrals, distToFront,
-      enemyDirectAtk, enemyChainAtk, preEmptThreat, baseThreat, lossSwingOf } = ctx;
+      enemyDirectAtk, enemyChainAtk, preEmptThreat, baseThreat, lossSwingOf,
+      uprisingLossSwingOf, taxUprising } = ctx;
 
     let taxOrder = null, recruitOrder = null, buildOrder = null;
     const marches = [];
@@ -1346,16 +1427,21 @@
     const recProv = (recruitOrder && reserve[me] > 0) ? recruitOrder.prov : -1;
     const recAmt = recProv >= 0 ? Math.min(myRecruitSize, reserve[me]) : 0;
 
-    // 징세 정보: tax < march 이면 무조건 성공, march < tax 이면 tp 생존 시 성공
+    // 징세 정보: tax < march 이면 적 진군 영향 없음, march < tax 이면 tp 생존 시 실행.
+    // 불만 >= 1 구니 재징세 시 농민 봉기(1+unrest 회색 큐브)를 먼저 막아야 금을 얻는다!
     let taxGain = 0;
     let taxSurvProb = 1.0;
+    let taxAliveProb = 0;
+    let taxHoldProb = 1.0;
     let taxSuccessProb = 0;
+    let taxUprisingLoss = 0;
+    let taxPostSurvTroops = 0;
     if (taxOrder) {
       const tp = taxOrder.prov;
       taxGain = myTaxGain[tp];
       if (orderProbs.pTaxBeforeMarch >= 1.0) {
         taxSurvProb = 1.0;
-        taxSuccessProb = 1.0;
+        taxAliveProb = 1.0;
       } else {
         const tpThreat = troopsAfterMyMarch[tp] !== troops[tp]
           ? computeProvinceThreat(
@@ -1365,8 +1451,34 @@
             ).anyProb
           : baseThreat[tp];
         taxSurvProb = Math.max(0.05, 1 - tpThreat);
-        taxSuccessProb = orderProbs.pTaxBeforeMarch + (1 - orderProbs.pTaxBeforeMarch) * taxSurvProb;
+        taxAliveProb = orderProbs.pTaxBeforeMarch + (1 - orderProbs.pTaxBeforeMarch) * taxSurvProb;
       }
+
+      if (unrest[tp] > 0) {
+        const rebels = REBEL_BASE + unrest[tp];
+        let up = taxUprising[tp];
+        if (troopsAfterMyMarch[tp] !== troops[tp] && orderProbs.pTaxBeforeMarch < 1.0) {
+          const wOtherSim = Math.max(0, simWellTotal - simWell[me] - simWell[GRAY]);
+          const upAfter = uprisingEval(simWell[me], simWell[GRAY], wOtherSim, troopsAfterMyMarch[tp], rebels, castle[tp]);
+          const wB = orderProbs.pTaxBeforeMarch;
+          up = {
+            holdProb: wB * up.holdProb + (1 - wB) * upAfter.holdProb,
+            expSurv: wB * up.expSurv + (1 - wB) * upAfter.expSurv,
+            expTroopLoss: wB * up.expTroopLoss + (1 - wB) * upAfter.expTroopLoss,
+          };
+        }
+        taxHoldProb = up.holdProb;
+        taxPostSurvTroops = up.expSurv;
+        const pLostTax = taxAliveProb * (1 - taxHoldProb);
+        const vpLoss = uprisingLossSwingOf[tp] * W.scoreW + (isFinal ? uprisingLossSwingOf[tp] * 0.75 : 0);
+        const futureLoss = isFinal ? 0
+          : ((castle[tp] ? 2.2 * W.castleW * 0.45 : 0) + (mine.length <= 5 ? 0.90 : 0.45));
+        const troopPen = taxAliveProb * up.expTroopLoss * (isFinal ? 0.12 : (adjEnemies[tp].length > 0 ? 0.55 : 0.30));
+        taxUprisingLoss = pLostTax * (vpLoss + futureLoss) + troopPen;
+      } else {
+        taxPostSurvTroops = troopsAfterMyMarch[tp];
+      }
+      taxSuccessProb = taxAliveProb * taxHoldProb;
     }
 
     // 축성 정보: 일치하는 순열 집합 위에서 정확한 조건부 기대 성공률 계산 (축성 지원령·목수 조합의 myBuildCost 반영)
@@ -1400,11 +1512,13 @@
           buildBeforeMarchProb = orderProbs.pBuildBeforeMarch;
           buildProb = orderProbs.pBuildBeforeMarch + (1 - orderProbs.pBuildBeforeMarch) * survB;
         } else {
-          // 금 < myBuildCost + 징세 의존 축성 (tax < build 인 순열에서만 성공)
-          buildBeforeMarchProb = orderProbs.pTaxBuildMarch;
-          buildProb = orderProbs.pTaxBuildMarch
+          // 금 < myBuildCost + 징세 의존 축성 (tax < build 인 순열 + 징세 봉기 방어 시에만 성공)
+          buildBeforeMarchProb = orderProbs.pTaxBuildMarch * taxHoldProb;
+          buildProb = taxHoldProb * (
+            orderProbs.pTaxBuildMarch
             + orderProbs.pTaxMarchBuild * survB
-            + orderProbs.pMarchTaxBuild * (taxSurvProb * survB);
+            + orderProbs.pMarchTaxBuild * (taxSurvProb * survB)
+          );
           // build < tax 로 취소될 확률만큼 도박 기회비용 페널티 (tax < build 확정이면 0!)
           const orderFailProb = 1 - orderProbs.pTaxBeforeBuild;
           if (orderFailProb > 0) {
@@ -1461,6 +1575,16 @@
           marchNB, oppAtkBonus, myDefBonus
         );
         effThreat = buildBeforeMarchProb * thCast.anyProb + (1 - buildBeforeMarchProb) * thBase.anyProb;
+      } else if (taxOrder && taxOrder.prov === p && unrest[p] > 0 && orderProbs.pTaxBeforeMarch > 0) {
+        // 재징세가 진군보다 먼저 일어나면 봉기 후 줄어든 병력으로 적 진군을 방어해야 함
+        const postT = Math.max(1, Math.round(taxPostSurvTroops));
+        const thAfterTax = computeProvinceThreat(
+          p, postT, Math.max(1, postT - (tBefore - tAfter)), hasC,
+          wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized,
+          marchNB, oppAtkBonus, myDefBonus
+        );
+        effThreat = orderProbs.pTaxBeforeMarch * (taxHoldProb * thAfterTax.anyProb)
+          + (1 - orderProbs.pTaxBeforeMarch) * thBase.anyProb;
       }
 
       if (effThreat > 0.02) {
@@ -1519,8 +1643,112 @@
       castleScore = buildProb * (vpLongTerm * W.castleW + futureDefVal);
     }
 
-    // 7. 경제(금) 가치 — 다음 계절 안전 축성(금 3+) + 칙령 공매 여유 자금 확보
+    // 7a. 겨울 군량(3R·6R 결산 직전) 부족 시 겨울 봉기 기대 손실 평가
+    let winterShortageLoss = 0;
+    let expUpkeepNow = ctx.curUpkeep;
+    const expWins = battles.length === 0 ? 0
+      : (battles.length === 1 ? battles[0].winProb : (battles[0].winProb + battles[1].winProb));
+
+    if (isScoring) {
+      let pD0 = 1.0, pD1 = 0, pD2 = 0;
+      if (battles.length === 1) {
+        pD1 = battles[0].winProb;
+        pD0 = 1 - pD1;
+      } else if (battles.length === 2) {
+        const w0 = battles[0].winProb, w1 = battles[1].winProb;
+        pD0 = (1 - w0) * (1 - w1);
+        pD1 = w0 * (1 - w1) + (1 - w0) * w1;
+        pD2 = w0 * w1;
+      }
+      const probDelta = [pD0, pD1, pD2];
+      expUpkeepNow = pD0 * upkeepForCount(mine.length)
+        + pD1 * upkeepForCount(mine.length + 1)
+        + pD2 * upkeepForCount(mine.length + 2);
+
+      // 계절 말 보유 금 이산 분포 (최대 4분기)
+      const goldOutcomes = [];
+      if (buildProv >= 0) {
+        if (myGold >= myBuildCost) {
+          if (taxOrder) {
+            goldOutcomes.push({ g: myGold + taxGain - myBuildCost, p: taxSuccessProb * buildProb });
+            goldOutcomes.push({ g: myGold - myBuildCost, p: (1 - taxSuccessProb) * buildProb });
+            goldOutcomes.push({ g: myGold + taxGain, p: taxSuccessProb * (1 - buildProb) });
+            goldOutcomes.push({ g: myGold, p: (1 - taxSuccessProb) * (1 - buildProb) });
+          } else {
+            goldOutcomes.push({ g: myGold - myBuildCost, p: buildProb });
+            goldOutcomes.push({ g: myGold, p: 1 - buildProb });
+          }
+        } else {
+          goldOutcomes.push({ g: myGold + taxGain - myBuildCost, p: buildProb });
+          goldOutcomes.push({ g: myGold + taxGain, p: Math.max(0, taxSuccessProb - buildProb) });
+          goldOutcomes.push({ g: myGold, p: Math.max(0, 1 - taxSuccessProb) });
+        }
+      } else if (taxOrder) {
+        goldOutcomes.push({ g: myGold + taxGain, p: taxSuccessProb });
+        goldOutcomes.push({ g: myGold, p: 1 - taxSuccessProb });
+      } else {
+        goldOutcomes.push({ g: myGold, p: 1.0 });
+      }
+
+      const maxUpkeep = upkeepForCount(mine.length + battles.length);
+      let minG = Infinity;
+      for (let i = 0; i < goldOutcomes.length; i++) {
+        if (goldOutcomes[i].p > 1e-4 && goldOutcomes[i].g < minG) minG = goldOutcomes[i].g;
+      }
+
+      if (minG < maxUpkeep && mine.length > 0) {
+        const maxShort = Math.min(mine.length, maxUpkeep - minG);
+        const postUnrest = new Int8Array(NPROV);
+        const postTroops = new Int16Array(NPROV);
+        const postCastle = new Uint8Array(NPROV);
+        for (let idx = 0; idx < mine.length; idx++) {
+          const p = mine[idx];
+          postUnrest[p] = unrest[p] + (taxOrder && taxOrder.prov === p && taxSuccessProb >= 0.4 ? 1 : 0);
+          let pt = troopsAfterMyMarch[p];
+          if (p === recProv) pt += Math.round(expRecruited);
+          if (taxOrder && taxOrder.prov === p && unrest[p] > 0) pt = Math.max(1, Math.round(taxPostSurvTroops));
+          postTroops[p] = Math.max(1, pt);
+          postCastle[p] = (castle[p] || (p === buildProv && buildProb >= 0.5)) ? 1 : 0;
+        }
+        const cand = mine.slice().sort((a, b) =>
+          postUnrest[b] - postUnrest[a] || postTroops[a] - postTroops[b] || a - b
+        );
+        const wOtherSim = Math.max(0, simWellTotal - simWell[me] - simWell[GRAY]);
+        const cumCost = new Float64Array(maxShort + 1);
+        for (let j = 0; j < maxShort; j++) {
+          const p = cand[j];
+          const rebels = REBEL_BASE + 1 + postUnrest[p];
+          const up = uprisingEval(simWell[me], simWell[GRAY], wOtherSim, postTroops[p], rebels, postCastle[p] === 1);
+          const loseProb = 1 - up.holdProb;
+          const newCastleExtra = (p === buildProv && !castle[p] && postCastle[p] === 1) ? scoringMult : 0;
+          const vpSwing = uprisingLossSwingOf[p] + newCastleExtra;
+          const scorePen = loseProb * (vpSwing * W.scoreW + (isFinal ? vpSwing * 0.85 : 0));
+          const futurePen = isFinal ? 0 : loseProb * ((postCastle[p] ? 2.0 * W.castleW * 0.45 : 0) + 0.85);
+          const troopPen = up.expTroopLoss * (isFinal ? 0.06 : 0.35);
+          const cushion = 0.55;
+          cumCost[j + 1] = cumCost[j] + scorePen + futurePen + troopPen + cushion;
+        }
+
+        for (let i = 0; i < goldOutcomes.length; i++) {
+          const go = goldOutcomes[i];
+          if (go.p <= 1e-4) continue;
+          for (let dp = 0; dp <= battles.length; dp++) {
+            const pd = probDelta[dp];
+            if (pd <= 1e-4) continue;
+            const need = upkeepForCount(mine.length + dp);
+            const sh = Math.max(0, need - go.g);
+            if (sh > 0) {
+              winterShortageLoss += go.p * pd * cumCost[Math.min(sh, maxShort)];
+            }
+          }
+        }
+      }
+    }
+
+    // 7b. 경제(금) 가치 — 겨울 군량 대비(2R/5R), 3R 겨울 후 이월 금, 다음 계절 안전 축성(금 3+) + 공매 자금
     let goldScore = 0;
+    let winterPrepPen = 0;
+    let unrestSpreadPen = 0;
     if (!isFinal) {
       const remBuildOps = ROUNDS - round;
       let uncastled = 0;
@@ -1528,15 +1756,45 @@
         if (!castle[mine[idx]] && mine[idx] !== buildProv) uncastled++;
       }
       const needCastles = Math.min(remBuildOps, Math.max(1, uncastled + 1));
-      const targetGold = Math.min(7, needCastles * BUILD_COST + 1);
-      const gClamped = Math.min(Math.max(0, expGoldEnd), targetGold);
+      // 3R은 겨울 군량을 지불한 뒤 남은 금만 4R로 이월된다!
+      const carryGold = isScoring ? Math.max(0, expGoldEnd - expUpkeepNow) : Math.max(0, expGoldEnd);
+      const estWinterProvs = mine.length + expWins + (roundsToScore === 1 ? 0.75 : 1.4);
+      const estWinterUpkeep = isScoring ? 0 : upkeepForCount(Math.round(estWinterProvs));
+      const targetGold = Math.min(8, Math.max(needCastles * BUILD_COST + 1, estWinterUpkeep + BUILD_COST));
+      const gClamped = Math.min(carryGold, targetGold);
       const gTier1 = Math.min(gClamped, BUILD_COST);
       const gTier2 = Math.max(0, gClamped - BUILD_COST);
       const tier2Val = 0.25 + 0.08 * Math.min(2.0, W.bidW);
       goldScore = (gTier1 * 0.65 + gTier2 * tier2Val) * W.goldW;
       // 다음 계절에 행동 순서 걱정 없이 즉시 안전 축성(금 >= 3)할 수 있으면 큰 보너스!
-      if (expGoldEnd >= BUILD_COST && uncastled >= 1) {
+      if (carryGold >= BUILD_COST && uncastled >= 1) {
         goldScore += (round === 2 || round === 5 ? 0.65 : 0.35) * W.goldW * (0.6 + 0.35 * W.orderRiskW);
+      }
+
+      // 비결산 라운드(1·2·4·5R): 다가오는 겨울 군량 대비 (특히 2R·5R은 다음 계절이 바로 겨울!)
+      if (!isScoring) {
+        const cleanAfter = cleanProvCount - (taxOrder && unrest[taxOrder.prov] === 0 ? 1 : 0) + Math.min(1, expWins * 0.8);
+        if (roundsToScore === 1) {
+          const safeNextTax = cleanAfter >= 0.8 ? (hasCleanCastleTax ? 1.8 : 1.4) : 0;
+          const minWinterGold = Math.max(0, estWinterUpkeep - safeNextTax);
+          if (carryGold < minWinterGold) {
+            winterPrepPen += (minWinterGold - carryGold) * 2.00 * (0.65 + 0.35 * W.goldW);
+          }
+          if (carryGold >= estWinterUpkeep) {
+            goldScore += 0.50 * W.goldW;
+          }
+        } else if (roundsToScore === 2) {
+          const minTwoRound = Math.max(0, estWinterUpkeep - (cleanAfter >= 1.5 ? 3.4 : (cleanAfter >= 0.8 ? 1.8 : 0)));
+          if (carryGold < minTwoRound) {
+            winterPrepPen += (minTwoRound - carryGold) * 0.90 * (0.65 + 0.35 * W.goldW);
+          }
+        }
+        // 3R·6R은 결산 뒤 불만 0 초기화되므로, 비결산 라운드에서만 불만 배치 여지 미세 반영
+        if (taxOrder && unrest[taxOrder.prov] === 0) {
+          const tp = taxOrder.prov;
+          if (roundsToScore === 1 && troopsAfterMyMarch[tp] <= 1 && !castle[tp]) unrestSpreadPen += 0.22;
+          if (cleanProvCount <= roundsToScore) unrestSpreadPen += 0.25;
+        }
       }
     }
 
@@ -1580,6 +1838,10 @@
       + tempoBonus * 0.85
       - marchCancelRisk * (0.65 + 0.30 * W.orderRiskW)
       - orderGamblingPen
+      - taxUprisingLoss
+      - winterShortageLoss
+      - winterPrepPen
+      - unrestSpreadPen
     );
   }
 
@@ -1666,8 +1928,10 @@
             }
           }
 
+          const maxPossibleUpkeep = ctx.isScoring ? upkeepForCount(mine.length + mPkg.length) : 0;
+          const mayNeedGoldFinal = isFinal && (myGold < maxPossibleUpkeep + (bp >= 0 ? ctx.myBuildCost : 0));
           const tryNoTax = !needTaxForBuild;
-          const tryWithTax = bestTaxProv >= 0 && (!isFinal || needTaxForBuild);
+          const tryWithTax = bestTaxProv >= 0 && (!isFinal || needTaxForBuild || mayNeedGoldFinal);
 
           for (let tMode = 0; tMode < 2; tMode++) {
             const doTax = tMode === 1;
@@ -1702,10 +1966,10 @@
    * (공개 정보만 사용, game.bids / game.plans 절대 미접근)
    */
   function analyzeEdictBoard(ctx) {
-    const { nEdicts, me, owner, troops, castle, reserve, event, orderProbs, marchLim, marchNB,
-      effWell, effWellTotal, mine, isScoring, isFinal, baseThreat, lossSwingOf,
+    const { nEdicts, me, owner, troops, castle, unrest, reserve, event, orderProbs, marchLim, marchNB,
+      effWell, effWellTotal, mine, isScoring, isFinal, baseThreat, lossSwingOf, uprisingLossSwingOf, taxUprising,
       wellCounts, wellTotal, enemyDirectAtk, enemyChainAtk, rankOf, oppAtkBonus, oppDefBonus,
-      distToFront, W } = ctx;
+      distToFront, cleanProvCount, hasCleanCastleTax, W } = ctx;
 
     const myWell = effWell[me];
     const baseBuildCost = Math.max(1, BUILD_COST - (event === 'carpenter' ? 1 : 0));
@@ -1717,6 +1981,9 @@
     let bestTaxProv = -1;
     let bestTaxProvSafe = 1.0;
     let bestTaxScore = -Infinity;
+    let bestTaxUnrest = 0;
+    let bestTaxHoldProb = 1.0;
+    let bestTaxUprisingPen = 0;
     let topThreatProv = -1;
     let topThreatLoss = 0;
     let thinFrontline = 0;
@@ -1731,11 +1998,24 @@
         if (safe > bestBuildProvSafe) bestBuildProvSafe = safe;
       }
       const baseT = Math.max(1, (castle[p] ? 3 : 2) + eventTaxDelta);
-      const tSc = baseT * 2.0 - th * 3.0 * (1 - orderProbs.pTaxBeforeMarch);
+      const u = unrest[p];
+      const up = u > 0 ? taxUprising[p] : null;
+      const holdP = up ? up.holdProb : 1.0;
+      let upPen = 0;
+      if (up) {
+        const failP = 1 - holdP;
+        const vpLoss = uprisingLossSwingOf[p] * W.scoreW + (isFinal ? uprisingLossSwingOf[p] * 0.75 : 0);
+        const futLoss = isFinal ? 0 : ((castle[p] ? 2.2 * W.castleW * 0.45 : 0) + 0.65);
+        upPen = 0.50 * (failP * (vpLoss + futLoss) + up.expTroopLoss * 0.30);
+      }
+      const tSc = holdP * baseT * 2.0 - upPen * 2.0 - th * 3.0 * (1 - orderProbs.pTaxBeforeMarch) - 0.6 * u;
       if (tSc > bestTaxScore) {
         bestTaxScore = tSc;
         bestTaxProv = p;
         bestTaxProvSafe = 1 - th;
+        bestTaxUnrest = u;
+        bestTaxHoldProb = holdP;
+        bestTaxUprisingPen = upPen;
       }
       const tLoss = th * lossSwingOf[p];
       if (tLoss > topThreatLoss) {
@@ -1749,8 +2029,9 @@
       ? Math.max(1, (castle[bestTaxProv] ? 3 : 2) + eventTaxDelta)
       : 0;
 
-    // 선봉령(+1 공격)의 정확한 기대 이득 + 선공 필요도(경합 중립·선제 타격 적) 계산
+    // 선봉령(+1 공격)의 정확한 기대 이득 + 선공 필요도 + 이번 계절 예상 신규 점령 수 계산
     const bestDeltaByProv = [];
+    const bestWpByProv = [];
     const contestedNeutralSet = new Set();
     const preemptEnemySet = new Set();
 
@@ -1761,6 +2042,7 @@
       const n = tu - 1;
       const nbs = marchNB[u];
       let bestUDelta = 0;
+      let bestUWp = 0;
 
       for (let j = 0; j < nbs.length; j++) {
         const v = nbs[j];
@@ -1784,6 +2066,7 @@
         let delta = Math.max(0, g1 - g0);
         if (ev1.winProb >= 0.45 && ev0.winProb < 0.45) delta += 0.25;
         if (delta > bestUDelta) bestUDelta = delta;
+        if (g0 > 0.15 && ev0.winProb > bestUWp) bestUWp = ev0.winProb;
 
         if (ov === null) {
           // 중립 구니가 적의 공격 가능 구니와도 맞닿아 있으면 선공 경합 대상
@@ -1800,12 +2083,38 @@
         }
       }
       if (bestUDelta > 0) bestDeltaByProv.push(bestUDelta);
+      if (bestUWp > 0.20) bestWpByProv.push(bestUWp);
     }
 
     bestDeltaByProv.sort((a, b) => b - a);
     let sumVanguardDelta = 0;
     for (let i = 0; i < Math.min(marchLim, bestDeltaByProv.length); i++) {
       sumVanguardDelta += bestDeltaByProv[i];
+    }
+    bestWpByProv.sort((a, b) => b - a);
+    let estExpectedWins = 0;
+    for (let i = 0; i < Math.min(marchLim, bestWpByProv.length); i++) {
+      estExpectedWins += bestWpByProv[i];
+    }
+
+    // 결산 라운드(3R·6R) 겨울 군량 부족 k당 누적 기대 손실 사전 계산 (scoreEdictDetailed 스케일 0.50 반영)
+    const winterCumCost = new Float64Array(mine.length + 1);
+    if (isScoring && mine.length > 0) {
+      const cand = mine.slice().sort((a, b) =>
+        unrest[b] - unrest[a] || troops[a] - troops[b] || a - b
+      );
+      const wOther = Math.max(0, effWellTotal - effWell[me] - effWell[GRAY]);
+      for (let j = 0; j < cand.length; j++) {
+        const p = cand[j];
+        const rebels = REBEL_BASE + 1 + unrest[p];
+        const up = uprisingEval(effWell[me], effWell[GRAY], wOther, troops[p], rebels, castle[p]);
+        const loseProb = 1 - up.holdProb;
+        const vpSwing = uprisingLossSwingOf[p];
+        const scorePen = loseProb * (vpSwing * W.scoreW + (isFinal ? vpSwing * 0.85 : 0));
+        const futPen = isFinal ? 0 : loseProb * ((castle[p] ? 2.0 * W.castleW * 0.45 : 0) + 0.85);
+        const troopPen = up.expTroopLoss * (isFinal ? 0.06 : 0.35);
+        winterCumCost[j + 1] = winterCumCost[j] + 0.65 * (scorePen + futPen + troopPen + 0.65);
+      }
     }
 
     // 모병령(+2명)의 정확한 방어·전선 보강 가치 (공개 순서판 기준 recruit < march 확률 반영)
@@ -1856,16 +2165,19 @@
 
     return {
       baseBuildCost, baseRecSize, bestTaxProv, bestTaxProvSafe, bestBaseTax,
+      bestTaxUnrest, bestTaxHoldProb, bestTaxUprisingPen, cleanProvCount, hasCleanCastleTax,
       uncastledMine, bestBuildProvSafe, topThreatProv, topThreatLoss,
-      thinFrontline, sumVanguardDelta, extraRec, levyDefSave, guardDefSave, tempoNeed,
+      thinFrontline, sumVanguardDelta, estExpectedWins, winterCumCost,
+      extraRec, levyDefSave, guardDefSave, tempoNeed,
     };
   }
 
   /**
    * 주어진 시작 금(availGold: 공매 지불 후, 즉시 금 적용 전)에서 칙령 k(0..nEdicts-1)의 기대 가치 계산
+   * (재징세 봉기 위험 + 3R/6R 겨울 군량 부족 봉기 위험 + 2R/5R 겨울 대비 자금을 일관되게 반영)
    */
   function scoreEdictDetailed(ctx, board, k, availGold, W) {
-    const { nEdicts, round, mine, event, orderProbs, isScoring, isFinal } = ctx;
+    const { nEdicts, round, mine, event, orderProbs, isScoring, isFinal, roundsToScore } = ctx;
     const denomOrder = Math.max(1, nEdicts - 1);
     const orderVal = ((denomOrder - k) / denomOrder) * board.tempoNeed;
 
@@ -1873,58 +2185,143 @@
     const goldK = availGold + edictField(k, 'gold');
     const taxK = board.bestTaxProv >= 0 ? Math.max(1, board.bestBaseTax + edictField(k, 'tax')) : 0;
 
-    // 공개 순서판 조건부 확률 기반 축성 가치 및 계절 말 예상 잔여 금 계산 (징세 금 이중계산 금지!)
+    // 공개 순서판 조건부 확률 기반 축성·징세 성공 확률 (재징세 봉기 방어 확률 포함)
     const survB = Math.max(0.05, board.bestBuildProvSafe);
     const survT = Math.max(0.05, board.bestTaxProvSafe);
-    const taxSuccProb = orderProbs.pTaxBeforeMarch + (1 - orderProbs.pTaxBeforeMarch) * survT;
+    const taxAliveProb = orderProbs.pTaxBeforeMarch + (1 - orderProbs.pTaxBeforeMarch) * survT;
+    const taxSuccProb = taxAliveProb * board.bestTaxHoldProb;
     const buildProbSafe = orderProbs.pBuildBeforeMarch + (1 - orderProbs.pBuildBeforeMarch) * survB;
-    const buildProbDep = orderProbs.pTaxBuildMarch
+    const buildProbDep = board.bestTaxHoldProb * (
+      orderProbs.pTaxBuildMarch
       + orderProbs.pTaxMarchBuild * survB
-      + orderProbs.pMarchTaxBuild * (survT * survB);
+      + orderProbs.pMarchTaxBuild * (survT * survB)
+    );
 
-    let buildCap = 0;
-    let buildMode = 0; // 0=안함, 1=안전축성, 2=징세의존 축성
-    if (board.uncastledMine > 0) {
-      const castleUnitVal = (round <= 3 ? 2.0 : 1.0) * W.castleW * 0.65 + (isScoring ? 0.9 : 0.45);
-      if (goldK >= costK) {
-        buildCap = castleUnitVal * buildProbSafe;
-        buildMode = 1;
-      } else if (board.bestTaxProv >= 0 && goldK + taxK >= costK && orderProbs.pTaxBeforeBuild > 0) {
+    const castleUnitVal = (round <= 3 ? 2.0 : 1.0) * W.castleW * 0.65 + (isScoring ? 0.9 : 0.45);
+    const goldMult = 0.55 + 0.30 * W.goldW;
+    const estProvEnd = mine.length + board.estExpectedWins;
+    const cLo = Math.floor(estProvEnd);
+    const cHi = Math.ceil(estProvEnd);
+    const fHi = estProvEnd - cLo;
+    const needLo = upkeepForCount(cLo);
+    const needHi = upkeepForCount(cHi);
+    const expUpkeepNow = (1 - fHi) * needLo + fHi * needHi;
+
+    const winterShortCost = (g) => {
+      if (!isScoring || mine.length === 0) return 0;
+      const shLo = Math.max(0, needLo - g);
+      const shHi = Math.max(0, needHi - g);
+      return (1 - fHi) * board.winterCumCost[Math.min(shLo, mine.length)]
+        + fHi * board.winterCumCost[Math.min(shHi, mine.length)];
+    };
+
+    const evalMode = (modeBuild, doTax) => {
+      let bVal = 0;
+      let bProb = 0;
+      let slotPen = 0;
+      if (modeBuild === 1) {
+        bProb = buildProbSafe;
+        bVal = castleUnitVal * bProb;
+      } else if (modeBuild === 2) {
+        bProb = buildProbDep;
         const orderFailProb = 1 - orderProbs.pTaxBeforeBuild;
         const gambleDiscount = Math.max(0.10, 1 - orderFailProb * (isFinal ? 0.45 : 0.90));
-        // 징세 선행 의존 축성은 징세 카드 칸을 강제 점유하는 기회비용(특히 구니 <=4)을 반영한다
         const forcedTaxSlotPen = isFinal ? 0.15 : (mine.length <= 3 ? 0.70 : (mine.length === 4 ? 0.45 : 0.25));
-        buildCap = Math.max(0, castleUnitVal * buildProbDep * gambleDiscount - forcedTaxSlotPen);
-        buildMode = 2;
+        bVal = Math.max(0, castleUnitVal * bProb * gambleDiscount - forcedTaxSlotPen);
       }
-    }
 
-    // 계절 종료 후 남는 금의 장기 가치 (6라운드엔 0)
-    let endGoldVal = 0;
-    if (!isFinal) {
-      const slotFactor = mine.length >= 4 ? 1.0 : (mine.length === 3 ? 0.80 : 0.55);
-      let expEndG;
-      if (buildMode === 1) {
-        const remBeforeTax = goldK - costK;
-        const wantTaxProb = board.bestTaxProv >= 0
-          ? (remBeforeTax < BUILD_COST ? 0.85 : (remBeforeTax < 5 ? 0.45 : 0.18)) * slotFactor
-          : 0;
-        expEndG = Math.max(0, goldK - buildProbSafe * costK + wantTaxProb * taxSuccProb * taxK);
-      } else if (buildMode === 2) {
-        expEndG = Math.max(0, goldK + taxSuccProb * taxK - buildProbDep * costK);
-      } else {
-        const wantTaxProb = board.bestTaxProv >= 0
-          ? (goldK < BUILD_COST ? 0.88 : (goldK < 5 ? 0.50 : 0.20)) * slotFactor
-          : 0;
-        expEndG = goldK + wantTaxProb * taxSuccProb * taxK;
+      if (doTax) {
+        slotPen += board.bestTaxUprisingPen;
+        if (modeBuild !== 2) {
+          slotPen += mine.length <= 3 ? 0.32 : (mine.length === 4 ? 0.14 : 0.04);
+        }
       }
-      const gClamped = Math.min(7, expEndG);
-      const t1 = Math.min(gClamped, BUILD_COST);
-      const t2 = Math.max(0, gClamped - BUILD_COST);
-      const goldMult = 0.55 + 0.30 * W.goldW;
-      endGoldVal = (t1 * 0.65 + t2 * 0.32) * goldMult;
-      if (expEndG >= BUILD_COST && board.uncastledMine > (buildMode === 1 ? 1 : 0)) {
-        endGoldVal += (round === 2 || round === 5 ? 0.48 : 0.26) * goldMult;
+
+      let winterPen = 0;
+      let expEndG = goldK;
+      if (modeBuild === 1) {
+        if (doTax) {
+          expEndG = Math.max(0, goldK + taxSuccProb * taxK - bProb * costK);
+          if (isScoring) {
+            winterPen = taxSuccProb * bProb * winterShortCost(goldK + taxK - costK)
+              + (1 - taxSuccProb) * bProb * winterShortCost(goldK - costK)
+              + taxSuccProb * (1 - bProb) * winterShortCost(goldK + taxK)
+              + (1 - taxSuccProb) * (1 - bProb) * winterShortCost(goldK);
+          }
+        } else {
+          expEndG = Math.max(0, goldK - bProb * costK);
+          if (isScoring) {
+            winterPen = bProb * winterShortCost(goldK - costK) + (1 - bProb) * winterShortCost(goldK);
+          }
+        }
+      } else if (modeBuild === 2) {
+        expEndG = Math.max(0, goldK + taxSuccProb * taxK - bProb * costK);
+        if (isScoring) {
+          winterPen = bProb * winterShortCost(goldK + taxK - costK)
+            + Math.max(0, taxSuccProb - bProb) * winterShortCost(goldK + taxK)
+            + Math.max(0, 1 - taxSuccProb) * winterShortCost(goldK);
+        }
+      } else if (doTax) {
+        expEndG = goldK + taxSuccProb * taxK;
+        if (isScoring) {
+          winterPen = taxSuccProb * winterShortCost(goldK + taxK) + (1 - taxSuccProb) * winterShortCost(goldK);
+        }
+      } else if (isScoring) {
+        winterPen = winterShortCost(goldK);
+      }
+
+      let gVal = 0;
+      if (!isFinal) {
+        const carryG = isScoring ? Math.max(0, expEndG - expUpkeepNow) : Math.max(0, expEndG);
+        const estWinterUpkeep = isScoring ? 0
+          : upkeepForCount(Math.round(estProvEnd + (roundsToScore === 1 ? 0.75 : 1.4)));
+        const maxCap = Math.min(8, Math.max(7, estWinterUpkeep + BUILD_COST));
+        const gClamped = Math.min(maxCap, carryG);
+        const t1 = Math.min(gClamped, BUILD_COST);
+        const t2 = Math.max(0, gClamped - BUILD_COST);
+        gVal = (t1 * 0.65 + t2 * 0.32) * goldMult;
+        if (carryG >= BUILD_COST && board.uncastledMine > (modeBuild === 1 ? 1 : 0)) {
+          gVal += (round === 2 || round === 5 ? 0.48 : 0.26) * goldMult;
+        }
+        if (!isScoring) {
+          const cleanAfter = board.cleanProvCount - (doTax && board.bestTaxUnrest === 0 ? 1 : 0)
+            + Math.min(1, board.estExpectedWins * 0.8);
+          if (roundsToScore === 1) {
+            const safeNextTax = cleanAfter >= 0.8 ? (board.hasCleanCastleTax ? 1.8 : 1.4) : 0;
+            const minWinterG = Math.max(0, estWinterUpkeep - safeNextTax);
+            if (carryG < minWinterG) {
+              winterPen += (minWinterG - carryG) * 1.40 * goldMult;
+            }
+            if (carryG >= estWinterUpkeep) gVal += 0.40 * goldMult;
+          } else if (roundsToScore === 2) {
+            const minTwoG = Math.max(0, estWinterUpkeep - (cleanAfter >= 1.5 ? 3.4 : (cleanAfter >= 0.8 ? 1.8 : 0)));
+            if (carryG < minTwoG) {
+              winterPen += (minTwoG - carryG) * 0.65 * goldMult;
+            }
+          }
+        }
+      }
+
+      return bVal + gVal - winterPen - slotPen;
+    };
+
+    let bestEcon = evalMode(0, false);
+    let buildMode = 0;
+    if (board.bestTaxProv >= 0) {
+      const sc01 = evalMode(0, true);
+      if (sc01 > bestEcon) { bestEcon = sc01; buildMode = 0; }
+    }
+    if (board.uncastledMine > 0) {
+      if (goldK >= costK) {
+        const sc10 = evalMode(1, false);
+        if (sc10 > bestEcon) { bestEcon = sc10; buildMode = 1; }
+        if (board.bestTaxProv >= 0) {
+          const sc11 = evalMode(1, true);
+          if (sc11 > bestEcon) { bestEcon = sc11; buildMode = 1; }
+        }
+      } else if (board.bestTaxProv >= 0 && goldK + taxK >= costK && orderProbs.pTaxBeforeBuild > 0) {
+        const sc21 = evalMode(2, true);
+        if (sc21 > bestEcon) { bestEcon = sc21; buildMode = 2; }
       }
     }
 
@@ -1936,17 +2333,17 @@
       orderMult = 0.72 + 0.22 * W.vanguardW;
       perk = board.sumVanguardDelta * (0.48 + 0.20 * W.attackW) * (0.52 + 0.35 * W.vanguardW);
     } else if (k === 1) {
-      // 상인 보호령: 2번 차례 + 징세 +1 (buildCap·endGoldVal에 이미 금 반영, 미세 선호 보정)
+      // 상인 보호령: 2번 차례 + 징세 +1 · 즉시 금 +1 (econ에 핵심 금 이득 반영, 미세 선호 보정)
       perk = !isFinal && board.bestTaxProv >= 0 ? 0.18 * (W.edictEconW - 0.5) : 0;
     } else if (k === 2) {
-      // 모병령: 3번 차례 + 징병 +1명
+      // 모병령: 3번 차례 + 징병 +2명
       if (board.extraRec > 0 && mine.length > 0) {
         const stageVal = isFinal ? 0.05 : (0.65 + (event === 'plague' ? 0.32 : 0) + Math.min(2, board.thinFrontline) * 0.22)
           * (0.50 + 0.30 * W.recruitW);
         perk = (board.levyDefSave + stageVal) * (0.55 + 0.35 * W.edictEconW);
       }
     } else if (k === 3) {
-      // 축성 지원령: 4번 차례 + 축성 -1 + 즉시 금 +1 (buildCap·endGoldVal에 핵심 이득 반영 + 여유 카드 칸 이점)
+      // 축성 지원령: 4번 차례 + 축성 -1 (econ에 핵심 이득 반영 + 여유 카드 칸 이점)
       const freedSlot = !isFinal && buildMode === 1 && goldK - costK >= BUILD_COST ? 0.35 : 0.12;
       perk = (buildMode === 1 ? freedSlot : 0.05) * (0.55 + 0.35 * W.edictEconW);
     } else if (k === 4) {
@@ -1954,8 +2351,8 @@
       perk = (board.guardDefSave || 0) * (0.55 + 0.35 * W.edictEconW);
     }
 
-    const total = orderVal * orderMult + perk + buildCap + endGoldVal;
-    return { total, orderVal: orderVal * orderMult, perk, econ: buildCap + endGoldVal };
+    const total = orderVal * orderMult + perk + bestEcon;
+    return { total, orderVal: orderVal * orderMult, perk, econ: bestEcon };
   }
 
   /**
@@ -2007,23 +2404,32 @@
   /**
    * 상대 가문 q의 예상 입찰 분포 추정 (공개 정보만 사용: gold, round, event, troops)
    */
-  function estimateOppBidDist(game, q, baseBuildCost, orderProbs) {
+  function estimateOppBidDist(game, q, baseBuildCost, orderProbs, provCount) {
     const gq = Math.max(0, Math.floor(game.gold[q] || 0));
     if (gq === 0) return [1.0];
     const isFinal = game.round === ROUNDS;
     const isScoring = game.round === 3 || game.round === 6;
+    const oppUpkeep = provCount ? upkeepForCount(provCount[q]) : 2;
 
     let mu;
     if (isFinal) {
-      const surplus = Math.max(0, gq - baseBuildCost);
-      mu = Math.min(gq, surplus + (gq >= 2 ? 0.70 : 0.35));
+      if (gq <= oppUpkeep - 1) {
+        mu = Math.min(gq, 0.30);
+      } else {
+        const surplus = Math.max(0, gq - Math.max(oppUpkeep, baseBuildCost));
+        mu = Math.min(gq, surplus + (gq >= oppUpkeep + 1 ? 0.65 : 0.25));
+      }
     } else {
       if (gq >= baseBuildCost + 2) mu = 1.45;
       else if (gq >= baseBuildCost + 1) mu = 0.95;
       else if (gq >= baseBuildCost) mu = 0.55;
       else if (gq >= 2) mu = 0.45;
       else mu = 0.25;
-      if (isScoring) mu += 0.20;
+      if (isScoring) {
+        mu += gq >= oppUpkeep + 2 ? 0.15 : (gq <= oppUpkeep ? -0.35 : -0.10);
+      } else if (game.round === 2 || game.round === 5) {
+        if (gq <= oppUpkeep) mu -= 0.15;
+      }
       if (game.event === 'carpenter' && gq >= 3) mu += 0.25;
       if (orderProbs) {
         if (orderProbs.pTaxBeforeBuild >= 1.0 && gq >= 2 && gq <= baseBuildCost) mu += 0.15;
@@ -2069,7 +2475,7 @@
       opps.push({
         q,
         aheadOnTie: turnArr.indexOf(q) < myTurnPos,
-        dist: estimateOppBidDist(game, q, board.baseBuildCost, ctx.orderProbs),
+        dist: estimateOppBidDist(game, q, board.baseBuildCost, ctx.orderProbs, ctx.provCount),
       });
     }
 

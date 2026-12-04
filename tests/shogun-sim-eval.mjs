@@ -355,6 +355,52 @@ function randomPlan(g, rng) {
   check('거점 고르기 중엔 순서판 없음', d.visibleKinds().every((k) => k === null));
 }
 
+// 18. 징발 불만·농민 봉기·겨울 군량
+{
+  const g = fresh(); fixOrder(g, ['tax', 'recruit', 'march', 'build']);
+  runRound(g, [[{ prov: OWARI, kind: 'tax' }]]);
+  check('징세하면 그 구니 불만 +1', g.unrest[OWARI] === 1 && g.gold[0] === 6);
+  // 같은 해 두 번째 징세 → 봉기군 2(1+불만1). 오와리 병력 3 vs 회색 2: 탑에서 내 3·회색 2가 나오면 지킴(3 ≥ 2, 남은 1)
+  rig(g, [[0, 0, 0, GRAY, GRAY]]);
+  let ev = runRound(g, [[{ prov: OWARI, kind: 'tax' }]]);
+  const u = ev.find((e) => e.type === 'uprising');
+  check('불만 구니 재징세 → 봉기(봉기군 2)', u && u.rebels === 2 && u.cause === 'tax' && u.hold && g.owner[OWARI] === 0 && g.troops[OWARI] === 1, JSON.stringify(u && u.drawn));
+  check('지켜 내면 징세도 받고 불만 2', g.gold[0] === 8 && g.unrest[OWARI] === 2);
+  const h = fresh(); fixOrder(h, ['tax', 'recruit', 'march', 'build']); h.unrest[MINO] = 2; h.castle[MINO] = true; h.troops[MINO] = 1; h.reserve[0] += 2;
+  rig(h, [[GRAY, GRAY, GRAY, 0]]);
+  ev = runRound(h, [[{ prov: MINO, kind: 'tax' }]]);
+  const v = ev.find((e) => e.type === 'uprising');
+  check('봉기군 승리 → 중립·성 무너짐·징세 없음·불만 0', v && !v.hold && v.castleLost && h.owner[MINO] === null && !h.castle[MINO] && h.troops[MINO] === 1 && h.unrest[MINO] === 0 && h.gold[0] === 4 && !ev.some((e) => e.type === 'tax'), JSON.stringify(v && v.drawn));
+  check('봉기 뒤에도 병력 총합 보존', total(h, 0) === SUPPLY);
+  // 겨울 군량
+  const w = fresh(); w.round = 3; fixOrder(w, ['tax', 'recruit', 'march', 'build']);
+  w.gold = [2, 0, 5, 1]; w.unrest[ECHIGO] = 1; w.troops[KAGA] = 1; w.reserve[1] += 2;
+  rig(w, [[1, 1, 1, GRAY, GRAY, GRAY], [GRAY, GRAY, 1], [3, 3, 3, GRAY, GRAY]]);
+  ev = runRound(w, []);
+  const up = ev.filter((e) => e.type === 'upkeep');
+  check('겨울 군량: 구니 3곳 → 금 2(올림)', w.upkeep !== undefined && up.length === 4 && up[0].need === 2 && up[0].paid === 2 && w.gold[0] === 0 && w.gold[2] === 3);
+  const ws = ev.filter((e) => e.type === 'uprising' && e.cause === 'winter' && e.player === 1);
+  check('군량 부족 2 → 불만 큰 구니 먼저, 다음은 병력 적은 구니 봉기', up[1].short === 2 && ws.length === 2 && ws[0].prov === ECHIGO && ws[0].rebels === 3 && ws[1].prov === KAGA, JSON.stringify(ws.map((e) => [e.prov, e.rebels])));
+  check('겨울 봉기는 결산 전, 결산 뒤 불만 0', ev.findIndex((e) => e.type === 'uprising') < ev.findIndex((e) => e.type === 'score') && w.unrest.every((x) => x === 0));
+  check('금 1 가문: 1 내고 1 부족', up[3].paid === 1 && up[3].short === 1);
+}
+
+// 19. 승률 계산기: 정확 계산 = 몬테카를로(허용 오차 1.5%p)
+{
+  const g = fresh(); g.well = [0, 1, GRAY, GRAY, GRAY, GRAY, 0]; g.reserve[0] -= 2; g.reserve[1] -= 1; g.troops[OMI] = 2;
+  const o = g.battleOdds(0, OMI, 3);
+  let w = 0, sv = 0; const N = 20000;
+  for (let k = 0; k < N; k++) { const h = g.clone(); h._rngState = (k * 2654435761) >>> 0; const ev = []; h._battle(0, OWARI, OMI, 3, ev); if (ev[0].win) { w++; sv += ev[0].survivors; } }
+  check('공격 승률 정확 계산 ≈ 실제 탑', Math.abs(o.win - w / N) < 0.015 && Math.abs(o.survIfWin - sv / Math.max(1, w)) < 0.06, `${o.win.toFixed(3)} vs ${(w / N).toFixed(3)}`);
+  const c = fresh(); c.castle[MINO] = true; c.unrest[MINO] = 1;
+  const u = c.uprisingOdds(MINO);
+  let hd = 0;
+  for (let k = 0; k < N; k++) { const h = c.clone(); h._rngState = (k * 2246822519) >>> 0; if (h._uprising(MINO, u.rebels, 'tax', [])) hd++; }
+  check('봉기 진압 확률 정확 계산 ≈ 실제 탑', u.rebels === 2 && Math.abs(u.hold - hd / N) < 0.015, `${u.hold.toFixed(3)} vs ${(hd / N).toFixed(3)}`);
+  const p = g.battleOdds(0, OMI, 3);
+  check('계산은 상태를 바꾸지 않음', snap(g) === snap((() => { const x = g.clone(); x.battleOdds(0, OMI, 3); return x; })()) && p.win === o.win);
+}
+
 let bad = 0;
 const wins = [0, 0, 0, 0];
 for (let s = 1; s <= 300; s++) {

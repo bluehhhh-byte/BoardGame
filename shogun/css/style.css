@@ -371,3 +371,46 @@ body.dm-tut-watch .bgt-root { display: none !important; }
 .ot.open:not(.now) .fc span { background: #000c; }
 /* 상단 룰북 버튼(글자) — 공용 옆 탭 대신 */
 .ibtn.txt { flex: 0 0 auto; width: auto; padding: 0 9px; font: 800 12px/1 "Gowun Batang", serif; letter-spacing: .02em; white-space: nowrap; }
+/* 징발 불만 표지 */
+.mk .ur { position: absolute; left: -12px; bottom: -9px; font-size: 10px; line-height: 1; font-weight: 900; color: #ffd8a0; text-shadow: 0 0 3px #000, 0 0 2px #000; pointer-events: none; }
+/* 승률 계산기 */
+.odds { font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: #0007; white-space: nowrap; }
+.odds b { font-size: 13px; }
+.odds.good { color: #9ee6a6; } .odds.mid { color: #ffd77a; } .odds.bad { color: #ff9a8a; } .odds.mv { color: var(--ink-dim); }
+#march-label { font-size: 11px; }
+@media (max-width: 420px) { .spec-bar > span { display: none; } .spec-bar button { padding: 0 6px; } }
+/* AI 성향 벤치마크 */
+.bench-bar { height: 6px; border-radius: 3px; background: #0006; overflow: hidden; margin: 4px 0 8px; }
+.bench-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b98a33, #f2d48a); transition: width .2s; }
+table.bench { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.bench th, table.bench td { padding: 5px 3px; border-bottom: 1px solid #ffffff14; text-align: right; white-space: nowrap; }
+table.bench th:first-child { text-align: left; color: var(--gold-hi); }
+table.bench thead th { font-size: 10px; color: var(--ink-dim); font-weight: 700; white-space: normal; }
+table.bench .bm { display: inline-block; width: 34px; height: 6px; margin-right: 4px; background: #0006; border-radius: 3px; vertical-align: middle; overflow: hidden; }
+table.bench .bm i { display: block; height: 100%; background: var(--gold); }
+
+/* ---------- 데스크톱: 지도는 왼쪽에 크게, 정보·손패는 오른쪽 열 ---------- */
+@media (min-width: 900px) and (min-height: 560px) {
+  .app { width: min(100vw, 1440px); max-height: none; display: grid; grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto; column-gap: 10px; row-gap: 6px; padding: 8px 12px 10px; }
+  .hdr { grid-column: 1 / -1; grid-row: 1; }
+  .map { grid-column: 1; grid-row: 2 / -1; min-height: 0; }
+  .clans { grid-column: 2; grid-row: 2; flex-basis: auto; height: 54px; }
+  .clans.n5 { height: 58px; }
+  .season { grid-column: 2; grid-row: 3; height: 44px; }
+  .status { grid-column: 2; grid-row: 4; min-height: 34px; font-size: 12px; line-height: 16px; }
+  .ledger { grid-column: 2; grid-row: 5; align-self: start; max-height: 100%; overflow: auto; }
+  .hand, .march-panel { grid-column: 2; grid-row: 6; }
+  .hand { height: 96px; } .hc { height: 96px; }
+  .spec-bar { grid-column: 2; grid-row: 7; }
+  .actions { grid-column: 2; grid-row: 8; }
+  .ot { width: 52px; height: 38px; }
+  .feed { max-height: 220px; }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  /* 연출 창은 지도 위(왼쪽 열) 가운데에만 — 오른쪽 정보 열은 가리지 않는다 */
+  .tower-stage, .court { left: 24px; right: calc(380px + 34px); top: 64px; max-width: 760px; margin: 0 auto; }
+  .flip-stage { right: calc(380px + 22px); }
+}
+@media (min-width: 900px) and (min-height: 560px) { .ledger[hidden] { display: block; } }
+@media (max-width: 420px) { .march-panel { gap: 3px; } .march-panel button { padding: 0 6px; white-space: nowrap; font-size: 12px; } #march-label { max-width: 58px; line-height: 1.15; } }

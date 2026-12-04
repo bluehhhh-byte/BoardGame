@@ -30,15 +30,17 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   let homeResolve = null; // 거점 고르기: 내 차례에 구니 탭을 기다림
-  let game = null, busy = false, token = 0, practice = false, spectate = false, speed = 1, paused = false;
+  let game = null, busy = false, token = 0, practice = false, spectate = false, speed = 1, paused = false, stepping = false;
   let draft = [], sel = null, selCard = null, march = null; // march = {from, to|null, n}
   let view = null, shown = null, track = null, lastProv = [], phaseLabel = '계획';
   const sfx = (n) => { try { window.DaimyoAudio && window.DaimyoAudio.play(n); } catch (e) { /* 소리 실패 무시 */ } };
   async function wait(ms) {
     const my = token;
     let left = reduced ? Math.min(ms, 120) : ms / speed;
-    while (left > 0) { const step = Math.min(left, 60); await sleepRaw(step); if (my !== token) return; if (!paused) left -= step; }
+    while (left > 0) { const step = Math.min(left, 60); await sleepRaw(step); if (my !== token) return; if (!paused || stepping) left -= step; }
   }
+  // 1스텝: 일시정지 중 '한 단계'를 누르면 다음 장면 경계까지만 진행
+  const boundary = () => { if (stepping) stepping = false; };
 
   // ---------- AI ----------
   function fallbackChoose(g) {
@@ -83,7 +85,7 @@
   const orderAt = (i) => draft.find((o) => o.prov === i);
   const countKind = (k, except) => draft.filter((o) => o.kind === k && o.prov !== except).length;
   const S = () => view || game;
-  const snapshot = (g) => ({ round: g.round, order: g.marchOrder(), owner: g.owner.slice(), troops: g.troops.slice(), castle: g.castle.slice(), gold: g.gold.slice(), reserve: g.reserve.slice(), well: g.well.slice(), scores: g.scores.slice(), openKinds: g.openKinds });
+  const snapshot = (g) => ({ round: g.round, order: g.marchOrder(), owner: g.owner.slice(), troops: g.troops.slice(), castle: g.castle.slice(), gold: g.gold.slice(), reserve: g.reserve.slice(), well: g.well.slice(), scores: g.scores.slice(), openKinds: g.openKinds, unrest: g.unrest.slice() });
   const seasonName = (r) => `${r <= 3 ? 1 : 2}년 · ${SEASON[(r - 1) % 3]}`;
 
   // ---------- 카메라 ----------
@@ -120,6 +122,17 @@
     return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s: Math.min(W / w, H / h) };
   }
   let camAnim = 0;
+  // 따라가기: 대상이 이미 화면 안에 읽을 만한 크기로 보이면 카메라를 움직이지 않는다(어지러운 자동 이동 방지).
+  // 넓은 화면(데스크톱)은 전국이 다 보이므로 거의 움직이지 않는다.
+  function follow(t, ms = 450, ids = null) {
+    const { W } = mapSize(), readable = W >= 700 ? 0 : fitScale() * 1.5;
+    if (ids && cam.s >= readable) {
+      const hw = W / 2 / cam.s, hh = mapSize().H / 2 / cam.s, m = 12 / cam.s;
+      if (ids.every((i) => Math.abs(E.PROV[i].x - cam.cx) < hw - m && Math.abs(E.PROV[i].y - cam.cy) < hh - m)) return Promise.resolve();
+    }
+    if (W >= 700) t = { ...t, s: Math.min(t.s, Math.max(cam.s, fitScale() * 1.6)) }; // 넓은 화면은 과하게 확대하지 않는다
+    return tweenCam(t, ms);
+  }
   function tweenCam(t, ms = 450) {
     const my = ++camAnim, a = { ...cam }, t0 = performance.now(), dur = reduced ? 1 : ms / Math.max(speed, 0.5);
     return new Promise((res) => {
@@ -217,7 +230,7 @@
       let ord = null, op = 0;
       plans.forEach((pl, p) => (pl || []).forEach((x) => { if (x.prov === i) { ord = x; op = p; } }));
       const up = !!shown || op === ME;
-      m.innerHTML = `<b class="nm">${E.PROV[i].name}</b>${cubesHTML(s.troops[i], o === null ? E.GRAY : o)}` + (s.castle[i] ? '<i class="cs"></i>' : '') +
+      m.innerHTML = `<b class="nm">${E.PROV[i].name}</b>${cubesHTML(s.troops[i], o === null ? E.GRAY : o)}` + (s.castle[i] ? '<i class="cs"></i>' : '') + (s.unrest && s.unrest[i] && o !== null ? `<i class="ur" title="불만 ${s.unrest[i]}">🔥${s.unrest[i] > 1 ? s.unrest[i] : ''}</i>` : '') +
         (ord ? `<i class="tok c${op}${up ? ' up' : ''}" data-k="${up ? KIND[ord.kind] : ''}"${up && ord.kind === 'march' ? ` data-n="${ord.n}"` : ''} style="${up ? `background-image:url('assets/card-${ord.kind}.webp')` : ''}"></i>` : '');
       m.setAttribute('aria-label', `${E.PROV[i].name}, ${o === null ? '중립' : CL[o]}, 병력 ${s.troops[i]}`);
     });
@@ -266,6 +279,15 @@
     if (!mp.hidden) {
       $('march-label').textContent = `${PN(march.from)}→${PN(march.to)}`;
       $('march-n').textContent = march.n; $('march-minus').disabled = march.n <= 1; $('march-plus').disabled = march.n >= maxSend(march.from);
+      // 승률 계산기: 지금 탑 상태 기준 정확한 확률(행동 순서상 상대 징병·축성이 먼저 나오면 달라질 수 있음)
+      const od = $('march-odds');
+      if (game.owner[march.to] === ME) { od.textContent = '이동'; od.className = 'odds mv'; }
+      else {
+        const o = game.battleOdds(ME, march.to, march.n), pc = Math.round(o.win * 100);
+        od.innerHTML = `승률 <b>${pc}%</b>${o.win > 0 ? ` · 남을 병력 ${o.survIfWin.toFixed(1)}` : ''}`;
+        od.className = 'odds ' + (pc >= 60 ? 'good' : pc >= 35 ? 'mid' : 'bad');
+        od.title = '지금 안개 탑 속 큐브까지 넣어 계산한 정확한 확률이에요. 상대가 그 사이 징병·축성하면 달라져요.';
+      }
     }
     $('hand').hidden = hideHand || !mp.hidden;
     $('clear-btn').disabled = !can || (!draft.length && sel === null && !march && !selCard);
@@ -288,7 +310,7 @@
     if (march) return `<b>${PN(march.from)} → ${PN(march.to)}</b> · 보낼 병력을 정하고 <b>진군 명령</b>`;
     if (selCard) return `<b>${KIND[selCard]}</b> 카드 · 놓을 <b>내 구니</b>를 누르세요`;
     if (sel !== null) { const o = orderAt(sel); return `<b>${PN(sel)}</b>(병력 ${game.troops[sel]}) · 아래 <b>행동 카드</b>를 누르세요${o ? ` · 같은 카드 = 거두기` : ''}`; }
-    return `<b>계획</b> · 내 구니(<b style="color:color-mix(in srgb,var(--c0) 60%,#fff)">${CL[ME]} 색</b>)를 누르고 카드를 놓아요 <b>${draft.length}/5</b>${draft.length ? ' · 다 놓았으면 <b>계획 확정</b>' : ''}`;
+    return `<b>계획</b> · 내 구니(<b style="color:color-mix(in srgb,var(--c0) 60%,#fff)">${CL[ME]} 색</b>)를 누르고 카드를 놓아요 <b>${draft.length}/5</b>${draft.length ? ' · 다 놓았으면 <b>계획 확정</b>' : ''}${game.round % 3 === 0 ? ` · ❄️ 겨울 군량 <b>금 ${game.upkeep(ME)}</b>` : ''}`;
   }
 
   const maxSend = (from) => Math.max(1, game.troops[from] + 4);
@@ -302,10 +324,17 @@
     if (k === 'march') {
       if (game.troops[i] < 2) { flashStatus(`<b>${PN(i)}</b>은(는) 병력이 1이라 진군할 수 없어요`); return; }
       march = { from: i, to: null, n: 1 }; sel = null; selCard = null; sfx('pick'); render();
-      tweenCam(fitTo([i, ...E.NB[i]], 120, 16), 300); return;
+      follow(fitTo([i, ...E.NB[i]], 120, 16), 300, [i]); return;
     }
     draft = draft.filter((o) => o.prov !== i).concat([{ prov: i, kind: k }]);
     sel = null; selCard = null; sfx('order'); render();
+    if (k === 'tax' && game.unrest[i] > 0) {
+      const r = E.REBELS + game.unrest[i];
+      const hold = Math.round(game.uprisingOdds(i).hold * 100);
+      flashStatus(`⚠️ <b>${PN(i)}</b> 불만 ${game.unrest[i]} — 또 징세하면 <b>봉기군 ${r}</b>! 진압 확률 <b>${hold}%</b>(병력 ${game.troops[i]}${game.castle[i] ? '+성 2' : ''})`);
+    } else if (game.round % 3 === 0) {
+      flashStatus(`❄️ 이번 계절 끝에 <b>겨울 군량 금 ${game.upkeep(ME)}</b>(구니 2곳마다 1) · 지금 금 ${game.gold[ME]}`);
+    }
   }
   function flashStatus(h) { $('status').innerHTML = h; }
 
@@ -359,6 +388,7 @@
   }
   async function aiPlans(my) {
     while (!game.isOver && game.phase === 'plan') {
+      boundary();
       const pre = snapshot(game);
       render();
       await wait(game.current === ME ? 150 : 380); if (my !== token) return;
@@ -506,7 +536,7 @@
     $('court').hidden = false; bidVal = 0;
     $('ct-msg').innerHTML = spectate ? '다이묘들이 몰래 금을 거는 중…' : `내 금 <b>${game.gold[ME]}</b> · 얼마를 걸까요? (축성·징세에 쓸 금도 생각!)`;
     renderCourt(false);
-    while (game.phase === 'bid') {
+    while (game.phase === 'bid') { boundary();
       let mv;
       if (game.current === ME && !spectate) { const b = await new Promise((r) => { bidResolve = r; renderCourt(false); }); if (my !== token) return; mv = { type: 'bid', gold: b }; $('ct-msg').innerHTML = '다른 다이묘들이 금을 거는 중…'; }
       else { await wait(380); if (my !== token) return; mv = aiChoose(game); }
@@ -517,7 +547,7 @@
     const top = game.pickQueue[0];
     $('ct-msg').innerHTML = `봉투 공개! <b>${CL[top]}</b>(이)가 ${game.bids[top]}금으로 먼저 칙령을 골라요`;
     render(); await wait(1500); if (my !== token) return;
-    while (game.phase === 'pick') {
+    while (game.phase === 'pick') { boundary();
       const p = game.current; let k;
       renderCourt(true);
       if (p === ME && !spectate) {
@@ -563,25 +593,33 @@
       const e = ev[i++];
       if (e.type === 'order') { track.kinds = e.kinds; view.order = e.players; render(); continue; }
       if (e.type === 'card') {
+        boundary();
+        // 이 카드의 행동들을 먼저 모은다. 아무도 안 놓은 카드는 연출 없이 바로 넘긴다.
+        const grp = [];
+        while (i < ev.length && !['card', 'score', 'flush', 'gameOver', 'upkeep'].includes(ev[i].type)) grp.push(ev[i++]);
         const wasKnown = track.open < (track.known || 0);
-        track.open++; phaseLabel = `행동 ${track.open}/4 · ${KIND[e.kind]}${wasKnown ? '' : ' (숨은 칸 공개!)'}`; render(); sfx('flip');
+        track.open++;
+        if (!grp.length) { phaseLabel = `행동 ${track.open}/4 · ${KIND[e.kind]} (없음)`; render(); await wait(120); if (my !== token) return; continue; }
+        phaseLabel = `행동 ${track.open}/4 · ${KIND[e.kind]}${wasKnown ? '' : ' (숨은 칸 공개!)'}`; render(); sfx('flip');
         const bc = $('big-card'); bc.style.backgroundImage = `url('assets/card-${e.kind}.webp')`; bc.innerHTML = `<span>${track.open}. ${KIND[e.kind]}</span>`;
         $('flip').hidden = false; bc.style.animation = 'none'; void bc.offsetWidth; bc.style.animation = '';
         say(`<b>${track.open}번째 행동: ${KIND[e.kind]}</b> — 차례 순서대로 모두 실행`);
         await wait(950); $('flip').hidden = true; if (my !== token) return;
-        // 이 카드의 행동들
-        const grp = [];
-        while (i < ev.length && !['card', 'score', 'flush', 'gameOver'].includes(ev[i].type)) grp.push(ev[i++]);
-        if (!grp.length) { say(`${KIND[e.kind]} 카드를 놓은 다이묘가 없어요`); await wait(500); }
         for (const g of grp) { await showAct(g); if (my !== token) return; }
         continue;
       }
       if (e.type === 'score') {
+        if (view.unrest) view.unrest.fill(0);
         view.scores = e.scores.slice(); phaseLabel = '결산'; lastProv = []; render(); sfx('score');
         await showScore(e); if (my !== token) return;
         continue;
       }
       if (e.type === 'season') { nextSeason = e; continue; }
+      if (e.type === 'upkeep' || e.type === 'uprising') {
+        if (e.type === 'upkeep' && e.player === SEATS[0]) { phaseLabel = '겨울 군량'; render(); banner('❄️ 겨울 — 구니 2곳마다 금 1을 군량으로', 1500); say('<b>겨울 군량</b> — 모자라면 구니가 들고일어나요'); await tweenCam(allCam(), 400); await wait(900); if (my !== token) return; }
+        await showAct(e); if (my !== token) return;
+        continue;
+      }
       if (e.type === 'flush') { view.well = Array(E.TOWER_BASE).fill(E.GRAY); say('안개 탑을 비웠어요 · 걸려 있던 큐브는 주인에게'); render(); await wait(700); continue; }
     }
     $('say').hidden = true;
@@ -595,11 +633,12 @@
   }
 
   async function showAct(g) {
+    boundary();
     const s = view, nm = CL[g.player], p = g.player;
     const tick = () => { pushTick(''); drawLedger(); };
-    if (['tax', 'recruit', 'build', 'cancel'].includes(g.type)) await tweenCam(fitTo([g.prov, ...E.NB[g.prov]], 170, 14), 300);
+    if (['tax', 'recruit', 'build', 'cancel'].includes(g.type)) await follow(fitTo([g.prov, ...E.NB[g.prov]], 170, 14), 300, [g.prov]);
     if (g.type === 'tax') {
-      s.gold[p] += g.gain; lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, `+${g.gain}금 💰`, 'big'); sfx('tax');
+      s.gold[p] += g.gain; if (s.unrest) s.unrest[g.prov] = g.unrest || 1; lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, `+${g.gain}금 💰`, 'big'); sfx('tax');
       sayLine(p, `${nm} · 징세`, `${PN(g.prov)}의 세곡을 거두어라! <b>금 +${g.gain}</b>`); feedEv(p, '💰', `징세 +${g.gain}`); tick(); await wait(700); return;
     }
     if (g.type === 'recruit') {
@@ -616,19 +655,59 @@
       sayLine(p, `${nm} · ${KIND[g.kind]} 무산`, `${PN(g.prov)}… ${why}`); feedEv(p, '✕', `${KIND[g.kind]} 무산`); await wait(800); return;
     }
     if (g.type === 'move') {
-      await tweenCam(fitTo([g.from, g.to], 130, 20), 350);
+      await follow(fitTo([g.from, g.to], 130, 20), 350, [g.from, g.to]);
       sayLine(p, `${nm} · 진군`, `${PN(g.from)}의 군세 <b>${g.n}</b>, ${PN(g.to)}(으)로 이동!`); sfx('march');
       s.troops[g.from] -= g.n; lastProv = [g.from, g.to]; render();
       await marchAnim(p, g.from, g.to, g.n);
       s.troops[g.to] += g.n; render(); flashProv(g.to); feedEv(p, '⚑', '이동'); tick(); await wait(300); return;
     }
+    if (g.type === 'uprising') { await showUprising(g); tick(); return; }
+    if (g.type === 'upkeep') {
+      s.gold[p] -= g.paid; const h = s.owner.indexOf(p); render();
+      if (h >= 0) fx(h, g.short ? `군량 −${g.paid}금 · ${g.short} 부족!` : `군량 −${g.paid}금`, g.short ? 'cancel big' : '');
+      if (g.short) { sayLine(p, `${nm} · 군량 부족`, `겨울 군량 금 <b>${g.need}</b> 중 <b>${g.short}</b>이 모자라 구니 ${g.short}곳이 들고일어난다!`); feedEv(p, '❄️', `군량 ${g.short} 부족`); await wait(900); }
+      else { feedEv(p, '❄️', `군량 −${g.paid}`); await wait(260); }
+      tick(); return;
+    }
     if (g.type === 'battle') { await showBattle(g); feedEv(p, g.win ? '⚔️' : '🛡️', g.win ? `${PN(g.to)} 점령` : `${PN(g.to)} 패배`); tick(); }
+  }
+
+  // 농민 봉기: 안개 탑에서 구니 병력 vs 봉기군(회색)
+  async function showUprising(e) {
+    const my = token, s = view, p = e.player, G = E.GRAY;
+    const cube = (c) => `<i class="cube c${c}"></i>`;
+    await follow(fitTo([e.prov, ...E.NB[e.prov]], 150, 16), 300, [e.prov]);
+    lastProv = [e.prov]; render(); flashProv(e.prov); sfx('battle');
+    sayLine(p, `${CL[p]} · 농민 봉기!`, `${PN(e.prov)}에서 ${e.cause === 'winter' ? '굶주린 백성이' : '거듭된 징세에 백성이'} 들고일어났다! 봉기군 <b>${e.rebels}</b>`);
+    $('tw-title').innerHTML = `${PN(e.prov)} 봉기`;
+    $('tw-att').innerHTML = `<b style="color:#cfc6b4">봉기군</b><div class="cubes">${cube(G).repeat(e.rebels)}</div><span>${e.cause === 'winter' ? '군량 부족' : '재징세'} ${e.rebels}</span>`;
+    $('tw-def').innerHTML = `<b class="c${p}" style="color:var(--c)">${CL[p]}${e.drawn.bonus ? ' 🏯' : ''}</b><div class="cubes">${cube(p).repeat(e.m)}</div><span>수비 ${e.m}${e.drawn.bonus ? ' · 성 +2' : ''}</span>`;
+    const inside = (w) => { $('tw-inside').innerHTML = w.map((c) => cube(c)).join(''); };
+    inside(s.well); $('tw-tray').innerHTML = ''; $('tw-result').innerHTML = `탑 속에 이미 <b>${s.well.length}</b>개`;
+    $('tower').hidden = false;
+    await wait(500); if (my !== token) return;
+    sfx('tower-in');
+    const drop = $('tw-drop'), ins = [...Array(e.m).fill(p), ...Array(e.rebels).fill(G)];
+    for (const c of ins) { const d = document.createElement('i'); d.className = `cube c${c}`; drop.appendChild(d); setTimeout(() => d.remove(), 600); await wait(70); if (my !== token) return; }
+    inside(s.well.concat(ins)); await wait(450); if (my !== token) return;
+    sfx('tower-out');
+    for (const c of e.drawn.cubes) { $('tw-tray').insertAdjacentHTML('beforeend', cube(c)); await wait(100); if (my !== token) return; }
+    s.well = multisetRemove(s.well.concat(ins), e.drawn.cubes); inside(s.well);
+    $('tw-result').innerHTML = `${CL[p]} <b>${e.drawn.Dtok + e.drawn.bonus}</b> : <b>${e.drawn.R}</b> 봉기군 → ` +
+      (e.hold ? `<b>진압!</b> ${e.survivors}명 남음` : `<b>${PN(e.prov)} 잃음</b>${e.castleLost ? ' · 성 무너짐' : ''}`);
+    sfx(p === ME ? (e.hold ? 'win-battle' : 'lose-battle') : 'battle');
+    if (e.hold) s.troops[e.prov] = e.survivors;
+    else { s.owner[e.prov] = null; s.castle[e.prov] = false; s.troops[e.prov] = e.survivors; if (s.unrest) s.unrest[e.prov] = 0; }
+    render(); await wait(1500); $('tower').hidden = true;
+    fx(e.prov, e.hold ? '진압' : '봉기 성공', 'big');
+    feedEv(p, '🔥', e.hold ? `${PN(e.prov)} 진압` : `${PN(e.prov)} 잃음`);
+    await wait(300);
   }
 
   async function showBattle(e) {
     const my = token, s = view;
     const dc = e.defender === null ? E.GRAY : e.defender, dn = e.defender === null ? '낭인' : CL[e.defender];
-    await tweenCam(fitTo([e.from, e.to], 130, 20), 350);
+    await follow(fitTo([e.from, e.to], 130, 20), 350, [e.from, e.to]);
     s.troops[e.from] -= e.n; lastProv = [e.from, e.to]; render(); sfx('march');
     sayLine(e.player, `${CL[e.player]} · 공격`, `${PN(e.to)}을(를) 쳐라! <b>${e.n}</b> 대 ${dn} <b>${e.m}</b>${e.drawn.bonus ? ' (성 +2)' : ''}`);
     await marchAnim(e.player, e.from, e.to, e.n); if (my !== token) return;
@@ -673,10 +752,26 @@
     await wait(600);
   }
 
-  function showScore(e) {
+  // 지도 위에 지방별 1위를 먼저 보여 준다(지방 중심에 가까운 구니에 표지)
+  async function showRegionWinners(e) {
+    const my = token;
+    await tweenCam(allCam(), 400); if (my !== token) return;
+    for (const r of e.regions) {
+      const ids = E.PROV.map((pv, i) => (pv.region === r.region ? i : -1)).filter((i) => i >= 0);
+      const cx = ids.reduce((a, i) => a + E.PROV[i].x, 0) / ids.length, cy = ids.reduce((a, i) => a + E.PROV[i].y, 0) / ids.length;
+      const mid = ids.slice().sort((a, b) => Math.hypot(E.PROV[a].x - cx, E.PROV[a].y - cy) - Math.hypot(E.PROV[b].x - cx, E.PROV[b].y - cy))[0];
+      ids.forEach((i) => flashProv(i));
+      fx(mid, r.tops.length ? `${E.REGIONS[r.region]} ${r.tops.map((p) => CL[p]).join('·')} +${r.bonus}` : `${E.REGIONS[r.region]} —`, 'big');
+      await wait(380); if (my !== token) return;
+    }
+    await wait(700);
+  }
+
+  async function showScore(e) {
+    await showRegionWinners(e);
     const s = view;
     const rows = e.regions.map((r) => {
-      const c = [0, 0, 0, 0]; E.PROV.forEach((pv, i) => { if (pv.region === r.region && s.owner[i] !== null) c[s.owner[i]]++; });
+      const c = SEATS.map(() => 0); E.PROV.forEach((pv, i) => { if (pv.region === r.region && s.owner[i] !== null) c[s.owner[i]]++; });
       const n = E.PROV.filter((pv) => pv.region === r.region).length;
       const bars = c.map((v, p) => (v ? `<i class="c${p}" style="width:${(v / n) * 100}%"></i>` : '')).join('');
       const win = r.tops.length ? r.tops.map((p) => `<span class="c${p}" style="color:var(--c)">${CL[p]}</span>`).join('·') + ` +${r.bonus}` : '—';
@@ -714,7 +809,8 @@
   document.querySelectorAll('#spec-bar [data-speed]').forEach((b) => b.addEventListener('click', () => {
     speed = +b.dataset.speed; document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', x === b));
   }));
-  $('spec-pause').addEventListener('click', () => { paused = !paused; $('spec-pause').textContent = paused ? '계속' : '일시정지'; });
+  $('spec-pause').addEventListener('click', () => { paused = !paused; stepping = false; $('spec-pause').textContent = paused ? '계속' : '일시정지'; $('spec-step').disabled = !paused; });
+  $('spec-step').addEventListener('click', () => { if (paused) stepping = true; });
 
   // ---------- 시작 ----------
   function reset() {
@@ -723,9 +819,9 @@
     hist = []; seasonStart = 0; $('say').hidden = true; $('detail-modal').hidden = true; $('feed').innerHTML = ''; $('lg-title').textContent = '세력 저울';
     document.querySelectorAll('#ledger .bal').forEach((b) => { b.innerHTML = ''; });
     token++; busy = false; sel = null; selCard = null; march = null; draft = []; view = null; shown = null; track = { kinds: null, open: 0, live: false };
-    lastProv = []; practice = false; spectate = false; speed = 1; paused = false; phaseLabel = '계획';
+    lastProv = []; practice = false; spectate = false; speed = 1; paused = false; stepping = false; phaseLabel = '계획';
     $('tower').hidden = true; $('flip').hidden = true; $('toast').hidden = true; $('banner').hidden = true; $('score-modal').hidden = true;
-    $('spec-pause').textContent = '일시정지';
+    $('spec-pause').textContent = '일시정지'; $('spec-step').disabled = true;
     document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', x.dataset.speed === '1'));
   }
   function newGame(weights, watch) {
@@ -770,6 +866,29 @@
   $('clan-pick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { setupState.clan = +b.dataset.c; renderSetup(); } });
   renderSetup();
 
+  // ---------- AI 성향 100판 벤치마크 ----------
+  let benchRun = null;
+  $('bench-btn').addEventListener('click', async () => {
+    if (!window.ShogunBench) return;
+    const o = setupOpts();
+    $('bench-modal').hidden = false; $('bench-body').innerHTML = ''; $('bench-prog').style.width = '0%';
+    $('bench-sub').innerHTML = `${o.players}인 · ${o.draft ? '거점 고르기' : '역사 배치'} · 기본·공격형·내정형·수비형 AI가 자리를 돌려 가며 100판`;
+    benchRun = window.ShogunBench.run({ games: 100, ...o }, (i, N) => { $('bench-prog').style.width = `${(i / N) * 100}%`; $('bench-title').textContent = `AI 성향 벤치마크 ${i}/${N}`; });
+    const r = await benchRun; benchRun = null;
+    if (!r) return;
+    const pct = (x) => `${(x * 100).toFixed(1)}%`;
+    const fair = 1 / r.players;
+    const rows = r.personas.filter((p) => p.seats).sort((a, b) => b.win / b.seats - a.win / a.seats).map((p) => {
+      const w = p.win / p.seats;
+      return `<tr><th>${p.name}</th><td><span class="bm"><i style="width:${Math.min(100, w * 100 * 2)}%"></i></span>${pct(w)}</td><td>${(p.score / p.seats).toFixed(1)}</td><td>${(p.lost / p.seats).toFixed(2)}</td><td>${(p.short / p.seats).toFixed(2)}</td></tr>`;
+    }).join('');
+    const cl = Object.entries(r.clans).map(([k, v]) => `${k} ${pct(v.win / v.seats)}`).join(' · ');
+    $('bench-title').textContent = `AI 성향 벤치마크 · ${r.games}판`;
+    $('bench-body').innerHTML = `<table class="bench"><thead><tr><th>성향</th><th>승률(공동승 나눔)</th><th>평균 점수</th><th>봉기로 잃은 구니</th><th>군량 부족</th></tr></thead><tbody>${rows}</tbody></table>` +
+      `<p class="sg-note">공평하면 승률 ${pct(fair)} · 가문별 승률: ${cl}<br>${(r.ms / 1000).toFixed(1)}초 · 같은 설정이면 결과가 늘 같아요(고정 시드)</p>`;
+  });
+  $('bench-close').addEventListener('click', () => { if (benchRun) benchRun.cancel(); benchRun = null; $('bench-modal').hidden = true; $('bench-title').textContent = 'AI 성향 벤치마크'; });
+
   // 거점 고르기(지그재그 3바퀴). 끝나면 첫 계절 사건 이벤트를 돌려준다.
   async function homeFlow() {
     const my = token;
@@ -777,6 +896,7 @@
     banner('🏯 거점 고르기 — 차례대로 구니 3곳씩', 1500);
     await wait(900); if (my !== token) return null;
     while (game.phase === 'home') {
+      boundary();
       const p = game.current, k = game.provCount(p);
       let prov;
       if (p === ME && !spectate) {

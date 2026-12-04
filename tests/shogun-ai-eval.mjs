@@ -29,7 +29,7 @@ function mulberry32(a) {
 }
 
 const snap = (g) => JSON.stringify({
-  o: g.owner, t: g.troops, c: g.castle, g: g.gold, r: g.reserve, w: g.well,
+  o: g.owner, t: g.troops, c: g.castle, u: g.unrest, g: g.gold, r: g.reserve, w: g.well,
   rd: g.round, ph: g.phase, cu: g.current, pl: g.plans, s: g.scores, x: g.isOver, wn: g.winners,
   tb: g.tiebreak, tu: g.turn, ev: g.event, bd: g.bids, ed: g.edictOf, pq: g.pickQueue,
   ko: g.kindOrder, ok: g.openKinds, z: g._rngState,
@@ -424,10 +424,61 @@ console.log('=== 안개의 다이묘 AI v3 검증 ===');
     `금0→${b0 && b0.gold}, 6R금5→${b6 && b6.gold}`);
 }
 
-// 5. [기본 AI 1(좌석 회전) + randomPlan 3] 400판 — AI 승률 >= 70% + 전 단계 합법성·불변성
+// 4g. 재징세 봉기 회피 픽스처: 불만 1 성 구니(세금 3, 봉기 위험)보다 불만 0 구니(세금 2, 안전)로 분산 징세
+{
+  const g = setPlanState(new DaimyoGame({ seed: 110, events: false }), [1, 2, 3, 0], null);
+  g.round = 2;
+  g.current = 0;
+  g.gold[0] = 0;
+  const [owari, mino, mikawa] = HOME[0];
+  g.troops = Array(PROV.length).fill(5);
+  g.troops[owari] = 2; g.castle[owari] = true; g.unrest[owari] = 1;
+  g.troops[mino] = 2; g.castle[mino] = false; g.unrest[mino] = 1;
+  g.troops[mikawa] = 2; g.castle[mikawa] = false; g.unrest[mikawa] = 0;
+  g.well = Array(7).fill(GRAY);
+  const before = snap(g);
+  const m = AI.choose(g, mulberry32(10));
+  const errs = g.planErrors(0, m.orders);
+  const taxOrd = m && m.type === 'plan' ? m.orders.find((o) => o.kind === 'tax') : null;
+  check('불만/봉기 픽스처: 불만 1 성 구니 대신 불만 0 구니로 분산 징세',
+    errs.length === 0 && taxOrd && g.unrest[taxOrd.prov] === 0 && snap(g) === before, moveKey(m));
+}
+
+// 4h. 겨울 군량 대비 픽스처: 6R 불만 1·약병력 구니만 있을 때 겨울 군량 금을 축성/입찰로 날리지 않음
+{
+  const gP = setPlanState(new DaimyoGame({ seed: 111, events: false }), [1, 2, 3, 0], null);
+  gP.round = 6;
+  gP.current = 0;
+  gP.gold[0] = 3; // 구니 4곳 → 군량 2. 축성(3금)하면 0금 → 겨울 봉기 2곳
+  gP.troops = Array(PROV.length).fill(6);
+  const my4 = HOME[0].concat([provId('이세')]);
+  for (const p of my4) { gP.owner[p] = 0; gP.troops[p] = 2; gP.castle[p] = false; gP.unrest[p] = 1; }
+  gP.well = Array(7).fill(GRAY);
+  const mP = AI.choose(gP, mulberry32(11));
+  const noSuicideBuild = mP && mP.type === 'plan' && gP.planErrors(0, mP.orders).length === 0
+    && !mP.orders.some((o) => o.kind === 'build');
+
+  const gB = new DaimyoGame({ seed: 112, events: false });
+  gB.round = 6;
+  gB.current = 0;
+  gB.gold = [3, 4, 4, 4]; // 구니 6곳 → 군량 3. 불만 1 구니뿐이라 1금만 걸어도 겨울 부족
+  gB.troops = Array(PROV.length).fill(6);
+  const my6 = HOME[0].concat([provId('이세'), provId('오미'), provId('도토미')]);
+  for (const p of my6) { gB.owner[p] = 0; gB.troops[p] = 2; gB.castle[p] = false; gB.unrest[p] = 1; }
+  gB.well = Array(7).fill(GRAY);
+  const mB = AI.choose(gB, mulberry32(12));
+  const keepsUpkeepBid = mB && mB.type === 'bid' && mB.gold === 0;
+  check('겨울 군량 픽스처: 6R 군량 부족 유발 축성 회피 및 군량 금 보존 입찰(0금)',
+    noSuicideBuild && keepsUpkeepBid, `planBuild=${!noSuicideBuild}, bid=${mB && mB.gold}`);
+}
+
+// 5. [기본 AI 1(좌석 회전) + randomPlan 3] 400판 — AI 승률 >= 92% + 전 단계 합법성·불변성 + 봉기/군량 통계
 const GAMES = 400;
 let aiAnyWins1v3 = 0, aiSoloWins1v3 = 0, aiFracWins1v3 = 0;
 let aiScore1v3 = 0, randScore1v3 = 0;
+let aiTaxUpLost1v3 = 0, randTaxUpLost1v3 = 0;
+let aiWinterShort1v3 = 0, randWinterShort1v3 = 0;
+let aiWinterUpLost1v3 = 0, randWinterUpLost1v3 = 0;
 let illegal = 0, mutated = 0, movesChecked = 0;
 const t0 = Date.now();
 
@@ -457,7 +508,22 @@ for (let s = 0; s < GAMES; s++) {
         move = fallbackMove(g);
       }
     }
-    g.play(move);
+    const ev = g.play(move);
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      if (e.type === 'uprising' && !e.hold) {
+        if (e.cause === 'tax') {
+          if (e.player === aiSeat) aiTaxUpLost1v3++;
+          else randTaxUpLost1v3++;
+        } else if (e.cause === 'winter') {
+          if (e.player === aiSeat) aiWinterUpLost1v3++;
+          else randWinterUpLost1v3++;
+        }
+      } else if (e.type === 'upkeep' && e.short > 0) {
+        if (e.player === aiSeat) aiWinterShort1v3 += e.short;
+        else randWinterShort1v3 += e.short;
+      }
+    }
   }
   if (g.winners.includes(aiSeat)) {
     aiAnyWins1v3++;
@@ -470,11 +536,24 @@ for (let s = 0; s < GAMES; s++) {
 const elapsed1AI = Date.now() - t0;
 const aiWinRate1v3 = aiAnyWins1v3 / GAMES;
 const aiFracRate1v3 = aiFracWins1v3 / GAMES;
+const aiAvgTaxUpLost = aiTaxUpLost1v3 / GAMES;
+const randAvgTaxUpLost = randTaxUpLost1v3 / (GAMES * 3);
+const aiAvgWinterShort = aiWinterShort1v3 / GAMES;
+const randAvgWinterShort = randWinterShort1v3 / (GAMES * 3);
+const aiAvgWinterUpLost = aiWinterUpLost1v3 / GAMES;
+const randAvgWinterUpLost = randWinterUpLost1v3 / (GAMES * 3);
 
 check('전 단계(bid·pick·plan) 합법 수만 선택 (AI · randomPlan 전원)', illegal === 0, `${movesChecked}회 검사, 불법 ${illegal}건`);
 check('game 상태 불변 (변이 없음)', mutated === 0, `변이 ${mutated}건`);
 check(`[기본 AI 1 + 랜덤 3] 기본 AI 승률(공동승 포함) >= 92% (${GAMES}판, 좌석 회전)`, aiWinRate1v3 >= 0.92,
   `AI ${(aiWinRate1v3 * 100).toFixed(2)}% (단독 ${aiSoloWins1v3}, 공동포함 ${aiAnyWins1v3}, 지분 ${(aiFracRate1v3 * 100).toFixed(2)}% | 평균 점수 AI ${(aiScore1v3 / GAMES).toFixed(2)} vs 랜덤 ${(randScore1v3 / GAMES).toFixed(2)}, ${elapsed1AI}ms)`);
+console.log(`  ℹ [봉기·군량 통계, 1AI vs 3랜덤 ${GAMES}판, 판당 1인 평균] 재징세 봉기 상실: AI ${aiAvgTaxUpLost.toFixed(3)}구니 vs 랜덤 ${randAvgTaxUpLost.toFixed(3)}구니 | 겨울 군량 부족: AI ${aiAvgWinterShort.toFixed(3)}금 vs 랜덤 ${randAvgWinterShort.toFixed(3)}금 (겨울 봉기 상실: AI ${aiAvgWinterUpLost.toFixed(3)} vs 랜덤 ${randAvgWinterUpLost.toFixed(3)}구니)`);
+check(`[기본 AI 1 + 랜덤 3] 겨울 군량 부족(금/판) AI < 랜덤 (${GAMES}판)`,
+  aiAvgWinterShort < randAvgWinterShort,
+  `AI ${aiAvgWinterShort.toFixed(3)}금/판 vs 랜덤 ${randAvgWinterShort.toFixed(3)}금/판`);
+check(`[기본 AI 1 + 랜덤 3] 재징세 봉기 상실(구니/판) AI < 랜덤 (${GAMES}판)`,
+  aiAvgTaxUpLost < randAvgTaxUpLost,
+  `AI ${aiAvgTaxUpLost.toFixed(3)}구니/판 vs 랜덤 ${randAvgTaxUpLost.toFixed(3)}구니/판`);
 
 // 6. [randomPlan 1(좌석 회전) + 기본 AI 3] 400판 — 랜덤 승률 <= 10%
 let randAnyWins1v3 = 0, randFracWins1v3 = 0;
@@ -520,6 +599,7 @@ const edictForced = [0, 0, 0, 0];    // 4순위 자동 배정 횟수
 const edictHolderWinShare = [0, 0, 0, 0]; // 해당 칙령 보유 가문의 최종 지분 승률 합
 const edictHolderGames = [0, 0, 0, 0];    // 표본 수 (= GAMES * 6)
 let totalSeasons = 0;
+let ai4TaxUpLost = 0, ai4WinterShort = 0, ai4WinterUpLost = 0;
 
 const t2 = Date.now();
 
@@ -559,6 +639,11 @@ for (let s = 0; s < GAMES; s++) {
         for (let p = 0; p < 4; p++) holder[g.edictOf[p]] = p;
         seasonHolders.push(holder);
         totalSeasons++;
+      } else if (e.type === 'uprising' && !e.hold) {
+        if (e.cause === 'tax') ai4TaxUpLost++;
+        else if (e.cause === 'winter') ai4WinterUpLost++;
+      } else if (e.type === 'upkeep' && e.short > 0) {
+        ai4WinterShort += e.short;
       }
     }
   }
@@ -602,6 +687,7 @@ console.log(`  ℹ [공매 입찰] 평균 입찰 금: ${avgBid.toFixed(2)}금 (�
 console.log(`  ℹ [칙령 1순위 선점률] ${EDICTS4.map((e, k) => `${e.name} ${(edictFirstRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
 console.log(`  ℹ [칙령 자발 선택(1~3순위) 비율] ${EDICTS4.map((e, k) => `${e.name} ${(edictVolRates[k] * 100).toFixed(1)}% (강제배정 ${(edictForced[k] / Math.max(1, totalSeasons) * 100).toFixed(1)}%)`).join(' / ')}`);
 console.log(`  ℹ [칙령 보유자 지분 승률 (기준 25%)] ${EDICTS4.map((e, k) => `${e.name} ${(edictWinRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
+console.log(`  ℹ [기본 AI 4명, ${GAMES}판, 판당 1인 평균] 재징세 봉기 상실: ${(ai4TaxUpLost / (GAMES * 4)).toFixed(3)}구니 · 겨울 군량 부족: ${(ai4WinterShort / (GAMES * 4)).toFixed(3)}금 · 겨울 봉기 상실: ${(ai4WinterUpLost / (GAMES * 4)).toFixed(3)}구니`);
 
 if (seatImbalance) {
   const outSeats = seatFracRates

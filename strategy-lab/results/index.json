@@ -105,18 +105,6 @@
       "createdAt": "2026-12-04T01:39:13.046Z"
     }
   },
-  "shogun": {
-    "base": {
-      "winRate": 0.627,
-      "ci95": [
-        0.5966,
-        0.6564
-      ],
-      "verdict": "improved",
-      "games": 1000,
-      "createdAt": "2026-12-04T17:42:09.084Z"
-    }
-  },
   "dune": {
     "base": {
       "winRate": 0.7178,
@@ -253,6 +241,18 @@
       "verdict": "improved",
       "games": 800,
       "createdAt": "2026-12-03T18:45:47.915Z"
+    }
+  },
+  "shogun": {
+    "base": {
+      "winRate": 0.628,
+      "ci95": [
+        0.5976,
+        0.6574
+      ],
+      "verdict": "improved",
+      "games": 1000,
+      "createdAt": "2026-12-04T18:56:02.466Z"
     }
   },
   "star": {
