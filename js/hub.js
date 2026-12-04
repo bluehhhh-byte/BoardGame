@@ -56,7 +56,7 @@
       details: 'Space Cowboys 공식 규칙 90장 카드 및 10개 귀족 타일을 완비하였으며, 4종 성향(귀족러시, 3티어엔진, 스피드바이어, 카드예약견제) AI와 1,000판 시뮬레이션을 통과했습니다.'
     },
     'modern-art': {
-      title: '모던아트 (Modern Art) 15초 룰북',
+      title: '모던 아트 (Modern Art) 15초 룰북',
       playUrl: 'modern-art/',
       tutUrl: 'modern-art/?tutorial=1',
       highlights: [
@@ -120,7 +120,7 @@
       details: 'Michael Kiesling 공식 규칙(2017, Plan B Games) 기준. 2~4인(상대 AI). 변형 규칙 3종(공방 예보·예비 칸·자유 벽)과 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 9종과 1,000판 시뮬레이션을 통과했습니다.'
     },
     'rose-king': {
-      title: '장미전쟁 (The Rose King) 15초 룰북',
+      title: '더 로즈 킹 (The Rose King) 15초 룰북',
       playUrl: 'rose-king/',
       tutUrl: 'rose-king/?tutorial=1',
       highlights: [
@@ -132,7 +132,7 @@
       details: 'Dirk Henn 공식 규칙(Kosmos) 기준 9×9 판, 장미 52개, 카드 24장. 변형 규칙 2종(영지 지형·전령 시장)과 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 8종과 1,000판 시뮬레이션을 통과했습니다.'
         },
     'lantern': {
-      title: '등롱 잇기 (Lantern Lines) 15초 룰북',
+      title: '랜턴 라인즈 (Lantern Lines) 15초 룰북',
       playUrl: 'lantern/',
       tutUrl: 'lantern/?tutorial=1',
       highlights: [
@@ -144,7 +144,7 @@
       details: '살바엔 보드게임 스위트 독자 게임(줄잇기·덮기 계열). 37칸 육각 호수, 1~9 카드 각 2장. 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 33종과 1,500판 시뮬레이션을 통과했습니다.'
         },
     'koi': {
-      title: '물빛 정원 (Koi Garden) 15초 룰북',
+      title: '코이 가든 (Koi Garden) 15초 룰북',
       playUrl: 'koi/',
       tutUrl: 'koi/?tutorial=1',
       highlights: [
@@ -156,7 +156,7 @@
       details: '살바엔 보드게임 스위트 독자 게임(색 연쇄 추격 계열). 판마다 바뀌는 7×7 색 배치와 연꽃 2칸. 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 33종과 2,000판 시뮬레이션을 통과했습니다.'
         },
     'isle': {
-      title: '군도 쟁탈 (Isle Claim) 15초 룰북',
+      title: '아일 클레임 (Isle Claim) 15초 룰북',
       playUrl: 'isle/',
       tutUrl: 'isle/?tutorial=1',
       highlights: [
@@ -168,7 +168,7 @@
       details: '살바엔 보드게임 스위트 독자 게임(국경 다수결 계열). 4×4 섬, 해협 40칸, 깃발 1~6 각자 20개. 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 33종과 1,500판 시뮬레이션을 통과했습니다.'
     },
     'star': {
-      title: '별빛 공방 (Starforge) 15초 룰북',
+      title: '스타포지 (Starforge) 15초 룰북',
       playUrl: 'star/',
       tutUrl: 'star/?tutorial=1',
       highlights: [
@@ -180,7 +180,7 @@
       details: '살바엔 보드게임 스위트 독자 게임(엔진빌딩 계열). 설계도 55장, 중력 낙하 광맥, 별가루와 능력 설계도. 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 51종과 800판 시뮬레이션, AI끼리 선공 승률 50.2%를 확인했습니다.'
     },
     'garden': {
-      title: '정원사의 시간 (Garden Time) 15초 룰북',
+      title: '가든 타임 (Garden Time) 15초 룰북',
       playUrl: 'garden/',
       tutUrl: 'garden/?tutorial=1',
       highlights: [
@@ -192,7 +192,7 @@
       details: '살바엔 보드게임 스위트 독자 게임(폴리오미노 계열). 조각 24종, 판마다 바뀌는 바위 3개, 수확·새싹 화분·꽃길 보너스. 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 70종과 300판 시뮬레이션을 통과했습니다.'
     },
     'cactus': {
-      title: '선인장 선반 (Cactus Shelf) 15초 룰북',
+      title: '캑터스 셸프 (Cactus Shelf) 15초 룰북',
       playUrl: 'cactus/',
       tutUrl: 'cactus/?tutorial=1',
       highlights: [
@@ -204,7 +204,7 @@
       details: '살바엔 보드게임 스위트 독자 게임(동시 공개 카드 계열). 카드 1~80, 선반 3줄·4장 한도, 가시 점수표와 꼬리 잇기 진주. 나 + AI 상인 3명, 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 47종과 400판 시뮬레이션을 통과했습니다.'
     },
     'tide': {
-      title: '밀물 썰물 (Tide Keepers) 15초 룰북',
+      title: '타이드 키퍼즈 (Tide Keepers) 15초 룰북',
       playUrl: 'tide/',
       tutUrl: 'tide/?tutorial=1',
       highlights: [
@@ -274,6 +274,18 @@
         '🔔 <strong>4. 점수</strong>: 덱이 빌 때마다 장악한 마을 값(구름봉 3, 나머지 1) × 1·2·3. 세 번째가 끝. 나중에 두는 AI는 바깥 다리 1개를 놓고 시작.'
       ],
       details: '살바엔 보드게임 스위트 독자 게임(장소 카드·다리 과반 장악 계열). 산마을 8곳·다리 자리 14곳, 나 vs AI 산지기, 🧠 전략 연구소(AI 자기대국 학습)를 갖췄습니다. 규칙 검증 44종과 300판 시뮬레이션을 통과했습니다.'
+    },
+    'shogun': {
+      title: '쇼군 (Shogun, 2006) 15초 룰북',
+      playUrl: 'shogun/',
+      tutUrl: 'shogun/?tutorial=1',
+      highlights: [
+        '🗓️ <strong>1. 동시 행동 계획</strong>: 10개 행동 순서는 앞 5장만 공개! 보유 지방을 1지방 1행동으로 배정하고 턴 순서 입찰액을 정하세요.',
+        '🗼 <strong>2. 큐브 타워 전투</strong>: 전투·반란 병력을 모두 타워에 던집니다. 타워 안에 걸린 큐브가 다음 전투에 쏟아지는 극적인 변동!',
+        '🌾 <strong>3. 징발과 반란</strong>: 쌀·세금을 징발하면 반란 표지가 쌓이고, 2개 이상이면 농민 반란 전투가 터집니다.',
+        '❄️ <strong>4. 겨울 결산 (2년)</strong>: 보유 지방 수만큼 쌀이 필요하며, 지방(1)·건물(1)·지역별 다수결(성3·사찰2·극장1, 동률 -1)로 승점을 합산합니다.'
+      ],
+      details: 'Dirk Henn의 명작 Shogun(2006)을 모바일 세로 화면 중심으로 구현했습니다. 3~5인 지원(해/달 양면 보드, 3인 시 8개 지방 제외), 비밀 행동 계획, 턴 순서 입찰, 큐브 타워 전투, 16종 규칙 검증 및 200판 결정론 시뮬레이션을 통과했습니다.'
     },
     'daimyo': {
       title: '안개의 다이묘 (Daimyo of Mist) 15초 룰북',

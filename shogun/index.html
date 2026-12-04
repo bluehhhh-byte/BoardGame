@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2b2a3a">
   <title>쇼군 · BoardGame Suite</title>
+  <link rel="stylesheet" href="../css/tutorial.css">
   <link rel="stylesheet" href="css/style.css?v=20261204-s1">
 </head>
 <body>
@@ -41,7 +42,10 @@
       <button class="btn primary" type="button" data-act="start">게임 시작</button>
       <button class="btn" type="button" data-act="resume" id="resume-btn" hidden>이어하기</button>
     </div>
-    <button class="btn" type="button" data-act="rules">룰북 · 튜토리얼</button>
+    <div class="row">
+      <button class="btn tutorial-launch" type="button">🎓 인터랙티브 튜토리얼</button>
+      <button class="btn" type="button" data-act="rules">룰북 보기</button>
+    </div>
   </section>
 
   <section id="game" hidden>
@@ -70,5 +74,7 @@
 <script src="js/ai.js?v=20261204-s1"></script>
 <script src="js/audio.js?v=20261204-s1"></script>
 <script src="js/ui.js?v=20261204-s1"></script>
+<script src="../js/tutorial.js?v=20261204-s1"></script>
+<script src="js/tutorial-shogun.js?v=20261204-s1"></script>
 </body>
 </html>
