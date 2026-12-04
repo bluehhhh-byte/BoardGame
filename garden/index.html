@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#395333">
+  <title>정원사의 시간 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-g4">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr">
+    <a href="../" class="icon-btn home" aria-label="허브로">⌂</a><h1 class="brand">정원사의 시간</h1>
+    <div class="hdr-r"><button class="icon-btn" id="music-btn" type="button" aria-label="배경음 켜기/끄기" aria-pressed="true">♫</button><button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기/끄기" aria-pressed="true">♬</button><button class="icon-btn" id="rules-btn" type="button" aria-label="규칙">?</button><button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button></div>
+  </header>
+  <section class="side opp" id="opp-side" aria-label="저녁 정원 상대">
+    <div class="side-head"><span class="who">저녁 정원 · <span id="ai-label">AI</span></span><span class="metrics">씨앗 <b id="opp-seeds">5</b> · 꽃 <b id="opp-blooms">0</b> · 빈칸 <b id="opp-empty">61</b> <span id="opp-bonus" class="bonus">꽃길 +5</span></span></div>
+    <div id="opp-mini" aria-label="상대 정원 미리보기"></div>
+  </section>
+  <section id="track" aria-label="시간 트랙 0에서 40"></section>
+  <section class="choices-wrap" aria-label="고를 수 있는 화단 조각"><div id="ring"></div><span id="ring-left">남은 24</span></section>
+  <section class="garden-wrap" aria-label="내 8 곱하기 8 정원"><div id="garden" role="grid" aria-label="내 정원"></div></section>
+  <div id="status" class="status" role="status" aria-live="polite">화단 조각을 골라 정원을 채워 보세요.</div>
+  <section class="side me" id="my-side" aria-label="아침 정원 나">
+    <div class="side-head"><span class="who">아침 정원 · 나</span><span class="metrics">씨앗 <b id="my-seeds">5</b> · 꽃 <b id="my-blooms">0</b> · 빈칸 <b id="my-empty">61</b> · 점수 <b id="my-score">-117</b> <span id="my-bonus" class="bonus">꽃길 +5</span></span></div>
+  </section>
+  <div class="actions"><button id="rot-btn" type="button">↻ 회전</button><button id="flip-btn" type="button">⇋ 뒤집기</button><button id="place-btn" type="button">🌱 심기</button><button id="rest-btn" type="button">⏳ 쉬기</button></div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-card"><p class="eyebrow">한 철 동안 가꾸는 두 정원</p><h2 id="start-title">정원사의 시간</h2><img class="hero-art" src="../assets/garden/hub-card.webp" alt="아침과 저녁빛을 받은 두 정원과 화단 조각"><p class="lead">화단을 골라 정원을 채우고, 꽃을 피우며 씨앗을 모으세요. 빈칸을 줄이고 꽃길을 먼저 완성해 보세요.</p><div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">정원 가꾸기</button><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button></div></div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden><div class="modal-card"><p class="eyebrow">정원의 승자</p><h2 id="end-title"></h2><p id="end-reason" class="hint"></p><table id="result-table" class="result"></table><button class="cta wide" id="again-btn" type="button">다시 시작</button></div></div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden><div class="modal-card rules"><p class="eyebrow">게임 안내</p><h2 id="rules-title">정원사의 시간 규칙</h2><ol>
+  <li><b>뒤에 있는 정원사가 차례를 가져요.</b> 시간이 같으면 방금 움직인 사람이 먼저 둡니다. 새싹 화분을 얻으면 화분을 놓는 동안 차례가 이어져요.</li>
+  <li><b>화단 사기:</b> 정원사 말 앞의 조각 3개 중 하나를 골라 씨앗을 내고, 회전하거나 뒤집어 빈칸에 놓아요. 바위나 이미 심은 화단과 겹칠 수 없어요. 조각의 시간만큼 앞으로 가고, 조각은 링에서 빠집니다.</li>
+  <li><b>쉬기:</b> 상대 말 바로 앞까지 움직이고, 이동한 칸마다 씨앗 1개를 받아요. 시간은 40을 넘지 않습니다.</li>
+  <li><b>수확과 새싹:</b> 5칸마다 지나거나 멈추면 피운 꽃 수만큼 씨앗을 얻어요. 12, 18, 24, 30, 36칸을 먼저 지나면 새싹 화분을 받아 빈칸에 놓습니다. 빈칸이 없으면 놓지 못해요.</li>
+  <li><b>꽃길과 점수:</b> 가로줄 3개를 먼저 가득 채우면 꽃길 +5점을 얻어요(바위도 찬 칸으로 셉니다). 끝나면 씨앗 − 빈칸×2 + 꽃길 보너스로 겨룹니다. 동점이면 40에 먼저 닿은 쪽이 이겨요.</li>
+</ol><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button></div></div>
+<script src="js/engine.js?v=20261204-g4"></script><script src="js/ai.js?v=20261204-g4"></script><script src="js/audio-core.js?v=20261204-g4"></script><script src="js/audio.js?v=20261204-g4"></script><script src="../js/strategy-lab-ui.js?v=20261204-g4"></script><script src="js/ui.js?v=20261204-g4"></script><script src="../js/tutorial.js?v=20261204-g4"></script><script src="js/tutorial-garden.js?v=20261204-g4"></script>
+</body></html>

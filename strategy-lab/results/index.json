@@ -81,6 +81,18 @@
       "createdAt": "2026-12-03T18:50:42.187Z"
     }
   },
+  "garden": {
+    "base": {
+      "winRate": 0.6535,
+      "ci95": [
+        0.6324,
+        0.674
+      ],
+      "verdict": "improved",
+      "games": 2000,
+      "createdAt": "2026-12-04T01:17:18.810Z"
+    }
+  },
   "isle": {
     "base": {
       "winRate": 0.7495,

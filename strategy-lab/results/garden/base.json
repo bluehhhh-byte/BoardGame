@@ -1,0 +1,528 @@
+{
+  "game": "garden",
+  "gameName": "정원사의 시간",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 22,
+    "pop": 20,
+    "seedsPerGen": 45,
+    "holdoutPairs": 1000,
+    "seed": 1,
+    "trained": [
+      "cellW",
+      "bloomW",
+      "timeCostW",
+      "extraTurnW",
+      "patchRaceW",
+      "restBiasW",
+      "liquidityW",
+      "bonusRaceW",
+      "fitCompactW",
+      "holeAvoidW",
+      "denyW"
+    ]
+  },
+  "baseline": {
+    "cellW": 2.05,
+    "bloomW": 1.4,
+    "timeCostW": 1.65,
+    "extraTurnW": 1.6,
+    "patchRaceW": 4,
+    "restBiasW": -0.3,
+    "liquidityW": 0.7,
+    "bonusRaceW": 3.2,
+    "fitCompactW": 1.15,
+    "holeAvoidW": 2.8,
+    "denyW": 0.55
+  },
+  "learned": {
+    "cellW": 0.849,
+    "bloomW": 1.484,
+    "timeCostW": 2.274,
+    "extraTurnW": 0.718,
+    "patchRaceW": 4.407,
+    "restBiasW": 2.317,
+    "liquidityW": 1.023,
+    "bonusRaceW": 3.031,
+    "fitCompactW": 1.381,
+    "holeAvoidW": 1.051,
+    "denyW": 0.911
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5335,
+      "meanFit": 0.4691,
+      "bestVsBase": 0.5333,
+      "weights": {
+        "cellW": 1.925,
+        "bloomW": 1.49,
+        "timeCostW": 1.84,
+        "extraTurnW": 2.396,
+        "patchRaceW": 4.015,
+        "restBiasW": -1.233,
+        "liquidityW": 0.678,
+        "bonusRaceW": 3.539,
+        "fitCompactW": 1.072,
+        "holeAvoidW": 2.796,
+        "denyW": 0.504
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5781,
+      "meanFit": 0.5065,
+      "bestVsBase": 0.5778,
+      "weights": {
+        "cellW": 1.83,
+        "bloomW": 1.547,
+        "timeCostW": 1.964,
+        "extraTurnW": 2.319,
+        "patchRaceW": 4.765,
+        "restBiasW": -1.571,
+        "liquidityW": 0.569,
+        "bonusRaceW": 3.1,
+        "fitCompactW": 1.294,
+        "holeAvoidW": 2.178,
+        "denyW": 0.749
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.5813,
+      "meanFit": 0.5173,
+      "bestVsBase": 0.6,
+      "weights": {
+        "cellW": 1.71,
+        "bloomW": 1.48,
+        "timeCostW": 2.082,
+        "extraTurnW": 2.244,
+        "patchRaceW": 4.625,
+        "restBiasW": -0.616,
+        "liquidityW": 0.817,
+        "bonusRaceW": 2.853,
+        "fitCompactW": 1.286,
+        "holeAvoidW": 1.803,
+        "denyW": 0.728
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.6427,
+      "meanFit": 0.529,
+      "bestVsBase": 0.6556,
+      "weights": {
+        "cellW": 1.341,
+        "bloomW": 1.559,
+        "timeCostW": 2.184,
+        "extraTurnW": 2.375,
+        "patchRaceW": 4.002,
+        "restBiasW": 0.142,
+        "liquidityW": 0.856,
+        "bonusRaceW": 3.069,
+        "fitCompactW": 1.238,
+        "holeAvoidW": 1.741,
+        "denyW": 0.868
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.59,
+      "meanFit": 0.5086,
+      "bestVsBase": 0.5778,
+      "weights": {
+        "cellW": 1.12,
+        "bloomW": 1.547,
+        "timeCostW": 2.223,
+        "extraTurnW": 1.943,
+        "patchRaceW": 4.186,
+        "restBiasW": 0.3,
+        "liquidityW": 0.969,
+        "bonusRaceW": 3.113,
+        "fitCompactW": 1.284,
+        "holeAvoidW": 1.841,
+        "denyW": 0.865
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.6049,
+      "meanFit": 0.5376,
+      "bestVsBase": 0.6111,
+      "weights": {
+        "cellW": 0.919,
+        "bloomW": 1.493,
+        "timeCostW": 2.194,
+        "extraTurnW": 1.818,
+        "patchRaceW": 4.314,
+        "restBiasW": 0.278,
+        "liquidityW": 0.955,
+        "bonusRaceW": 3.13,
+        "fitCompactW": 1.255,
+        "holeAvoidW": 1.747,
+        "denyW": 0.917
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.6358,
+      "meanFit": 0.561,
+      "bestVsBase": 0.7,
+      "weights": {
+        "cellW": 0.899,
+        "bloomW": 1.519,
+        "timeCostW": 2.199,
+        "extraTurnW": 1.574,
+        "patchRaceW": 4.362,
+        "restBiasW": 0.563,
+        "liquidityW": 0.948,
+        "bonusRaceW": 3.108,
+        "fitCompactW": 1.277,
+        "holeAvoidW": 1.72,
+        "denyW": 0.901
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.6062,
+      "meanFit": 0.547,
+      "bestVsBase": 0.6222,
+      "weights": {
+        "cellW": 0.868,
+        "bloomW": 1.522,
+        "timeCostW": 2.222,
+        "extraTurnW": 1.599,
+        "patchRaceW": 4.352,
+        "restBiasW": 0.88,
+        "liquidityW": 0.994,
+        "bonusRaceW": 3.18,
+        "fitCompactW": 1.25,
+        "holeAvoidW": 1.631,
+        "denyW": 0.912
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.606,
+      "meanFit": 0.5693,
+      "bestVsBase": 0.6333,
+      "weights": {
+        "cellW": 0.862,
+        "bloomW": 1.527,
+        "timeCostW": 2.202,
+        "extraTurnW": 1.388,
+        "patchRaceW": 4.33,
+        "restBiasW": 1.045,
+        "liquidityW": 0.991,
+        "bonusRaceW": 3.158,
+        "fitCompactW": 1.337,
+        "holeAvoidW": 1.522,
+        "denyW": 0.903
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.6167,
+      "meanFit": 0.5493,
+      "bestVsBase": 0.6444,
+      "weights": {
+        "cellW": 0.856,
+        "bloomW": 1.542,
+        "timeCostW": 2.174,
+        "extraTurnW": 1.202,
+        "patchRaceW": 4.319,
+        "restBiasW": 0.987,
+        "liquidityW": 0.97,
+        "bonusRaceW": 3.067,
+        "fitCompactW": 1.369,
+        "holeAvoidW": 1.418,
+        "denyW": 0.929
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6108,
+      "meanFit": 0.5695,
+      "bestVsBase": 0.6889,
+      "weights": {
+        "cellW": 0.869,
+        "bloomW": 1.538,
+        "timeCostW": 2.183,
+        "extraTurnW": 1.17,
+        "patchRaceW": 4.333,
+        "restBiasW": 0.981,
+        "liquidityW": 1.022,
+        "bonusRaceW": 3.036,
+        "fitCompactW": 1.341,
+        "holeAvoidW": 1.254,
+        "denyW": 0.935
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.6307,
+      "meanFit": 0.5397,
+      "bestVsBase": 0.6889,
+      "weights": {
+        "cellW": 0.855,
+        "bloomW": 1.535,
+        "timeCostW": 2.189,
+        "extraTurnW": 1.066,
+        "patchRaceW": 4.293,
+        "restBiasW": 1.389,
+        "liquidityW": 1.012,
+        "bonusRaceW": 2.913,
+        "fitCompactW": 1.349,
+        "holeAvoidW": 1.257,
+        "denyW": 0.948
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.6189,
+      "meanFit": 0.5913,
+      "bestVsBase": 0.6889,
+      "weights": {
+        "cellW": 0.841,
+        "bloomW": 1.528,
+        "timeCostW": 2.22,
+        "extraTurnW": 0.968,
+        "patchRaceW": 4.31,
+        "restBiasW": 1.52,
+        "liquidityW": 1.036,
+        "bonusRaceW": 2.901,
+        "fitCompactW": 1.34,
+        "holeAvoidW": 1.204,
+        "denyW": 0.931
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.6049,
+      "meanFit": 0.5734,
+      "bestVsBase": 0.6556,
+      "weights": {
+        "cellW": 0.845,
+        "bloomW": 1.532,
+        "timeCostW": 2.227,
+        "extraTurnW": 0.851,
+        "patchRaceW": 4.388,
+        "restBiasW": 1.704,
+        "liquidityW": 1.02,
+        "bonusRaceW": 2.958,
+        "fitCompactW": 1.33,
+        "holeAvoidW": 1.083,
+        "denyW": 0.931
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.6041,
+      "meanFit": 0.5809,
+      "bestVsBase": 0.6778,
+      "weights": {
+        "cellW": 0.847,
+        "bloomW": 1.521,
+        "timeCostW": 2.203,
+        "extraTurnW": 0.779,
+        "patchRaceW": 4.414,
+        "restBiasW": 2.017,
+        "liquidityW": 1.01,
+        "bonusRaceW": 2.954,
+        "fitCompactW": 1.362,
+        "holeAvoidW": 1.073,
+        "denyW": 0.909
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.612,
+      "meanFit": 0.5596,
+      "bestVsBase": 0.6778,
+      "weights": {
+        "cellW": 0.846,
+        "bloomW": 1.52,
+        "timeCostW": 2.219,
+        "extraTurnW": 0.651,
+        "patchRaceW": 4.342,
+        "restBiasW": 2.059,
+        "liquidityW": 1.035,
+        "bonusRaceW": 2.923,
+        "fitCompactW": 1.369,
+        "holeAvoidW": 1.148,
+        "denyW": 0.888
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.5773,
+      "meanFit": 0.5449,
+      "bestVsBase": 0.6,
+      "weights": {
+        "cellW": 0.863,
+        "bloomW": 1.515,
+        "timeCostW": 2.197,
+        "extraTurnW": 0.759,
+        "patchRaceW": 4.425,
+        "restBiasW": 2.032,
+        "liquidityW": 1.048,
+        "bonusRaceW": 3.023,
+        "fitCompactW": 1.35,
+        "holeAvoidW": 1.11,
+        "denyW": 0.877
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.6179,
+      "meanFit": 0.5921,
+      "bestVsBase": 0.7,
+      "weights": {
+        "cellW": 0.851,
+        "bloomW": 1.507,
+        "timeCostW": 2.213,
+        "extraTurnW": 0.682,
+        "patchRaceW": 4.465,
+        "restBiasW": 2.146,
+        "liquidityW": 1.033,
+        "bonusRaceW": 2.984,
+        "fitCompactW": 1.35,
+        "holeAvoidW": 1.093,
+        "denyW": 0.886
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.628,
+      "meanFit": 0.5877,
+      "bestVsBase": 0.7222,
+      "weights": {
+        "cellW": 0.883,
+        "bloomW": 1.504,
+        "timeCostW": 2.269,
+        "extraTurnW": 0.65,
+        "patchRaceW": 4.451,
+        "restBiasW": 2.105,
+        "liquidityW": 1.014,
+        "bonusRaceW": 2.946,
+        "fitCompactW": 1.375,
+        "holeAvoidW": 1.036,
+        "denyW": 0.887
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.5945,
+      "meanFit": 0.5588,
+      "bestVsBase": 0.6333,
+      "weights": {
+        "cellW": 0.873,
+        "bloomW": 1.495,
+        "timeCostW": 2.264,
+        "extraTurnW": 0.669,
+        "patchRaceW": 4.428,
+        "restBiasW": 2.152,
+        "liquidityW": 1.038,
+        "bonusRaceW": 2.95,
+        "fitCompactW": 1.406,
+        "holeAvoidW": 1.042,
+        "denyW": 0.905
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.6117,
+      "meanFit": 0.5703,
+      "bestVsBase": 0.7,
+      "weights": {
+        "cellW": 0.854,
+        "bloomW": 1.478,
+        "timeCostW": 2.225,
+        "extraTurnW": 0.713,
+        "patchRaceW": 4.401,
+        "restBiasW": 2.184,
+        "liquidityW": 1.006,
+        "bonusRaceW": 2.974,
+        "fitCompactW": 1.391,
+        "holeAvoidW": 1.02,
+        "denyW": 0.917
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.6528,
+      "meanFit": 0.596,
+      "bestVsBase": 0.7222,
+      "weights": {
+        "cellW": 0.849,
+        "bloomW": 1.484,
+        "timeCostW": 2.274,
+        "extraTurnW": 0.718,
+        "patchRaceW": 4.407,
+        "restBiasW": 2.317,
+        "liquidityW": 1.023,
+        "bonusRaceW": 3.031,
+        "fitCompactW": 1.381,
+        "holeAvoidW": 1.051,
+        "denyW": 0.911
+      }
+    }
+  ],
+  "holdout": {
+    "games": 2000,
+    "winRate": 0.6535,
+    "ci95": [
+      0.6324,
+      0.674
+    ],
+    "scoreDiff": 5.26,
+    "seatWinRate": [
+      0.673,
+      0.634
+    ],
+    "firstSeatWinShare": 0.5195,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 16.753,
+      "emptyCells": 6.868,
+      "seeds": 27.319,
+      "blooms": 11.412,
+      "buys": 10.774,
+      "rests": 3.038,
+      "restSteps": 6.926,
+      "harvestSeeds": 53.971,
+      "patches": 2.885,
+      "bonus": 3.17,
+      "firstEnd": 0.463
+    },
+    "loser": {
+      "finalScore": 4.997,
+      "emptyCells": 8.907,
+      "seeds": 20.98,
+      "blooms": 9.704,
+      "buys": 10.692,
+      "rests": 3.265,
+      "restSteps": 7.872,
+      "harvestSeeds": 43.516,
+      "patches": 2.115,
+      "bonus": 1.83,
+      "firstEnd": 0.537
+    },
+    "decidedGames": 2000
+  },
+  "elapsedSec": 127,
+  "createdAt": "2026-12-04T01:17:18.810Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 65.3% (95% 신뢰구간 63.2%–67.4%, 2000판).",
+    "이기는 쪽으로 진화한 AI는 칸 수만 큰 조각보다 씨앗 효율과 수확·시간 균형을 중시한다. (cellW: 2.05 → 0.849)",
+    "이기는 쪽으로 진화한 AI는 애매한 조각을 억지로 사기보다 쉬기로 씨앗을 모으며 기회를 본다. (restBiasW: -0.3 → 2.317)",
+    "이기는 쪽으로 진화한 AI는 약간의 틈을 감수하더라도 점수가 높은 조각을 우선 선택한다. (holeAvoidW: 2.8 → 1.051)",
+    "이긴 쪽은 진 쪽보다 꽃길 보너스가 평균 1.3점 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 새싹 화분이 평균 0.8개 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 남은 씨앗이 평균 6.3개 많았다 (승패가 갈린 2000판 기준, 상관관계)."
+  ]
+}
