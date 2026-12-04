@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#123c43">
+  <title>밀물 썰물 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-t2">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr">
+    <a href="../" class="icon-btn home" aria-label="허브로 돌아가기">⌂</a>
+    <h1 class="brand">밀물 썰물</h1>
+    <div class="hdr-r">
+      <button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기 또는 끄기" aria-pressed="true">♫</button>
+      <button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기 또는 끄기" aria-pressed="true">♪</button>
+      <button class="icon-btn" id="rules-btn" type="button" aria-label="규칙 보기">?</button>
+      <button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button>
+    </div>
+  </header>
+  <section class="side mate" id="mate" aria-label="AI 동료">
+    <img class="partner" src="assets/partner.webp" alt="등대지기 모자를 쓴 바다표범 해리">
+    <div class="mate-copy"><b>AI 동료 · 바다표범 해리</b><span id="mate-mark">부탁 없음</span></div>
+    <span class="mate-hand">손 <b id="mate-hand">6</b></span>
+    <span class="turn">동료 차례</span>
+  </section>
+  <div id="deck-info" aria-live="polite">덱 <b id="deck-left">66</b> · 낸 카드 <b id="played-count">0/78</b></div>
+  <section id="piles" aria-label="파도 줄 네 개">
+    <button class="pile" type="button" data-i="0" aria-label="밀물 줄 1">
+      <span class="dir rise"><img src="assets/rise.webp" alt="">밀물 ↑</span><b class="top">1</b><span class="recent">시작</span><i class="flag me" aria-label="내 부탁 표시"></i><i class="flag mate" aria-label="동료 부탁 표시"></i>
+    </button>
+    <button class="pile" type="button" data-i="2" aria-label="썰물 줄 1">
+      <span class="dir ebb"><img src="assets/ebb.webp" alt="">썰물 ↓</span><b class="top">80</b><span class="recent">시작</span><i class="flag me" aria-label="내 부탁 표시"></i><i class="flag mate" aria-label="동료 부탁 표시"></i>
+    </button>
+    <button class="pile" type="button" data-i="1" aria-label="밀물 줄 2">
+      <span class="dir rise"><img src="assets/rise.webp" alt="">밀물 ↑</span><b class="top">1</b><span class="recent">시작</span><i class="flag me" aria-label="내 부탁 표시"></i><i class="flag mate" aria-label="동료 부탁 표시"></i>
+    </button>
+    <button class="pile" type="button" data-i="3" aria-label="썰물 줄 2">
+      <span class="dir ebb"><img src="assets/ebb.webp" alt="">썰물 ↓</span><b class="top">80</b><span class="recent">시작</span><i class="flag me" aria-label="내 부탁 표시"></i><i class="flag mate" aria-label="동료 부탁 표시"></i>
+    </button>
+  </section>
+  <div id="status" role="status" aria-live="polite">손패에서 카드를 골라 파도 줄에 놓으세요.</div>
+  <section class="side my-side" id="my-side" aria-label="내 차례 정보">
+    <b class="me-label">나</b><span id="my-played">2장 이상 내기: 0/2</span><span id="my-mark">부탁 없음</span>
+  </section>
+  <section id="hand" aria-label="내 손패"></section>
+  <div class="actions"><button id="mark-btn" type="button">🚩 부탁 표시</button><button id="end-btn" type="button" disabled>✔ 차례 끝</button></div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-card start-card"><p class="eyebrow">두 파수꾼의 협동 게임</p><h2 id="start-title">밀물 썰물</h2><img class="hero-art" src="../assets/tide/hub-card.webp" alt="등대와 파도를 함께 지키는 두 파수꾼"><p class="lead">밀물 줄은 위로, 썰물 줄은 아래로 이어 가며 파도 카드 전부를 함께 내려놓아요. 딱 10 되감기와 부탁 표시를 잘 써 보세요.</p><div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">파수 시작</button><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button></div></div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden><div class="modal-card"><p class="eyebrow">오늘 밤의 결과</p><h2 id="end-title"></h2><div id="end-stars" aria-label="별점"></div><p id="end-reason" class="hint"></p><button class="cta wide" id="again-btn" type="button">다시 파수하기</button></div></div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden><div class="modal-card rules"><p class="eyebrow">함께 지키는 바닷가</p><h2 id="rules-title">밀물 썰물 규칙</h2><ol>
+  <li><b>둘이 힘을 합치는 협동 게임이에요.</b> 내 손패와 AI 동료의 손패는 서로 보이지 않아요. 카드 2부터 79까지 모두 내면 함께 이겨요.</li>
+  <li><b>줄의 방향을 살펴보세요.</b> 밀물 줄 둘은 1부터 숫자를 크게, 썰물 줄 둘은 80부터 숫자를 작게 이어요.</li>
+  <li><b>차례마다 최소 2장</b>(덱이 비면 1장)을 내요. 낼 카드가 더 없으면 게임이 끝나요. 낸 뒤 손패는 6장까지 채우고 동료 차례가 돼요.</li>
+  <li><b>딱 10 차이는 되감기</b>로 낼 수 있어요. 밀물에서는 끝 숫자보다 10 작은 카드, 썰물에서는 10 큰 카드예요.</li>
+  <li><b>부탁 표시</b>로 동료에게 이어 주고 싶은 줄을 알려 주세요. 표시는 줄의 규칙을 바꾸지 않아요.</li>
+  <li><b>별점은 남은 카드 수로 정해져요.</b> 0장 ★★★★★, 1~5장 ★★★★, 6~10장 ★★★, 11~20장 ★★, 그 이상 ★예요. 적게 남길수록 좋아요.</li>
+</ol><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button></div></div>
+<script src="js/engine.js?v=20261204-t2"></script><script src="js/ai.js?v=20261204-t2"></script><script src="js/audio-core.js?v=20261204-t2"></script><script src="js/audio.js?v=20261204-t2"></script><script src="../js/strategy-lab-ui.js?v=20261204-t2"></script><script src="js/ui.js?v=20261204-t2"></script><script src="../js/tutorial.js?v=20261204-t2"></script><script src="js/tutorial-tide.js?v=20261204-t2"></script>
+</body></html>

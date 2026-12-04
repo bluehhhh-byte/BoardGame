@@ -194,5 +194,17 @@
       "games": 2000,
       "createdAt": "2026-12-04T00:44:27.222Z"
     }
+  },
+  "tide": {
+    "base": {
+      "winRate": 0.5294,
+      "ci95": [
+        0.5049,
+        0.5537
+      ],
+      "verdict": "slightly-better",
+      "games": 1600,
+      "createdAt": "2026-12-04T02:11:47.948Z"
+    }
   }
 }

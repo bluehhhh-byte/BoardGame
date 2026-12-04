@@ -1,0 +1,579 @@
+{
+  "game": "tide",
+  "gameName": "밀물 썰물",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 25,
+    "pop": 24,
+    "seedsPerGen": 150,
+    "holdoutPairs": 800,
+    "seed": 1,
+    "trained": [
+      "bigJumpW",
+      "countW",
+      "rewindBonus",
+      "extraThresh",
+      "endgameExtraW",
+      "mateMarkW",
+      "markMaxGap",
+      "pairHoldW",
+      "extremeW",
+      "spreadW",
+      "handSafetyW"
+    ]
+  },
+  "baseline": {
+    "bigJumpW": 0.9,
+    "countW": 0.65,
+    "rewindBonus": 10,
+    "extraThresh": 2.4,
+    "endgameExtraW": -0.8,
+    "mateMarkW": 6,
+    "markMaxGap": 6,
+    "pairHoldW": 3,
+    "extremeW": 1.8,
+    "spreadW": 0.8,
+    "handSafetyW": 2
+  },
+  "learned": {
+    "bigJumpW": 0.875,
+    "countW": 0.594,
+    "rewindBonus": 11.418,
+    "extraThresh": 1.407,
+    "endgameExtraW": 0.839,
+    "mateMarkW": 3.529,
+    "markMaxGap": 4.089,
+    "pairHoldW": 1.329,
+    "extremeW": 2.268,
+    "spreadW": 0.482,
+    "handSafetyW": 2.795
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5,
+      "meanFit": 0.4015,
+      "bestVsBase": 0.5,
+      "weights": {
+        "bigJumpW": 1.033,
+        "countW": 0.625,
+        "rewindBonus": 10.917,
+        "extraThresh": 2.612,
+        "endgameExtraW": -0.549,
+        "mateMarkW": 5.832,
+        "markMaxGap": 5.192,
+        "pairHoldW": 2.698,
+        "extremeW": 1.669,
+        "spreadW": 0.725,
+        "handSafetyW": 2.028
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5605,
+      "meanFit": 0.4602,
+      "bestVsBase": 0.5533,
+      "weights": {
+        "bigJumpW": 1,
+        "countW": 0.634,
+        "rewindBonus": 11.711,
+        "extraThresh": 2.073,
+        "endgameExtraW": -0.37,
+        "mateMarkW": 4.933,
+        "markMaxGap": 4.982,
+        "pairHoldW": 1.826,
+        "extremeW": 2.072,
+        "spreadW": 0.453,
+        "handSafetyW": 1.99
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.6157,
+      "meanFit": 0.4934,
+      "bestVsBase": 0.62,
+      "weights": {
+        "bigJumpW": 1.086,
+        "countW": 0.616,
+        "rewindBonus": 11.576,
+        "extraThresh": 2.129,
+        "endgameExtraW": 0.045,
+        "mateMarkW": 4.827,
+        "markMaxGap": 4.814,
+        "pairHoldW": 1.565,
+        "extremeW": 2.1,
+        "spreadW": 0.531,
+        "handSafetyW": 2.23
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.5329,
+      "meanFit": 0.4702,
+      "bestVsBase": 0.53,
+      "weights": {
+        "bigJumpW": 1.149,
+        "countW": 0.604,
+        "rewindBonus": 11.488,
+        "extraThresh": 2.118,
+        "endgameExtraW": 0.178,
+        "mateMarkW": 4.731,
+        "markMaxGap": 5.133,
+        "pairHoldW": 1.795,
+        "extremeW": 2.138,
+        "spreadW": 0.646,
+        "handSafetyW": 2.296
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.5455,
+      "meanFit": 0.5005,
+      "bestVsBase": 0.5567,
+      "weights": {
+        "bigJumpW": 1.069,
+        "countW": 0.58,
+        "rewindBonus": 11.301,
+        "extraThresh": 1.933,
+        "endgameExtraW": 0.484,
+        "mateMarkW": 4.592,
+        "markMaxGap": 4.257,
+        "pairHoldW": 1.369,
+        "extremeW": 2.239,
+        "spreadW": 0.659,
+        "handSafetyW": 2.452
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.5573,
+      "meanFit": 0.5003,
+      "bestVsBase": 0.6133,
+      "weights": {
+        "bigJumpW": 1.032,
+        "countW": 0.609,
+        "rewindBonus": 11.274,
+        "extraThresh": 1.882,
+        "endgameExtraW": 0.928,
+        "mateMarkW": 4.868,
+        "markMaxGap": 4.495,
+        "pairHoldW": 1.3,
+        "extremeW": 2.215,
+        "spreadW": 0.616,
+        "handSafetyW": 2.451
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.5864,
+      "meanFit": 0.5319,
+      "bestVsBase": 0.6,
+      "weights": {
+        "bigJumpW": 0.878,
+        "countW": 0.596,
+        "rewindBonus": 11.561,
+        "extraThresh": 1.719,
+        "endgameExtraW": 0.81,
+        "mateMarkW": 4.874,
+        "markMaxGap": 4.471,
+        "pairHoldW": 1.452,
+        "extremeW": 2.248,
+        "spreadW": 0.636,
+        "handSafetyW": 2.535
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.5543,
+      "meanFit": 0.5035,
+      "bestVsBase": 0.6,
+      "weights": {
+        "bigJumpW": 0.863,
+        "countW": 0.603,
+        "rewindBonus": 11.438,
+        "extraThresh": 1.637,
+        "endgameExtraW": 0.833,
+        "mateMarkW": 3.883,
+        "markMaxGap": 4.194,
+        "pairHoldW": 1.433,
+        "extremeW": 2.231,
+        "spreadW": 0.632,
+        "handSafetyW": 2.637
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.5708,
+      "meanFit": 0.5156,
+      "bestVsBase": 0.6067,
+      "weights": {
+        "bigJumpW": 0.859,
+        "countW": 0.596,
+        "rewindBonus": 11.363,
+        "extraThresh": 1.642,
+        "endgameExtraW": 0.866,
+        "mateMarkW": 3.764,
+        "markMaxGap": 4.171,
+        "pairHoldW": 1.418,
+        "extremeW": 2.251,
+        "spreadW": 0.679,
+        "handSafetyW": 2.648
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5478,
+      "meanFit": 0.5191,
+      "bestVsBase": 0.5867,
+      "weights": {
+        "bigJumpW": 0.875,
+        "countW": 0.594,
+        "rewindBonus": 11.277,
+        "extraThresh": 1.69,
+        "endgameExtraW": 0.877,
+        "mateMarkW": 3.852,
+        "markMaxGap": 4.263,
+        "pairHoldW": 1.346,
+        "extremeW": 2.282,
+        "spreadW": 0.648,
+        "handSafetyW": 2.69
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.5608,
+      "meanFit": 0.5181,
+      "bestVsBase": 0.61,
+      "weights": {
+        "bigJumpW": 0.881,
+        "countW": 0.597,
+        "rewindBonus": 11.349,
+        "extraThresh": 1.635,
+        "endgameExtraW": 0.904,
+        "mateMarkW": 3.634,
+        "markMaxGap": 4.281,
+        "pairHoldW": 1.361,
+        "extremeW": 2.291,
+        "spreadW": 0.642,
+        "handSafetyW": 2.715
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.5577,
+      "meanFit": 0.5189,
+      "bestVsBase": 0.5567,
+      "weights": {
+        "bigJumpW": 0.882,
+        "countW": 0.604,
+        "rewindBonus": 11.299,
+        "extraThresh": 1.589,
+        "endgameExtraW": 0.981,
+        "mateMarkW": 3.629,
+        "markMaxGap": 4.087,
+        "pairHoldW": 1.367,
+        "extremeW": 2.327,
+        "spreadW": 0.566,
+        "handSafetyW": 2.735
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.5539,
+      "meanFit": 0.5211,
+      "bestVsBase": 0.5767,
+      "weights": {
+        "bigJumpW": 0.884,
+        "countW": 0.6,
+        "rewindBonus": 11.232,
+        "extraThresh": 1.444,
+        "endgameExtraW": 0.818,
+        "mateMarkW": 3.736,
+        "markMaxGap": 4.13,
+        "pairHoldW": 1.402,
+        "extremeW": 2.346,
+        "spreadW": 0.651,
+        "handSafetyW": 2.756
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5655,
+      "meanFit": 0.5195,
+      "bestVsBase": 0.5933,
+      "weights": {
+        "bigJumpW": 0.891,
+        "countW": 0.599,
+        "rewindBonus": 11.249,
+        "extraThresh": 1.449,
+        "endgameExtraW": 0.818,
+        "mateMarkW": 4.029,
+        "markMaxGap": 3.989,
+        "pairHoldW": 1.326,
+        "extremeW": 2.346,
+        "spreadW": 0.68,
+        "handSafetyW": 2.733
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5816,
+      "meanFit": 0.5412,
+      "bestVsBase": 0.5933,
+      "weights": {
+        "bigJumpW": 0.896,
+        "countW": 0.603,
+        "rewindBonus": 11.275,
+        "extraThresh": 1.499,
+        "endgameExtraW": 0.854,
+        "mateMarkW": 3.571,
+        "markMaxGap": 3.975,
+        "pairHoldW": 1.303,
+        "extremeW": 2.272,
+        "spreadW": 0.687,
+        "handSafetyW": 2.728
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.546,
+      "meanFit": 0.5128,
+      "bestVsBase": 0.5733,
+      "weights": {
+        "bigJumpW": 0.875,
+        "countW": 0.604,
+        "rewindBonus": 11.298,
+        "extraThresh": 1.461,
+        "endgameExtraW": 0.856,
+        "mateMarkW": 3.477,
+        "markMaxGap": 4.048,
+        "pairHoldW": 1.303,
+        "extremeW": 2.276,
+        "spreadW": 0.687,
+        "handSafetyW": 2.71
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.5872,
+      "meanFit": 0.5459,
+      "bestVsBase": 0.6167,
+      "weights": {
+        "bigJumpW": 0.888,
+        "countW": 0.606,
+        "rewindBonus": 11.212,
+        "extraThresh": 1.401,
+        "endgameExtraW": 0.83,
+        "mateMarkW": 3.277,
+        "markMaxGap": 4.149,
+        "pairHoldW": 1.303,
+        "extremeW": 2.228,
+        "spreadW": 0.686,
+        "handSafetyW": 2.732
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.6015,
+      "meanFit": 0.5272,
+      "bestVsBase": 0.6133,
+      "weights": {
+        "bigJumpW": 0.905,
+        "countW": 0.611,
+        "rewindBonus": 11.193,
+        "extraThresh": 1.392,
+        "endgameExtraW": 0.866,
+        "mateMarkW": 3.364,
+        "markMaxGap": 4.17,
+        "pairHoldW": 1.3,
+        "extremeW": 2.22,
+        "spreadW": 0.625,
+        "handSafetyW": 2.737
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.5745,
+      "meanFit": 0.5318,
+      "bestVsBase": 0.5967,
+      "weights": {
+        "bigJumpW": 0.921,
+        "countW": 0.619,
+        "rewindBonus": 11.233,
+        "extraThresh": 1.397,
+        "endgameExtraW": 0.798,
+        "mateMarkW": 3.396,
+        "markMaxGap": 4.103,
+        "pairHoldW": 1.358,
+        "extremeW": 2.064,
+        "spreadW": 0.665,
+        "handSafetyW": 2.802
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.5699,
+      "meanFit": 0.534,
+      "bestVsBase": 0.6067,
+      "weights": {
+        "bigJumpW": 0.909,
+        "countW": 0.609,
+        "rewindBonus": 11.167,
+        "extraThresh": 1.337,
+        "endgameExtraW": 0.836,
+        "mateMarkW": 3.419,
+        "markMaxGap": 4.165,
+        "pairHoldW": 1.37,
+        "extremeW": 2.103,
+        "spreadW": 0.589,
+        "handSafetyW": 2.808
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.5766,
+      "meanFit": 0.5394,
+      "bestVsBase": 0.5933,
+      "weights": {
+        "bigJumpW": 0.878,
+        "countW": 0.606,
+        "rewindBonus": 11.205,
+        "extraThresh": 1.338,
+        "endgameExtraW": 0.852,
+        "mateMarkW": 3.475,
+        "markMaxGap": 4.068,
+        "pairHoldW": 1.367,
+        "extremeW": 2.088,
+        "spreadW": 0.627,
+        "handSafetyW": 2.849
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.5593,
+      "meanFit": 0.5085,
+      "bestVsBase": 0.5633,
+      "weights": {
+        "bigJumpW": 0.88,
+        "countW": 0.603,
+        "rewindBonus": 11.37,
+        "extraThresh": 1.393,
+        "endgameExtraW": 0.863,
+        "mateMarkW": 3.475,
+        "markMaxGap": 4.121,
+        "pairHoldW": 1.326,
+        "extremeW": 2.148,
+        "spreadW": 0.571,
+        "handSafetyW": 2.796
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.5366,
+      "meanFit": 0.4949,
+      "bestVsBase": 0.5367,
+      "weights": {
+        "bigJumpW": 0.868,
+        "countW": 0.601,
+        "rewindBonus": 11.256,
+        "extraThresh": 1.385,
+        "endgameExtraW": 0.871,
+        "mateMarkW": 3.547,
+        "markMaxGap": 4.268,
+        "pairHoldW": 1.378,
+        "extremeW": 2.217,
+        "spreadW": 0.523,
+        "handSafetyW": 2.816
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.5478,
+      "meanFit": 0.5245,
+      "bestVsBase": 0.58,
+      "weights": {
+        "bigJumpW": 0.872,
+        "countW": 0.6,
+        "rewindBonus": 11.296,
+        "extraThresh": 1.392,
+        "endgameExtraW": 0.863,
+        "mateMarkW": 3.531,
+        "markMaxGap": 4.181,
+        "pairHoldW": 1.374,
+        "extremeW": 2.244,
+        "spreadW": 0.465,
+        "handSafetyW": 2.772
+      }
+    },
+    {
+      "gen": 25,
+      "best": 0.5525,
+      "meanFit": 0.5231,
+      "bestVsBase": 0.6067,
+      "weights": {
+        "bigJumpW": 0.875,
+        "countW": 0.594,
+        "rewindBonus": 11.418,
+        "extraThresh": 1.407,
+        "endgameExtraW": 0.839,
+        "mateMarkW": 3.529,
+        "markMaxGap": 4.089,
+        "pairHoldW": 1.329,
+        "extremeW": 2.268,
+        "spreadW": 0.482,
+        "handSafetyW": 2.795
+      }
+    }
+  ],
+  "holdout": {
+    "games": 1600,
+    "winRate": 0.5294,
+    "ci95": [
+      0.5049,
+      0.5537
+    ],
+    "scoreDiff": 0.06,
+    "seatWinRate": [
+      0.5294,
+      0.5294
+    ],
+    "firstSeatWinShare": 0.5,
+    "verdict": "slightly-better"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 1.697,
+      "rewinds": 12.088,
+      "extraPlays": 12.984,
+      "marksSet": 14.697,
+      "fullWin": 0.517,
+      "stars": 4.399,
+      "avgJump": 6.109,
+      "turns": 34.337
+    },
+    "loser": {
+      "finalScore": 6.423,
+      "rewinds": 9.992,
+      "extraPlays": 11.037,
+      "marksSet": 13.831,
+      "fullWin": 0,
+      "stars": 3.37,
+      "avgJump": 6.264,
+      "turns": 32.412
+    },
+    "decidedGames": 1234
+  },
+  "elapsedSec": 171,
+  "createdAt": "2026-12-04T02:11:47.948Z",
+  "insights": [
+    "학습된 AI가 기본 AI보다 조금 낫다: 승률 52.9% (95% 신뢰구간 50.5%–55.4%, 1600판).",
+    "이기는 쪽으로 진화한 AI는 되감기 짝을 아끼기보다 지금 간격이 작은 카드를 바로 내려놓는다. (pairHoldW: 3 → 1.329)",
+    "이기는 쪽으로 진화한 AI는 덱이 빈 후반에도 손패를 적극적으로 털어내며 마무리한다. (endgameExtraW: -0.8 → 0.839)",
+    "이기는 쪽으로 진화한 AI는 동료 부탁 표시보다 당장 내 손패에서 가장 싼 수를 우선한다. (mateMarkW: 6 → 3.529)",
+    "이긴 쪽은 진 쪽보다 완벽 승리가 평균 0.5판 많았다 (승패가 갈린 1234판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 별점이 평균 1.0개 많았다 (승패가 갈린 1234판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 되감기 횟수가 평균 2.1번 많았다 (승패가 갈린 1234판 기준, 상관관계)."
+  ]
+}

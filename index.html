@@ -75,6 +75,10 @@
     .stage-cactus.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-cactus.has-photo .card-stage-kicker, .stage-cactus.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-cactus { background: rgba(230,150,90,.22); border: 1px solid rgba(245,195,150,.6); color: #fff0e0; }
+    .stage-tide { background: radial-gradient(80% 70% at 50% 35%, rgba(90,190,210,.28) 0%, rgba(90,190,210,0) 70%), linear-gradient(180deg, #164452 0%, #081c24 100%); border-bottom: 1px solid rgba(140,210,225,.45); }
+    .stage-tide.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-tide.has-photo .card-stage-kicker, .stage-tide.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-tide { background: rgba(90,190,210,.22); border: 1px solid rgba(150,215,230,.6); color: #e6fbff; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -101,7 +105,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>17개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>18개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -1237,6 +1241,48 @@
           </div>
         </div>
       </article>
+
+      <article class="shelf-card" id="card-tide">
+        <div class="card-art-stage stage-tide">
+          <span class="card-stage-kicker kicker-tide">#18 TIDE KEEPERS</span>
+          <span class="card-stage-specs">협동 2인 · 15분</span>
+          <img class="stage-photo" src="assets/tide/hub-card.webp" alt="노을 진 등대 아래 바위에 앉은 파수꾼과 물개가 밀려오는 파도를 바라보는 밀물 썰물 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">밀물 썰물</h3>
+            <span class="card-en-title">Tide Keepers</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 협동 2인 (나 + AI 동료)</span>
+            <span>⏱️ 15분</span>
+            <span>⚖️ 입문 (★☆☆)</span>
+          </div>
+          <p class="card-short-desc">
+            AI 동료와 한 팀! <strong>밀물 둘</strong>은 오르고 <strong>썰물 둘</strong>은 내려가요. 딱 10 차이로 <strong>되감기</strong>, 말 대신 <strong>부탁 표시</strong>로 마음을 맞춰 파도 카드 78장을 모두 내려놓아요.
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#협동</span>
+            <span class="chip">#숫자카드</span>
+            <span class="chip">#독자게임</span>
+            <span class="chip">#2인</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="tide/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="tide/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="tide" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -1349,12 +1395,13 @@
         <a href="garden/">#16 정원사의 시간</a>
         <span>·</span>
         <a href="cactus/">#17 선인장 선반</a>
+        <a href="tide/">#18 밀물 썰물</a>
         <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-c1"></script>
+  <script src="js/hub.js?v=20261204-t1"></script>
 </body>
 </html>
