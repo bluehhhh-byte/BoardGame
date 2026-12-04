@@ -1,0 +1,580 @@
+{
+  "game": "cactus",
+  "gameName": "선인장 선반",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 25,
+    "pop": 24,
+    "seedsPerGen": 100,
+    "holdoutPairs": 1000,
+    "seed": 1,
+    "trained": [
+      "overflowW",
+      "needRowW",
+      "tailW",
+      "gapW",
+      "lenDangerW",
+      "lowDumpW",
+      "highHoldW",
+      "trapOppW",
+      "oppAttractW",
+      "rowOppHurtW",
+      "rowBoardW"
+    ]
+  },
+  "baseline": {
+    "overflowW": 1.25,
+    "needRowW": 1.1,
+    "tailW": 1.5,
+    "gapW": 0.09,
+    "lenDangerW": 1.15,
+    "lowDumpW": 1.3,
+    "highHoldW": 0.75,
+    "trapOppW": 0.75,
+    "oppAttractW": 1.45,
+    "rowOppHurtW": 0.75,
+    "rowBoardW": 0.6
+  },
+  "learned": {
+    "overflowW": 1.019,
+    "needRowW": 1.387,
+    "tailW": 1.599,
+    "gapW": 0.007,
+    "lenDangerW": 1.033,
+    "lowDumpW": -0.472,
+    "highHoldW": -1.218,
+    "trapOppW": 0.828,
+    "oppAttractW": 1.79,
+    "rowOppHurtW": 0.526,
+    "rowBoardW": 1.132
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.5652,
+      "meanFit": 0.491,
+      "bestVsBase": 0.56,
+      "weights": {
+        "overflowW": 1.279,
+        "needRowW": 1.107,
+        "tailW": 1.87,
+        "gapW": 0.097,
+        "lenDangerW": 1.555,
+        "lowDumpW": 1.06,
+        "highHoldW": 0.061,
+        "trapOppW": 0.843,
+        "oppAttractW": 1.514,
+        "rowOppHurtW": 0.587,
+        "rowBoardW": 0.817
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.5782,
+      "meanFit": 0.5114,
+      "bestVsBase": 0.59,
+      "weights": {
+        "overflowW": 1.205,
+        "needRowW": 1.283,
+        "tailW": 2.068,
+        "gapW": 0.072,
+        "lenDangerW": 1.593,
+        "lowDumpW": 0.666,
+        "highHoldW": -0.185,
+        "trapOppW": 0.779,
+        "oppAttractW": 1.69,
+        "rowOppHurtW": 0.595,
+        "rowBoardW": 0.698
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.5718,
+      "meanFit": 0.5018,
+      "bestVsBase": 0.56,
+      "weights": {
+        "overflowW": 1.134,
+        "needRowW": 1.361,
+        "tailW": 1.836,
+        "gapW": 0.07,
+        "lenDangerW": 1.212,
+        "lowDumpW": 0.193,
+        "highHoldW": 0.364,
+        "trapOppW": 0.989,
+        "oppAttractW": 1.741,
+        "rowOppHurtW": 0.566,
+        "rowBoardW": 0.766
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.5742,
+      "meanFit": 0.5156,
+      "bestVsBase": 0.57,
+      "weights": {
+        "overflowW": 1.083,
+        "needRowW": 1.356,
+        "tailW": 1.812,
+        "gapW": 0.065,
+        "lenDangerW": 1.036,
+        "lowDumpW": 0.041,
+        "highHoldW": -0.024,
+        "trapOppW": 0.729,
+        "oppAttractW": 1.762,
+        "rowOppHurtW": 0.525,
+        "rowBoardW": 0.665
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.5977,
+      "meanFit": 0.529,
+      "bestVsBase": 0.565,
+      "weights": {
+        "overflowW": 0.948,
+        "needRowW": 1.337,
+        "tailW": 1.738,
+        "gapW": 0.046,
+        "lenDangerW": 1.007,
+        "lowDumpW": -0.068,
+        "highHoldW": -0.669,
+        "trapOppW": 0.667,
+        "oppAttractW": 1.726,
+        "rowOppHurtW": 0.562,
+        "rowBoardW": 0.791
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.5867,
+      "meanFit": 0.5491,
+      "bestVsBase": 0.615,
+      "weights": {
+        "overflowW": 0.856,
+        "needRowW": 1.367,
+        "tailW": 1.743,
+        "gapW": 0.03,
+        "lenDangerW": 0.938,
+        "lowDumpW": -0.06,
+        "highHoldW": -0.814,
+        "trapOppW": 0.662,
+        "oppAttractW": 1.659,
+        "rowOppHurtW": 0.552,
+        "rowBoardW": 0.882
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.5519,
+      "meanFit": 0.5194,
+      "bestVsBase": 0.565,
+      "weights": {
+        "overflowW": 0.888,
+        "needRowW": 1.373,
+        "tailW": 1.792,
+        "gapW": 0.017,
+        "lenDangerW": 1.093,
+        "lowDumpW": -0.025,
+        "highHoldW": -0.931,
+        "trapOppW": 0.784,
+        "oppAttractW": 1.654,
+        "rowOppHurtW": 0.524,
+        "rowBoardW": 0.962
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.5769,
+      "meanFit": 0.5397,
+      "bestVsBase": 0.6225,
+      "weights": {
+        "overflowW": 0.932,
+        "needRowW": 1.369,
+        "tailW": 1.83,
+        "gapW": 0.015,
+        "lenDangerW": 1.093,
+        "lowDumpW": -0.218,
+        "highHoldW": -1.031,
+        "trapOppW": 0.823,
+        "oppAttractW": 1.651,
+        "rowOppHurtW": 0.539,
+        "rowBoardW": 1.118
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.59,
+      "meanFit": 0.5472,
+      "bestVsBase": 0.595,
+      "weights": {
+        "overflowW": 0.921,
+        "needRowW": 1.385,
+        "tailW": 1.695,
+        "gapW": 0.017,
+        "lenDangerW": 1.134,
+        "lowDumpW": -0.271,
+        "highHoldW": -1.037,
+        "trapOppW": 0.802,
+        "oppAttractW": 1.665,
+        "rowOppHurtW": 0.55,
+        "rowBoardW": 1.089
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.5631,
+      "meanFit": 0.5371,
+      "bestVsBase": 0.6,
+      "weights": {
+        "overflowW": 0.921,
+        "needRowW": 1.412,
+        "tailW": 1.695,
+        "gapW": 0.025,
+        "lenDangerW": 1.012,
+        "lowDumpW": -0.401,
+        "highHoldW": -1.021,
+        "trapOppW": 0.828,
+        "oppAttractW": 1.681,
+        "rowOppHurtW": 0.559,
+        "rowBoardW": 1.096
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.5756,
+      "meanFit": 0.545,
+      "bestVsBase": 0.605,
+      "weights": {
+        "overflowW": 0.923,
+        "needRowW": 1.415,
+        "tailW": 1.717,
+        "gapW": 0.021,
+        "lenDangerW": 1.023,
+        "lowDumpW": -0.347,
+        "highHoldW": -1.029,
+        "trapOppW": 0.862,
+        "oppAttractW": 1.7,
+        "rowOppHurtW": 0.559,
+        "rowBoardW": 1.099
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.5773,
+      "meanFit": 0.5561,
+      "bestVsBase": 0.605,
+      "weights": {
+        "overflowW": 0.921,
+        "needRowW": 1.38,
+        "tailW": 1.732,
+        "gapW": 0.022,
+        "lenDangerW": 1.023,
+        "lowDumpW": -0.334,
+        "highHoldW": -1.077,
+        "trapOppW": 0.882,
+        "oppAttractW": 1.704,
+        "rowOppHurtW": 0.561,
+        "rowBoardW": 1.2
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.5677,
+      "meanFit": 0.5443,
+      "bestVsBase": 0.615,
+      "weights": {
+        "overflowW": 0.949,
+        "needRowW": 1.376,
+        "tailW": 1.788,
+        "gapW": 0.019,
+        "lenDangerW": 1.012,
+        "lowDumpW": -0.324,
+        "highHoldW": -1.108,
+        "trapOppW": 0.859,
+        "oppAttractW": 1.728,
+        "rowOppHurtW": 0.556,
+        "rowBoardW": 1.209
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.5775,
+      "meanFit": 0.5417,
+      "bestVsBase": 0.59,
+      "weights": {
+        "overflowW": 0.969,
+        "needRowW": 1.398,
+        "tailW": 1.749,
+        "gapW": 0.019,
+        "lenDangerW": 0.964,
+        "lowDumpW": -0.342,
+        "highHoldW": -1.184,
+        "trapOppW": 0.853,
+        "oppAttractW": 1.734,
+        "rowOppHurtW": 0.548,
+        "rowBoardW": 1.22
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.5778,
+      "meanFit": 0.5495,
+      "bestVsBase": 0.625,
+      "weights": {
+        "overflowW": 0.971,
+        "needRowW": 1.415,
+        "tailW": 1.741,
+        "gapW": 0.015,
+        "lenDangerW": 0.947,
+        "lowDumpW": -0.391,
+        "highHoldW": -1.184,
+        "trapOppW": 0.86,
+        "oppAttractW": 1.724,
+        "rowOppHurtW": 0.548,
+        "rowBoardW": 1.269
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.5787,
+      "meanFit": 0.5498,
+      "bestVsBase": 0.5925,
+      "weights": {
+        "overflowW": 0.994,
+        "needRowW": 1.397,
+        "tailW": 1.696,
+        "gapW": 0.013,
+        "lenDangerW": 0.975,
+        "lowDumpW": -0.337,
+        "highHoldW": -1.171,
+        "trapOppW": 0.839,
+        "oppAttractW": 1.749,
+        "rowOppHurtW": 0.544,
+        "rowBoardW": 1.245
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.5723,
+      "meanFit": 0.5517,
+      "bestVsBase": 0.625,
+      "weights": {
+        "overflowW": 0.985,
+        "needRowW": 1.397,
+        "tailW": 1.654,
+        "gapW": 0.008,
+        "lenDangerW": 0.957,
+        "lowDumpW": -0.359,
+        "highHoldW": -1.187,
+        "trapOppW": 0.881,
+        "oppAttractW": 1.751,
+        "rowOppHurtW": 0.532,
+        "rowBoardW": 1.235
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.5626,
+      "meanFit": 0.5385,
+      "bestVsBase": 0.5875,
+      "weights": {
+        "overflowW": 0.992,
+        "needRowW": 1.409,
+        "tailW": 1.632,
+        "gapW": 0.009,
+        "lenDangerW": 0.975,
+        "lowDumpW": -0.387,
+        "highHoldW": -1.136,
+        "trapOppW": 0.886,
+        "oppAttractW": 1.756,
+        "rowOppHurtW": 0.542,
+        "rowBoardW": 1.214
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.5621,
+      "meanFit": 0.5354,
+      "bestVsBase": 0.63,
+      "weights": {
+        "overflowW": 0.996,
+        "needRowW": 1.414,
+        "tailW": 1.619,
+        "gapW": 0.009,
+        "lenDangerW": 0.963,
+        "lowDumpW": -0.412,
+        "highHoldW": -1.205,
+        "trapOppW": 0.859,
+        "oppAttractW": 1.761,
+        "rowOppHurtW": 0.57,
+        "rowBoardW": 1.211
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.5646,
+      "meanFit": 0.5375,
+      "bestVsBase": 0.585,
+      "weights": {
+        "overflowW": 0.985,
+        "needRowW": 1.409,
+        "tailW": 1.619,
+        "gapW": 0.006,
+        "lenDangerW": 0.982,
+        "lowDumpW": -0.407,
+        "highHoldW": -1.243,
+        "trapOppW": 0.869,
+        "oppAttractW": 1.779,
+        "rowOppHurtW": 0.56,
+        "rowBoardW": 1.187
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.5486,
+      "meanFit": 0.5308,
+      "bestVsBase": 0.555,
+      "weights": {
+        "overflowW": 0.974,
+        "needRowW": 1.392,
+        "tailW": 1.596,
+        "gapW": 0.009,
+        "lenDangerW": 1.016,
+        "lowDumpW": -0.412,
+        "highHoldW": -1.222,
+        "trapOppW": 0.894,
+        "oppAttractW": 1.79,
+        "rowOppHurtW": 0.559,
+        "rowBoardW": 1.181
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.5687,
+      "meanFit": 0.5517,
+      "bestVsBase": 0.595,
+      "weights": {
+        "overflowW": 0.985,
+        "needRowW": 1.399,
+        "tailW": 1.582,
+        "gapW": 0.011,
+        "lenDangerW": 0.99,
+        "lowDumpW": -0.408,
+        "highHoldW": -1.199,
+        "trapOppW": 0.856,
+        "oppAttractW": 1.779,
+        "rowOppHurtW": 0.56,
+        "rowBoardW": 1.15
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.554,
+      "meanFit": 0.5412,
+      "bestVsBase": 0.575,
+      "weights": {
+        "overflowW": 0.988,
+        "needRowW": 1.382,
+        "tailW": 1.615,
+        "gapW": 0.011,
+        "lenDangerW": 1.014,
+        "lowDumpW": -0.398,
+        "highHoldW": -1.226,
+        "trapOppW": 0.848,
+        "oppAttractW": 1.778,
+        "rowOppHurtW": 0.555,
+        "rowBoardW": 1.142
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.5785,
+      "meanFit": 0.5509,
+      "bestVsBase": 0.5725,
+      "weights": {
+        "overflowW": 1.015,
+        "needRowW": 1.365,
+        "tailW": 1.607,
+        "gapW": 0.009,
+        "lenDangerW": 1.03,
+        "lowDumpW": -0.472,
+        "highHoldW": -1.245,
+        "trapOppW": 0.819,
+        "oppAttractW": 1.807,
+        "rowOppHurtW": 0.546,
+        "rowBoardW": 1.13
+      }
+    },
+    {
+      "gen": 25,
+      "best": 0.5757,
+      "meanFit": 0.5585,
+      "bestVsBase": 0.6125,
+      "weights": {
+        "overflowW": 1.019,
+        "needRowW": 1.387,
+        "tailW": 1.599,
+        "gapW": 0.007,
+        "lenDangerW": 1.033,
+        "lowDumpW": -0.472,
+        "highHoldW": -1.218,
+        "trapOppW": 0.828,
+        "oppAttractW": 1.79,
+        "rowOppHurtW": 0.526,
+        "rowBoardW": 1.132
+      }
+    }
+  ],
+  "holdout": {
+    "games": 2000,
+    "winRate": 0.5847,
+    "ci95": [
+      0.563,
+      0.6062
+    ],
+    "scoreDiff": 6.76,
+    "seatWinRate": [
+      0.314,
+      0.8555
+    ],
+    "firstSeatWinShare": 0.2288,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 32.41,
+      "takenThorns": 37.793,
+      "takes": 8.059,
+      "pearls": 5.383,
+      "rowChoices": 4.43,
+      "lowDumps": 2.542,
+      "overflows": 3.63,
+      "pileCards": 23.464
+    },
+    "loser": {
+      "finalScore": 44.471,
+      "takenThorns": 49.321,
+      "takes": 10.35,
+      "pearls": 4.851,
+      "rowChoices": 5.622,
+      "lowDumps": 3.358,
+      "overflows": 4.727,
+      "pileCards": 29.986
+    },
+    "decidedGames": 1997
+  },
+  "elapsedSec": 83,
+  "createdAt": "2026-12-04T01:39:13.046Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 58.5% (95% 신뢰구간 56.3%–60.6%, 2000판).",
+    "이기는 쪽으로 진화한 AI는 초반부터 높은 카드를 자유롭게 써서 당장 안전한 자리를 잡는다. (highHoldW: 0.75 → -1.218)",
+    "이기는 쪽으로 진화한 AI는 싼 줄이 보여도 당장 떠안지 않고 낮은 카드를 아껴 둔다. (lowDumpW: 1.3 → -0.472)",
+    "이기는 쪽으로 진화한 AI는 줄을 고른 뒤 다음 트릭 내 손패가 안전할지까지 꼼꼼히 계산한다. (rowBoardW: 0.6 → 1.132)",
+    "이긴 쪽은 진 쪽보다 낮은 카드 버리기가 평균 0.8번 적었다 (승패가 갈린 1997판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 떠안은 가시가 평균 11.5개 적었다 (승패가 갈린 1997판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 5번째 넘침이 평균 1.1번 적었다 (승패가 갈린 1997판 기준, 상관관계).",
+    "선 플레이어가 이긴 비율이 22.9%로 후공이 유리하다."
+  ]
+}

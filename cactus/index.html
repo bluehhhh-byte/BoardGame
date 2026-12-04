@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#a65f43">
+  <title>선인장 선반 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-c5">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr">
+    <a href="../" class="icon-btn home" aria-label="허브로">⌂</a><h1 class="brand">선인장 선반</h1>
+    <div class="hdr-r"><button class="icon-btn" id="music-btn" type="button" aria-label="배경 음악 켜기/끄기" aria-pressed="true">♫</button><button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기/끄기" aria-pressed="true">♪</button><button class="icon-btn" id="rules-btn" type="button" aria-label="규칙">?</button><button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button></div>
+  </header>
+  <section id="opps" aria-label="상인"></section>
+  <section id="rows" aria-label="선인장 선반"></section>
+  <section id="reveal" aria-live="polite" hidden></section>
+  <div id="status" role="status" aria-live="polite">손패에서 카드 한 장을 골라 내세요.</div>
+  <section class="side me" id="my-side" aria-label="내 점수"><div class="side-head"><span class="who">나</span><span class="metrics">가시 <b id="my-pts">0</b>　진주 <i class="pearl" id="my-pearls">0</i>　<span id="round-label">1/3 라운드 · 1/10</span></span></div></section>
+  <section id="hand" aria-label="내 손패"></section>
+  <button id="play-btn" type="button" disabled>🪴 내기</button>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-card"><p class="eyebrow">햇살 가득한 온실 시장</p><h2 id="start-title">선인장 선반</h2><img class="hero-art" src="../assets/cactus/hub-card.webp" alt="온실 시장의 나무 선반과 선인장 화분"><p class="lead">작은 숫자부터 선반에 올려요. 줄이 넘치면 화분을 가져오고, 가시 점수는 줄여야 해요. 딱 이어 붙이면 진주를 얻어요.</p><div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">온실 들어가기</button><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button></div></div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden><div class="modal-card"><p class="eyebrow">온실 시장 결과</p><h2 id="end-title"></h2><p id="end-reason" class="hint"></p><table id="result-table" class="result"></table><button class="cta wide" id="again-btn" type="button">다시 시작</button></div></div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden><div class="modal-card rules"><p class="eyebrow">게임 안내</p><h2 id="rules-title">선인장 선반 규칙</h2><ol>
+  <li><b>한 장씩 골라 동시에 내요.</b> 모두 고르면 카드를 공개하고, 작은 숫자부터 차례로 선반에 놓아요. 게임은 3라운드, 라운드마다 10번 진행해요.</li>
+  <li><b>어느 줄에 놓나요?</b> 내 카드보다 끝 숫자가 작은 줄 중에서, 끝 숫자가 가장 큰 줄에 붙여요.</li>
+  <li><b>줄이 네 장이면 떠안아요.</b> 이미 카드가 네 장인 줄에 놓게 되면 그 줄의 카드를 모두 벌점으로 가져오고, 낸 카드는 새 줄의 첫 카드가 돼요.</li>
+  <li><b>너무 작은 카드는 줄을 골라요.</b> 내 카드보다 작은 끝 숫자가 하나도 없으면 원하는 줄 하나를 가져오고, 내 카드로 새 줄을 시작해요.</li>
+  <li><b>딱 하나 차이로 이어요.</b> 줄 끝 숫자보다 정확히 1 큰 카드를 붙이면 진주 1개를 얻어요. 진주는 최종 점수를 1 낮춰 줘요.</li>
+  <li><b>가시 점수를 낮게 모아요.</b> 카드의 가시 수를 합하고 진주 수만큼 빼요. 3라운드 뒤 점수가 가장 낮으면 이겨요. 동점이면 가져온 카드가 적은 쪽이 앞서요.</li>
+</ol><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button></div></div>
+<script src="js/engine.js?v=20261204-c5"></script><script src="js/ai.js?v=20261204-c5"></script><script src="js/audio-core.js?v=20261204-c5"></script><script src="js/audio.js?v=20261204-c5"></script><script src="../js/strategy-lab-ui.js?v=20261204-c5"></script><script src="js/ui.js?v=20261204-c5"></script><script src="../js/tutorial.js?v=20261204-c5"></script><script src="js/tutorial-cactus.js?v=20261204-c5"></script>
+</body></html>
