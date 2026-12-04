@@ -1,15 +1,16 @@
-// 안개의 다이묘 (Daimyo of Mist) AI v2 검증:
-// API 계약 · 숨은 정보 규칙(game.plans 미접근 Proxy + 앞선 좌석 plans 변조 불변) · 결정성 · 불변성 · 합법성 ·
-// 전술 픽스처(3+ 스택 인접 1낭인 중립 확장, 결산 전 금>=3 축성, 결산 전 위협 국경 방어) ·
+// 안개의 다이묘 (Daimyo of Mist) AI v3 검증:
+// API 계약 · 숨은 정보 규칙(bid 단계 bids/plans 미접근 Proxy + pick/plan 단계 plans 미접근 Proxy + 변조 불변) ·
+// 결정성 · 불변성 · 전 단계 합법성(bid/pick/plan, 장마/태풍 포함) ·
+// 전술/칙령/입찰 픽스처 ·
 // [기본 AI 1(좌석 회전) + 랜덤 3] 400판(AI 승률 >= 70%) · [랜덤 1(좌석 회전) + 기본 AI 3] 400판(랜덤 승률 <= 10%) ·
-// [기본 AI 4] 400판(좌석 0 오다 / 1 우에스기 / 2 모리 / 3 시마즈 지분 승률·평균 점수 보고 + 평균 속도 < 80ms/판)
+// [기본 AI 4] 400판(좌석 0 오다 / 1 우에스기 / 2 모리 / 3 시마즈 지분 승률·평균 점수 · 평균 입찰 금 · 칙령별 선점/선택 비율 · 칙령 보유자 승률 · 속도 < 80ms/판)
 // 실행: node tests/daimyo-ai-eval.mjs
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const Engine = require('../daimyo/js/engine.js');
 const AI = require('../daimyo/js/ai.js');
-const { DaimyoGame, PROV, NB, CLANS, HOME, GRAY } = Engine;
+const { DaimyoGame, PROV, NB, CLANS, HOME, GRAY, EDICTS, isSea } = Engine;
 
 const provId = (name) => {
   const i = PROV.findIndex((p) => p.name === name);
@@ -29,10 +30,42 @@ function mulberry32(a) {
 const snap = (g) => JSON.stringify({
   o: g.owner, t: g.troops, c: g.castle, g: g.gold, r: g.reserve, w: g.well,
   rd: g.round, ph: g.phase, cu: g.current, pl: g.plans, s: g.scores, x: g.isOver, wn: g.winners,
-  tb: g.tiebreak, z: g._rngState,
+  tb: g.tiebreak, tu: g.turn, ev: g.event, bd: g.bids, ed: g.edictOf, pq: g.pickQueue, z: g._rngState,
 });
 
 const moveKey = (m) => JSON.stringify(m);
+
+function isLegalMove(g, move) {
+  if (!move || typeof move !== 'object') return false;
+  const p = g.current;
+  if (g.phase === 'bid') {
+    return move.type === 'bid' && Number.isInteger(move.gold) && move.gold >= 0 && move.gold <= g.gold[p];
+  }
+  if (g.phase === 'pick') {
+    return move.type === 'edict' && g.freeEdicts().includes(move.edict);
+  }
+  if (g.phase === 'plan') {
+    return move.type === 'plan' && g.planErrors(p, move.orders).length === 0;
+  }
+  return false;
+}
+
+function fallbackMove(g) {
+  if (g.phase === 'bid') return { type: 'bid', gold: 0 };
+  if (g.phase === 'pick') return { type: 'edict', edict: g.freeEdicts()[0] };
+  return { type: 'plan', orders: [] };
+}
+
+function setPlanState(g, edictOf = [1, 2, 3, 0], event = null) {
+  g.phase = 'plan';
+  g.current = 0;
+  g.event = event;
+  g.edictOf = edictOf.slice();
+  g.bids = [0, 0, 0, 0];
+  g.pickQueue = [0, 1, 2, 3];
+  g.plans = [null, null, null, null];
+  return g;
+}
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => {
@@ -45,7 +78,7 @@ const check = (name, ok, extra = '') => {
   }
 };
 
-console.log('=== 안개의 다이묘 AI v2 검증 ===');
+console.log('=== 안개의 다이묘 AI v3 검증 ===');
 
 // 1. API 계약 검증
 {
@@ -65,84 +98,118 @@ console.log('=== 안개의 다이묘 AI v2 검증 ===');
     `${AI.FEATURES.length}개 특징`);
 }
 
-// 2. 숨은 정보 규칙(HIDDEN INFO RULE): game.plans 미접근 Proxy + 앞선 좌석 plans 변조 불변
+// 2. 숨은 정보 규칙(HIDDEN INFO RULE):
+//    - bid 단계: game.bids / game.plans / _rngState 미접근 Proxy + 앞선 좌석 bids 변조 불변
+//    - pick 단계: game.plans / _rngState 미접근 Proxy
+//    - plan 단계: game.plans / _rngState 미접근 Proxy + 앞선 좌석 plans 변조 불변
 {
   let cheatViolation = null;
-  let invarianceOk = true;
+  let bidInvarianceOk = true;
+  let planInvarianceOk = true;
+  let checkedBid = 0, checkedPick = 0, checkedPlan = 0;
 
   for (let seed = 10; seed < 18; seed++) {
     const g = new DaimyoGame({ seed });
     const r = mulberry32(seed * 29 + 7);
-    for (let step = 0; step < 4 + (seed % 3) && !g.isOver; step++) {
+    let steps = 0;
+    while (!g.isOver && steps++ < 25) {
+      const ph = g.phase;
+      const me = g.current;
+
+      const gameProxy = new Proxy(g, {
+        get(target, prop, receiver) {
+          if (prop === 'plans' || prop === '_rngState' || (ph === 'bid' && prop === 'bids')) {
+            cheatViolation = `${String(prop)} accessed in phase=${ph} by seat ${me} round ${g.round}`;
+            throw new Error(cheatViolation);
+          }
+          const val = Reflect.get(target, prop, receiver);
+          return typeof val === 'function' ? val.bind(target) : val;
+        },
+      });
+
+      let mProxy = null;
+      try {
+        mProxy = AI.choose(gameProxy, mulberry32(555 + seed * 31 + steps));
+      } catch (e) {
+        cheatViolation = e.message;
+        break;
+      }
+      const mBase = AI.choose(g, mulberry32(555 + seed * 31 + steps));
+      if (!mProxy || moveKey(mBase) !== moveKey(mProxy)) {
+        if (ph === 'bid') bidInvarianceOk = false;
+        else planInvarianceOk = false;
+      }
+
+      if (ph === 'bid' && me > 0) {
+        checkedBid++;
+        const gAlt1 = g.clone();
+        const gAlt2 = g.clone();
+        for (let q = 0; q < me; q++) {
+          gAlt1.bids[q] = 0;
+          gAlt2.bids[q] = 99;
+        }
+        const mA1 = AI.choose(gAlt1, mulberry32(555 + seed * 31 + steps));
+        const mA2 = AI.choose(gAlt2, mulberry32(555 + seed * 31 + steps));
+        if (moveKey(mBase) !== moveKey(mA1) || moveKey(mBase) !== moveKey(mA2)) bidInvarianceOk = false;
+      } else if (ph === 'pick') {
+        checkedPick++;
+      } else if (ph === 'plan' && me > 0) {
+        checkedPlan++;
+        const gAlt1 = g.clone();
+        const gAlt2 = g.clone();
+        for (let q = 0; q < me; q++) {
+          gAlt1.plans[q] = [];
+          gAlt2.plans[q] = [{ prov: 0, kind: 'GARBAGE_PLAN_TEST', to: 99, n: 999 }];
+        }
+        const mA1 = AI.choose(gAlt1, mulberry32(555 + seed * 31 + steps));
+        const mA2 = AI.choose(gAlt2, mulberry32(555 + seed * 31 + steps));
+        if (moveKey(mBase) !== moveKey(mA1) || moveKey(mBase) !== moveKey(mA2)) planInvarianceOk = false;
+      }
+
       g.play(AI.randomPlan(g, r));
     }
-    const me = g.current;
-    const gAlt1 = g.clone();
-    const gAlt2 = g.clone();
-    for (let q = 0; q < me; q++) {
-      gAlt1.plans[q] = [];
-      gAlt2.plans[q] = [{ prov: 0, kind: 'GARBAGE_PLAN_TEST', to: 99, n: 999 }];
-    }
-
-    const gameProxy = new Proxy(g, {
-      get(target, prop, receiver) {
-        if (prop === 'plans' || prop === '_rngState') {
-          cheatViolation = `${String(prop)} accessed by seat ${me} in round ${g.round}`;
-          throw new Error(cheatViolation);
-        }
-        const val = Reflect.get(target, prop, receiver);
-        return typeof val === 'function' ? val.bind(target) : val;
-      },
-    });
-
-    let mProxy = null;
-    try {
-      mProxy = AI.choose(gameProxy, mulberry32(555 + seed));
-    } catch (e) {
-      cheatViolation = e.message;
-    }
-
-    const mBase = AI.choose(g, mulberry32(555 + seed));
-    const mAlt1 = AI.choose(gAlt1, mulberry32(555 + seed));
-    const mAlt2 = AI.choose(gAlt2, mulberry32(555 + seed));
-
-    if (!mProxy || moveKey(mBase) !== moveKey(mProxy) || moveKey(mBase) !== moveKey(mAlt1) || moveKey(mBase) !== moveKey(mAlt2)) {
-      invarianceOk = false;
-    }
+    if (cheatViolation) break;
   }
-  check('숨은 정보 규칙 (game.plans 미접근 Proxy + 앞선 좌석 plans 변조 불변)',
-    cheatViolation === null && invarianceOk,
-    cheatViolation || 'Proxy 차단 + 앞선 좌석 plans 변조/쓰레기 주입 불변 통과');
+
+  check('숨은 정보 규칙 (bid: bids/plans 차단 + 앞선 입찰 변조 불변, pick/plan: plans 차단 + 앞선 계획 변조 불변)',
+    cheatViolation === null && bidInvarianceOk && planInvarianceOk && checkedBid > 0 && checkedPick > 0 && checkedPlan > 0,
+    cheatViolation || `bid ${checkedBid}회 · pick ${checkedPick}회 · plan ${checkedPlan}회 통과`);
 }
 
-// 3. 결정성 및 불변성
+// 3. 결정성 및 불변성 (bid / pick / plan 전 단계)
 {
   const g = new DaimyoGame({ seed: 42 });
   const r = mulberry32(42);
-  for (let k = 0; k < 6; k++) g.play(AI.randomPlan(g, r));
-  const before = snap(g);
-  const m1 = AI.choose(g, mulberry32(12345));
-  const m2 = AI.choose(g, mulberry32(12345));
-  const after = snap(g);
-  check('결정성 (같은 상태·RNG → 같은 계획)', moveKey(m1) === moveKey(m2), moveKey(m1));
-  check('상태 불변 (choose 호출 전후 동일)', before === after);
+  let detOk = true, immutOk = true;
+  const seen = new Set();
+  for (let k = 0; k < 15 && !g.isOver; k++) {
+    seen.add(g.phase);
+    const before = snap(g);
+    const m1 = AI.choose(g, mulberry32(12345 + k));
+    const m2 = AI.choose(g, mulberry32(12345 + k));
+    const after = snap(g);
+    if (!isLegalMove(g, m1) || moveKey(m1) !== moveKey(m2)) detOk = false;
+    if (before !== after) immutOk = false;
+    g.play(AI.randomPlan(g, r));
+  }
+  check('결정성 (bid·pick·plan 전 단계 같은 상태·RNG → 같은 수)', detOk && seen.size === 3, [...seen].join('/'));
+  check('상태 불변 (bid·pick·plan choose 호출 전후 동일)', immutOk);
 }
 
-// 4. 전술 픽스처 (v2 실제 일본 지도 기준)
+// 4. 전술·사건·칙령·입찰 픽스처
 // 4a. 3+ 병력 스택이 인접 1낭인 중립 구니 옆에 있을 때 중립 확장 진군 선택
 {
-  const g = new DaimyoGame({ seed: 101 });
+  const g = setPlanState(new DaimyoGame({ seed: 101, events: false }), [1, 2, 3, 0], null);
   g.round = 2;
   g.current = 0;
   g.gold[0] = 0;
-  // 오다 본거지(오와리·미노·미카와): 3~4병력, 인접 우에스기 엣추는 병력 1로 위협 없음
   const [owari, mino, mikawa] = HOME[0];
   const etchu = provId('엣추');
   g.troops[owari] = 3;
   g.troops[mino] = 4;
   g.troops[mikawa] = 3;
   g.troops[etchu] = 1;
-  g.well = [0, 0, 1, 2, 3, GRAY, GRAY]; // 1라운드 이후 일반적인 혼합 탑
+  g.well = [0, 0, 1, 2, 3, GRAY, GRAY];
   const before = snap(g);
   const m = AI.choose(g, mulberry32(1));
   const errs = g.planErrors(0, m.orders);
@@ -153,13 +220,12 @@ console.log('=== 안개의 다이묘 AI v2 검증 ===');
     errs.length === 0 && expandsNeutral && snap(g) === before, moveKey(m));
 }
 
-// 4b. 결산 라운드(3R/6R) 직전·당일 금 >= 3 보유 시 안전 축성 선택
+// 4b. 결산 라운드(3R) 금 >= 3 보유 시 안전 축성 선택
 {
-  const g = new DaimyoGame({ seed: 102 });
+  const g = setPlanState(new DaimyoGame({ seed: 102, events: false }), [1, 2, 3, 0], null);
   g.round = 3;
   g.current = 0;
   g.gold[0] = 4;
-  // 오다 3구니 모두 안전(병력 4), 인접 모든 구니가 강병(병력 5) → 금 4로 안전 축성이 명확한 최선
   g.troops = Array(PROV.length).fill(5);
   for (const p of HOME[0]) g.troops[p] = 4;
   g.castle = Array(PROV.length).fill(false);
@@ -174,15 +240,13 @@ console.log('=== 안개의 다이묘 AI v2 검증 ===');
 
 // 4c. 결산 라운드(3R) 큰 적 스택 인접 1병력 위협 국경 구니 방어 (징병 또는 아군 보강)
 {
-  const g = new DaimyoGame({ seed: 103 });
+  const g = setPlanState(new DaimyoGame({ seed: 103, events: false }), [1, 2, 3, 0], null);
   g.round = 3;
   g.current = 0;
   g.gold[0] = 0;
   const [owari, mino, mikawa] = HOME[0];
   const etchu = provId('엣추');
   const shinano = provId('시나노');
-  // 미노(오다, 도카이)는 엣추(우에스기)·시나노(우에스기)와 맞닿아 있고 병력 1!
-  // 우에스기가 엣추에 병력 6, 시나노도 점령(병력 5)해 미노를 뺏기면 도카이 1위가 무너짐
   g.troops[mino] = 1;
   g.troops[owari] = 4;
   g.troops[mikawa] = 4;
@@ -200,11 +264,79 @@ console.log('=== 안개의 다이묘 AI v2 검증 ===');
     errs.length === 0 && defendsMino && snap(g) === before, moveKey(m));
 }
 
-// 5. [기본 AI 1(좌석 회전) + randomPlan 3] 400판 — AI 승률 >= 70% + 합법성·불변성
+// 4d. 사건 규칙 대응: 장마(진군 1장) · 태풍(해협 진군 금지)
+{
+  const gRain = setPlanState(new DaimyoGame({ seed: 104, events: false }), [0, 1, 2, 3], 'rain');
+  gRain.round = 2;
+  gRain.current = 0;
+  for (const p of HOME[0]) gRain.troops[p] = 5;
+  const mRain = AI.choose(gRain, mulberry32(4));
+  const rainMarches = mRain.orders.filter((o) => o.kind === 'march').length;
+  const rainOk = gRain.planErrors(0, mRain.orders).length === 0 && rainMarches <= 1;
+
+  const gTyp = setPlanState(new DaimyoGame({ seed: 105, events: false }), [1, 2, 0, 3], 'typhoon');
+  gTyp.round = 2;
+  gTyp.current = 2; // 모리 (나가토-지쿠젠 해협 인접)
+  gTyp.troops[provId('나가토')] = 6;
+  gTyp.troops[provId('지쿠젠')] = 1;
+  gTyp.owner[provId('지쿠젠')] = null;
+  const mTyp = AI.choose(gTyp, mulberry32(5));
+  const noSea = mTyp.orders.every((o) => o.kind !== 'march' || !isSea(o.prov, o.to));
+  const typOk = gTyp.planErrors(2, mTyp.orders).length === 0 && noSea;
+  check('사건 대응 픽스처: 장마(진군<=1) · 태풍(해협 진군 금지)', rainOk && typOk,
+    `장마 진군 ${rainMarches}장, 태풍 해협 없음=${noSea}`);
+}
+
+// 4e. 칙령 선택 픽스처: 금 2·축성 지원령이면 축성 가능·공격 불리 → 축성 지원령(3) / 최종 결산 금 4·공격 기회 → 선봉령(0)
+{
+  const gC = new DaimyoGame({ seed: 106, events: false });
+  gC.round = 3;
+  gC.phase = 'pick';
+  gC.current = 0;
+  gC.pickQueue = [0, 1, 2, 3];
+  gC.edictOf = [null, null, null, null];
+  gC.gold = [2, 2, 2, 2];
+  gC.troops = Array(PROV.length).fill(6);
+  for (const p of HOME[0]) gC.troops[p] = 2;
+  gC.castle = Array(PROV.length).fill(false);
+  const mC = AI.choose(gC, mulberry32(6));
+
+  const gV = new DaimyoGame({ seed: 107, events: false });
+  gV.round = 6;
+  gV.phase = 'pick';
+  gV.current = 0;
+  gV.pickQueue = [0, 1, 2, 3];
+  gV.edictOf = [null, null, null, null];
+  gV.gold = [4, 4, 4, 4];
+  gV.well = [0, 0, 1, 2, 3, GRAY, GRAY]; // 6R 중반의 일반적인 혼합 탑
+  for (const p of HOME[0]) gV.troops[p] = 5;
+  const mV = AI.choose(gV, mulberry32(7));
+  check('칙령 선택 픽스처: 금 2·수비형(3R) → 경제 칙령(상인 보호령·축성 지원령) / 금 4·공격형(6R) → 선봉령(0)',
+    mC && mC.type === 'edict' && (mC.edict === 1 || mC.edict === 3) && mV && mV.type === 'edict' && mV.edict === 0,
+    `축성형=${mC && EDICTS[mC.edict].name}(${mC && mC.edict}), 공격형=${mV && EDICTS[mV.edict].name}(${mV && mV.edict})`);
+}
+
+// 4f. 입찰 픽스처: 금 0이면 0 입찰 / 6R 여유 금 5 보유 시 >=1 입찰
+{
+  const g0 = new DaimyoGame({ seed: 108, events: false });
+  g0.gold[0] = 0;
+  const b0 = AI.choose(g0, mulberry32(8));
+
+  const g6 = new DaimyoGame({ seed: 109, events: false });
+  g6.round = 6;
+  g6.gold = [5, 4, 4, 4];
+  for (const p of HOME[0]) g6.troops[p] = 5;
+  const b6 = AI.choose(g6, mulberry32(9));
+  check('입찰 픽스처: 금 0 → 0 입찰 / 6R 여유 금 5 → >=1 입찰',
+    b0 && b0.type === 'bid' && b0.gold === 0 && b6 && b6.type === 'bid' && b6.gold >= 1 && b6.gold <= 5,
+    `금0→${b0 && b0.gold}, 6R금5→${b6 && b6.gold}`);
+}
+
+// 5. [기본 AI 1(좌석 회전) + randomPlan 3] 400판 — AI 승률 >= 70% + 전 단계 합법성·불변성
 const GAMES = 400;
 let aiAnyWins1v3 = 0, aiSoloWins1v3 = 0, aiFracWins1v3 = 0;
 let aiScore1v3 = 0, randScore1v3 = 0;
-let illegal = 0, mutated = 0, plansChecked = 0;
+let illegal = 0, mutated = 0, movesChecked = 0;
 const t0 = Date.now();
 
 for (let s = 0; s < GAMES; s++) {
@@ -212,23 +344,25 @@ for (let s = 0; s < GAMES; s++) {
   const g = new DaimyoGame({ seed: 10000 + s });
   const aiRng = mulberry32(s * 31 + 7);
   const randRng = mulberry32(s * 97 + 13);
-  while (!g.isOver) {
+  let guard = 0;
+  while (!g.isOver && guard++ < 120) {
     const p = g.current;
     let move;
     if (p === aiSeat) {
       const before = s < 40 ? snap(g) : null;
       move = AI.choose(g, aiRng);
-      plansChecked++;
+      movesChecked++;
       if (before !== null && snap(g) !== before) mutated++;
-      if (!move || move.type !== 'plan' || g.planErrors(p, move.orders).length > 0) {
+      if (!isLegalMove(g, move)) {
         illegal++;
-        move = { type: 'plan', orders: [] };
+        move = fallbackMove(g);
       }
     } else {
       move = AI.randomPlan(g, randRng);
-      if (!move || move.type !== 'plan' || g.planErrors(p, move.orders).length > 0) {
+      movesChecked++;
+      if (!isLegalMove(g, move)) {
         illegal++;
-        move = { type: 'plan', orders: [] };
+        move = fallbackMove(g);
       }
     }
     g.play(move);
@@ -245,7 +379,7 @@ const elapsed1AI = Date.now() - t0;
 const aiWinRate1v3 = aiAnyWins1v3 / GAMES;
 const aiFracRate1v3 = aiFracWins1v3 / GAMES;
 
-check('합법 계획만 선택 (AI · randomPlan 전원)', illegal === 0, `${plansChecked}회 검사, 불법 ${illegal}건`);
+check('전 단계(bid·pick·plan) 합법 수만 선택 (AI · randomPlan 전원)', illegal === 0, `${movesChecked}회 검사, 불법 ${illegal}건`);
 check('game 상태 불변 (변이 없음)', mutated === 0, `변이 ${mutated}건`);
 check(`[기본 AI 1 + 랜덤 3] 기본 AI 승률(공동승 포함) >= 70% (${GAMES}판, 좌석 회전)`, aiWinRate1v3 >= 0.70,
   `AI ${(aiWinRate1v3 * 100).toFixed(2)}% (단독 ${aiSoloWins1v3}, 공동포함 ${aiAnyWins1v3}, 지분 ${(aiFracRate1v3 * 100).toFixed(2)}% | 평균 점수 AI ${(aiScore1v3 / GAMES).toFixed(2)} vs 랜덤 ${(randScore1v3 / GAMES).toFixed(2)}, ${elapsed1AI}ms)`);
@@ -260,7 +394,8 @@ for (let s = 0; s < GAMES; s++) {
   const g = new DaimyoGame({ seed: 30000 + s });
   const aiRng = mulberry32(s * 43 + 11);
   const randRng = mulberry32(s * 71 + 19);
-  while (!g.isOver) {
+  let guard = 0;
+  while (!g.isOver && guard++ < 120) {
     const p = g.current;
     const move = p === randSeat ? AI.randomPlan(g, randRng) : AI.choose(g, aiRng);
     g.play(move);
@@ -279,28 +414,79 @@ const randFracRateIn3AI = randFracWins1v3 / GAMES;
 check(`[랜덤 1 + 기본 AI 3] 랜덤 승률(공동승 포함) <= 10% (${GAMES}판, 좌석 회전)`, randWinRateIn3AI <= 0.10,
   `랜덤 ${(randWinRateIn3AI * 100).toFixed(2)}% (공동포함 ${randAnyWins1v3}판, 지분 ${(randFracRateIn3AI * 100).toFixed(2)}% | 평균 점수 랜덤 ${(randScoreIn3AI / GAMES).toFixed(2)} vs AI ${(aiScoreIn3AI / GAMES).toFixed(2)}, ${elapsed1R}ms)`);
 
-// 7. [기본 AI 4] 400판 — 좌석 0 오다 / 1 우에스기 / 2 모리 / 3 시마즈 승률·평균 점수 보고 + 평균 속도 < 80ms/판
+// 7. [기본 AI 4] 400판 — 좌석별 승률·평균 점수, 평균 입찰 금, 칙령 선택/1순위 비율, 칙령 보유자 승률, 평균 속도 < 80ms/판
 const seatAnyWins = [0, 0, 0, 0];
 const seatFracWins = [0, 0, 0, 0];
 const seatScoreSum = [0, 0, 0, 0];
 let ties4AI = 0;
+
+let bidSum = 0, bidCount = 0;
+const bidDist = [0, 0, 0, 0, 0]; // 0, 1, 2, 3, 4+
+const edictFirstPick = [0, 0, 0, 0]; // 각 계절 1순위 선택자가 고른 칙령
+const edictVolPick = [0, 0, 0, 0];   // 자발적 선택(앞 3명)으로 고른 횟수
+const edictForced = [0, 0, 0, 0];    // 4순위 자동 배정 횟수
+const edictHolderWinShare = [0, 0, 0, 0]; // 해당 칙령 보유 가문의 최종 지분 승률 합
+const edictHolderGames = [0, 0, 0, 0];    // 표본 수 (= GAMES * 6)
+let totalSeasons = 0;
+
 const t2 = Date.now();
 
 for (let s = 0; s < GAMES; s++) {
   const g = new DaimyoGame({ seed: 50000 + s });
   const rng = mulberry32(s * 17 + 3);
-  while (!g.isOver) {
+  const seasonHolders = []; // 게임 내 각 계절별 [edict -> player]
+  let firstPickerThisSeason = true;
+  let guard = 0;
+  while (!g.isOver && guard++ < 120) {
+    const ph = g.phase;
     const m = AI.choose(g, rng);
     if (!m) break;
-    g.play(m);
+    if (ph === 'bid') {
+      bidSum += m.gold;
+      bidCount++;
+      bidDist[Math.min(4, m.gold)]++;
+    }
+    const ev = g.play(m);
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
+      if (e.type === 'bids') {
+        firstPickerThisSeason = true;
+      } else if (e.type === 'edict') {
+        if (e.forced) {
+          edictForced[e.edict]++;
+        } else {
+          edictVolPick[e.edict]++;
+          if (firstPickerThisSeason) {
+            edictFirstPick[e.edict]++;
+            firstPickerThisSeason = false;
+          }
+        }
+      } else if (e.type === 'turn') {
+        // 이 계절 4명 모두 칙령 확정
+        const holder = [0, 0, 0, 0];
+        for (let p = 0; p < 4; p++) holder[g.edictOf[p]] = p;
+        seasonHolders.push(holder);
+        totalSeasons++;
+      }
+    }
   }
   if (g.winners.length > 1) ties4AI++;
+  const winShare = [0, 0, 0, 0];
   for (const w of g.winners) {
     seatAnyWins[w]++;
     seatFracWins[w] += 1 / g.winners.length;
+    winShare[w] = 1 / g.winners.length;
   }
   for (let p = 0; p < 4; p++) seatScoreSum[p] += g.scores[p];
+  for (let si = 0; si < seasonHolders.length; si++) {
+    const h = seasonHolders[si];
+    for (let k = 0; k < 4; k++) {
+      edictHolderWinShare[k] += winShare[h[k]];
+      edictHolderGames[k]++;
+    }
+  }
 }
+
 const elapsed4AI = Date.now() - t2;
 const avgMsPerGame = elapsed4AI / GAMES;
 const seatFracRates = seatFracWins.map((w) => w / GAMES);
@@ -308,6 +494,10 @@ const seatAnyRates = seatAnyWins.map((w) => w / GAMES);
 const seatAvgScores = seatScoreSum.map((sc) => sc / GAMES);
 const seatImbalance = seatFracRates.some((r) => r > 0.35 || r < 0.15);
 const clanLabel = CLANS.map((c, i) => `${i} ${c}`).join(' / ');
+const avgBid = bidCount > 0 ? bidSum / bidCount : 0;
+const edictFirstRates = edictFirstPick.map((c) => c / Math.max(1, totalSeasons));
+const edictVolRates = edictVolPick.map((c) => c / Math.max(1, totalSeasons * 3));
+const edictWinRates = edictHolderWinShare.map((w, k) => w / Math.max(1, edictHolderGames[k]));
 
 check('기본 AI 4명 평균 속도 < 80ms/판', avgMsPerGame < 80,
   `${avgMsPerGame.toFixed(2)}ms/판 (${elapsed4AI}ms / ${GAMES}판)`);
@@ -315,6 +505,11 @@ check('기본 AI 4명 평균 속도 < 80ms/판', avgMsPerGame < 80,
 console.log(`  ℹ [기본 AI 4명, ${GAMES}판] 좌석별 지분 승률 (${clanLabel}): ${seatFracRates.map((r) => (r * 100).toFixed(1) + '%').join(' / ')}`);
 console.log(`  ℹ [기본 AI 4명, ${GAMES}판] 좌석별 공동포함 승률 (${clanLabel}): ${seatAnyRates.map((r) => (r * 100).toFixed(1) + '%').join(' / ')} (공동승 ${ties4AI}판)`);
 console.log(`  ℹ [기본 AI 4명, ${GAMES}판] 좌석별 평균 점수 (${clanLabel}): ${seatAvgScores.map((x) => x.toFixed(2)).join(' / ')}`);
+console.log(`  ℹ [공매 입찰] 평균 입찰 금: ${avgBid.toFixed(2)}금 (분포 0:${(bidDist[0] / bidCount * 100).toFixed(1)}% / 1:${(bidDist[1] / bidCount * 100).toFixed(1)}% / 2:${(bidDist[2] / bidCount * 100).toFixed(1)}% / 3:${(bidDist[3] / bidCount * 100).toFixed(1)}% / 4+:${(bidDist[4] / bidCount * 100).toFixed(1)}%)`);
+console.log(`  ℹ [칙령 1순위 선점률] ${EDICTS.map((e, k) => `${e.name} ${(edictFirstRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
+console.log(`  ℹ [칙령 자발 선택(1~3순위) 비율] ${EDICTS.map((e, k) => `${e.name} ${(edictVolRates[k] * 100).toFixed(1)}% (강제배정 ${(edictForced[k] / Math.max(1, totalSeasons) * 100).toFixed(1)}%)`).join(' / ')}`);
+console.log(`  ℹ [칙령 보유자 지분 승률 (기준 25%)] ${EDICTS.map((e, k) => `${e.name} ${(edictWinRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
+
 if (seatImbalance) {
   const outSeats = seatFracRates
     .map((r, i) => (r > 0.35 || r < 0.15 ? `${i} ${CLANS[i]}(${(r * 100).toFixed(1)}%)` : null))
@@ -322,7 +517,15 @@ if (seatImbalance) {
     .join(', ');
   console.log(`  ⚠ 좌석 편차 알림 (15%~35% 범위 이탈): ${outSeats} — 엔진은 미수정`);
 }
+const domEdicts = EDICTS
+  .map((e, k) => (edictFirstRates[k] > 0.45 || edictWinRates[k] > 0.30 || edictWinRates[k] < 0.20
+    ? `${e.name}(1순위 ${(edictFirstRates[k] * 100).toFixed(1)}%, 승률 ${(edictWinRates[k] * 100).toFixed(1)}%)`
+    : null))
+  .filter(Boolean);
+if (domEdicts.length > 0) {
+  console.log(`  ⚠ 칙령 편차 알림 (1순위 >45% 또는 승률 20~30% 이탈): ${domEdicts.join(', ')} — 엔진은 미수정`);
+}
 
 const ok = fail === 0;
-console.log(`DAIMYO AI EVAL: ${ok ? 'PASS' : 'FAIL'} (1AI-vs-3rand ${(aiWinRate1v3 * 100).toFixed(1)}%, 1rand-vs-3AI ${(randWinRateIn3AI * 100).toFixed(1)}%, 4AI seats [${seatFracRates.map((r) => (r * 100).toFixed(1) + '%').join(',')}], ${avgMsPerGame.toFixed(2)}ms/game, checks ${pass}/${pass + fail})`);
+console.log(`DAIMYO AI EVAL: ${ok ? 'PASS' : 'FAIL'} (1AI-vs-3rand ${(aiWinRate1v3 * 100).toFixed(1)}%, 1rand-vs-3AI ${(randWinRateIn3AI * 100).toFixed(1)}%, 4AI seats [${seatFracRates.map((r) => (r * 100).toFixed(1) + '%').join(',')}], avgBid ${avgBid.toFixed(2)}, ${avgMsPerGame.toFixed(2)}ms/game, checks ${pass}/${pass + fail})`);
 process.exit(ok ? 0 : 1);

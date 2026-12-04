@@ -16,6 +16,9 @@
   const HAND = ['tax', 'recruit', 'march', 'march', 'build'];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
   const SEASON = ['봄', '여름', '가을'];
+  const EICON = ['⚔️', '💰', '🛡️', '🏯'];
+  const EVICON = { harvest: '🌾', famine: '🥀', rain: '🌧️', typhoon: '🌀', ikki: '🔥', merchant: '🪙', plague: '☠️', ronin: '🗡️', mist: '🌫️', carpenter: '🔨' };
+  const EVT = (id) => E.EVENTS.find((e) => e.id === id);
   const PN = (i) => E.PROV[i].name;
   const NS = 'http://www.w3.org/2000/svg';
 
@@ -45,12 +48,24 @@
     return { type: 'plan', orders };
   }
   let aiOverride = null, aiWeights = null;
+  const legal = (g, m) => {
+    if (!m) return false;
+    if (g.phase === 'plan') return m.type === 'plan' && !g.planErrors(g.current, m.orders).length;
+    if (g.phase === 'bid') return m.type === 'bid' && Number.isInteger(m.gold) && m.gold >= 0 && m.gold <= g.gold[g.current];
+    if (g.phase === 'pick') return m.type === 'edict' && g.freeEdicts().includes(m.edict);
+    return false;
+  };
   const aiChoose = (g) => {
-    const o = aiOverride && aiOverride(g); if (o) return o;
+    const o = aiOverride && aiOverride(g); if (legal(g, o)) return o;
     try {
-      if (window.DaimyoAI && window.DaimyoAI.choose) { const m = window.DaimyoAI.choose(g, Math.random, aiWeights); if (m && !g.planErrors(g.current, m.orders).length) return m; }
+      if (window.DaimyoAI && window.DaimyoAI.choose) { const m = window.DaimyoAI.choose(g, Math.random, aiWeights); if (legal(g, m)) return m; }
     } catch (e) { /* AI 실패 → 대체 */ }
-    return fallbackChoose(g);
+    if (g.phase === 'bid') return { type: 'bid', gold: Math.min(1, g.gold[g.current]) };
+    if (g.phase === 'pick') return { type: 'edict', edict: g.freeEdicts()[0] };
+    const f = fallbackChoose(g);
+    let mc = 0; f.orders = f.orders.filter((x) => x.kind !== 'march' || (g.canMarch(x.prov, x.to) && ++mc <= g.marchLimit()));
+    f.orders = f.orders.filter((x) => x.kind !== 'build' || g.gold[g.current] >= g.buildCost(g.current));
+    return f;
   };
 
   // ---------- 상태 도우미 ----------
@@ -168,7 +183,7 @@
     if (!game) return;
     const s = S();
     const plans = shown || [draft, [], [], []];
-    const tgt = march && march.to === null ? new Set(E.NB[march.from]) : null;
+    const tgt = march && march.to === null ? new Set(E.NB[march.from].filter((j) => game.canMarch(march.from, j))) : null;
     // 구니 칠하기
     board.querySelectorAll('.prov').forEach((el) => {
       const i = +el.dataset.i, o = s.owner[i];
@@ -201,10 +216,11 @@
     const pc = (p) => s.owner.filter((o) => o === p).length;
     $('clans').innerHTML = [0, 1, 2, 3].map((p) => `<div class="clan c${p}${p === ME && !spectate ? ' me' : ''}${busy && !view && game.current === p && p !== ME ? ' think' : ''}">` +
       `<img class="face" src="assets/${FACE[p]}.webp" alt="" onerror="this.style.visibility='hidden'"><b>${CL[p]}${p === ME && !spectate ? '(나)' : ''}</b>` +
-      `<span class="sc">${s.scores[p]}점</span><span class="mt">구니 ${pc(p)} · 금 ${s.gold[p]}</span><i class="ord" title="차례">${order.indexOf(p) + 1}</i></div>`).join('');
+      `<span class="sc">${s.scores[p]}점</span><span class="mt">구니 ${pc(p)} · 금 ${s.gold[p]}</span><i class="ord" title="차례">${order.indexOf(p) + 1}</i>${game.edictOf[p] !== null ? `<i class="edb" title="${E.EDICTS[game.edictOf[p]].name}">${EICON[game.edictOf[p]]}</i>` : ''}</div>`).join('');
     // 계절·행동 순서
     $('season-name').textContent = game.isOver && !view ? '천하 결산' : seasonName(view ? view.round : game.round);
-    $('season-sub').textContent = phaseLabel + ((view ? view.round : game.round) % 3 === 0 && !game.isOver ? ' · 이번 계절 끝에 결산' : '');
+    const evx = game.event ? EVT(game.event) : null;
+    $('season-sub').innerHTML = (evx ? `<span class="ev-chip" title="${evx.text}">${EVICON[evx.id]} ${evx.name}</span>` : '') + phaseLabel + ((view ? view.round : game.round) % 3 === 0 && !game.isOver ? ' · 이번 계절 끝에 결산' : '');
     const kinds = track ? track.kinds : null;
     $('order-track').innerHTML = [0, 1, 2, 3].map((k) => {
       const open = track && k < track.open, kd = kinds && kinds[k];
@@ -218,11 +234,12 @@
     const can = planning();
     let mSeen = 0;
     $('hand').innerHTML = HAND.map((k, n) => {
-      let used; if (k === 'march') { used = countKind('march') > mSeen; mSeen++; } else used = countKind(k) >= 1;
+      let used, blocked = false; if (k === 'march') { blocked = mSeen >= game.marchLimit(); used = blocked || countKind('march') > mSeen; mSeen++; } else used = countKind(k) >= 1;
       const on = selCard === k || (march && k === 'march') || (sel !== null && orderAt(sel) && orderAt(sel).kind === k);
       const pick = can && sel !== null && !march && !used;
-      return `<button type="button" class="hc${used ? ' used' : ''}${on ? ' sel' : ''}${pick ? ' pick' : ''}" data-k="${k}" data-n="${n}" style="background-image:url('assets/card-${k}.webp')" aria-label="${KIND[k]} 카드">` +
-        `<small>${KDESC[k]}</small><span>${KIND[k]}</span></button>`;
+      const desc = k === 'tax' ? `금 +${game.taxGain(ME, -1)}` : k === 'recruit' ? `병력 +${game.recruitSize(ME)}` : k === 'build' ? `금${game.buildCost(ME)} → 성` : blocked ? '장마로 못 씀' : '이웃으로';
+      return `<button type="button" class="hc${used ? ' used' : ''}${blocked ? ' blocked' : ''}${on ? ' sel' : ''}${pick ? ' pick' : ''}" data-k="${k}" data-n="${n}" style="background-image:url('assets/card-${k}.webp')" aria-label="${KIND[k]} 카드">` +
+        `<small>${desc}</small><span>${KIND[k]}</span></button>`;
     }).join('');
     $('hand').querySelectorAll('.hc').forEach((b) => { b.disabled = !can; b.addEventListener('click', () => onCard(b.dataset.k)); });
     const hideHand = spectate || !!view;
@@ -244,6 +261,7 @@
 
   function statusText() {
     if (game.isOver) return game.winners.includes(ME) && !spectate ? '<b>천하가 오다의 손에!</b>' : `<b>${game.winners.map((p) => CL[p]).join('·')}</b>의 승리`;
+    if (game.phase === 'bid' || game.phase === 'pick') return '<b>칙령 공매</b> 중';
     if (spectate) return busy ? '다이묘들이 계획하는 중…' : '관전 중';
     if (busy) return '다이묘들이 몰래 계획하는 중…';
     if (march && march.to === null) return `<b>${PN(march.from)}</b>에서 진군 · 빛나는 <b>이웃 구니</b>를 누르세요`;
@@ -260,7 +278,7 @@
     const cur = orderAt(i);
     if (cur && cur.kind === k) { draft = draft.filter((o) => o !== cur); sel = null; selCard = null; sfx('pick'); render(); return; }
     if (draft.filter((o) => o.prov !== i).length >= 5) { flashStatus('카드는 <b>5장까지</b>예요'); return; }
-    if (countKind(k, i) >= LIMIT[k]) { flashStatus(`<b>${KIND[k]}</b> 카드는 이미 다 놓았어요 · 놓인 카드를 눌러 거둘 수 있어요`); return; }
+    if (countKind(k, i) >= (k === 'march' ? game.marchLimit() : LIMIT[k])) { flashStatus(`<b>${KIND[k]}</b> 카드는 이미 다 놓았어요 · 놓인 카드를 눌러 거둘 수 있어요`); return; }
     if (k === 'march') {
       if (game.troops[i] < 2) { flashStatus(`<b>${PN(i)}</b>은(는) 병력이 1이라 진군할 수 없어요`); return; }
       march = { from: i, to: null, n: 1 }; sel = null; selCard = null; sfx('pick'); render();
@@ -277,7 +295,7 @@
     sfx('tap-map');
     if (!planning()) return;
     if (march && march.to === null) {
-      if (E.NB[march.from].includes(i)) {
+      if (E.NB[march.from].includes(i) && game.canMarch(march.from, i)) {
         const prev = orderAt(march.from);
         march.to = i; march.n = prev && prev.kind === 'march' && prev.to === i ? prev.n : Math.max(1, game.troops[march.from] - 1);
         sfx('pick'); render(); return;
@@ -320,7 +338,7 @@
       render();
       await wait(game.current === ME ? 150 : 380); if (my !== token) return;
       const ev = game.play(aiChoose(game));
-      if (game.current === 0 || game.isOver) { await resolveShow(ev, pre); return; }
+      if (ev.some((x) => x.type === 'reveal')) { await resolveShow(ev, pre); return; }
     }
   }
 
@@ -395,14 +413,14 @@
   const scr = (i) => { const r = mapEl.getBoundingClientRect(), b = board.viewBox.baseVal; return [(E.PROV[i].x - b.x) * (r.width / b.width), (E.PROV[i].y - b.y) * (r.height / b.height)]; };
   function flashProv(i) { const el = board.querySelector(`.prov[data-i="${i}"]`); if (el) { el.classList.remove('flash'); void el.getBoundingClientRect(); el.classList.add('flash'); } }
   async function marchAnim(p, from, to, n) {
-    const [x0, y0] = scr(from), [x1, y1] = scr(to), dur = reduced ? 50 : 850 / speed;
+    const [x0, y0] = scr(from), [x1, y1] = scr(to), dur = reduced ? 50 : 1900 / speed;
     const t = document.createElement('div'); t.className = `trail c${p}`;
     t.style.left = x0 + 'px'; t.style.top = y0 + 'px'; t.style.width = Math.hypot(x1 - x0, y1 - y0) + 'px'; t.style.transform = `rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
-    mapEl.appendChild(t); setTimeout(() => t.remove(), 1700);
+    mapEl.appendChild(t); setTimeout(() => t.remove(), 3200 / speed);
     const a = document.createElement('div'); a.className = `army c${p}`; a.innerHTML = `<i class="flag"></i><i class="flag"></i><b>${n}</b>`;
     a.style.left = x0 + 'px'; a.style.top = y0 + 'px'; a.style.transitionDuration = dur + 'ms';
     mapEl.appendChild(a); void a.offsetWidth; a.style.left = x1 + 'px'; a.style.top = y1 + 'px';
-    await wait(850); a.remove();
+    await wait(1900); await wait(350); a.remove();
   }
   function clashAt(i) {
     const [x, y] = scr(i), d = document.createElement('div'); d.className = 'clash'; d.style.left = x + 'px'; d.style.top = y + 'px';
@@ -419,6 +437,87 @@
   function banner(h, ms) { const b = $('banner'); b.innerHTML = h; b.hidden = false; if (ms) setTimeout(() => { b.hidden = true; }, ms / speed); }
   function multisetRemove(arr, items) { const a = arr.slice(); for (const c of items) { const k = a.indexOf(c); if (k >= 0) a.splice(k, 1); } return a; }
 
+  // ---------- 계절 시작: 사건 → 칙령 공매 ----------
+  async function showEvent(sev) {
+    const my = token, ex = EVT(sev.event);
+    sfx('season');
+    if (!ex) { banner(`${seasonName(game.round)} — 평온한 계절`, 1200); await wait(900); return; }
+    const bc = $('big-card'); bc.className = 'big-card event'; bc.style.backgroundImage = 'none';
+    bc.innerHTML = `<em>${seasonName(game.round)} · 계절 사건</em><i class="eic">${EVICON[ex.id]}</i><span>${ex.name}</span><small>${ex.text}</small>`;
+    $('flip').hidden = false; bc.style.animation = 'none'; void bc.offsetWidth; bc.style.animation = ''; sfx('flip');
+    await wait(1900); $('flip').hidden = true; bc.className = 'big-card'; if (my !== token) return;
+    if (sev.provs && sev.provs.length) { sev.provs.forEach((i) => { flashProv(i); fx(i, ex.id === 'ikki' ? '+1 낭인' : '−1', 'big'); }); render(); await wait(900); }
+    if (ex.id === 'merchant') { [0, 1, 2, 3].forEach((p) => { const h = E.HOME[p].find((i) => game.owner[i] === p); if (h !== undefined) fx(h, '+1금', 'big'); }); await wait(800); }
+    if (ex.id === 'mist') { toast('짙은 안개 — 탑 속 회색 큐브 +3', 1400); await wait(900); }
+  }
+  let bidVal = 0, bidResolve = null, pickResolve = null;
+  function renderCourt(revealed) {
+    const g = game, order = g.pickQueue || [];
+    const evx = g.event ? EVT(g.event) : null;
+    $('ct-title').textContent = `칙령 공매 · ${seasonName(g.round)}`;
+    $('ct-event').innerHTML = evx ? `${EVICON[evx.id]} ${evx.name}: ${evx.text}` : '평온한 계절';
+    const pickable = g.phase === 'pick' && g.current === ME && !spectate && !!pickResolve;
+    $('edicts').innerHTML = E.EDICTS.map((ed, k) => {
+      const h = g.edictOf.indexOf(k);
+      return `<button type="button" class="edict${h >= 0 ? ' taken' : ''}${pickable && h < 0 ? ' pick' : ''}" data-k="${k}"${pickable && h < 0 ? '' : ' disabled'}>` +
+        `<i class="no">${k + 1}</i><span class="ic">${EICON[k]}</span><b>${ed.name}</b><small>${ed.text}</small>` +
+        (h >= 0 ? `<img class="holder c${h}" src="assets/${FACE[h]}.webp" alt="${CL[h]}">` : '') + '</button>';
+    }).join('');
+    $('edicts').querySelectorAll('.edict:not([disabled])').forEach((b) => b.addEventListener('click', () => { if (pickResolve) { const f = pickResolve; pickResolve = null; f(+b.dataset.k); } }));
+    $('bids').innerHTML = [0, 1, 2, 3].map((p) => {
+      const amt = revealed ? `<span class="amt pop">${g.bids[p]}금</span>` : g.bids[p] !== null ? '<span class="amt env">✉</span>' : `<span class="amt env">${p === g.current && g.phase === 'bid' ? '…' : ''}</span>`;
+      const rk = revealed && order.length ? `<i class="rank">${order.indexOf(p) + 1}</i>` : '';
+      return `<div class="bid c${p}${g.phase === 'pick' && g.current === p ? ' now' : ''}">${rk}<img src="assets/${FACE[p]}.webp" alt=""><b>${CL[p]}${p === ME && !spectate ? '(나)' : ''}</b>${amt}</div>`;
+    }).join('');
+    $('ct-ctl').hidden = !bidResolve;
+    if (bidResolve) { $('bid-n').textContent = bidVal; $('bid-minus').disabled = bidVal <= 0; $('bid-plus').disabled = bidVal >= g.gold[ME]; }
+  }
+  $('bid-minus').addEventListener('click', () => { if (bidVal > 0) { bidVal--; renderCourt(false); } });
+  $('bid-plus').addEventListener('click', () => { if (bidVal < game.gold[ME]) { bidVal++; renderCourt(false); } });
+  $('bid-ok').addEventListener('click', () => { if (bidResolve) { const f = bidResolve; bidResolve = null; sfx('confirm'); f(bidVal); } });
+  async function auction() {
+    const my = token;
+    $('court').hidden = false; bidVal = 0;
+    $('ct-msg').innerHTML = spectate ? '다이묘들이 몰래 금을 거는 중…' : `내 금 <b>${game.gold[ME]}</b> · 얼마를 걸까요? (축성·징세에 쓸 금도 생각!)`;
+    renderCourt(false);
+    while (game.phase === 'bid') {
+      let mv;
+      if (game.current === ME && !spectate) { const b = await new Promise((r) => { bidResolve = r; renderCourt(false); }); if (my !== token) return; mv = { type: 'bid', gold: b }; $('ct-msg').innerHTML = '다른 다이묘들이 금을 거는 중…'; }
+      else { await wait(380); if (my !== token) return; mv = aiChoose(game); }
+      game.play(mv); sfx('pick'); renderCourt(false);
+    }
+    await wait(500); if (my !== token) return;
+    sfx('reveal'); renderCourt(true);
+    const top = game.pickQueue[0];
+    $('ct-msg').innerHTML = `봉투 공개! <b>${CL[top]}</b>(이)가 ${game.bids[top]}금으로 먼저 칙령을 골라요`;
+    render(); await wait(1500); if (my !== token) return;
+    while (game.phase === 'pick') {
+      const p = game.current; let k;
+      renderCourt(true);
+      if (p === ME && !spectate) {
+        $('ct-msg').innerHTML = '<b>내 차례</b> — 원하는 칙령을 누르세요 (번호 = 이번 계절 차례)';
+        k = await new Promise((r) => { pickResolve = r; renderCourt(true); }); if (my !== token) return;
+      } else { $('ct-msg').innerHTML = `<b>${CL[p]}</b>(이)가 고르는 중…`; await wait(900); if (my !== token) return; k = aiChoose(game).edict; }
+      const ev = game.play({ type: 'edict', edict: k }); sfx('order');
+      $('ct-msg').innerHTML = ev.filter((x) => x.type === 'edict').map((x) => `<b>${CL[x.player]}</b> → ${EICON[x.edict]} ${E.EDICTS[x.edict].name}${x.forced ? '(남은 칙령)' : ''}`).join(' · ');
+      renderCourt(true); render(); await wait(800); if (my !== token) return;
+    }
+    $('ct-msg').innerHTML = '이번 계절 차례: ' + game.marchOrder().map((p, n) => `${n + 1}. <b>${CL[p]}</b>`).join(' ');
+    await wait(1500); if (my !== token) return;
+    $('court').hidden = true;
+    pushTick(''); drawLedger();
+  }
+  async function seasonFlow(sev) {
+    const my = token;
+    busy = true; phaseLabel = '칙령 공매'; draft = []; render();
+    if (sev) await showEvent(sev); if (my !== token) return;
+    await auction(); if (my !== token) return;
+    busy = false; phaseLabel = '계획'; render();
+    if (spectate) { busy = true; render(); await aiPlans(my); return; }
+    banner(`${seasonName(game.round)} — 내 구니에 카드를 놓으세요`, 1400);
+    await tweenCam(homeCam(), 500);
+  }
+
   async function resolveShow(ev, pre) {
     const my = token;
     view = pre; busy = true; phaseLabel = '공개';
@@ -431,7 +530,7 @@
     lastProv = []; render();
     sfx('reveal'); banner('공개! 모두의 행동 카드', 1100); say('모두의 카드가 뒤집혔어요');
     await tweenCam(allCam(), 500); await wait(900); if (my !== token) return;
-    let i = 0;
+    let i = 0, nextSeason = null;
     while (i < ev.length) {
       const e = ev[i++];
       if (e.type === 'order') { track.kinds = e.kinds; view.order = e.players; render(); continue; }
@@ -453,6 +552,7 @@
         await showScore(e); if (my !== token) return;
         continue;
       }
+      if (e.type === 'season') { nextSeason = e; continue; }
       if (e.type === 'flush') { view.well = Array(E.TOWER_BASE).fill(E.GRAY); say('안개 탑을 비웠어요 · 걸려 있던 큐브는 주인에게'); render(); await wait(700); continue; }
     }
     $('say').hidden = true;
@@ -462,11 +562,7 @@
     track = game.isOver ? track : { kinds: null, open: 0, live: false };
     busy = false;
     render();
-    if (!game.isOver) {
-      sfx('season'); banner(`${seasonName(game.round)} — ${spectate ? '다음 계절' : '카드를 놓으세요'}`, 1400);
-      await tweenCam(homeCam(), 500);
-      if (spectate) { await wait(500); if (my === token) runSpectate(); }
-    } else { await wait(500); showEnd(); }
+    if (!game.isOver) { await seasonFlow(nextSeason); } else { await wait(500); showEnd(); }
   }
 
   async function showAct(g) {
@@ -482,8 +578,8 @@
       sayLine(p, `${nm} · 징병`, `${PN(g.prov)}에 병사 <b>${g.n}명</b>이 모였다!`); feedEv(p, '🛡️', `징병 +${g.n}`); tick(); await wait(700); return;
     }
     if (g.type === 'build') {
-      s.castle[g.prov] = true; s.gold[p] -= E.BUILD_COST; lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, '🏯 축성!', 'big'); sfx('build');
-      sayLine(p, `${nm} · 축성`, `${PN(g.prov)}에 성을 쌓아라! <b>금 −3</b>`); feedEv(p, '🏯', '축성'); tick(); await wait(900); return;
+      s.castle[g.prov] = true; s.gold[p] -= (g.cost || E.BUILD_COST); lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, '🏯 축성!', 'big'); sfx('build');
+      sayLine(p, `${nm} · 축성`, `${PN(g.prov)}에 성을 쌓아라! <b>금 −${g.cost || E.BUILD_COST}</b>`); feedEv(p, '🏯', '축성'); tick(); await wait(900); return;
     }
     if (g.type === 'cancel') {
       const why = g.kind === 'build' ? '금이 모자라거나 이미 성' : g.kind === 'march' ? '구니를 잃었거나 병력 1' : g.kind === 'recruit' ? '남은 병력 없음' : '구니를 잃음';
@@ -531,7 +627,7 @@
     s.well = multisetRemove(s.well.concat(ins), cubes);
     inside(s.well);
     const D = e.drawn.Dtok + e.drawn.bonus, others = cubes.length - e.drawn.A - e.drawn.Dtok;
-    $('tw-result').innerHTML = `${CL[e.player]} <b>${e.drawn.A}</b> : <b>${D}</b> ${dn}${e.drawn.bonus ? '(성+2)' : ''} → ` +
+    $('tw-result').innerHTML = `${CL[e.player]} <b>${e.drawn.A}${e.drawn.atk ? '+1⚔' : ''}</b> : <b>${D}</b> ${dn}${e.drawn.bonus ? '(성+2)' : ''} → ` +
       (e.win ? `<b>${CL[e.player]} 점령!</b> ${e.survivors}명 남음` : `<b>${dn} 방어!</b> ${e.survivors}명 남음`) +
       `<br><small>${others > 0 ? `다른 색 ${others}개는 주인에게 · ` : ''}탑에 걸려 남은 큐브 ${s.well.length}개</small>`;
     const mine = e.player === ME || e.defender === ME, good = (e.player === ME && e.win) || (e.defender === ME && !e.win);
@@ -593,6 +689,7 @@
 
   // ---------- 시작 ----------
   function reset() {
+    bidResolve = null; pickResolve = null; $('court').hidden = true;
     hist = []; seasonStart = 0; $('say').hidden = true; $('detail-modal').hidden = true; $('feed').innerHTML = ''; $('lg-title').textContent = '세력 저울';
     document.querySelectorAll('#ledger .bal').forEach((b) => { b.innerHTML = ''; });
     token++; busy = false; sel = null; selCard = null; march = null; draft = []; view = null; shown = null; track = { kinds: null, open: 0, live: false };
@@ -610,8 +707,8 @@
     pushTick('시작'); drawLedger();
     render();
     Object.assign(cam, homeCam()); applyCam();
-    sfx('season'); banner(spectate ? '관전 — AI 넷의 천하 다툼' : '1년 · 봄 — 내 구니에 카드를 놓으세요', 1800);
-    if (spectate) { Object.assign(cam, allCam()); applyCam(); runSpectate(); }
+    if (spectate) { Object.assign(cam, allCam()); applyCam(); }
+    seasonFlow(game.seasonLog.find((e) => e.type === 'season'));
   }
 
   const setup = window.StrategyLabUI ? window.StrategyLabUI.mountSetup({
@@ -656,9 +753,14 @@
     pushTick('시작'); drawLedger();
     render();
     Object.assign(cam, opts.cam ? fitTo(opts.cam, 150, 16) : homeCam()); applyCam();
+    const sev = g.seasonLog.find((e) => e.type === 'season');
+    if (opts.hold) pendingSeason = sev; else seasonFlow(sev);
   }
+  let pendingSeason = null;
   window.DaimyoUI = {
+    beginSeason: () => { if (pendingSeason) { const e = pendingSeason; pendingSeason = null; seasonFlow(e); } },
     getGame: () => game, newGame, render, isBusy: () => busy, startPractice,
+    isAsking: () => (bidResolve ? 'bid' : pickResolve ? 'pick' : null),
     getDraft: () => draft.map((o) => ({ ...o })), getSel: () => sel, getSelCard: () => selCard, getMarch: () => (march ? { ...march } : null),
     setAIOverride: (fn) => { aiOverride = fn || null; },
     setTapFilter: (fn) => { tapFilter = fn || null; },

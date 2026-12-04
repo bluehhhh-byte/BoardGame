@@ -1,4 +1,4 @@
-/* 전략 연구소 어댑터 — #25 안개의 다이묘 v2 (Daimyo of Mist, 4인 동시 계획·무작위 행동 순서·안개 탑 게임)
+/* 전략 연구소 어댑터 — #25 안개의 다이묘 v3 (Daimyo of Mist, 4인 칙령 공매·동시 계획·무작위 행동 순서·안개 탑·계절 사건)
  * Node(strategy-lab/train.mjs)와 브라우저 워커(strategy-lab/worker.js) 공용.
  *
  * [4인 게임 승률 해석 메모]
@@ -52,7 +52,7 @@
         defaults: DaimyoAI.DEFAULT_WEIGHTS,
         bounds,
         needs: {},
-        preset: { gens: 16, pop: 20, seeds: 48, holdout: 600 },
+        preset: { gens: 12, pop: 16, seeds: 36, holdout: 500 },
         play(policies, seed) {
           const g = new DaimyoGame({ seed });
           const rng = Lab.mulberry32(seed ^ 0x5bd1e995);
@@ -68,19 +68,39 @@
             towerStuck: 0,
             taxGold: 0,
             neutralCaptures: 0,
+            avgBid: 0,
+            edictVanguardRate: 0,
+            edictCommerceRate: 0,
+            edictLevyRate: 0,
+            edictCastleRate: 0,
           }));
           const battles = [0, 0, 0, 0];
           const battlesWon = [0, 0, 0, 0];
+          const bidSum = [0, 0, 0, 0];
+          const bidCnt = [0, 0, 0, 0];
+          const edictCnt = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+          let seasons = 0;
 
           let guard = 0;
-          while (!g.isOver && guard++ < 64) {
+          while (!g.isOver && guard++ < 128) {
             const p = g.current;
+            const ph = g.phase;
             const mv = DaimyoAI.choose(g, rng, seatPol[p]);
             if (!mv) break;
+            if (ph === 'bid') {
+              bidSum[p] += mv.gold;
+              bidCnt[p]++;
+            }
             const ev = g.play(mv);
             for (let i = 0; i < ev.length; i++) {
               const e = ev[i];
-              if (e.type === 'tax') {
+              if (e.type === 'turn') {
+                seasons++;
+                for (let q = 0; q < 4; q++) {
+                  const ek = g.edictOf[q];
+                  if (ek !== null && ek >= 0 && ek < 4) edictCnt[q][ek]++;
+                }
+              } else if (e.type === 'tax') {
                 seatM[e.player].taxGold += e.gain;
               } else if (e.type === 'battle') {
                 battles[e.player]++;
@@ -99,6 +119,7 @@
             }
           }
 
+          const sDen = Math.max(1, seasons);
           for (let p = 0; p < 4; p++) {
             seatM[p].finalScore = g.scores[p];
             let pr = 0, cs = 0;
@@ -111,6 +132,11 @@
             seatM[p].provs = pr;
             seatM[p].castles = cs;
             seatM[p].battleWinRate = battles[p] > 0 ? (battlesWon[p] / battles[p]) * 100 : 0;
+            seatM[p].avgBid = bidCnt[p] > 0 ? bidSum[p] / bidCnt[p] : 0;
+            seatM[p].edictVanguardRate = (edictCnt[p][0] / sDen) * 100;
+            seatM[p].edictCommerceRate = (edictCnt[p][1] / sDen) * 100;
+            seatM[p].edictLevyRate = (edictCnt[p][2] / sDen) * 100;
+            seatM[p].edictCastleRate = (edictCnt[p][3] / sDen) * 100;
           }
 
           const others = [0, 1, 2, 3].filter((p) => p !== solo);
@@ -139,6 +165,11 @@
           towerStuck: ['탑에 걸린 병력', '개'],
           taxGold: ['징세 금', '금'],
           neutralCaptures: ['중립 점령', '곳'],
+          avgBid: ['평균 입찰 금', '금'],
+          edictVanguardRate: ['선봉령 선택 비율', '%'],
+          edictCommerceRate: ['상인 보호령 선택 비율', '%'],
+          edictLevyRate: ['모병령 선택 비율', '%'],
+          edictCastleRate: ['축성 지원령 선택 비율', '%'],
         },
         // 4인: '선공 유리' 문장 대신 1좌석(학습 AI 1 + 기본 AI 3) 승률을 기준 25%와 비교
         seatSentence: (h) => `학습 AI가 한 자리만 맡고 나머지 세 자리는 기본 AI인 판에서 이긴 비율이 ${(h.seatWinRate[0] * 100).toFixed(1)}%였다(동등하면 25%, 좌석 유불리와는 무관한 수치).`,
@@ -155,6 +186,9 @@
           goldW: ['징세를 꾸준히 챙겨 무작위 행동 순서에서도 안전한 축성 자금(금 3+)을 미리 유지한다', '여유 금을 미리 쌓기보다 꼭 필요한 순간에만 징세하고 나머지 칸을 전투·징병에 쓴다'],
           leaderTargetW: ['점수 선두 가문의 영토와 성을 집중 견제해 1위 독주를 막는 데 힘을 싣는다', '특정 선두 견제보다 가장 따내기 쉬운 중립·취약 구니를 공략해 내 점수를 극대화한다'],
           orderRiskW: ['무작위 행동 순서로 취소될 수 있는 도박성 계획(금<3 축성 등)을 피하고 확실한 수를 택한다', '행동 순서 변수를 감수하더라도 성공 시 기대값이 큰 공격적 계획을 자주 시도한다'],
+          bidW: ['칙령 공매에서 금을 과감히 투자해 원하는 칙령과 앞선 차례를 선점하려 한다', '공매 입찰 금을 아끼고 축성·내정 자금을 지키는 절약형 입찰을 선호한다'],
+          vanguardW: ['1번 차례와 공격 +1을 주는 선봉령을 최우선으로 확보해 전투 우위를 노린다', '선봉령 집착을 줄이고 상황에 따라 축성·모병·상인 보호령을 유연하게 고른다'],
+          edictEconW: ['축성 지원령·모병령·상인 보호령 같은 내정 칙령으로 자원과 성을 불리는 쪽을 중시한다', '내정 칙령보다 선봉령과 빠른 행동 차례를 확보하는 쪽을 더 선호한다'],
         },
       };
     });

@@ -274,3 +274,56 @@ body.dm-tut-watch .bgt-root { display: none !important; }
 .say span b { display: inline; font: 900 12px system-ui; color: var(--gold-hi); }
 .say > div { min-width: 0; }
 .fx { color: #fff3c4; text-shadow: 0 0 6px #000, 0 0 2px #000, 0 0 12px var(--gold); }
+.trail { animation-duration: 3.2s; }
+.army { transform: translate(-50%, -100%) scale(1.35); }
+.army .flag::after { width: 13px; height: 16px; }
+
+/* ===== 칙령 공매 · 계절 사건 ===== */
+.court { position: absolute; left: 6px; right: 6px; top: 92px; z-index: 14; padding: 10px 10px 12px; border-radius: 16px; text-align: center;
+  background: radial-gradient(120% 70% at 50% 0%, #3a2a1cf5, #120d0afa 70%); box-shadow: 0 18px 44px #000, inset 0 0 0 1px #d8b25a66; animation: sayin .4s ease-out; }
+.court[hidden] { display: none; }
+.ct-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ct-head b { font: 700 17px "Gowun Batang", serif; color: var(--gold-hi); }
+.ct-event { font-size: 11px; padding: 3px 9px; border-radius: 12px; background: #ffffff12; color: var(--ink); }
+.ct-lead { margin: 6px 0 8px; font-size: 11px; line-height: 1.45; color: var(--ink-dim); }
+.ct-lead b { color: var(--gold-hi); }
+.edicts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.edict { position: relative; min-height: 112px; padding: 16px 3px 6px; border: 1px solid #d8b25a88; border-radius: 10px 10px 30px 30px; color: var(--ink);
+  background: linear-gradient(180deg, #f1e2bd, #d6bd8a); color: #2b1a0c; box-shadow: 0 4px 10px #0008; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: transform .3s, opacity .3s, box-shadow .3s; }
+.edict .no { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; background: #9c2b1c; color: #fff; font: 900 12px/22px system-ui; box-shadow: 0 2px 4px #0008; font-style: normal; }
+.edict .ic { font-size: 22px; line-height: 1; }
+.edict b { font: 700 12px "Gowun Batang", serif; }
+.edict small { font-size: 9.5px; line-height: 1.25; color: #5a3d20; }
+.edict .holder { position: absolute; bottom: -10px; left: 50%; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; object-fit: cover; object-position: top; box-shadow: 0 0 0 2px var(--c), 0 3px 8px #000; animation: popout .5s both; }
+.edict.taken { opacity: .62; transform: translateY(3px); }
+.edict.pick { animation: tgt .8s ease-in-out infinite alternate; box-shadow: 0 0 0 2px var(--gold-hi), 0 0 16px var(--gold); }
+.edict:disabled { cursor: default; }
+.bids { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 18px; }
+.bid { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--ink-dim); position: relative; }
+.bid img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: top; box-shadow: 0 0 0 2px var(--c); }
+.bid b { font: 700 11px "Gowun Batang", serif; color: color-mix(in srgb, var(--c) 55%, #fff); }
+.bid .amt { font: 900 13px system-ui; color: var(--gold-hi); min-height: 17px; }
+.bid .amt.env { color: var(--ink-dim); font-size: 15px; }
+.bid .amt.pop { animation: popout .45s both; }
+.bid .rank { position: absolute; top: -6px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--gold); color: #2a1a0c; font: 900 10px/16px system-ui; }
+.bid.now img { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 14px var(--gold); }
+.ct-ctl { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+.ct-ctl[hidden] { display: none; }
+.ct-ctl button { min-width: 38px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--lac-3); font-weight: 800; }
+.ct-ctl b { min-width: 26px; font: 900 22px system-ui; color: var(--gold-hi); }
+.ct-ctl span { font-size: 12px; color: var(--ink-dim); margin-right: 4px; }
+.ct-msg { min-height: 18px; margin-top: 8px; font-size: 12px; color: var(--ink); }
+.ct-msg b { color: var(--gold-hi); }
+.clan .edb { position: absolute; right: 2px; bottom: 1px; font-size: 12px; font-style: normal; filter: drop-shadow(0 1px 2px #000); }
+.ev-chip { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 8px; background: #ffffff18; color: var(--gold-hi); font-weight: 700; }
+.big-card.event { background: radial-gradient(circle at 50% 35%, #f6e7c2, #cfae74) !important; color: #2b1a0c; flex-direction: column; justify-content: center; align-items: center; gap: 6px; text-align: center; padding: 10px; }
+.big-card.event .eic { font-size: 54px; line-height: 1; }
+.big-card.event span { background: none !important; color: #2b1a0c !important; font-size: 26px !important; padding: 0 !important; }
+.big-card.event small { font: 700 13px system-ui; color: #5a3d20; }
+.big-card.event em { font: 700 11px "Gowun Batang", serif; color: #9c2b1c; font-style: normal; }
+.hc.blocked { opacity: .3; filter: grayscale(1); }
+.court { background: radial-gradient(120% 70% at 50% 0%, #3a2a1c, #120d0a 70%); }
+.ct-head { flex-direction: column; gap: 4px; }
+.ct-event { width: 100%; }
+.edict:disabled { opacity: 1; color: #2b1a0c; }
+.edict.taken:disabled { opacity: .62; }

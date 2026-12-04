@@ -19,6 +19,8 @@
   function aiScript(g) {
     const p = g.current;
     if (p === 0) return null;
+    if (g.phase === 'bid') return { type: 'bid', gold: 0 };
+    if (g.phase === 'pick') return { type: 'edict', edict: g.freeEdicts()[0] };
     const home = E.HOME[p].find((i) => g.owner[i] === p);
     return { type: 'plan', orders: home === undefined ? [] : [{ prov: home, kind: 'tax' }] };
   }
@@ -37,7 +39,10 @@
   const DRAWS = [[0, 4, 4], [0, 0, 0, 0, 0]];
   const ORDER = { 1: ['recruit', 'tax', 'march', 'build'], 2: ['build', 'march', 'recruit', 'tax'] };
   function practiceGame() {
-    const g = new E.DaimyoGame({ seed: 25 });
+    const g = new E.DaimyoGame({ seed: 25, events: false });
+    // 사건: 1계절 풍년, 나머지는 평온
+    g.useEvents = true; g.eventDeck = ['harvest', null, null, null, null, null]; g.event = 'harvest';
+    g.seasonLog = [{ type: 'season', round: 1, event: 'harvest', provs: [] }];
     g.troops[P.mino] = 3; g.reserve[0] -= 1; // 연습 판: 미노도 3으로 맞춰 진군을 보여 준다
     let call = 0;
     g._drawWell = function (k) {
@@ -55,12 +60,12 @@
   let watchTimer = 0;
   function setup() {
     UI.setAIOverride(aiScript);
-    UI.startPractice(practiceGame(), { cam: [P.owari, P.mino, P.mikawa, P.omi, P.toto] });
+    UI.startPractice(practiceGame(), { cam: [P.owari, P.mino, P.mikawa, P.omi, P.toto], hold: true });
     UI.setTapFilter((i) => !tutorial.isActive() || lock.provs.includes(i));
     setLock([]);
     document.addEventListener('click', onClickCapture, true);
     // 공개 연출(카드 뒤집기·탑) 동안엔 말풍선을 숨겨 화면을 다 보여 준다
-    watchTimer = setInterval(() => document.body.classList.toggle('dm-tut-watch', UI.isBusy()), 100);
+    watchTimer = setInterval(() => document.body.classList.toggle('dm-tut-watch', UI.isBusy() && !UI.isAsking()), 100);
   }
 
   function teardown() {
@@ -83,11 +88,14 @@
     if (UI.getSel() !== null || UI.getSelCard()) return '#hand';
     return mk(...from);
   };
+  const edictCard = (k) => `#edicts .edict[data-k="${k}"]`;
+  const courtFocus = (k) => () => (UI.isAsking() === 'bid' ? ['#edicts', '#ct-ctl'] : UI.isAsking() === 'pick' ? (k === undefined ? '#edicts' : edictCard(k)) : '#court');
+  const planReady = (r) => game().round === r && game().phase === 'plan' && idle();
   const steps = [
     {
       title: '안개의 다이묘, 어떤 게임일까요?',
       text: '<p>1560년 무렵 전국시대 일본. 나는 <strong>오다 가문</strong>(주홍)이 되어 <strong>우에스기</strong>(남색)·<strong>모리</strong>(녹색)·<strong>시마즈</strong>(자주)와 천하를 다퉈요.</p>' +
-            '<p>계절마다 모두 <strong>몰래 행동 카드</strong>를 놓고, 한꺼번에 공개해요. 어떤 행동이 먼저 일어날지는 <strong>그때 무작위로</strong> 펼쳐져요!</p>' +
+            '<p>계절마다 <strong>사건</strong>이 일어나고, 금을 걸어 <strong>칙령</strong>(차례+특수 효과)을 차지한 뒤, 모두 <strong>몰래 행동 카드</strong>를 놓고 한꺼번에 공개해요. 어떤 행동이 먼저 일어날지는 <strong>그때 무작위로</strong> 펼쳐져요!</p>' +
             '<span class="bgt-note">연습 판 3계절을 직접 해 봐요. 언제든 &lsquo;건너뛰기&rsquo;를 누를 수 있어요.</span>',
     },
     {
@@ -97,9 +105,25 @@
       onEnter: () => UI.focus([P.owari, P.mino, P.mikawa, P.omi, P.toto]),
     },
     {
+      target: courtFocus(), mode: 'wait', title: '계절 사건과 칙령 공매',
+      text: '<p>사건 <strong>🌾 풍년</strong>(징세 +1) 뒤엔 <strong>칙령 공매</strong>. 금을 몰래 걸고, 많이 건 가문부터 칙령(번호 = <strong>차례</strong>, 특수 효과)을 골라요. 건 금은 사라져요.</p>' +
+            '<p><strong>+</strong> 한 번 → <strong>금 걸기</strong>!</p>',
+      hint: '+ 한 번 → 금 걸기',
+      onEnter: () => { setLock(['#bid-plus', '#bid-minus', '#bid-ok']); UI.beginSeason(); },
+      waitFor: () => game().bids[0] === 1 && UI.isAsking() === 'pick',
+    },
+    {
+      target: courtFocus(1), mode: 'wait', title: '칙령 고르기',
+      text: '<p>다른 다이묘는 0금 — 내가 가장 많이 걸어서 <strong>먼저 고를 수 있어요</strong>.</p>' +
+            '<p>풍년에 맞춰 <strong>② 상인 보호령</strong>(징세 금 +1, 즉시 금 +1)을 골라 보세요. 2번이니 이번 계절 차례는 <strong>두 번째</strong>예요.</p>',
+      hint: '② 상인 보호령',
+      onEnter: () => setLock([edictCard(1)]),
+      waitFor: () => planReady(1) && game().edictOf[0] === 1,
+    },
+    {
       target: focus([P.owari, P.mikawa]), mode: 'wait', title: '② 행동 카드 놓기',
       text: '<p>내 구니를 누르고 아래 <strong>행동 카드</strong>를 누르면 그 구니에 카드가 놓여요(구니마다 1장, 계절마다 5장까지).</p>' +
-            '<p><strong>오와리</strong> → <strong>징세</strong>(금 +2), <strong>미카와</strong> → <strong>징병</strong>(병력 +2)을 놓으세요.</p>',
+            '<p><strong>오와리</strong> → <strong>징세</strong>(풍년·상인 보호령 덕에 금 <strong>+4</strong>), <strong>미카와</strong> → <strong>징병</strong>(병력 +2)을 놓으세요.</p>',
       hint: '오와리 → 징세, 미카와 → 징병',
       onEnter: () => setLock([card('tax'), card('recruit')], [P.owari, P.mikawa]),
       waitFor: () => has((o) => o.prov === P.owari && o.kind === 'tax') && has((o) => o.prov === P.mikawa && o.kind === 'recruit'),
@@ -118,7 +142,7 @@
             '<p>같은 행동끼리는 가문 그림의 <strong>번호 순</strong>(점수 낮은 쪽 먼저). 공개 중엔 아래 <strong>세력 저울</strong>이 경제·군사·문화 몫을 실시간으로 보여 줘요. <strong>계획 확정</strong>!</p>',
       hint: '<strong>계획 확정</strong> → 공개 연출 감상',
       onEnter: () => setLock(['#confirm-btn']),
-      waitFor: () => game().round === 2 && idle(),
+      waitFor: () => game().round === 2 && (idle() || !!UI.isAsking()),
     },
     {
       target: '#tower-chip', title: '⑤ 안개 탑 — 졌어요!',
@@ -126,8 +150,16 @@
             '<p>탑에는 넣은 수만큼만 나와서, 내 큐브 <strong>1개는 탑 속에 걸려 남았어요</strong>. 걸린 큐브는 다음 전투에서 <strong>누구 편으로든</strong> 다시 나올 수 있어요. 왼쪽 아래 <strong>탑</strong> 칩에서 속을 볼 수 있어요.</p>',
     },
     {
+      target: courtFocus(3), mode: 'wait', title: '두 번째 공매',
+      text: '<p>이번엔 <strong>0금</strong> 그대로 <strong>금 걸기</strong>. 모두 0금이면 <strong>지난 계절 차례</strong>가 앞선 쪽이 먼저 골라요.</p>' +
+            '<p>내 차례가 오면 <strong>④ 축성 지원령</strong>(축성 금 −1)을 고르세요. 이번 계절엔 성을 쌓을 거예요.</p>',
+      hint: '금 걸기 → ④ 축성 지원령',
+      onEnter: () => setLock(['#bid-ok', edictCard(3)]),
+      waitFor: () => planReady(2) && game().edictOf[0] === 3,
+    },
+    {
       target: focus([P.owari, P.mikawa], P.toto), mode: 'wait', title: '⑥ 축성과 다시 진군',
-      text: '<p>금이 6이에요. <strong>축성</strong>(금 3)을 놓으면 <strong>성</strong>이 서요: 지킬 때 +2, 결산 +1점, 징세 +3. 행동 순서상 징세보다 먼저 나와도 금이 넉넉하면 안전!</p>' +
+      text: '<p>금이 넉넉해요. <strong>축성</strong>(축성 지원령 덕에 금 <strong>2</strong>)을 놓으면 <strong>성</strong>이 서요: 지킬 때 +2, 결산 +1점, 징세 +1. 행동 순서상 징세보다 먼저 나와도 금이 있으면 안전!</p>' +
             '<p><strong>오와리</strong> → <strong>축성</strong>, <strong>미카와</strong> → <strong>진군</strong> → <strong>도토미</strong>(오른쪽) → 병력 <strong>4</strong> 그대로 <strong>진군 명령</strong>.</p>',
       hint: '오와리 → 축성, 미카와 → 진군 → 도토미',
       onEnter: () => { setLock([card('build'), card('march'), '#march-ok'], [P.owari, P.mikawa, P.toto]); UI.focus([P.owari, P.mikawa, P.toto]); },
@@ -138,7 +170,7 @@
       text: '<p>탑에 걸려 있던 내 큐브가 이번엔 도와줄까요? <strong>계획 확정</strong>!</p>',
       hint: '<strong>계획 확정</strong>',
       onEnter: () => setLock(['#confirm-btn']),
-      waitFor: () => game().round === 3 && idle(),
+      waitFor: () => game().round === 3 && (idle() || !!UI.isAsking()),
     },
     {
       target: () => mk(P.toto), title: '걸린 큐브가 돌아왔어요',
@@ -147,18 +179,26 @@
       onEnter: () => UI.focus([P.owari, P.mikawa, P.toto]),
     },
     {
+      target: courtFocus(), mode: 'wait', title: '세 번째 공매',
+      text: '<p>지난 계절 나는 4번째였어요. 모두 0금이면 또 마지막에 남은 칙령을 받게 돼요. <strong>+</strong>로 <strong>1금</strong>을 걸어 먼저 고른 뒤, <strong>아무 칙령이나</strong> 골라 보세요.</p>',
+      hint: '+ → 금 걸기 → 칙령 하나',
+      onEnter: () => setLock(['#bid-plus', '#bid-minus', '#bid-ok', '#edicts .edict']),
+      waitFor: () => planReady(3),
+    },
+    {
       target: '#confirm-btn', mode: 'wait', title: '⑦ 결산',
       text: '<p>가을(3계절)이 끝나면 <strong>결산</strong>: 구니 1점, 성 1점, 그리고 <strong>지방</strong>(7곳)마다 구니가 가장 많은 다이묘 <strong>+3</strong>(동률이면 각 +1).</p>' +
             '<p>이번엔 카드 없이 <strong>계획 확정</strong> → 결산 화면에서 <strong>계속</strong>을 누르세요.</p>',
       hint: '<strong>계획 확정</strong> → <strong>계속</strong>',
       onEnter: () => setLock(['#confirm-btn']),
-      waitFor: () => game().round === 4 && idle(),
+      waitFor: () => game().round === 4 && (idle() || !!UI.isAsking()),
     },
     {
       title: '이제 진짜 천하로!',
       text: () => {
         const s = game().scores;
         return `<p>1년 결산: 오다 <strong>${s[0]}점</strong>(구니 4 + 성 1 + 도카이 1위 3), 다른 가문 ${s[1]}·${s[2]}·${s[3]}점.</p>` +
+          '<p style="margin:4px 0">칙령 공매는 <strong>금 vs 차례·효과</strong>의 거래예요. 먼저 움직이고 싶은 계절엔 금을 걸어요.</p>' +
           '<ul style="margin:0;padding-left:18px">' +
           '<li>결산은 <strong>1년(3계절)마다</strong> 두 번, 2년째 가을 뒤 끝</li>' +
           '<li>행동 순서는 매 계절 <strong>무작위</strong> — 징병보다 진군이 먼저 나올 수도 있어요</li>' +

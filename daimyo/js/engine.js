@@ -17,6 +17,29 @@
   const START_TROOPS = [[3, 2, 3], [3, 3, 3], [3, 3, 3], [4, 4, 4]];
   const START_CASTLES = [id('사쓰마')];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
+  // 칙령: 번호(0~3) = 이번 계절 차례. 계절마다 같은 4장.
+  const EDICTS = [
+    // 수치: atk 공격 보너스 · tax 징세 금 · recruit 징병 · build 축성 할인 · gold 고르는 즉시 금
+    { id: 'vanguard', name: '선봉령', text: '공격 전투 +1', atk: 1, tax: 0, recruit: 0, build: 0, gold: 0 },
+    { id: 'commerce', name: '상인 보호령', text: '징세 금 +1 · 즉시 금 +1', atk: 0, tax: 1, recruit: 0, build: 0, gold: 1 },
+    { id: 'levy', name: '모병령', text: '징병 +2명', atk: 0, tax: 0, recruit: 2, build: 0, gold: 0 },
+    { id: 'castle', name: '축성 지원령', text: '축성 금 −1', atk: 0, tax: 0, recruit: 0, build: 1, gold: 0 },
+  ];
+  // 계절 사건: 계절마다 1장(10장 중 6장).
+  const EVENTS = [
+    { id: 'harvest', name: '풍년', text: '징세 금 +1' },
+    { id: 'famine', name: '흉년', text: '징세 금 −1 (최소 1)' },
+    { id: 'rain', name: '장마', text: '진군 카드는 1장만' },
+    { id: 'typhoon', name: '태풍', text: '바다 건너 진군 금지' },
+    { id: 'ikki', name: '잇키', text: '중립 구니마다 낭인 +1' },
+    { id: 'merchant', name: '상인 행렬', text: '모든 가문 금 +1' },
+    { id: 'plague', name: '역병', text: '병력 4 이상 구니마다 −1' },
+    { id: 'ronin', name: '떠도는 무사', text: '징병 +1명' },
+    { id: 'mist', name: '짙은 안개', text: '안개 탑에 회색 큐브 +3' },
+    { id: 'carpenter', name: '목수 조합', text: '축성 금 −1' },
+  ];
+  const SEA = MAP.SEA.map(([a, b]) => (a < b ? a + ',' + b : b + ',' + a));
+  const isSea = (a, b) => SEA.includes(a < b ? a + ',' + b : b + ',' + a);
 
   class DaimyoGame {
     constructor(opts = {}) {
@@ -30,11 +53,41 @@
       this.gold = [START_GOLD, START_GOLD, START_GOLD, START_GOLD];
       this.reserve = START_TROOPS.map((t) => SUPPLY - t.reduce((a, b) => a + b, 0));
       this.well = Array(TOWER_BASE).fill(GRAY);
-      this.round = 1; this.phase = 'plan'; this.current = 0; this.plans = [null, null, null, null];
+      this.round = 1; this.current = 0; this.plans = [null, null, null, null];
       this.scores = [0, 0, 0, 0]; this.isOver = false; this.winners = [];
       this.lastOrder = null;
+      this.useEvents = opts.events !== false;
       this._drawTiebreak();
+      this.turn = this.tiebreak.slice(); // 지난 계절 차례(첫 계절은 제비뽑기) — 공매 동률 깨기
+      this.eventDeck = this.useEvents ? this._shuffle(EVENTS.map((e) => e.id)).slice(0, ROUNDS) : [];
+      this.seasonLog = [];
+      this._startSeason(this.seasonLog);
     }
+
+    // 계절 시작: 사건 공개(즉시 효과), 칙령 공매 준비
+    _startSeason(ev) {
+      this.event = this.useEvents ? this.eventDeck[this.round - 1] : null;
+      this.bids = [null, null, null, null]; this.edictOf = [null, null, null, null]; this.pickQueue = [];
+      this.phase = 'bid'; this.current = 0;
+      const e = this.event, eff = [];
+      if (e === 'ikki') this.owner.forEach((o, i) => { if (o === null) { this.troops[i]++; eff.push(i); } });
+      if (e === 'merchant') for (let p = 0; p < 4; p++) this.gold[p]++;
+      if (e === 'plague') this.owner.forEach((o, i) => { if (o !== null && this.troops[i] >= 4) { this.troops[i]--; this.reserve[o]++; eff.push(i); } });
+      if (e === 'mist') for (let k = 0; k < 3; k++) this.well.push(GRAY);
+      ev.push({ type: 'season', round: this.round, event: e, provs: eff });
+    }
+
+    edictIndex(p) { return this.edictOf[p]; }
+    has(p, edictId) { const k = this.edictOf[p]; return k !== null && EDICTS[k].id === edictId; }
+    edictVal(p, key) { const k = this.edictOf[p]; return k === null || k === undefined ? 0 : EDICTS[k][key] || 0; }
+    taxGain(p, prov) {
+      let g = (this.castle[prov] ? 3 : 2) + this.edictVal(p, 'tax') + (this.event === 'harvest' ? 1 : 0) - (this.event === 'famine' ? 1 : 0);
+      return Math.max(1, g);
+    }
+    recruitSize(p) { return 2 + this.edictVal(p, 'recruit') + (this.event === 'ronin' ? 1 : 0); }
+    buildCost(p) { return Math.max(1, BUILD_COST - this.edictVal(p, 'build') - (this.event === 'carpenter' ? 1 : 0)); }
+    marchLimit() { return this.event === 'rain' ? 1 : LIMIT.march; }
+    canMarch(a, b) { return NB[a].includes(b) && !(this.event === 'typhoon' && isSea(a, b)); }
 
     _rand() { let a = (this._rngState = (this._rngState + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
     _shuffle(arr) { const a = arr.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(this._rand() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; }
@@ -43,10 +96,15 @@
 
     provCount(p) { let n = 0; for (const o of this.owner) if (o === p) n++; return n; }
 
+    // 이번 계절 차례: 칙령을 다 고른 뒤엔 칙령 번호 순, 그 전엔 지난 계절 차례
     marchOrder() {
-      const t = this.tiebreak;
-      return [0, 1, 2, 3].sort((a, b) => this.scores[a] - this.scores[b] || this.provCount(a) - this.provCount(b) || t.indexOf(a) - t.indexOf(b));
+      if (this.edictOf.every((k) => k !== null)) return [0, 1, 2, 3].sort((a, b) => this.edictOf[a] - this.edictOf[b]);
+      return this.turn.slice();
     }
+
+    // 공매 순서: 많이 건 쪽 먼저, 같으면 지난 차례가 앞선 쪽
+    bidOrder() { return [0, 1, 2, 3].sort((a, b) => this.bids[b] - this.bids[a] || this.turn.indexOf(a) - this.turn.indexOf(b)); }
+    freeEdicts() { return [0, 1, 2, 3].filter((k) => !this.edictOf.includes(k)); }
 
     planErrors(p, orders) {
       const err = [];
@@ -59,9 +117,10 @@
         seen.add(o.prov);
         if (this.owner[o.prov] !== p) err.push('내 구니가 아님');
         if (!(o.kind in LIMIT)) { err.push('행동 종류'); continue; }
-        if (++cnt[o.kind] > LIMIT[o.kind]) err.push(o.kind + ' 개수 초과');
+        if (++cnt[o.kind] > (o.kind === 'march' ? this.marchLimit() : LIMIT[o.kind])) err.push(o.kind + ' 개수 초과');
         if (o.kind === 'march') {
           if (!NB[o.prov].includes(o.to)) err.push('이웃이 아닌 목적지');
+          else if (!this.canMarch(o.prov, o.to)) err.push('태풍: 바다 건너 진군 금지');
           if (!Number.isInteger(o.n) || o.n < 1) err.push('병력 수');
         }
       }
@@ -69,7 +128,28 @@
     }
 
     play(move) {
-      if (this.phase !== 'plan' || !move || move.type !== 'plan') throw new Error('Illegal move');
+      if (!move || typeof move !== 'object') throw new Error('Illegal move');
+      if (this.phase === 'bid') {
+        const p = this.current, b = move.gold;
+        if (move.type !== 'bid' || !Number.isInteger(b) || b < 0 || b > this.gold[p]) throw new Error('Illegal move');
+        this.bids[p] = b; this.current++;
+        if (this.current < 4) return [{ type: 'bid', player: p }];
+        for (let q = 0; q < 4; q++) this.gold[q] -= this.bids[q];
+        this.pickQueue = this.bidOrder(); this.phase = 'pick'; this.current = this.pickQueue[0];
+        return [{ type: 'bids', bids: this.bids.slice(), order: this.pickQueue.slice() }];
+      }
+      if (this.phase === 'pick') {
+        const p = this.current, k = move.edict;
+        if (move.type !== 'edict' || !this.freeEdicts().includes(k)) throw new Error('Illegal move');
+        this.edictOf[p] = k; this.gold[p] += EDICTS[k].gold;
+        const ev = [{ type: 'edict', player: p, edict: k }];
+        const left = this.pickQueue.filter((q) => this.edictOf[q] === null);
+        if (left.length === 1) { const q = left[0], kk = this.freeEdicts()[0]; this.edictOf[q] = kk; this.gold[q] += EDICTS[kk].gold; ev.push({ type: 'edict', player: q, edict: kk, forced: true }); }
+        if (this.edictOf.every((x) => x !== null)) { this.phase = 'plan'; this.current = 0; ev.push({ type: 'turn', order: this.marchOrder() }); }
+        else this.current = this.pickQueue.find((q) => this.edictOf[q] === null);
+        return ev;
+      }
+      if (this.phase !== 'plan' || move.type !== 'plan') throw new Error('Illegal move');
       const orders = move.orders;
       if (this.planErrors(this.current, orders).length) throw new Error('Illegal move');
       this.plans[this.current] = orders.map((o) => (o.kind === 'march' ? { prov: o.prov, kind: o.kind, to: o.to, n: o.n } : { prov: o.prov, kind: o.kind }));
@@ -100,27 +180,29 @@
         ev.push({ type: 'gameOver', scores: this.scores.slice(), winners: this.winners.slice() });
         return;
       }
+      this.turn = order.slice();
       this.round++; this.plans = [null, null, null, null]; this.current = 0;
-      this._drawTiebreak();
+      this._startSeason(ev);
     }
 
     _act(p, o, ev) {
       if (o.kind === 'tax') {
         if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'tax' }); return; }
-        const gain = this.castle[o.prov] ? 3 : 2; this.gold[p] += gain; ev.push({ type: 'tax', player: p, prov: o.prov, gain });
+        const gain = this.taxGain(p, o.prov); this.gold[p] += gain; ev.push({ type: 'tax', player: p, prov: o.prov, gain });
       } else if (o.kind === 'recruit') {
         if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
-        const n = Math.min(2, this.reserve[p]);
+        const n = Math.min(this.recruitSize(p), this.reserve[p]);
         if (!n) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
         this.reserve[p] -= n; this.troops[o.prov] += n; ev.push({ type: 'recruit', player: p, prov: o.prov, n });
       } else if (o.kind === 'march') {
-        if (this.owner[o.prov] !== p || this.troops[o.prov] < 2) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'march' }); return; }
+        if (this.owner[o.prov] !== p || this.troops[o.prov] < 2 || !this.canMarch(o.prov, o.to)) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'march' }); return; }
         const n = Math.min(o.n, this.troops[o.prov] - 1);
         if (this.owner[o.to] === p) { this.troops[o.prov] -= n; this.troops[o.to] += n; ev.push({ type: 'move', player: p, from: o.prov, to: o.to, n }); }
         else this._battle(p, o.prov, o.to, n, ev);
       } else if (o.kind === 'build') {
-        if (this.owner[o.prov] !== p || this.castle[o.prov] || this.gold[p] < BUILD_COST) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'build' }); return; }
-        this.gold[p] -= BUILD_COST; this.castle[o.prov] = true; ev.push({ type: 'build', player: p, prov: o.prov });
+        const cost = this.buildCost(p);
+        if (this.owner[o.prov] !== p || this.castle[o.prov] || this.gold[p] < cost) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'build' }); return; }
+        this.gold[p] -= cost; this.castle[o.prov] = true; ev.push({ type: 'build', player: p, prov: o.prov, cost });
       }
     }
 
@@ -142,9 +224,9 @@
       this.troops[to] = 0;
       const drawn = this._drawWell(n + m);
       const A = drawn.filter((c) => c === p).length, Dtok = drawn.filter((c) => c === dc).length;
-      const bonus = this.castle[to] ? 2 : 0, D = Dtok + bonus;
-      const win = A > D;
-      const survivors = win ? A - D : Math.min(Dtok, D - A);
+      const bonus = this.castle[to] ? 2 : 0, D = Dtok + bonus, atk = this.edictVal(p, 'atk'), AA = A + atk;
+      const win = AA > D;
+      const survivors = win ? Math.min(A, AA - D) : Math.min(Dtok, D - AA);
       const winC = win ? p : dc;
       let keep = survivors;
       for (const c of drawn) {
@@ -153,7 +235,7 @@
       }
       if (win) this.owner[to] = p;
       this.troops[to] = survivors;
-      ev.push({ type: 'battle', player: p, from, to, n, defender: d, m, drawn: { A, Dtok, bonus, cubes: drawn.slice() }, towerBefore: before, towerAfter: this.well.length, win, survivors });
+      ev.push({ type: 'battle', player: p, from, to, n, defender: d, m, drawn: { A, Dtok, bonus, atk, cubes: drawn.slice() }, towerBefore: before, towerAfter: this.well.length, win, survivors });
     }
 
     regionCounts(r) {
@@ -192,12 +274,14 @@
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
       g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
       g.lastOrder = this.lastOrder ? this.lastOrder.slice() : null;
+      g.useEvents = this.useEvents; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
+      g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
       return g;
     }
   }
 
-  const api = { START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

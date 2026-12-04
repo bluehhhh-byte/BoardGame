@@ -1,15 +1,17 @@
-/* 안개의 다이묘 (Daimyo of Mist) AI v2 — UMD: 전역 DaimyoAI
+/* 안개의 다이묘 (Daimyo of Mist) AI v3 — UMD: 전역 DaimyoAI
  * Node module.exports = { choose, DEFAULT_WEIGHTS, FEATURES, randomPlan }
  *
  * HIDDEN INFO RULE:
- *   동시 계획 게임이므로 game.plans(다른 좌석의 제출된 계획)와 game._rngState 를 절대 읽지 않는다.
- *   공개 정보(owner, troops, castle, gold, reserve, well, round, phase, current, scores, tiebreak)만 사용한다.
+ *   - game.plans(다른 좌석의 제출된 계획)와 game._rngState 를 절대 읽지 않는다.
+ *   - bid 단계에서는 game.bids 도 절대 읽지 않는다(모두 입찰할 때까지 비밀).
+ *   - 공개 정보(owner, troops, castle, gold, reserve, well, round, phase, current, scores,
+ *     tiebreak, turn, event, edictOf, pickQueue)와 엔진 헬퍼만 사용한다.
  *
- * v2 핵심 대응:
- *   - 실제 일본 38구니 / 7지방 / 78연결 (PROV, NB, REGIONS 를 엔진에서 동적 참조, 개수 하드코딩 금지)
- *   - 계절당 최대 5장(징세 1, 징병 1, 진군 2, 축성 1, 내 구니당 최대 1장)
- *   - 행동 종류 4가지의 실행 순서가 매 계절 무작위로 섞임(4! = 24 순열의 정확한 결합 확률로 평가)
- *   - 안개 탑(시작 낭인 7개, k = n+m 뽑기, 성 +2) 다변량 초기하분포 + 캐시 + 선행 좌석 탑 희석 추정
+ * v3 핵심 대응:
+ *   - 실제 일본 38구니 / 7지방 / 78연결 (PROV, NB, REGIONS 를 엔진에서 동적 참조)
+ *   - 계절 3단계 전부 지원: bid(칙령 공매) → pick(칙령 선택) → plan(동시 계획)
+ *   - 칙령 4장(선봉령/상인 보호령/모병령/축성 지원령) 및 계절 사건 10장(장마·태풍·풍년·흉년·목수·떠도는 무사 등) 반영
+ *   - 안개 탑(k = n+m 뽑기, 성 +2, 선봉령 공격 +1) 다변량 초기하분포 + 캐시 + 선행 좌석 탑 희석 추정
  */
 (function (root) {
   'use strict';
@@ -18,7 +20,7 @@
     ? require('./engine.js')
     : root.DaimyoEngine;
 
-  const { PROV, NB, REGIONS, ROUNDS, GRAY, BUILD_COST } = DaimyoEngine;
+  const { PROV, NB, REGIONS, ROUNDS, GRAY, BUILD_COST, EDICTS } = DaimyoEngine;
   const NPROV = PROV.length;
   const NREG = REGIONS.length;
   const MAX_ORDERS = 5;
@@ -56,21 +58,22 @@
   /**
    * 안개 탑 전투의 정확한 승률·기대 생존 병력·기대 추출 수 계산 (다변량 초기하분포)
    * Wa: 탑+투입 공격색 총수, Wd: 탑+투입 방어색 총수, Wother: 나머지 색 총수,
-   * k: 뽑는 개수 (n + m), bonus: 성 방어 보너스 (0 또는 2)
+   * k: 뽑는 개수 (n + m), bonus: 성 방어 보너스 (0 또는 2), atk: 선봉령 공격 보너스 (0 또는 1)
    */
-  function battleEval(Wa, Wd, Wother, k, bonus) {
+  function battleEval(Wa, Wd, Wother, k, bonus, atk) {
     Wa = Math.max(0, Math.round(Wa));
     Wd = Math.max(0, Math.round(Wd));
     Wother = Math.max(0, Math.round(Wother));
+    const atkB = atk > 0 ? 1 : 0;
     const N = Wa + Wd + Wother;
     if (N <= 0 || k <= 0) {
       return { winProb: 0, expAttSurv: 0, expDefSurv: 0, expDrawA: 0, expDrawD: 0 };
     }
     if (k > N) k = N;
-    const bFlag = bonus > 0 ? 1 : 0;
+    const bFlag = (bonus > 0 ? 1 : 0) | (atkB ? 2 : 0);
     let key = -1;
     if (Wa < 64 && Wd < 64 && Wother < 64 && k < 64) {
-      key = ((((Wa * 64 + Wd) * 64 + Wother) * 64 + k) * 2) + bFlag;
+      key = ((((Wa * 64 + Wd) * 64 + Wother) * 64 + k) * 4) + bFlag;
       const hit = BATTLE_CACHE.get(key);
       if (hit !== undefined) return hit;
     }
@@ -94,11 +97,13 @@
         drawAW += ways * a;
         drawDW += ways * d;
         const D = d + bonus;
-        if (a > D) {
+        const AA = a + atkB;
+        if (AA > D) {
           winW += ways;
-          attSurvW += ways * (a - D);
+          const as = a < (AA - D) ? a : (AA - D);
+          attSurvW += ways * as;
         } else {
-          const ds = d < (D - a) ? d : (D - a);
+          const ds = d < (D - AA) ? d : (D - AA);
           defSurvW += ways * ds;
         }
       }
@@ -135,6 +140,9 @@
     { key: 'goldW', label: '징세·안전 축성 자금(금 3+) 확보', min: 0.0, max: 3.5 },
     { key: 'leaderTargetW', label: '선두 다이묘 견제', min: 0.0, max: 3.5 },
     { key: 'orderRiskW', label: '무작위 행동 순서 리스크 보수성', min: 0.0, max: 3.5 },
+    { key: 'bidW', label: '칙령 공매 입찰 적극성', min: 0.0, max: 3.5 },
+    { key: 'vanguardW', label: '선봉령(선공·공격+1) 선호', min: 0.2, max: 3.5 },
+    { key: 'edictEconW', label: '내정 칙령(상인·모병·축성) 선호', min: 0.2, max: 3.5 },
   ];
 
   const DEFAULT_WEIGHTS = {
@@ -150,20 +158,39 @@
     goldW: 1.5,
     leaderTargetW: 1.4,
     orderRiskW: 1.4,
+    bidW: 1.3,
+    vanguardW: 1.4,
+    edictEconW: 1.3,
   };
 
-  /** 균일 무작위 합법 계획 생성 (테스트·전략 연구소 기준선용, game 변이·game.plans 읽기 금지) */
+  /** 균일 무작위 합법 수 생성 — bid / pick / plan 모든 단계 지원 (game 변이·숨은 정보 읽기 금지) */
   function randomPlan(game, rng) {
-    if (!game || game.isOver || game.phase !== 'plan') return { type: 'plan', orders: [] };
+    if (!game || game.isOver) return null;
     const rand = rng || Math.random;
     const me = game.current;
+    if (game.phase === 'bid') {
+      const maxG = Math.max(0, Math.floor(game.gold[me] || 0));
+      return { type: 'bid', gold: Math.floor(rand() * (maxG + 1)) };
+    }
+    if (game.phase === 'pick') {
+      const free = typeof game.freeEdicts === 'function'
+        ? game.freeEdicts()
+        : [0, 1, 2, 3].filter((k) => !game.edictOf || !game.edictOf.includes(k));
+      if (!free.length) return null;
+      return { type: 'edict', edict: free[Math.floor(rand() * free.length)] };
+    }
+    if (game.phase !== 'plan') return { type: 'plan', orders: [] };
+
     const mine = [];
     for (let i = 0; i < NPROV; i++) if (game.owner[i] === me) mine.push(i);
     for (let j = mine.length - 1; j > 0; j--) {
       const k = Math.floor(rand() * (j + 1));
       const tmp = mine[j]; mine[j] = mine[k]; mine[k] = tmp;
     }
-    const kinds = ['tax', 'recruit', 'march', 'march', 'build'];
+    const mLim = typeof game.marchLimit === 'function' ? game.marchLimit() : 2;
+    const canM = typeof game.canMarch === 'function' ? (a, b) => game.canMarch(a, b) : (a, b) => NB[a].includes(b);
+    const kinds = ['tax', 'recruit', 'build'];
+    for (let i = 0; i < mLim; i++) kinds.push('march');
     const orders = [];
     for (let idx = 0; idx < mine.length; idx++) {
       if (orders.length >= MAX_ORDERS || kinds.length === 0) break;
@@ -172,7 +199,8 @@
       const ki = Math.floor(rand() * kinds.length);
       const kind = kinds.splice(ki, 1)[0];
       if (kind === 'march') {
-        const nbs = NB[p];
+        const nbs = NB[p].filter((v) => canM(p, v));
+        if (nbs.length === 0) continue;
         const to = nbs[Math.floor(rand() * nbs.length)];
         const maxN = Math.max(1, game.troops[p] - 1);
         const n = 1 + Math.floor(rand() * maxN);
@@ -259,33 +287,86 @@
   }
 
   /**
-   * 공개 상태 컨텍스트 사전 계산 (choose 호출당 1회)
+   * 공개 상태 컨텍스트 사전 계산 (choose 호출당 1회, pick 시뮬레이션용 overrides 지원 — game 미변이)
    */
-  function buildContext(game, rand, W) {
+  // 칙령 수치는 엔진 표(EDICTS)에서 읽는다 — 엔진 밸런스를 바꿔도 AI가 따라감
+  function edictField(k, key) { const T = EDICTS; return T && T[k] ? T[k][key] || 0 : 0; }
+  function edictOfVal(game, q, key) { return game.edictOf && game.edictOf[q] !== null && game.edictOf[q] !== undefined ? edictField(game.edictOf[q], key) : 0; }
+  function buildContext(game, rand, W, overrides) {
     const me = game.current;
     const owner = game.owner;
     const troops = game.troops;
     const castle = game.castle;
-    const gold = game.gold;
+    const gold = overrides && overrides.myGold !== undefined
+      ? [0, 1, 2, 3].map((q) => (q === me ? overrides.myGold : game.gold[q]))
+      : game.gold;
     const reserve = game.reserve;
     const round = game.round;
     const scores = game.scores;
+    const event = game.event || null;
+
+    const hasOverrideEdict = overrides && overrides.edict !== undefined && overrides.edict !== null;
+    const simEdict = hasOverrideEdict ? overrides.edict : null;
+
+    const hasFn = typeof game.has === 'function' ? (p, id) => game.has(p, id) : () => false;
+    const myAtkBonus = hasOverrideEdict
+      ? edictField(simEdict, 'atk')
+      : edictOfVal(game, me, 'atk');
+    const oppAtkBonus = [0, 1, 2, 3].map((q) => (q === me ? myAtkBonus : edictOfVal(game, q, 'atk')));
+    const myBuildCost = hasOverrideEdict
+      ? Math.max(1, BUILD_COST - edictField(simEdict, 'build') - (event === 'carpenter' ? 1 : 0))
+      : (typeof game.buildCost === 'function' ? game.buildCost(me) : BUILD_COST);
+    const myRecruitSize = hasOverrideEdict
+      ? (2 + edictField(simEdict, 'recruit') + (event === 'ronin' ? 1 : 0))
+      : (typeof game.recruitSize === 'function' ? game.recruitSize(me) : 2);
+    const marchLim = typeof game.marchLimit === 'function' ? game.marchLimit() : 2;
+    const canMarchFn = typeof game.canMarch === 'function'
+      ? (a, b) => game.canMarch(a, b)
+      : (a, b) => NB[a].includes(b);
+    const marchNB = event === 'typhoon'
+      ? NB.map((ns, i) => ns.filter((v) => canMarchFn(i, v)))
+      : NB;
+    const taxGainFn = hasOverrideEdict
+      ? (p, prov) => Math.max(1, (castle[prov] ? 3 : 2) + edictField(simEdict, 'tax') + (event === 'harvest' ? 1 : 0) - (event === 'famine' ? 1 : 0))
+      : (typeof game.taxGain === 'function'
+        ? (p, prov) => game.taxGain(p, prov)
+        : (p, prov) => (castle[prov] ? 3 : 2));
 
     const wellCounts = [0, 0, 0, 0, 0];
     const well = game.well;
     for (let i = 0; i < well.length; i++) wellCounts[well[i]]++;
     const wellTotal = well.length;
 
-    const mOrder = computeMarchOrder(game);
+    let mOrder;
     const rankOf = [0, 0, 0, 0];
-    for (let r = 0; r < 4; r++) rankOf[mOrder[r]] = r;
+    if (hasOverrideEdict) {
+      const simEdicts = Array.isArray(game.edictOf) ? game.edictOf.slice() : [null, null, null, null];
+      simEdicts[me] = simEdict;
+      const usedRanks = new Set(simEdicts.filter((x) => x !== null));
+      const remRanks = [0, 1, 2, 3].filter((r) => !usedRanks.has(r));
+      const queue = Array.isArray(game.pickQueue) && game.pickQueue.length === 4 ? game.pickQueue : [0, 1, 2, 3];
+      let ri = 0;
+      for (let i = 0; i < 4; i++) {
+        const q = queue[i];
+        if (simEdicts[q] === null && ri < remRanks.length) simEdicts[q] = remRanks[ri++];
+      }
+      mOrder = [0, 1, 2, 3].sort((a, b) => simEdicts[a] - simEdicts[b]);
+      for (let r = 0; r < 4; r++) rankOf[mOrder[r]] = r;
+    } else {
+      mOrder = computeMarchOrder(game);
+      for (let r = 0; r < 4; r++) rankOf[mOrder[r]] = r;
+    }
 
     const mine = [];
     const provCount = [0, 0, 0, 0];
+    const myTaxGain = new Int8Array(NPROV);
     for (let i = 0; i < NPROV; i++) {
       const o = owner[i];
       if (o !== null) provCount[o]++;
-      if (o === me) mine.push(i);
+      if (o === me) {
+        mine.push(i);
+        myTaxGain[i] = taxGainFn(me, i);
+      }
     }
 
     // 지방별 구니 수 & 보너스 & 현재 즉시 점수 사전 계산
@@ -392,7 +473,7 @@
       let hasStrike = false;
       for (let i = 0; i < NPROV; i++) {
         if (owner[i] === op && troops[i] >= 3) {
-          const nbs = NB[i];
+          const nbs = marchNB[i];
           for (let j = 0; j < nbs.length; j++) {
             if (owner[nbs[j]] === null && troops[nbs[j]] <= 2) { hasStrike = true; break; }
           }
@@ -442,19 +523,22 @@
       const direct = Math.max(0, troops[e] - 1);
       enemyDirectAtk[e] = direct;
       let maxSup = 0;
-      const nbs = NB[e];
-      for (let j = 0; j < nbs.length; j++) {
-        const f = nbs[j];
-        if (owner[f] === oe && troops[f] >= 2) {
-          const s = troops[f] - 1;
-          if (s > maxSup) maxSup = s;
+      if (marchLim >= 2) {
+        const nbs = marchNB[e];
+        for (let j = 0; j < nbs.length; j++) {
+          const f = nbs[j];
+          if (owner[f] === oe && troops[f] >= 2) {
+            const s = troops[f] - 1;
+            if (s > maxSup) maxSup = s;
+          }
         }
       }
       enemyChainAtk[e] = direct + Math.floor(maxSup * 0.5);
     }
 
     const ctx = {
-      me, owner, troops, castle, gold, reserve, round, scores,
+      me, owner, troops, castle, gold, reserve, round, scores, event,
+      myAtkBonus, oppAtkBonus, myBuildCost, myRecruitSize, marchLim, marchNB, myTaxGain,
       wellCounts, wellTotal, effWell, effWellTotal,
       mOrder, rankOf, mine, provCount,
       baseRegCnt, baseRegPts, curGain, estTotal, oppWeights, leaderFactor, provTie,
@@ -472,7 +556,8 @@
       const p = mine[idx];
       const th = computeProvinceThreat(
         p, troops[p], troops[p], castle[p],
-        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring
+        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring,
+        null, marchNB, oppAtkBonus
       );
       ctx.baseThreat[p] = th.anyProb;
       ctx.preEmptThreat[p] = th.beforeMeProb;
@@ -491,9 +576,10 @@
    */
   function computeProvinceThreat(
     p, defTroopsBefore, defTroopsAfter, hasCastle,
-    wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralizedSet
+    wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralizedSet,
+    marchNB, oppAtkBonus
   ) {
-    const nbs = NB[p];
+    const nbs = marchNB ? marchNB[p] : NB[p];
     const bonus = hasCastle ? 2 : 0;
     const myWell = wellCounts[me];
     let staySafe = 1.0;
@@ -515,7 +601,8 @@
       const nAtk = nDirect > 0 ? Math.max(nDirect, Math.round(nDirect * 0.75 + nChain * 0.25)) : Math.max(1, nChain - 1);
       const oppWell = wellCounts[oe];
       const otherWell = Math.max(0, wellTotal - myWell - oppWell);
-      const ev = battleEval(oppWell + nAtk, myWell + defT, otherWell, nAtk + defT, bonus);
+      const eAtkB = oppAtkBonus ? oppAtkBonus[oe] : 0;
+      const ev = battleEval(oppWell + nAtk, myWell + defT, otherWell, nAtk + defT, bonus, eAtkB);
       const wp = ev.winProb;
       if (wp <= 0.04) continue;
 
@@ -576,8 +663,9 @@
   /**
    * 후보 진군 패키지(0, 1, 2개 진군) 생성
    */
-  function generateMarchPackages(ctx) {
+  function generateMarchPackages(ctx, fastMode) {
     const { me, owner, troops, castle, effWell, effWellTotal, mine,
+      myAtkBonus, marchLim, marchNB,
       isScoring, isFinal, leaderFactor, provTie, baseThreat, preEmptThreat,
       distToFront, adjEnemies, adjNeutrals, rankOf, W } = ctx;
 
@@ -591,7 +679,7 @@
       const u = mine[idx];
       const tu = troops[u];
       if (tu < 2) continue;
-      const nbs = NB[u];
+      const nbs = marchNB[u];
       const uThreat = baseThreat[u];
       const uPreempt = preEmptThreat[u];
 
@@ -625,7 +713,7 @@
           for (let ni = 0; ni < nList.length; ni++) {
             const n = nList[ni];
             if (n < 1) continue;
-            const ev = battleEval(myWell + n, defWell + m, otherWell, n + m, bonus);
+            const ev = battleEval(myWell + n, defWell + m, otherWell, n + m, bonus, myAtkBonus);
 
             // v2 초반(회색 7개) 중립 1낭인 공략은 탑 시딩/회색 소진 가치 때문에 낮은 승률도 허용!
             const isNeutralSeed = ov === null && m <= 1 && !isFinal && n >= 2;
@@ -673,56 +761,58 @@
       }
     }
 
-    // 2. 2연계 창끝(Spearhead) 진군: u -> v (아군 보강) 후 v -> w (합동 공격 — 같은 계절 내 순서 100% 보장!)
-    for (let idx = 0; idx < mine.length; idx++) {
-      const u = mine[idx];
-      const tu = troops[u];
-      if (tu < 2) continue;
-      const n1 = tu - 1;
-      const nbsU = NB[u];
-      for (let j = 0; j < nbsU.length; j++) {
-        const v = nbsU[j];
-        if (owner[v] !== me) continue;
-        const combined = troops[v] + n1;
-        if (combined < 3) continue;
-        const nbsV = NB[v];
-        for (let k = 0; k < nbsV.length; k++) {
-          const w = nbsV[k];
-          const ow = owner[w];
-          if (ow === me) continue;
-          const dc = ow === null ? GRAY : ow;
-          const defWell = effWell[dc];
-          const otherWell = Math.max(0, effWellTotal - myWell - defWell);
-          const m = troops[w];
-          const bonus = castle[w] ? 2 : 0;
+    // 2. 2연계 창끝(Spearhead) 진군 (장마 등으로 진군 1장 제한이면 생략)
+    if (marchLim >= 2) {
+      for (let idx = 0; idx < mine.length; idx++) {
+        const u = mine[idx];
+        const tu = troops[u];
+        if (tu < 2) continue;
+        const n1 = tu - 1;
+        const nbsU = marchNB[u];
+        for (let j = 0; j < nbsU.length; j++) {
+          const v = nbsU[j];
+          if (owner[v] !== me) continue;
+          const combined = troops[v] + n1;
+          if (combined < 3) continue;
+          const nbsV = marchNB[v];
+          for (let k = 0; k < nbsV.length; k++) {
+            const w = nbsV[k];
+            const ow = owner[w];
+            if (ow === me) continue;
+            const dc = ow === null ? GRAY : ow;
+            const defWell = effWell[dc];
+            const otherWell = Math.max(0, effWellTotal - myWell - defWell);
+            const m = troops[w];
+            const bonus = castle[w] ? 2 : 0;
 
-          const n2Opts = [combined - 1];
-          if (combined >= 5 && adjEnemies[v].length > 0) n2Opts.push(combined - 2);
+            const n2Opts = [combined - 1];
+            if (combined >= 5 && adjEnemies[v].length > 0) n2Opts.push(combined - 2);
 
-          const soloN = Math.max(0, troops[v] - 1);
-          const soloWp = soloN >= 1
-            ? battleEval(myWell + soloN, defWell + m, otherWell, soloN + m, bonus).winProb
-            : 0;
-          const swing = provinceSwingFast(ctx, w, me);
-          const stratBonus = targetStrategicBonus(ctx, w);
+            const soloN = Math.max(0, troops[v] - 1);
+            const soloWp = soloN >= 1
+              ? battleEval(myWell + soloN, defWell + m, otherWell, soloN + m, bonus, myAtkBonus).winProb
+              : 0;
+            const swing = provinceSwingFast(ctx, w, me);
+            const stratBonus = targetStrategicBonus(ctx, w);
 
-          for (let oi = 0; oi < n2Opts.length; oi++) {
-            const n2 = n2Opts[oi];
-            const ev = battleEval(myWell + n2, defWell + m, otherWell, n2 + m, bonus);
-            const minChnWp = (ow === null && m <= 1 && !isFinal) ? 0.12 : 0.22;
-            if (ev.winProb < minChnWp) continue;
-            const leavesMoreDef = (combined - n2) > (troops[v] - soloN);
-            if (ev.winProb < soloWp + 0.05 && troops[v] >= 2 && !leavesMoreDef) continue;
+            for (let oi = 0; oi < n2Opts.length; oi++) {
+              const n2 = n2Opts[oi];
+              const ev = battleEval(myWell + n2, defWell + m, otherWell, n2 + m, bonus, myAtkBonus);
+              const minChnWp = (ow === null && m <= 1 && !isFinal) ? 0.12 : 0.22;
+              if (ev.winProb < minChnWp) continue;
+              const leavesMoreDef = (combined - n2) > (troops[v] - soloN);
+              if (ev.winProb < soloWp + 0.05 && troops[v] >= 2 && !leavesMoreDef) continue;
 
-            const quick = ev.winProb * (1 - 0.5 * preEmptThreat[v]) * (swing + stratBonus + (castle[w] ? 0.9 : 0))
-              - (1 - ev.winProb) * (0.42 + 0.09 * n2) + provTie[w];
-            chains.push({
-              orders: [
-                { prov: u, kind: 'march', to: v, n: n1 },
-                { prov: v, kind: 'march', to: w, n: n2 },
-              ],
-              quick,
-            });
+              const quick = ev.winProb * (1 - 0.5 * preEmptThreat[v]) * (swing + stratBonus + (castle[w] ? 0.9 : 0))
+                - (1 - ev.winProb) * (0.42 + 0.09 * n2) + provTie[w];
+              chains.push({
+                orders: [
+                  { prov: u, kind: 'march', to: v, n: n1 },
+                  { prov: v, kind: 'march', to: w, n: n2 },
+                ],
+                quick,
+              });
+            }
           }
         }
       }
@@ -732,9 +822,9 @@
     singleMoves.sort((a, b) => b.quick - a.quick);
     chains.sort((a, b) => b.quick - a.quick);
 
-    const topAtk = singleAttacks.slice(0, 8);
-    const topMov = singleMoves.slice(0, 4);
-    const topChn = chains.slice(0, 5);
+    const topAtk = singleAttacks.slice(0, fastMode ? 4 : 8);
+    const topMov = singleMoves.slice(0, fastMode ? 2 : 4);
+    const topChn = chains.slice(0, fastMode ? 2 : 5);
 
     const packages = [[]];
     const seenKey = new Set(['']);
@@ -747,35 +837,39 @@
 
     for (let i = 0; i < topAtk.length; i++) pushPkg([topAtk[i].order]);
     for (let i = 0; i < topMov.length; i++) pushPkg([topMov[i].order]);
-    for (let i = 0; i < topChn.length; i++) pushPkg(topChn[i].orders);
+    if (marchLim >= 2) {
+      for (let i = 0; i < topChn.length; i++) pushPkg(topChn[i].orders);
 
-    // 2개 진군 조합: 공격+공격, 공격+이동(보강/빈집 채우기), 이동+이동
-    const pairs = [];
-    const atkCap = Math.min(6, topAtk.length);
-    for (let i = 0; i < atkCap; i++) {
-      const a1 = topAtk[i];
-      for (let j = i + 1; j < atkCap; j++) {
-        const a2 = topAtk[j];
-        if (a1.order.prov === a2.order.prov) continue;
-        pairs.push({ orders: [a1.order, a2.order], quick: a1.quick + a2.quick });
+      // 2개 진군 조합: 공격+공격, 공격+이동(보강/빈집 채우기), 이동+이동
+      const pairs = [];
+      const atkCap = Math.min(fastMode ? 4 : 6, topAtk.length);
+      const movCap = Math.min(fastMode ? 2 : 3, topMov.length);
+      for (let i = 0; i < atkCap; i++) {
+        const a1 = topAtk[i];
+        for (let j = i + 1; j < atkCap; j++) {
+          const a2 = topAtk[j];
+          if (a1.order.prov === a2.order.prov) continue;
+          pairs.push({ orders: [a1.order, a2.order], quick: a1.quick + a2.quick });
+        }
+        for (let j = 0; j < movCap; j++) {
+          const m2 = topMov[j];
+          if (a1.order.prov === m2.order.prov) continue;
+          pairs.push({
+            orders: [a1.order, m2.order],
+            quick: a1.quick + m2.quick + (m2.order.to === a1.order.prov ? 0.9 : 0),
+          });
+        }
       }
-      for (let j = 0; j < Math.min(3, topMov.length); j++) {
-        const m2 = topMov[j];
-        if (a1.order.prov === m2.order.prov) continue;
-        pairs.push({
-          orders: [a1.order, m2.order],
-          quick: a1.quick + m2.quick + (m2.order.to === a1.order.prov ? 0.9 : 0),
-        });
+      for (let i = 0; i < movCap; i++) {
+        for (let j = i + 1; j < movCap; j++) {
+          if (topMov[i].order.prov === topMov[j].order.prov) continue;
+          pairs.push({ orders: [topMov[i].order, topMov[j].order], quick: topMov[i].quick + topMov[j].quick });
+        }
       }
+      pairs.sort((a, b) => b.quick - a.quick);
+      const pairCap = fastMode ? 4 : 9;
+      for (let i = 0; i < Math.min(pairCap, pairs.length); i++) pushPkg(pairs[i].orders);
     }
-    for (let i = 0; i < Math.min(3, topMov.length); i++) {
-      for (let j = i + 1; j < Math.min(3, topMov.length); j++) {
-        if (topMov[i].order.prov === topMov[j].order.prov) continue;
-        pairs.push({ orders: [topMov[i].order, topMov[j].order], quick: topMov[i].quick + topMov[j].quick });
-      }
-    }
-    pairs.sort((a, b) => b.quick - a.quick);
-    for (let i = 0; i < Math.min(9, pairs.length); i++) pushPkg(pairs[i].orders);
 
     return packages;
   }
@@ -820,8 +914,8 @@
         recruitRank.push({ prov: p, sc });
       }
 
-      // 징세 후보 점수: 성 있으면 +3, 없으면 +2. 후방 안전 구니 우선 (march < tax 취소 방지!)
-      const taxGain = castle[p] ? 3 : 2;
+      // 징세 후보 점수: 엔진 taxGain(성·상인 보호령·풍년/흉년 반영). 후방 안전 구니 우선 (march < tax 취소 방지!)
+      const taxGain = ctx.myTaxGain[p];
       const busyPen = (troops[p] >= 3 && (hasE || hasN) ? 0.65 : 0) + th * 1.6;
       taxRank.push({ prov: p, gain: taxGain, sc: taxGain * 2.0 - busyPen + provTie[p] });
     }
@@ -995,6 +1089,7 @@
    */
   function evaluatePlan(ctx, orders, W) {
     const { me, owner, troops, castle, gold, reserve, round, scores,
+      myAtkBonus, oppAtkBonus, myBuildCost, myRecruitSize, marchNB, myTaxGain,
       wellCounts, wellTotal, effWell, effWellTotal, rankOf, mine, leaderFactor,
       isScoring, isFinal, roundsToScore, scoringMult,
       adjEnemies, adjNeutrals, distToFront,
@@ -1050,9 +1145,22 @@
         const Wa = simWell[me] + n;
         const Wd = simWell[dc] + mDef;
         const Wother = Math.max(0, simWellTotal - simWell[me] - simWell[dc]);
-        const ev = battleEval(Wa, Wd, Wother, n + mDef, bonus);
+        const ev = battleEval(Wa, Wd, Wother, n + mDef, bonus, myAtkBonus);
 
-        const effWin = ev.winProb * (1 - 0.55 * preempt);
+        // 나보다 먼저 행동하는 적이 같은 중립 구니에 인접해 있으면 선점당할 위험 반영
+        let contestPen = 0;
+        if (dOwner === null) {
+          const vnbs = marchNB[v];
+          for (let k = 0; k < vnbs.length; k++) {
+            const w = vnbs[k];
+            const ow = owner[w];
+            if (ow !== null && ow !== me && rankOf[ow] < rankOf[me] && troops[w] >= 3) {
+              contestPen += 0.16;
+            }
+          }
+          if (contestPen > 0.30) contestPen = 0.30;
+        }
+        const effWin = ev.winProb * (1 - 0.55 * preempt) * (1 - contestPen);
 
         const expLeftA = Math.max(0, Wa - ev.expDrawA);
         const expLeftD = Math.max(0, Wd - ev.expDrawD);
@@ -1116,7 +1224,7 @@
 
     // 징병 정보
     const recProv = (recruitOrder && reserve[me] > 0) ? recruitOrder.prov : -1;
-    const recAmt = recProv >= 0 ? Math.min(2, reserve[me]) : 0;
+    const recAmt = recProv >= 0 ? Math.min(myRecruitSize, reserve[me]) : 0;
 
     // 징세 정보: tax < march (50%) 면 무조건 성공, march < tax (50%) 면 tp 생존 시 성공
     let taxGain = 0;
@@ -1124,12 +1232,12 @@
     let taxSuccessProb = 0;
     if (taxOrder) {
       const tp = taxOrder.prov;
-      taxGain = castle[tp] ? 3 : 2;
+      taxGain = myTaxGain[tp];
       taxSurvProb = Math.max(0.05, 1 - baseThreat[tp]);
       taxSuccessProb = 0.5 + 0.5 * taxSurvProb;
     }
 
-    // 축성 정보: 24 순열 정확 분해!
+    // 축성 정보: 24 순열 정확 분해! (축성 지원령·목수 조합의 myBuildCost 반영)
     const myGold = gold[me];
     let buildProv = -1;
     let buildProb = 0;
@@ -1140,24 +1248,20 @@
       const bp = buildOrder.prov;
       const thBNoCastle = computeProvinceThreat(
         bp, troopsBeforeMyMarch[bp], troopsAfterMyMarch[bp], false,
-        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized
+        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized,
+        marchNB, oppAtkBonus
       ).anyProb;
       const survB = Math.max(0.05, 1 - thBNoCastle);
 
-      if (myGold >= BUILD_COST) {
-        // 금 >= 3: 안전 축성!
+      if (myGold >= myBuildCost) {
+        // 금 >= myBuildCost: 안전 축성!
         // P(build < march) = 1/2 -> 무조건 성공 & 진군 시 성 +2 적용
         // P(march < build) = 1/2 -> bp 생존 시 성공
         buildProv = bp;
         buildBeforeMarchProb = 0.5;
         buildProb = 0.5 + 0.5 * survB;
-      } else if (taxOrder && myGold + taxGain >= BUILD_COST) {
-        // 금 < 3 + 징세 의존 도박 축성!
-        // (tax, build, march) 6순열 중:
-        //   tax < build < march (1/6): 성공 1.0, 진군 시 성 +2 적용
-        //   tax < march < build (1/6): bp 생존 시 성공 (survB)
-        //   march < tax < build (1/6): tp·bp 생존 시 성공 (taxSurvProb * survB)
-        //   build < tax (3/6 = 1/2): 금 부족으로 무조건 취소!
+      } else if (taxOrder && myGold + taxGain >= myBuildCost) {
+        // 금 < myBuildCost + 징세 의존 도박 축성!
         buildProv = bp;
         buildBeforeMarchProb = 1 / 6;
         buildProb = (1 + survB + taxSurvProb * survB) / 6;
@@ -1166,7 +1270,7 @@
       }
     }
 
-    const expGoldEnd = myGold + taxGain * taxSuccessProb - BUILD_COST * buildProb;
+    const expGoldEnd = myGold + taxGain * taxSuccessProb - myBuildCost * buildProb;
 
     // 3. 전투 결과 조합 기대 점수 (O(1) 증분)
     const expBuildVp = buildProv >= 0 ? buildProb : 0;
@@ -1187,7 +1291,8 @@
       // 기본 위협 (징병/신규축성 미적용 상태)
       const thBase = computeProvinceThreat(
         p, tBefore, tAfter, hasC,
-        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized
+        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized,
+        marchNB, oppAtkBonus
       );
       let effThreat = thBase.anyProb;
 
@@ -1195,7 +1300,8 @@
       if (p === recProv) {
         const thRec = computeProvinceThreat(
           p, tBefore + recAmt, tAfter + recAmt, hasC,
-          wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized
+          wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized,
+          marchNB, oppAtkBonus
         );
         effThreat = 0.5 * thRec.anyProb + 0.5 * thBase.anyProb;
         // 징병 성공 기대량: recruit < march (50%) 면 100%, march < recruit (50%) 면 생존 시
@@ -1204,7 +1310,8 @@
         // 축성 대상 구니: buildBeforeMarchProb 확률로 이번 계절 진군 때부터 성(+2) 적용!
         const thCast = computeProvinceThreat(
           p, tBefore, tAfter, true,
-          wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized
+          wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring, neutralized,
+          marchNB, oppAtkBonus
         );
         effThreat = buildBeforeMarchProb * thCast.anyProb + (1 - buildBeforeMarchProb) * thBase.anyProb;
       }
@@ -1265,7 +1372,7 @@
       castleScore = buildProb * (vpLongTerm * W.castleW + futureDefVal);
     }
 
-    // 7. 경제(금) 가치 — v2에서는 축성 전 이미 금 >= 3 을 확보해 두는 것이 행동 순서 무관 안전 축성의 핵심!
+    // 7. 경제(금) 가치 — 다음 계절 안전 축성(금 3+) + 칙령 공매 여유 자금 확보
     let goldScore = 0;
     if (!isFinal) {
       const remBuildOps = ROUNDS - round;
@@ -1274,11 +1381,12 @@
         if (!castle[mine[idx]] && mine[idx] !== buildProv) uncastled++;
       }
       const needCastles = Math.min(remBuildOps, Math.max(1, uncastled + 1));
-      const targetGold = Math.min(6, needCastles * BUILD_COST);
+      const targetGold = Math.min(7, needCastles * BUILD_COST + 1);
       const gClamped = Math.min(Math.max(0, expGoldEnd), targetGold);
       const gTier1 = Math.min(gClamped, BUILD_COST);
       const gTier2 = Math.max(0, gClamped - BUILD_COST);
-      goldScore = (gTier1 * 0.65 + gTier2 * 0.25) * W.goldW;
+      const tier2Val = 0.25 + 0.08 * Math.min(2.0, W.bidW);
+      goldScore = (gTier1 * 0.65 + gTier2 * tier2Val) * W.goldW;
       // 다음 계절에 행동 순서 걱정 없이 즉시 안전 축성(금 >= 3)할 수 있으면 큰 보너스!
       if (expGoldEnd >= BUILD_COST && uncastled >= 1) {
         goldScore += (round === 2 || round === 5 ? 0.65 : 0.35) * W.goldW * (0.6 + 0.35 * W.orderRiskW);
@@ -1335,11 +1443,11 @@
   /**
    * 주어진 진군 패키지 M에 대해 남은 구니·슬롯(최대 5장)에 최적의 (축성, 징병, 징세) 조합을 붙여 평가
    */
-  function searchBestPlan(ctx, rand, W) {
+  function searchBestPlanWithScore(ctx, rand, W, fastMode) {
     const { mine, gold, isFinal } = ctx;
-    if (mine.length === 0) return [];
+    if (mine.length === 0) return { orders: [], score: evaluatePlan(ctx, [], W) };
 
-    const marchPkgs = generateMarchPackages(ctx);
+    const marchPkgs = generateMarchPackages(ctx, fastMode);
     const { buildRank, recruitRank, taxRank } = rankSupportProvs(ctx);
 
     let bestOrders = [];
@@ -1347,6 +1455,7 @@
 
     const used = new Uint8Array(NPROV);
     const myGold = gold[ctx.me];
+    const optCap = fastMode ? 2 : 3;
 
     for (let pi = 0; pi < marchPkgs.length; pi++) {
       const mPkg = marchPkgs[pi];
@@ -1356,11 +1465,11 @@
       for (let i = 0; i < mPkg.length; i++) used[mPkg[i].prov] = 1;
 
       const bOpts = [-1];
-      for (let i = 0; i < buildRank.length && bOpts.length < 3; i++) {
+      for (let i = 0; i < buildRank.length && bOpts.length < optCap; i++) {
         if (!used[buildRank[i].prov]) bOpts.push(buildRank[i].prov);
       }
       const rOpts = [-1];
-      for (let i = 0; i < recruitRank.length && rOpts.length < 3; i++) {
+      for (let i = 0; i < recruitRank.length && rOpts.length < optCap; i++) {
         if (!used[recruitRank[i].prov]) rOpts.push(recruitRank[i].prov);
       }
 
@@ -1395,8 +1504,8 @@
             }
           }
 
-          const needTaxForBuild = bp >= 0 && myGold < BUILD_COST;
-          if (needTaxForBuild && (bestTaxProv < 0 || myGold + bestTaxGain < BUILD_COST)) continue;
+          const needTaxForBuild = bp >= 0 && myGold < ctx.myBuildCost;
+          if (needTaxForBuild && (bestTaxProv < 0 || myGold + bestTaxGain < ctx.myBuildCost)) continue;
 
           const tryNoTax = !needTaxForBuild;
           const tryWithTax = bestTaxProv >= 0 && (!isFinal || needTaxForBuild);
@@ -1422,13 +1531,414 @@
       }
     }
 
-    return bestOrders;
+    return { orders: bestOrders, score: bestScore };
+  }
+
+  function searchBestPlan(ctx, rand, W) {
+    return searchBestPlanWithScore(ctx, rand, W).orders;
+  }
+
+  /**
+   * 칙령 선택·공매 입찰 공용: 현재 보드의 공격(선봉령) 이득, 차례 선점 가치, 축성/징세/징병 여건 요약
+   * (공개 정보만 사용, game.bids / game.plans 절대 미접근)
+   */
+  function analyzeEdictBoard(ctx) {
+    const { me, owner, troops, castle, reserve, event, marchLim, marchNB,
+      effWell, effWellTotal, mine, isScoring, isFinal, baseThreat, lossSwingOf,
+      wellCounts, wellTotal, enemyDirectAtk, enemyChainAtk, rankOf, oppAtkBonus,
+      distToFront, W } = ctx;
+
+    const myWell = effWell[me];
+    const baseBuildCost = Math.max(1, BUILD_COST - (event === 'carpenter' ? 1 : 0));
+    const baseRecSize = 2 + (event === 'ronin' ? 1 : 0);
+    const eventTaxDelta = (event === 'harvest' ? 1 : 0) - (event === 'famine' ? 1 : 0);
+
+    let uncastledMine = 0;
+    let bestBuildProvSafe = 0;
+    let bestTaxProv = -1;
+    let bestTaxScore = -Infinity;
+    let topThreatProv = -1;
+    let topThreatLoss = 0;
+    let thinFrontline = 0;
+    let threatenedLaunchers = 0;
+
+    for (let idx = 0; idx < mine.length; idx++) {
+      const p = mine[idx];
+      const th = baseThreat[p];
+      if (!castle[p]) {
+        uncastledMine++;
+        const safe = 1 - th;
+        if (safe > bestBuildProvSafe) bestBuildProvSafe = safe;
+      }
+      const baseT = Math.max(1, (castle[p] ? 3 : 2) + eventTaxDelta);
+      const tSc = baseT * 2.0 - th * 1.5;
+      if (tSc > bestTaxScore) {
+        bestTaxScore = tSc;
+        bestTaxProv = p;
+      }
+      const tLoss = th * lossSwingOf[p];
+      if (tLoss > topThreatLoss) {
+        topThreatLoss = tLoss;
+        topThreatProv = p;
+      }
+      if (distToFront[p] <= 1 && troops[p] <= 2) thinFrontline++;
+      if (troops[p] >= 2 && th >= 0.16) threatenedLaunchers++;
+    }
+    const bestBaseTax = bestTaxProv >= 0
+      ? Math.max(1, (castle[bestTaxProv] ? 3 : 2) + eventTaxDelta)
+      : 0;
+
+    // 선봉령(+1 공격)의 정확한 기대 이득 + 선공 필요도(경합 중립·선제 타격 적) 계산
+    const bestDeltaByProv = [];
+    const contestedNeutralSet = new Set();
+    const preemptEnemySet = new Set();
+
+    for (let idx = 0; idx < mine.length; idx++) {
+      const u = mine[idx];
+      const tu = troops[u];
+      if (tu < 2) continue;
+      const n = tu - 1;
+      const nbs = marchNB[u];
+      let bestUDelta = 0;
+
+      for (let j = 0; j < nbs.length; j++) {
+        const v = nbs[j];
+        const ov = owner[v];
+        if (ov === me) continue;
+        const dc = ov === null ? GRAY : ov;
+        const defWell = effWell[dc];
+        const otherWell = Math.max(0, effWellTotal - myWell - defWell);
+        const m = troops[v];
+        const bonus = castle[v] ? 2 : 0;
+
+        const ev0 = battleEval(myWell + n, defWell + m, otherWell, n + m, bonus, 0);
+        const ev1 = battleEval(myWell + n, defWell + m, otherWell, n + m, bonus, 1);
+
+        const swing = provinceSwingFast(ctx, v, me);
+        const strat = targetStrategicBonus(ctx, v);
+        const valTarget = Math.max(0.9, swing + strat + (castle[v] ? 0.9 : 0));
+        const failPen = ov === null ? (0.30 + 0.08 * n) : (0.45 + 0.11 * n);
+        const g0 = Math.max(0, ev0.winProb * valTarget - (1 - ev0.winProb) * failPen);
+        const g1 = Math.max(0, ev1.winProb * valTarget - (1 - ev1.winProb) * failPen);
+        let delta = Math.max(0, g1 - g0);
+        if (ev1.winProb >= 0.45 && ev0.winProb < 0.45) delta += 0.25;
+        if (delta > bestUDelta) bestUDelta = delta;
+
+        if (ov === null) {
+          // 중립 구니가 적의 공격 가능 구니와도 맞닿아 있으면 선공 경합 대상
+          const vnbs = marchNB[v];
+          for (let k = 0; k < vnbs.length; k++) {
+            const w = vnbs[k];
+            if (owner[w] !== null && owner[w] !== me && troops[w] >= 2) {
+              contestedNeutralSet.add(v);
+              break;
+            }
+          }
+        } else if (troops[v] >= 2 && ev1.winProb >= 0.35) {
+          preemptEnemySet.add(v);
+        }
+      }
+      if (bestUDelta > 0) bestDeltaByProv.push(bestUDelta);
+    }
+
+    bestDeltaByProv.sort((a, b) => b - a);
+    let sumVanguardDelta = 0;
+    for (let i = 0; i < Math.min(marchLim, bestDeltaByProv.length); i++) {
+      sumVanguardDelta += bestDeltaByProv[i];
+    }
+
+    // 모병령(+1명)의 정확한 방어·전선 보강 가치
+    const extraRec = Math.min(baseRecSize + edictField(2, 'recruit'), reserve[me]) - Math.min(baseRecSize, reserve[me]);
+    let levyDefSave = 0;
+    if (extraRec > 0 && topThreatProv >= 0 && topThreatLoss > 0.08) {
+      const p = topThreatProv;
+      const t0 = troops[p];
+      const thBaseRec = computeProvinceThreat(
+        p, t0 + baseRecSize, t0 + baseRecSize, castle[p],
+        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring,
+        null, marchNB, oppAtkBonus
+      ).anyProb;
+      const thLevyRec = computeProvinceThreat(
+        p, t0 + baseRecSize + 1, t0 + baseRecSize + 1, castle[p],
+        wellCounts, wellTotal, owner, enemyDirectAtk, enemyChainAtk, rankOf, me, isScoring,
+        null, marchNB, oppAtkBonus
+      ).anyProb;
+      levyDefSave = Math.max(0, thBaseRec - thLevyRec) * 0.5 * lossSwingOf[p]
+        * (isScoring ? 1.65 : 1.05) * (0.45 + 0.28 * W.defenseW);
+    }
+
+    let tempoNeed = (isScoring ? 0.42 : 0.25)
+      + Math.min(2, contestedNeutralSet.size) * 0.55
+      + Math.min(2, preemptEnemySet.size) * 0.50
+      + Math.min(2, threatenedLaunchers) * 0.38;
+    if (event === 'rain') tempoNeed *= 0.80;
+
+    return {
+      baseBuildCost, baseRecSize, bestTaxProv, bestBaseTax,
+      uncastledMine, bestBuildProvSafe, topThreatProv, topThreatLoss,
+      thinFrontline, sumVanguardDelta, extraRec, levyDefSave, tempoNeed,
+    };
+  }
+
+  /**
+   * 주어진 시작 금(availGold: 공매 지불 후, 축성 지원령 +1금 적용 전)에서 칙령 k(0..3)의 기대 가치 계산
+   */
+  function scoreEdictDetailed(ctx, board, k, availGold, W) {
+    const { round, mine, event, isScoring, isFinal } = ctx;
+    const orderVal = ((3 - k) / 3) * board.tempoNeed;
+
+    const costK = Math.max(1, board.baseBuildCost - edictField(k, 'build'));
+    const goldK = availGold + edictField(k, 'gold');
+    const taxK = board.bestTaxProv >= 0 ? Math.max(1, board.bestBaseTax + edictField(k, 'tax')) : 0;
+
+    // 축성 가능성 가치 및 정확한 계절 말 예상 잔여 금 계산 (징세 금 이중계산 금지!)
+    let buildCap = 0;
+    let buildMode = 0; // 0=안함, 1=안전축성, 2=징세의존 도박축성
+    if (board.uncastledMine > 0) {
+      const buildProbSafe = 0.5 + 0.5 * Math.max(0.05, board.bestBuildProvSafe);
+      const castleVp = ((round <= 3 ? 2.0 : 1.0) * W.castleW * 0.65 + (isScoring ? 0.9 : 0.45)) * buildProbSafe;
+      if (goldK >= costK) {
+        buildCap = castleVp;
+        buildMode = 1;
+      } else if (board.bestTaxProv >= 0 && goldK + taxK >= costK) {
+        buildCap = castleVp * (isFinal ? 0.36 : 0.25);
+        buildMode = 2;
+      }
+    }
+
+    // 계절 종료 후 남는 금의 장기 가치 (6라운드엔 0)
+    let endGoldVal = 0;
+    if (!isFinal) {
+      const slotFactor = mine.length >= 4 ? 1.0 : (mine.length === 3 ? 0.80 : 0.55);
+      let expEndG;
+      if (buildMode === 1) {
+        const remBeforeTax = goldK - costK;
+        const wantTaxProb = board.bestTaxProv >= 0
+          ? (remBeforeTax < BUILD_COST ? 0.85 : (remBeforeTax < 5 ? 0.45 : 0.18)) * slotFactor
+          : 0;
+        expEndG = remBeforeTax + wantTaxProb * taxK;
+      } else if (buildMode === 2) {
+        // 도박 축성 시: 징세는 0.90 확률로 실행되고, 축성은 0.42 확률로 costK 차감
+        expEndG = Math.max(0, goldK + 0.90 * taxK - 0.42 * costK);
+      } else {
+        const wantTaxProb = board.bestTaxProv >= 0
+          ? (goldK < BUILD_COST ? 0.88 : (goldK < 5 ? 0.50 : 0.20)) * slotFactor
+          : 0;
+        expEndG = goldK + wantTaxProb * taxK;
+      }
+      const gClamped = Math.min(7, expEndG);
+      const t1 = Math.min(gClamped, BUILD_COST);
+      const t2 = Math.max(0, gClamped - BUILD_COST);
+      const goldMult = 0.55 + 0.30 * W.goldW;
+      endGoldVal = (t1 * 0.65 + t2 * 0.32) * goldMult;
+      if (expEndG >= BUILD_COST && board.uncastledMine > (buildMode === 1 ? 1 : 0)) {
+        endGoldVal += (round === 2 || round === 5 ? 0.48 : 0.26) * goldMult;
+      }
+    }
+
+    // 칙령 고유 보너스
+    let perk = 0;
+    let orderMult = 1.0;
+    if (k === 0) {
+      // 선봉령: 1번 차례 + 공격 +1
+      orderMult = 0.72 + 0.22 * W.vanguardW;
+      perk = board.sumVanguardDelta * (0.48 + 0.20 * W.attackW) * (0.52 + 0.35 * W.vanguardW);
+    } else if (k === 1) {
+      // 상인 보호령: 2번 차례 + 징세 +1 (buildCap·endGoldVal에 이미 금 반영, 미세 선호 보정)
+      perk = !isFinal && board.bestTaxProv >= 0 ? 0.18 * (W.edictEconW - 0.5) : 0;
+    } else if (k === 2) {
+      // 모병령: 3번 차례 + 징병 +1명
+      if (board.extraRec > 0 && mine.length > 0) {
+        const stageVal = isFinal ? 0.05 : (0.65 + (event === 'plague' ? 0.32 : 0) + Math.min(2, board.thinFrontline) * 0.22)
+          * (0.50 + 0.30 * W.recruitW);
+        perk = (board.levyDefSave + stageVal) * (0.55 + 0.35 * W.edictEconW);
+      }
+    } else if (k === 3) {
+      // 축성 지원령: 4번 차례 + 축성 -1 + 즉시 금 +1 (buildCap·endGoldVal에 핵심 이득 반영 + 여유 카드 칸 이점)
+      const freedSlot = !isFinal && buildMode === 1 && goldK - costK >= BUILD_COST ? 0.35 : 0.12;
+      perk = (buildMode === 1 ? freedSlot : 0.05) * (0.55 + 0.35 * W.edictEconW);
+    }
+
+    const total = orderVal * orderMult + perk + buildCap + endGoldVal;
+    return { total, orderVal: orderVal * orderMult, perk, econ: buildCap + endGoldVal };
+  }
+
+  /**
+   * 칙령 선택 단계(phase === 'pick'):
+   * 남은 칙령 각각에 대해 실제 plan 평가(searchBestPlanWithScore)를 직접 돌려 가장 높은 기대 점수를 주는 칙령 선택!
+   * (행동 순서·안개 탑 전투·선봉령 +1·축성 비용/즉시 금 +1·징세/징병 효과를 plan 단계와 100% 일관되게 반영)
+   */
+  function chooseEdict(game, rand, W) {
+    const free = typeof game.freeEdicts === 'function'
+      ? game.freeEdicts()
+      : [0, 1, 2, 3].filter((k) => !game.edictOf || !game.edictOf.includes(k));
+    if (free.length === 0) return null;
+    if (free.length === 1) return { type: 'edict', edict: free[0] };
+
+    const me = game.current;
+    const baseGold = game.gold[me];
+    const baseSeed = Math.floor(rand() * 1e9);
+
+    let bestK = free[0];
+    let bestScore = -Infinity;
+    for (let i = 0; i < free.length; i++) {
+      const k = free[i];
+      // 후보마다 같은 시드로 미세 지터 노이즈를 줄여 공정 비교
+      let st = (baseSeed + 101) | 0;
+      const subRand = () => {
+        st = (st + 0x6D2B79F5) | 0;
+        let t = Math.imul(st ^ (st >>> 15), 1 | st);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const ctx = buildContext(game, subRand, W, {
+        edict: k,
+        myGold: baseGold + edictField(k, 'gold'),
+      });
+      const planRes = searchBestPlanWithScore(ctx, subRand, W, true);
+      let prefAdj = 0;
+      if (k === 0) prefAdj = (W.vanguardW - 1.4) * 0.90;
+      else prefAdj = (W.edictEconW - 1.3) * 0.65;
+      const sc = planRes.score + prefAdj + (rand() - 0.5) * 1e-4;
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestK = k;
+      }
+    }
+    return { type: 'edict', edict: bestK };
+  }
+
+  /**
+   * 상대 가문 q의 예상 입찰 분포 추정 (공개 정보만 사용: gold, round, event, troops)
+   */
+  function estimateOppBidDist(game, q, baseBuildCost) {
+    const gq = Math.max(0, Math.floor(game.gold[q] || 0));
+    if (gq === 0) return [1.0];
+    const isFinal = game.round === ROUNDS;
+    const isScoring = game.round === 3 || game.round === 6;
+
+    let mu;
+    if (isFinal) {
+      const surplus = Math.max(0, gq - baseBuildCost);
+      mu = Math.min(gq, surplus + (gq >= 2 ? 0.70 : 0.35));
+    } else {
+      if (gq >= baseBuildCost + 2) mu = 1.45;
+      else if (gq >= baseBuildCost + 1) mu = 0.95;
+      else if (gq >= baseBuildCost) mu = 0.55;
+      else if (gq >= 2) mu = 0.45;
+      else mu = 0.25;
+      if (isScoring) mu += 0.20;
+      if (game.event === 'carpenter' && gq >= 3) mu += 0.25;
+    }
+    mu = Math.max(0, Math.min(gq, mu));
+
+    const maxB = Math.min(gq, 6);
+    const dist = new Float64Array(maxB + 1);
+    let sum = 0;
+    for (let b = 0; b <= maxB; b++) {
+      const d = Math.abs(b - mu);
+      const w = Math.exp(-d * 1.15);
+      dist[b] = w;
+      sum += w;
+    }
+    for (let b = 0; b <= maxB; b++) dist[b] /= sum;
+    return dist;
+  }
+
+  /**
+   * 칙령 공매 입찰 단계(phase === 'bid'):
+   * 선공·원하는 칙령 확보 이득과 금 소모(축성 자금 유지 등)를 비교해 합법 입찰금(0..gold[me]) 선택.
+   * HIDDEN INFO: game.bids / game.plans 절대 미접근!
+   */
+  function chooseBid(game, rand, W) {
+    const me = game.current;
+    const myGold = Math.max(0, Math.floor(game.gold[me] || 0));
+    if (myGold === 0) return { type: 'bid', gold: 0 };
+
+    const ctx = buildContext(game, rand, W);
+    const board = analyzeEdictBoard(ctx);
+    const turnArr = Array.isArray(game.turn) ? game.turn : (Array.isArray(game.tiebreak) ? game.tiebreak : [0, 1, 2, 3]);
+    const myTurnPos = turnArr.indexOf(me);
+
+    const opps = [];
+    for (let q = 0; q < 4; q++) {
+      if (q === me) continue;
+      opps.push({
+        q,
+        aheadOnTie: turnArr.indexOf(q) < myTurnPos,
+        dist: estimateOppBidDist(game, q, board.baseBuildCost),
+      });
+    }
+
+    // 합리적 탐색 상한: 일반 라운드는 최대 5, 마지막 라운드는 가진 금 전체
+    const maxTry = ctx.isFinal ? myGold : Math.min(myGold, 5);
+    const auctionScale = 0.35 + 0.50 * W.bidW;
+    const bidFriction = 0.08 / Math.max(0.25, W.bidW);
+
+    let bestBid = 0;
+    let bestUtil = -Infinity;
+
+    for (let b = 0; b <= maxTry; b++) {
+      const avail = myGold - b;
+      const sc = [
+        scoreEdictDetailed(ctx, board, 0, avail, W).total,
+        scoreEdictDetailed(ctx, board, 1, avail, W).total,
+        scoreEdictDetailed(ctx, board, 2, avail, W).total,
+        scoreEdictDetailed(ctx, board, 3, avail, W).total,
+      ];
+
+      // 내 선호 순위 정렬
+      const ord = [0, 1, 2, 3].sort((a, c) => sc[c] - sc[a]);
+      const v0 = sc[ord[0]], v1 = sc[ord[1]], v2 = sc[ord[2]], v3 = sc[ord[3]];
+      const topId = ord[0];
+      // 선봉령(0)과 비최종 라운드의 축성 지원령(3)은 상대도 선호할 확률이 높음
+      const topContested = topId === 0 ? 0.65 : (topId === 3 && !ctx.isFinal ? 0.48 : 0.28);
+
+      const valAtRank = [
+        v0,
+        (1 - topContested) * v0 + topContested * v1,
+        (1 - topContested) * 0.22 * v0 + 0.45 * v1 + (0.55 - (1 - topContested) * 0.22) * v2,
+        0.15 * v2 + 0.85 * v3,
+      ];
+
+      // 각 상대가 나보다 먼저 고를 확률 pAhead[0..2]
+      const pAhead = [0, 0, 0];
+      for (let oi = 0; oi < 3; oi++) {
+        const op = opps[oi];
+        let p = 0;
+        for (let ob = 0; ob < op.dist.length; ob++) {
+          if (ob > b || (ob === b && op.aheadOnTie)) p += op.dist[ob];
+        }
+        pAhead[oi] = p;
+      }
+
+      const q0 = 1 - pAhead[0], q1 = 1 - pAhead[1], q2 = 1 - pAhead[2];
+      const pRank0 = q0 * q1 * q2;
+      const pRank1 = pAhead[0] * q1 * q2 + q0 * pAhead[1] * q2 + q0 * q1 * pAhead[2];
+      const pRank2 = pAhead[0] * pAhead[1] * q2 + pAhead[0] * q1 * pAhead[2] + q0 * pAhead[1] * pAhead[2];
+      const pRank3 = pAhead[0] * pAhead[1] * pAhead[2];
+
+      const expTotal = pRank0 * valAtRank[0] + pRank1 * valAtRank[1] + pRank2 * valAtRank[2] + pRank3 * valAtRank[3];
+      const baseFloor = valAtRank[3];
+      const auctionGain = Math.max(0, expTotal - baseFloor);
+      const util = baseFloor + auctionGain * auctionScale - b * bidFriction + (rand() - 0.5) * 1e-4;
+
+      if (util > bestUtil) {
+        bestUtil = util;
+        bestBid = b;
+      }
+    }
+
+    return { type: 'bid', gold: bestBid };
   }
 
   function choose(game, rng, weights) {
-    if (!game || game.isOver || game.phase !== 'plan') return null;
+    if (!game || game.isOver) return null;
     const rand = rng || Math.random;
     const W = weights ? { ...DEFAULT_WEIGHTS, ...weights } : DEFAULT_WEIGHTS;
+    if (game.phase === 'bid') return chooseBid(game, rand, W);
+    if (game.phase === 'pick') return chooseEdict(game, rand, W);
+    if (game.phase !== 'plan') return null;
     const ctx = buildContext(game, rand, W);
     const orders = searchBestPlan(ctx, rand, W);
     return {
