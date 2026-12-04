@@ -1407,3 +1407,223 @@ a {
     right: 12px;
   }
 }
+
+/* ========================================================================
+   2026 HUB REDESIGN — editorial tabletop lounge
+   The game artwork remains expressive; the surrounding system is unified.
+   ======================================================================== */
+:root {
+  --bg-deep: #08111a;
+  --bg-surface: #0e1b27;
+  --bg-card: rgba(16, 31, 44, 0.9);
+  --text-main: #f6f1e8;
+  --text-sub: #b9c6ce;
+  --text-muted: #7e919e;
+  --gold-primary: #f4b860;
+  --gold-bright: #ffd18b;
+  --gold-glow: rgba(244, 184, 96, 0.2);
+  --border-subtle: rgba(214, 235, 242, 0.12);
+  --border-gold: rgba(244, 184, 96, 0.36);
+  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --shadow-card: 0 18px 48px rgba(0, 0, 0, 0.24);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background:
+    radial-gradient(1100px 520px at 10% -8%, rgba(35, 104, 124, 0.28), transparent 68%),
+    radial-gradient(900px 520px at 100% 8%, rgba(202, 111, 63, 0.16), transparent 68%),
+    #08111a;
+  color: var(--text-main);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+  z-index: -1;
+}
+
+.hub-header {
+  padding: 14px clamp(18px, 4vw, 56px);
+  background: rgba(8, 17, 26, 0.78);
+  border-bottom: 1px solid rgba(214, 235, 242, 0.1);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.12);
+}
+
+.brand-wrap { gap: 14px; }
+.brand-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #ffd08a, #cf7844);
+  box-shadow: 0 10px 24px rgba(207, 120, 68, 0.25);
+}
+.brand-kicker { color: #f4b860; letter-spacing: 2px; }
+.brand-title { font-family: "Outfit", "Pretendard", sans-serif; letter-spacing: 0.08em; font-size: 18px; }
+.header-status-strip { color: #9aadb8; font-size: 12px; }
+.github-link { border-color: rgba(214, 235, 242, 0.18); background: rgba(214, 235, 242, 0.06); }
+
+.launcher-hero {
+  max-width: 1360px;
+  padding: clamp(48px, 8vw, 96px) clamp(18px, 4vw, 56px) 46px;
+  align-items: end;
+  position: relative;
+}
+.launcher-hero::after {
+  content: "01 / 17";
+  position: absolute;
+  right: clamp(18px, 4vw, 56px);
+  top: clamp(34px, 6vw, 74px);
+  font-family: "Outfit", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: rgba(244, 184, 96, 0.8);
+}
+.hero-text-col { max-width: 760px; }
+.hero-eyebrow {
+  color: #f4b860;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  margin-bottom: 16px;
+}
+.hero-eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: #f4b860;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 9px;
+}
+.hero-heading {
+  font-family: "Outfit", "Pretendard", sans-serif;
+  font-size: clamp(36px, 5.5vw, 72px);
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  max-width: 720px;
+  margin-bottom: 20px;
+}
+.hero-sub { max-width: 620px; font-size: 15px; color: #aebfc8; line-height: 1.75; }
+.hero-pills { gap: 8px; max-width: 380px; justify-content: flex-end; }
+.info-pill {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 235, 242, 0.14);
+  background: rgba(214, 235, 242, 0.06);
+  color: #d5e1e5;
+  font-size: 11px;
+}
+
+.hub-content { max-width: 1360px; padding: 0 clamp(18px, 4vw, 56px) 84px; }
+.game-shelf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.shelf-card {
+  background: rgba(14, 27, 39, 0.86);
+  border: 1px solid rgba(214, 235, 242, 0.12);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+.shelf-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(244, 184, 96, 0.4);
+  box-shadow: 0 24px 58px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(244, 184, 96, 0.06);
+}
+.card-art-stage { height: 214px; border-bottom: 1px solid rgba(214, 235, 242, 0.12); }
+.card-art-stage::after {
+  background: linear-gradient(180deg, transparent 35%, rgba(8, 17, 26, 0.32) 100%);
+}
+.card-stage-kicker, .card-stage-specs {
+  top: 14px;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.card-stage-kicker { left: 14px; background: rgba(8, 17, 26, 0.72); border: 1px solid rgba(255,255,255,.16); }
+.card-stage-specs { right: 14px; background: rgba(8, 17, 26, 0.62); border: 1px solid rgba(255,255,255,.12); }
+.stage-photo { filter: saturate(.92) contrast(1.03); transition: transform 400ms ease, filter 400ms ease; }
+.shelf-card:hover .stage-photo { transform: scale(1.045); filter: saturate(1.04) contrast(1.05); }
+.card-content { padding: 22px 22px 20px; }
+.card-header-row { align-items: baseline; gap: 10px; }
+.card-game-title { font-family: "Outfit", "Pretendard", sans-serif; font-size: 22px; letter-spacing: -0.025em; }
+.card-en-title { color: #79909d; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.card-specs-row { padding: 12px 0; margin: 14px 0; border-top: 1px solid rgba(214, 235, 242, 0.1); border-bottom: 1px solid rgba(214, 235, 242, 0.1); color: #9eb1bb; font-size: 11px; gap: 8px; }
+.card-specs-row span { padding-right: 8px; border-right: 1px solid rgba(214, 235, 242, 0.16); }
+.card-specs-row span:last-child { border-right: 0; }
+.card-short-desc { color: #b8c6cd; font-size: 13px; line-height: 1.65; min-height: 66px; }
+.card-short-desc strong { color: #f2e7d6; font-weight: 700; }
+.card-chips-row { gap: 6px; margin-top: 16px; }
+.chip { padding: 5px 8px; color: #8fa4ae; background: rgba(214, 235, 242, 0.055); border: 1px solid rgba(214, 235, 242, 0.1); font-size: 10px; }
+.card-control-bar { gap: 8px; margin-top: 20px; }
+.btn-primary-play, .btn-secondary-tut, .btn-secondary-rules {
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 12px;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+.btn-primary-play { background: #f4b860; color: #17202a; box-shadow: 0 8px 18px rgba(244, 184, 96, 0.18); }
+.btn-primary-play:hover { background: #ffd18b; transform: translateY(-1px); }
+.btn-secondary-tut, .btn-secondary-rules { color: #d8e3e6; border: 1px solid rgba(214, 235, 242, 0.16); background: rgba(214, 235, 242, 0.05); }
+.btn-secondary-tut:hover, .btn-secondary-rules:hover { background: rgba(214, 235, 242, 0.11); border-color: rgba(214, 235, 242, 0.28); transform: translateY(-1px); }
+
+.roadmap-shelf-card { margin-top: 22px; border-radius: var(--radius-xl); border: 1px solid rgba(244, 184, 96, 0.2); background: linear-gradient(135deg, rgba(30, 46, 55, 0.92), rgba(14, 27, 39, 0.9)); box-shadow: var(--shadow-card); }
+.roadmap-header { padding: 30px 30px 22px; gap: 24px; }
+.roadmap-kicker { color: #f4b860; letter-spacing: .2em; font-size: 10px; }
+.roadmap-heading { font-family: "Outfit", "Pretendard", sans-serif; font-size: 28px; letter-spacing: -.03em; margin-top: 7px; }
+.roadmap-desc { color: #9fb2bc; line-height: 1.7; font-size: 13px; max-width: 700px; margin-top: 8px; }
+.vote-thanks-msg { color: #f4b860; font-size: 12px; }
+.roadmap-grid { padding: 0 30px 30px; gap: 14px; }
+.roadmap-card { border-radius: 16px; border: 1px solid rgba(214,235,242,.12); background: rgba(8,17,26,.42); padding: 20px; transition: border-color 180ms ease, background 180ms ease; }
+.roadmap-card:hover, .roadmap-card.is-voted { border-color: rgba(244,184,96,.45); background: rgba(244,184,96,.06); }
+.roadmap-card-badge { color: #d7a25d; font-size: 10px; letter-spacing: .12em; }
+.roadmap-game-name { font-family: "Outfit", "Pretendard", sans-serif; font-size: 20px; margin-top: 8px; }
+.roadmap-en-name { color: #738a96; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.roadmap-summary { color: #aebdc5; font-size: 12px; line-height: 1.65; margin: 12px 0; }
+.roadmap-specs { color: #8fa5af; font-size: 11px; gap: 8px; }
+.btn-ballot-vote { min-height: 40px; border-radius: 10px; border: 1px solid rgba(244,184,96,.32); background: rgba(244,184,96,.1); color: #ffd18b; font-weight: 800; cursor: pointer; }
+.btn-ballot-vote:hover, .btn-ballot-vote.active { background: #f4b860; color: #17202a; }
+.vote-count-chip { background: rgba(8,17,26,.32); color: inherit; }
+
+.hub-footer { padding: 42px 18px; border-top-color: rgba(214,235,242,.1); }
+.footer-links a { color: #c9995a; }
+
+.modal-backdrop { background: rgba(2, 8, 13, .76); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.modal-panel { border: 1px solid rgba(244,184,96,.28); border-radius: 22px; background: #0d1b27; box-shadow: 0 32px 100px rgba(0,0,0,.48); }
+.modal-title { font-family: "Outfit", "Pretendard", sans-serif; color: #f6f1e8; }
+.modal-kicker { color: #f4b860; }
+.rule-highlight-box { background: rgba(244,184,96,.08); border-color: rgba(244,184,96,.32); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+@media (max-width: 1020px) {
+  .game-shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card-content { padding: 19px; }
+  .card-short-desc { min-height: 0; }
+}
+
+@media (max-width: 640px) {
+  .game-shelf-grid { grid-template-columns: 1fr; gap: 20px; }
+  .launcher-hero { padding-top: 40px; padding-bottom: 30px; }
+  .launcher-hero::after { top: 24px; }
+  .hero-heading { font-size: clamp(38px, 12vw, 58px); }
+  .hero-pills { justify-content: flex-start; }
+  .card-art-stage { height: 200px; }
+  .card-content { padding: 20px; }
+  .roadmap-header, .roadmap-grid { padding-left: 20px; padding-right: 20px; }
+  .roadmap-heading { font-size: 24px; }
+}
