@@ -1,4 +1,4 @@
-/* 안개의 다이묘 (Daimyo of Mist) 엔진 v2 — 규칙: docs/spec/daimyo-rules.md. UMD: 전역 DaimyoEngine (DaimyoMap 필요) */
+/* #24 쇼군 엔진 v5 (옛 안개의 다이묘 엔진 기반, 3~5인) — 규칙: docs/spec/shogun-rules.md. UMD: 전역 DaimyoEngine (DaimyoMap 필요) */
 (function (root) {
   'use strict';
   const MAP = (typeof module !== 'undefined' && module.exports) ? require('./map-data.js') : root.DaimyoMap;
@@ -6,24 +6,39 @@
   const ROADS = MAP.ROADS;
   const NB = PROV.map((_, i) => ROADS.filter((r) => r.includes(i)).map((r) => (r[0] === i ? r[1] : r[0])).sort((a, b) => a - b));
   const REGIONS = MAP.REGIONS;
-  const CLANS = ['오다', '우에스기', '모리', '시마즈'];
+  // 가문 6개(번호 = 가문 id). 한 판에는 3~5가문이 앉는다. 좌석 번호(큐브 색)와 가문 id는 다를 수 있다.
+  const CLAN_POOL = [
+    { name: '오다', face: 'oda' }, { name: '우에스기', face: 'uesugi' }, { name: '모리', face: 'mori' },
+    { name: '시마즈', face: 'shimazu' }, { name: '다케다', face: 'takeda' }, { name: '도쿠가와', face: 'tokugawa' },
+  ];
+  const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
   const KINDS = ['tax', 'recruit', 'march', 'build'];
-  const ROUNDS = 6, SUPPLY = 30, GRAY = 4, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
+  const ROUNDS = 6, SUPPLY = 30, GRAY = 5, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
   const id = (name) => { const i = PROV.findIndex((p) => p.name === name); if (i < 0) throw new Error('구니 없음: ' + name); return i; };
   const HOME = [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']].map((l) => l.map(id));
   const CAPITAL = id('야마시로');
   // 시작 병력(HOME 순서). 좌석 균형: 규슈에 갇힌 시마즈는 정예 4·사쓰마 성, 길목이 넓은 오다는 미노 2.
   const START_TROOPS = [[3, 2, 3], [3, 3, 3], [3, 3, 3], [4, 4, 4]];
   const START_CASTLES = [id('사쓰마')];
+  // 역사 배치: 인원별 가문·본거지·시작 병력·성. 좌석 순서대로.
+  const HISTORIC = {
+    // 3인: 서쪽이 넓은 모리는 병력 2, 빈 규슈(3)·시코쿠(2)에 낭인 수비 (AI 200판 좌석 37/34/30%)
+    3: { clans: [0, 1, 2], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미']], troops: [[3, 3, 3], [3, 3, 3], [2, 2, 2]], castles: [], garrison: { 0: 3, 1: 2 } },
+    4: { clans: [0, 1, 2, 3], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: START_TROOPS, castles: ['사쓰마'] },
+    // 5인: 서쪽에 모리·시마즈 둘. 다케다 병력 4, 모리 2, 빈 시코쿠(3)·주고쿠(2)에 낭인 수비 (AI 200판 좌석 19/15/20/23/23%)
+    5: { clans: [0, 4, 1, 2, 3], home: [['오와리', '미노', '이세'], ['가이', '시나노', '고즈케'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: [[3, 3, 3], [4, 4, 4], [3, 3, 3], [2, 2, 2], [3, 3, 3]], castles: [], garrison: { 1: 3, 2: 2 } },
+  };
+  const DRAFT_PICKS = 3, DRAFT_TROOPS = [3, 3, 3];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
-  // 칙령: 번호(0~3) = 이번 계절 차례. 계절마다 같은 4장.
+  // 칙령: 번호 = 이번 계절 차례. 3·4인은 앞 4장, 5인은 5장 모두.
   const EDICTS = [
     // 수치: atk 공격 보너스 · tax 징세 금 · recruit 징병 · build 축성 할인 · gold 고르는 즉시 금
     { id: 'vanguard', name: '선봉령', text: '공격 전투 +1', atk: 1, tax: 0, recruit: 0, build: 0, gold: 0 },
     { id: 'commerce', name: '상인 보호령', text: '징세 금 +1 · 즉시 금 +1', atk: 0, tax: 1, recruit: 0, build: 0, gold: 1 },
     { id: 'levy', name: '모병령', text: '징병 +2명', atk: 0, tax: 0, recruit: 2, build: 0, gold: 0 },
     { id: 'castle', name: '축성 지원령', text: '축성 금 −1', atk: 0, tax: 0, recruit: 0, build: 1, gold: 0 },
+    { id: 'guard', name: '수비령', text: '방어 전투 +1', atk: 0, def: 1, tax: 0, recruit: 0, build: 0, gold: 0 },
   ];
   // 계절 사건: 계절마다 1장(10장 중 6장).
   const EVENTS = [
@@ -44,34 +59,72 @@
   class DaimyoGame {
     constructor(opts = {}) {
       this._rngState = (opts.seed === undefined ? Date.now() : opts.seed) >>> 0;
+      const n = opts.players === undefined ? 4 : opts.players;
+      if (![3, 4, 5].includes(n)) throw new Error('인원은 3~5');
+      const hist = HISTORIC[n];
+      this.n = n; this.seats = [...Array(n).keys()];
+      this.clans = Array.isArray(opts.clans) ? opts.clans.slice() : hist.clans.slice();
+      if (this.clans.length !== n || new Set(this.clans).size !== n || this.clans.some((c) => !CLAN_POOL[c])) throw new Error('가문 목록');
+      this.nEdicts = Math.max(4, n);
+      this.draft = !!opts.draft;
       this.owner = Array(PROV.length).fill(null);
       this.troops = Array(PROV.length).fill(1);
       this.troops[CAPITAL] = 3;
       this.castle = Array(PROV.length).fill(false);
-      HOME.forEach((ps, p) => ps.forEach((i, k) => { this.owner[i] = p; this.troops[i] = START_TROOPS[p][k]; }));
-      START_CASTLES.forEach((i) => { this.castle[i] = true; });
-      this.gold = [START_GOLD, START_GOLD, START_GOLD, START_GOLD];
-      this.reserve = START_TROOPS.map((t) => SUPPLY - t.reduce((a, b) => a + b, 0));
+      this.gold = Array(n).fill(START_GOLD);
+      this.reserve = Array(n).fill(SUPPLY);
+      if (!this.draft) {
+        // 역사 배치: 그 인원의 역사 가문이면 제 본거지, 아니면 아무도 안 쓴 역사 자리를 차례로 받는다.
+        const spare = hist.clans.map((_, k) => k).filter((k) => !this.clans.includes(hist.clans[k]));
+        this.seats.forEach((p) => {
+          const k = hist.clans.indexOf(this.clans[p]), slot = k >= 0 ? k : spare.shift();
+          hist.home[slot].forEach((nm, j) => { const i = id(nm); this.owner[i] = p; this.troops[i] = hist.troops[slot][j]; this.reserve[p] -= hist.troops[slot][j]; });
+        });
+        hist.castles.forEach((nm) => { const i = id(nm); if (this.owner[i] !== null) this.castle[i] = true; });
+        // 빈 땅 수비: 가문이 없는 지방의 중립 구니에 낭인을 더 둔다(혼자 넓게 뻗는 가문 견제)
+        if (hist.garrison) PROV.forEach((pv, i) => { if (this.owner[i] === null && hist.garrison[pv.region]) this.troops[i] = hist.garrison[pv.region]; });
+      }
       this.well = Array(TOWER_BASE).fill(GRAY);
-      this.round = 1; this.current = 0; this.plans = [null, null, null, null];
-      this.scores = [0, 0, 0, 0]; this.isOver = false; this.winners = [];
+      this.round = 1; this.current = 0; this.plans = Array(n).fill(null);
+      this.scores = Array(n).fill(0); this.isOver = false; this.winners = [];
       this.lastOrder = null;
       this.useEvents = opts.events !== false;
       this._drawTiebreak();
       this.turn = this.tiebreak.slice(); // 지난 계절 차례(첫 계절은 제비뽑기) — 공매 동률 깨기
       this.eventDeck = this.useEvents ? this._shuffle(EVENTS.map((e) => e.id)).slice(0, ROUNDS) : [];
       this.seasonLog = [];
-      this._startSeason(this.seasonLog);
+      this.bids = Array(n).fill(null); this.edictOf = Array(n).fill(null); this.pickQueue = [];
+      if (this.draft) {
+        // 거점 고르기: 제비뽑기 차례로 지그재그(1→n, n→1, 1→n) 3바퀴
+        const t = this.tiebreak;
+        this.draftQueue = [];
+        for (let r = 0; r < DRAFT_PICKS; r++) this.draftQueue.push(...(r % 2 ? t.slice().reverse() : t));
+        this.phase = 'home'; this.current = this.draftQueue[0];
+      } else {
+        this.draftQueue = [];
+        this._startSeason(this.seasonLog);
+      }
+    }
+
+    // 거점 고르기에서 p가 지금 고를 수 있는 구니
+    homeOptions(p) {
+      const mine = this.provCount(p);
+      const free = (i) => this.owner[i] === null && i !== CAPITAL;
+      let opts;
+      if (mine === 0) opts = PROV.map((_, i) => i).filter((i) => free(i) && !NB[i].some((j) => this.owner[j] !== null && this.owner[j] !== p));
+      else opts = PROV.map((_, i) => i).filter((i) => free(i) && NB[i].some((j) => this.owner[j] === p));
+      if (!opts.length) opts = PROV.map((_, i) => i).filter(free);
+      return opts;
     }
 
     // 계절 시작: 사건 공개(즉시 효과), 칙령 공매 준비
     _startSeason(ev) {
       this.event = this.useEvents ? this.eventDeck[this.round - 1] : null;
-      this.bids = [null, null, null, null]; this.edictOf = [null, null, null, null]; this.pickQueue = [];
+      this.bids = Array(this.n).fill(null); this.edictOf = Array(this.n).fill(null); this.pickQueue = [];
       this.phase = 'bid'; this.current = 0;
       const e = this.event, eff = [];
       if (e === 'ikki') this.owner.forEach((o, i) => { if (o === null) { this.troops[i]++; eff.push(i); } });
-      if (e === 'merchant') for (let p = 0; p < 4; p++) this.gold[p]++;
+      if (e === 'merchant') for (let p = 0; p < this.n; p++) this.gold[p]++;
       if (e === 'plague') this.owner.forEach((o, i) => { if (o !== null && this.troops[i] >= 4) { this.troops[i]--; this.reserve[o]++; eff.push(i); } });
       if (e === 'mist') for (let k = 0; k < 3; k++) this.well.push(GRAY);
       ev.push({ type: 'season', round: this.round, event: e, provs: eff });
@@ -92,19 +145,21 @@
     _rand() { let a = (this._rngState = (this._rngState + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
     _shuffle(arr) { const a = arr.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(this._rand() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; }
     // 동률 차례 제비뽑기: tiebreak[k] = k번째로 앞서는 좌석. 계절마다 새로 뽑는다.
-    _drawTiebreak() { this.tiebreak = this._shuffle([0, 1, 2, 3]); }
+    _drawTiebreak() { this.tiebreak = this._shuffle(this.seats); }
 
     provCount(p) { let n = 0; for (const o of this.owner) if (o === p) n++; return n; }
 
     // 이번 계절 차례: 칙령을 다 고른 뒤엔 칙령 번호 순, 그 전엔 지난 계절 차례
     marchOrder() {
-      if (this.edictOf.every((k) => k !== null)) return [0, 1, 2, 3].sort((a, b) => this.edictOf[a] - this.edictOf[b]);
+      if (this.edictOf.every((k) => k !== null)) return this.seats.slice().sort((a, b) => this.edictOf[a] - this.edictOf[b]);
       return this.turn.slice();
     }
 
     // 공매 순서: 많이 건 쪽 먼저, 같으면 지난 차례가 앞선 쪽
-    bidOrder() { return [0, 1, 2, 3].sort((a, b) => this.bids[b] - this.bids[a] || this.turn.indexOf(a) - this.turn.indexOf(b)); }
-    freeEdicts() { return [0, 1, 2, 3].filter((k) => !this.edictOf.includes(k)); }
+    bidOrder() { return this.seats.slice().sort((a, b) => this.bids[b] - this.bids[a] || this.turn.indexOf(a) - this.turn.indexOf(b)); }
+    freeEdicts() { return [...Array(this.nEdicts).keys()].filter((k) => !this.edictOf.includes(k)); }
+    clanOf(p) { return CLAN_POOL[this.clans[p]]; }
+    clanName(p) { return CLAN_POOL[this.clans[p]].name; }
 
     planErrors(p, orders) {
       const err = [];
@@ -129,12 +184,23 @@
 
     play(move) {
       if (!move || typeof move !== 'object') throw new Error('Illegal move');
+      if (this.phase === 'home') {
+        const p = this.current, i = move.prov;
+        if (move.type !== 'home' || !this.homeOptions(p).includes(i)) throw new Error('Illegal move');
+        const k = this.provCount(p);
+        this.owner[i] = p; this.troops[i] = DRAFT_TROOPS[k]; this.reserve[p] -= DRAFT_TROOPS[k];
+        const ev = [{ type: 'home', player: p, prov: i, n: DRAFT_TROOPS[k], pick: k }];
+        this.draftQueue.shift();
+        if (this.draftQueue.length) { this.current = this.draftQueue[0]; return ev; }
+        this._startSeason(ev);
+        return ev;
+      }
       if (this.phase === 'bid') {
         const p = this.current, b = move.gold;
         if (move.type !== 'bid' || !Number.isInteger(b) || b < 0 || b > this.gold[p]) throw new Error('Illegal move');
         this.bids[p] = b; this.current++;
-        if (this.current < 4) return [{ type: 'bid', player: p }];
-        for (let q = 0; q < 4; q++) this.gold[q] -= this.bids[q];
+        if (this.current < this.n) return [{ type: 'bid', player: p }];
+        for (let q = 0; q < this.n; q++) this.gold[q] -= this.bids[q];
         this.pickQueue = this.bidOrder(); this.phase = 'pick'; this.current = this.pickQueue[0];
         return [{ type: 'bids', bids: this.bids.slice(), order: this.pickQueue.slice() }];
       }
@@ -144,7 +210,7 @@
         this.edictOf[p] = k; this.gold[p] += EDICTS[k].gold;
         const ev = [{ type: 'edict', player: p, edict: k }];
         const left = this.pickQueue.filter((q) => this.edictOf[q] === null);
-        if (left.length === 1) { const q = left[0], kk = this.freeEdicts()[0]; this.edictOf[q] = kk; this.gold[q] += EDICTS[kk].gold; ev.push({ type: 'edict', player: q, edict: kk, forced: true }); }
+        if (left.length === 1 && this.freeEdicts().length === 1) { const q = left[0], kk = this.freeEdicts()[0]; this.edictOf[q] = kk; this.gold[q] += EDICTS[kk].gold; ev.push({ type: 'edict', player: q, edict: kk, forced: true }); }
         if (this.edictOf.every((x) => x !== null)) { this.phase = 'plan'; this.current = 0; ev.push({ type: 'turn', order: this.marchOrder() }); }
         else this.current = this.pickQueue.find((q) => this.edictOf[q] === null);
         return ev;
@@ -155,7 +221,7 @@
       this.plans[this.current] = orders.map((o) => (o.kind === 'march' ? { prov: o.prov, kind: o.kind, to: o.to, n: o.n } : { prov: o.prov, kind: o.kind }));
       const p = this.current;
       this.current++;
-      if (this.current < 4) return [{ type: 'planned', player: p }];
+      if (this.current < this.n) return [{ type: 'planned', player: p }];
       const ev = [];
       this._resolve(ev);
       return ev;
@@ -176,12 +242,12 @@
       if (this.round === ROUNDS) {
         this.isOver = true; this.phase = 'over';
         const best = Math.max(...this.scores);
-        this.winners = [0, 1, 2, 3].filter((q) => this.scores[q] === best);
+        this.winners = this.seats.filter((q) => this.scores[q] === best);
         ev.push({ type: 'gameOver', scores: this.scores.slice(), winners: this.winners.slice() });
         return;
       }
       this.turn = order.slice();
-      this.round++; this.plans = [null, null, null, null]; this.current = 0;
+      this.round++; this.plans = Array(this.n).fill(null); this.current = 0;
       this._startSeason(ev);
     }
 
@@ -224,7 +290,8 @@
       this.troops[to] = 0;
       const drawn = this._drawWell(n + m);
       const A = drawn.filter((c) => c === p).length, Dtok = drawn.filter((c) => c === dc).length;
-      const bonus = this.castle[to] ? 2 : 0, D = Dtok + bonus, atk = this.edictVal(p, 'atk'), AA = A + atk;
+      const def = d === null ? 0 : this.edictVal(d, 'def');
+      const bonus = (this.castle[to] ? 2 : 0) + def, D = Dtok + bonus, atk = this.edictVal(p, 'atk'), AA = A + atk;
       const win = AA > D;
       const survivors = win ? Math.min(A, AA - D) : Math.min(Dtok, D - AA);
       const winC = win ? p : dc;
@@ -239,24 +306,24 @@
     }
 
     regionCounts(r) {
-      const c = [0, 0, 0, 0];
+      const c = Array(this.n).fill(0);
       PROV.forEach((pv, i) => { if (pv.region === r && this.owner[i] !== null) c[this.owner[i]]++; });
       return c;
     }
 
     _score(ev) {
-      const gain = [0, 0, 0, 0], detail = [];
+      const gain = Array(this.n).fill(0), detail = [];
       for (let i = 0; i < PROV.length; i++) { const o = this.owner[i]; if (o !== null) gain[o] += 1 + (this.castle[i] ? 1 : 0); }
       for (let r = 0; r < REGIONS.length; r++) {
         const c = this.regionCounts(r);
         const top = Math.max(...c);
         if (!top) { detail.push({ region: r, tops: [], bonus: 0 }); continue; }
-        const tops = [0, 1, 2, 3].filter((q) => c[q] === top);
+        const tops = this.seats.filter((q) => c[q] === top);
         const bonus = tops.length === 1 ? 3 : 1;
         for (const q of tops) gain[q] += bonus;
         detail.push({ region: r, tops, bonus });
       }
-      for (let q = 0; q < 4; q++) this.scores[q] += gain[q];
+      for (let q = 0; q < this.n; q++) this.scores[q] += gain[q];
       ev.push({ type: 'score', round: this.round, gain, scores: this.scores.slice(), regions: detail });
     }
 
@@ -268,6 +335,8 @@
 
     clone() {
       const g = Object.create(DaimyoGame.prototype);
+      g.n = this.n; g.seats = this.seats.slice(); g.clans = this.clans.slice(); g.nEdicts = this.nEdicts; g.draft = this.draft;
+      g.draftQueue = this.draftQueue.slice();
       g.owner = this.owner.slice(); g.troops = this.troops.slice(); g.castle = this.castle.slice();
       g.gold = this.gold.slice(); g.reserve = this.reserve.slice(); g.well = this.well.slice();
       g.round = this.round; g.phase = this.phase; g.current = this.current;
@@ -281,7 +350,7 @@
     }
   }
 
-  const api = { EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

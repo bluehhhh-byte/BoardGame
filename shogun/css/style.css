@@ -2,7 +2,8 @@
 :root {
   --ink: #f3e9d2; --ink-dim: #bfb299; --gold: #d8b25a; --gold-hi: #f2d68a;
   --lac: #15110e; --lac-2: #221b16; --lac-3: #2f261f; --line: #d8b25a55;
-  --c0: #d9532b; --c1: #3a5aa6; --c2: #3d8a4f; --c3: #8a46a0; --c4: #8a8478;
+  --c0: #d9532b; --c1: #3a5aa6; --c2: #3d8a4f; --c3: #8a46a0; --c4: #c9a227; --c5: #8a8478;
+  --f0: #c65a35; --f1: #4e69a8; --f2: #4f8d5c; --f3: #8a5a9c; --f4: #b8962e;
   --sea: #10283a; --paper: #e8dcbf;
 }
 * { box-sizing: border-box; }
@@ -10,7 +11,7 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-
 body { font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; color: var(--ink); background: #0b0907 url('../assets/bg.webp') center/cover; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
-.c0 { --c: var(--c0); } .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); }
+.c0 { --c: var(--c0); } .c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); } .c5 { --c: var(--c5); }
 
 .app { width: min(100vw, 440px); height: 100svh; max-height: 920px; margin: auto; padding: 5px 6px 6px; display: flex; flex-direction: column; gap: 4px; position: relative; overflow: hidden;
   background: linear-gradient(180deg, #0e0b09e6, #17120fd9 40%, #0e0b09f0); }
@@ -23,6 +24,7 @@ button:disabled { cursor: default; }
 
 /* 가문 줄 */
 .clans { flex: 0 0 50px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.clans.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .clans.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .clan { position: relative; display: grid; grid-template-columns: 22px 1fr; grid-template-rows: 16px 14px 12px; column-gap: 3px; align-items: center; padding: 3px 3px 3px 4px;
   border: 1px solid color-mix(in srgb, var(--c) 55%, #000); border-radius: 8px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 30%, var(--lac-2)), var(--lac)); overflow: hidden; }
 .clan .face { grid-row: 1 / span 3; width: 22px; height: 40px; object-fit: cover; object-position: top; border-radius: 4px; background: color-mix(in srgb, var(--c) 50%, #000); }
@@ -55,7 +57,7 @@ button:disabled { cursor: default; }
 .backdrop { fill: #3b352c; stroke: #0007; stroke-width: .4; }
 .prov { stroke: #1a120c; stroke-width: .55; stroke-linejoin: round; cursor: pointer; transition: fill .35s; vector-effect: non-scaling-stroke; }
 .prov.neutral { fill: #d9c9a2; }
-.prov.o0 { fill: #c65a35; } .prov.o1 { fill: #4e69a8; } .prov.o2 { fill: #4f8d5c; } .prov.o3 { fill: #8a5a9c; }
+.prov.o0 { fill: var(--f0); } .prov.o1 { fill: var(--f1); } .prov.o2 { fill: var(--f2); } .prov.o3 { fill: var(--f3); } .prov.o4 { fill: var(--f4); }
 .prov.sel { stroke: var(--gold-hi); stroke-width: 2.4; }
 .prov.target { animation: tgt 0.8s ease-in-out infinite alternate; stroke: #fff6c8; stroke-width: 1.8; }
 .prov.last { animation: lastf .9s ease-out 2; }
@@ -65,7 +67,7 @@ button:disabled { cursor: default; }
 .region-line { fill: none; stroke: #f4e2a8; stroke-width: 1.4; stroke-opacity: .35; vector-effect: non-scaling-stroke; pointer-events: none; }
 .link-sea { stroke: #9fd0ff; stroke-width: 1.1; stroke-dasharray: 3 3; stroke-opacity: .7; vector-effect: non-scaling-stroke; pointer-events: none; }
 .arrow { stroke-width: 3; stroke-linecap: round; fill: none; vector-effect: non-scaling-stroke; pointer-events: none; filter: drop-shadow(0 0 2px #000); }
-.arrow.c0 { stroke: #ff8a5c; } .arrow.c1 { stroke: #8fb0ff; } .arrow.c2 { stroke: #7fd08f; } .arrow.c3 { stroke: #d39be6; }
+.arrow.c0, .arrow.c1, .arrow.c2, .arrow.c3, .arrow.c4 { stroke: color-mix(in srgb, var(--c) 55%, #fff); }
 .arrow.pending { stroke-dasharray: 6 4; }
 .arrow-head { pointer-events: none; }
 
@@ -327,3 +329,40 @@ body.dm-tut-watch .bgt-root { display: none !important; }
 .ct-event { width: 100%; }
 .edict:disabled { opacity: 1; color: #2b1a0c; }
 .edict.taken:disabled { opacity: .62; }
+
+/* ---------- 쇼군 v5: 시작 설정(인원·배치·가문) ---------- */
+.setup-grid { display: grid; gap: 7px; margin: 4px 0 8px; }
+.sg-row { display: flex; align-items: center; gap: 8px; }
+.sg-row.col { flex-direction: column; align-items: stretch; gap: 5px; }
+.sg-lb { flex: 0 0 52px; font-size: 12px; font-weight: 800; color: var(--gold-hi, #e8c46a); }
+.seg { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.seg button { min-height: 36px; border-radius: 10px; border: 1px solid #5a4630; background: #241b14; color: var(--ink, #eadfc8); font-weight: 800; font-size: 13px; }
+.seg button.on { background: linear-gradient(#e0b65a, #b98a33); color: #1d140c; border-color: #f2d48a; }
+.clan-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.clan-pick button { position: relative; padding: 3px 0 4px; border-radius: 10px; border: 2px solid transparent; background: #1e1611; color: var(--ink, #eadfc8); font-size: 11px; font-weight: 800; display: grid; justify-items: center; gap: 2px; min-height: 64px; }
+.clan-pick button img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--cc, #888); background: #000; }
+.clan-pick button.on { border-color: var(--cc, #e8c46a); background: color-mix(in srgb, var(--cc, #e8c46a) 22%, #1e1611); }
+.clan-pick button:disabled { opacity: .28; filter: grayscale(1); }
+.sg-note { margin: 0; font-size: 11.5px; color: var(--ink-dim, #b9ab92); min-height: 1.2em; }
+/* 거점 고르기 */
+.prov.home-opt { stroke: #fff3b8; stroke-width: 1.6; animation: tgt 0.8s ease-in-out infinite alternate; }
+.sg-row.col .sg-lb { flex: none; }
+#start-modal .hero { max-height: 112px; width: 100%; object-fit: cover; }
+#start-modal .card-modal { gap: 6px; }
+/* 5인: 가문 줄을 좁게 — 얼굴 작게, 이름은 두 글자 폭에서 잘림 대신 작은 글씨 */
+.clans.n5 { gap: 2px; }
+.clans.n5 .clan { grid-template-columns: 26px 1fr; padding-left: 1px; }
+.clans.n5 .clan .face { width: 26px; height: 26px; }
+.clans.n5 .clan b { font-size: 10px; letter-spacing: -.3px; }
+.clans.n5 .clan .mt { font-size: 8px; }
+.clans.n5 .clan .ord { right: 1px; }
+.edicts.n5 { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.edicts.n5 .edict { min-height: 104px; padding: 15px 1px 6px; }
+.edicts.n5 .edict b { font-size: 10.5px; letter-spacing: -.4px; }
+.edicts.n5 .edict small { font-size: 8.5px; }
+.edicts.n5 .edict .ic { font-size: 18px; }
+.edicts.n5 .edict .holder { width: 28px; height: 28px; margin-left: -14px; }
+.bids.n3 { grid-template-columns: repeat(3, 1fr); }
+.bids.n5 { grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.bids.n5 .bid img { width: 30px; height: 30px; }
+.bids.n5 .bid b { font-size: 9.5px; letter-spacing: -.4px; white-space: nowrap; }

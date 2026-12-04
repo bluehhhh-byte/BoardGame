@@ -38,6 +38,9 @@ const moveKey = (m) => JSON.stringify(m);
 function isLegalMove(g, move) {
   if (!move || typeof move !== 'object') return false;
   const p = g.current;
+  if (g.phase === 'home') {
+    return move.type === 'home' && g.homeOptions(p).includes(move.prov);
+  }
   if (g.phase === 'bid') {
     return move.type === 'bid' && Number.isInteger(move.gold) && move.gold >= 0 && move.gold <= g.gold[p];
   }
@@ -51,6 +54,7 @@ function isLegalMove(g, move) {
 }
 
 function fallbackMove(g) {
+  if (g.phase === 'home') return { type: 'home', prov: g.homeOptions(g.current)[0] };
   if (g.phase === 'bid') return { type: 'bid', gold: 0 };
   if (g.phase === 'pick') return { type: 'edict', edict: g.freeEdicts()[0] };
   return { type: 'plan', orders: [] };
@@ -502,13 +506,14 @@ const edictWinRates = edictHolderWinShare.map((w, k) => w / Math.max(1, edictHol
 check('기본 AI 4명 평균 속도 < 80ms/판', avgMsPerGame < 80,
   `${avgMsPerGame.toFixed(2)}ms/판 (${elapsed4AI}ms / ${GAMES}판)`);
 
+const EDICTS4 = EDICTS.slice(0, 4);
 console.log(`  ℹ [기본 AI 4명, ${GAMES}판] 좌석별 지분 승률 (${clanLabel}): ${seatFracRates.map((r) => (r * 100).toFixed(1) + '%').join(' / ')}`);
 console.log(`  ℹ [기본 AI 4명, ${GAMES}판] 좌석별 공동포함 승률 (${clanLabel}): ${seatAnyRates.map((r) => (r * 100).toFixed(1) + '%').join(' / ')} (공동승 ${ties4AI}판)`);
 console.log(`  ℹ [기본 AI 4명, ${GAMES}판] 좌석별 평균 점수 (${clanLabel}): ${seatAvgScores.map((x) => x.toFixed(2)).join(' / ')}`);
 console.log(`  ℹ [공매 입찰] 평균 입찰 금: ${avgBid.toFixed(2)}금 (분포 0:${(bidDist[0] / bidCount * 100).toFixed(1)}% / 1:${(bidDist[1] / bidCount * 100).toFixed(1)}% / 2:${(bidDist[2] / bidCount * 100).toFixed(1)}% / 3:${(bidDist[3] / bidCount * 100).toFixed(1)}% / 4+:${(bidDist[4] / bidCount * 100).toFixed(1)}%)`);
-console.log(`  ℹ [칙령 1순위 선점률] ${EDICTS.map((e, k) => `${e.name} ${(edictFirstRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
-console.log(`  ℹ [칙령 자발 선택(1~3순위) 비율] ${EDICTS.map((e, k) => `${e.name} ${(edictVolRates[k] * 100).toFixed(1)}% (강제배정 ${(edictForced[k] / Math.max(1, totalSeasons) * 100).toFixed(1)}%)`).join(' / ')}`);
-console.log(`  ℹ [칙령 보유자 지분 승률 (기준 25%)] ${EDICTS.map((e, k) => `${e.name} ${(edictWinRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
+console.log(`  ℹ [칙령 1순위 선점률] ${EDICTS4.map((e, k) => `${e.name} ${(edictFirstRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
+console.log(`  ℹ [칙령 자발 선택(1~3순위) 비율] ${EDICTS4.map((e, k) => `${e.name} ${(edictVolRates[k] * 100).toFixed(1)}% (강제배정 ${(edictForced[k] / Math.max(1, totalSeasons) * 100).toFixed(1)}%)`).join(' / ')}`);
+console.log(`  ℹ [칙령 보유자 지분 승률 (기준 25%)] ${EDICTS4.map((e, k) => `${e.name} ${(edictWinRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
 
 if (seatImbalance) {
   const outSeats = seatFracRates
@@ -517,7 +522,7 @@ if (seatImbalance) {
     .join(', ');
   console.log(`  ⚠ 좌석 편차 알림 (15%~35% 범위 이탈): ${outSeats} — 엔진은 미수정`);
 }
-const domEdicts = EDICTS
+const domEdicts = EDICTS4
   .map((e, k) => (edictFirstRates[k] > 0.45 || edictWinRates[k] > 0.30 || edictWinRates[k] < 0.20
     ? `${e.name}(1순위 ${(edictFirstRates[k] * 100).toFixed(1)}%, 승률 ${(edictWinRates[k] * 100).toFixed(1)}%)`
     : null))
@@ -526,6 +531,195 @@ if (domEdicts.length > 0) {
   console.log(`  ⚠ 칙령 편차 알림 (1순위 >45% 또는 승률 20~30% 이탈): ${domEdicts.join(', ')} — 엔진은 미수정`);
 }
 
+const base4pPass = pass;
+const base4pTotal = pass + fail;
+
+// 8. 다인원(3인·5인 역사 배치) 및 4인 거점 고르기(draft) 확장 검증
+function evalVariantMode({ label, players, draft, games = 200, seedBase }) {
+  const n = players;
+  const nEdicts = Math.max(4, n);
+  const edictsUsed = EDICTS.slice(0, nEdicts);
+  let illegalCnt = 0, throwCnt = 0, unfinished = 0, movesCnt = 0;
+
+  // 8a. 1 AI vs (n-1) randomPlan
+  let aiAnyWins = 0, aiSoloWins = 0, aiFracWins = 0;
+  let aiScoreSum = 0, randScoreSum = 0;
+  const tv0 = Date.now();
+  for (let s = 0; s < games; s++) {
+    const aiSeat = s % n;
+    const g = new DaimyoGame({ seed: seedBase + s, players: n, draft });
+    const aiRng = mulberry32((seedBase + s) * 31 + 7);
+    const randRng = mulberry32((seedBase + s) * 97 + 13);
+    let guard = 0;
+    try {
+      while (!g.isOver && guard++ < 160) {
+        const p = g.current;
+        const move = p === aiSeat ? AI.choose(g, aiRng) : AI.randomPlan(g, randRng);
+        movesCnt++;
+        if (!isLegalMove(g, move)) {
+          illegalCnt++;
+          g.play(fallbackMove(g));
+        } else {
+          g.play(move);
+        }
+      }
+    } catch (e) {
+      throwCnt++;
+    }
+    if (!g.isOver) unfinished++;
+    if (g.winners.includes(aiSeat)) {
+      aiAnyWins++;
+      aiFracWins += 1 / g.winners.length;
+      if (g.winners.length === 1) aiSoloWins++;
+    }
+    aiScoreSum += g.scores[aiSeat];
+    for (let p = 0; p < n; p++) if (p !== aiSeat) randScoreSum += g.scores[p] / (n - 1);
+  }
+  const ms1vR = Date.now() - tv0;
+  const winRate1vR = aiAnyWins / games;
+
+  // 8b. n AI self-play (200판): 합법성, 좌석별 승률, 칙령 1순위 선점률(수비령 포함)
+  const sAnyWins = Array(n).fill(0);
+  const sFracWins = Array(n).fill(0);
+  const sScoreSum = Array(n).fill(0);
+  let ties = 0, bSum = 0, bCnt = 0, seasons = 0;
+  const eFirst = Array(nEdicts).fill(0);
+  const eVol = Array(nEdicts).fill(0);
+  const eForc = Array(nEdicts).fill(0);
+  const eHoldShare = Array(nEdicts).fill(0);
+  const eHoldCnt = Array(nEdicts).fill(0);
+  let clanNames = null;
+
+  const tv1 = Date.now();
+  for (let s = 0; s < games; s++) {
+    const g = new DaimyoGame({ seed: seedBase + 10000 + s, players: n, draft });
+    if (!clanNames) clanNames = g.seats.map((p) => `${p} ${g.clanName(p)}`);
+    const rng = mulberry32((seedBase + s) * 17 + 3);
+    const seasonHolders = [];
+    let firstPicker = true;
+    let guard = 0;
+    try {
+      while (!g.isOver && guard++ < 160) {
+        const ph = g.phase;
+        const m = AI.choose(g, rng);
+        movesCnt++;
+        if (!isLegalMove(g, m)) {
+          illegalCnt++;
+          g.play(fallbackMove(g));
+          continue;
+        }
+        if (ph === 'bid') { bSum += m.gold; bCnt++; }
+        const ev = g.play(m);
+        for (let i = 0; i < ev.length; i++) {
+          const e = ev[i];
+          if (e.type === 'bids') {
+            firstPicker = true;
+          } else if (e.type === 'edict') {
+            if (e.forced) {
+              eForc[e.edict]++;
+            } else {
+              eVol[e.edict]++;
+              if (firstPicker) { eFirst[e.edict]++; firstPicker = false; }
+            }
+          } else if (e.type === 'turn') {
+            const holder = Array(nEdicts).fill(-1);
+            for (let p = 0; p < n; p++) holder[g.edictOf[p]] = p;
+            seasonHolders.push(holder);
+            seasons++;
+          }
+        }
+      }
+    } catch (e) {
+      throwCnt++;
+    }
+    if (!g.isOver) unfinished++;
+    if (g.winners.length > 1) ties++;
+    const winShare = Array(n).fill(0);
+    for (const w of g.winners) {
+      sAnyWins[w]++;
+      sFracWins[w] += 1 / g.winners.length;
+      winShare[w] = 1 / g.winners.length;
+    }
+    for (let p = 0; p < n; p++) sScoreSum[p] += g.scores[p];
+    for (let si = 0; si < seasonHolders.length; si++) {
+      const h = seasonHolders[si];
+      for (let k = 0; k < nEdicts; k++) {
+        if (h[k] >= 0) {
+          eHoldShare[k] += winShare[h[k]];
+          eHoldCnt[k]++;
+        }
+      }
+    }
+  }
+  const msAllAI = Date.now() - tv1;
+
+  check(`[${label}] ${games}판×2 완주·합법 수·예외 없음`, illegalCnt === 0 && throwCnt === 0 && unfinished === 0,
+    `${movesCnt}수 검사, 불법 ${illegalCnt}, 예외 ${throwCnt}, 미완료 ${unfinished} (${ms1vR + msAllAI}ms)`);
+  check(`[${label}] 1 AI vs 랜덤 ${n - 1} 승률 > 70% (${games}판)`, winRate1vR > 0.70,
+    `AI ${(winRate1vR * 100).toFixed(1)}% (단독 ${aiSoloWins}, 공동포함 ${aiAnyWins}, 지분 ${(aiFracWins / games * 100).toFixed(1)}% | 점수 ${(aiScoreSum / games).toFixed(1)} vs ${(randScoreSum / games).toFixed(1)})`);
+
+  const fracRates = sFracWins.map((w) => w / games);
+  const avgScores = sScoreSum.map((sc) => sc / games);
+  const modeAvgBid = bCnt > 0 ? bSum / bCnt : 0;
+  const firstRates = eFirst.map((c) => c / Math.max(1, seasons));
+  const holdWinRates = eHoldShare.map((w, k) => (eHoldCnt[k] > 0 ? w / eHoldCnt[k] : 0));
+  const fairSeat = 1 / n;
+
+  console.log(`  ℹ [${label} AI ${n}명, ${games}판] 좌석 지분 승률 (${clanNames.join(' / ')}): ${fracRates.map((r) => (r * 100).toFixed(1) + '%').join(' / ')} (공동승 ${ties}판, 평균 입찰 ${modeAvgBid.toFixed(2)}금, ${(msAllAI / games).toFixed(1)}ms/판)`);
+  console.log(`  ℹ [${label} AI ${n}명, ${games}판] 좌석 평균 점수: ${avgScores.map((x) => x.toFixed(2)).join(' / ')}`);
+  console.log(`  ℹ [${label} 칙령 1순위 선점률] ${edictsUsed.map((e, k) => `${e.name} ${(firstRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
+  console.log(`  ℹ [${label} 칙령 보유자 지분 승률] ${edictsUsed.map((e, k) => `${e.name} ${(holdWinRates[k] * 100).toFixed(1)}%`).join(' / ')}`);
+
+  const outSeats = fracRates
+    .map((r, i) => (Math.abs(r - fairSeat) > 0.12 ? `${clanNames[i]}(${(r * 100).toFixed(1)}%)` : null))
+    .filter(Boolean);
+  if (outSeats.length > 0) {
+    console.log(`  ⚠ [${label}] 좌석 편차 알림 (기준 ${(fairSeat * 100).toFixed(1)}% ±12% 이탈): ${outSeats.join(', ')}`);
+  }
+  const domModeEdicts = edictsUsed
+    .map((e, k) => (firstRates[k] > 0.50 ? `${e.name}(1순위 ${(firstRates[k] * 100).toFixed(1)}%)` : null))
+    .filter(Boolean);
+  if (domModeEdicts.length > 0) {
+    console.log(`  ⚠ [${label}] 칙령 선점 편차 알림 (>50%): ${domModeEdicts.join(', ')}`);
+  }
+
+  return { winRate1vR, fracRates, firstRates, modeAvgBid };
+}
+
+// 4인 거점 고르기(home) 결정성·불변성·숨은 정보 차단 검사
+{
+  let homeDetOk = true, homeImmutOk = true, homeHiddenOk = true, homeChecked = 0;
+  for (let seed = 800; seed < 804; seed++) {
+    const g = new DaimyoGame({ seed, players: 4, draft: true });
+    while (g.phase === 'home' && !g.isOver) {
+      const before = snap(g);
+      const proxy = new Proxy(g, {
+        get(target, prop, receiver) {
+          if (prop === 'plans' || prop === 'bids' || prop === '_rngState') {
+            homeHiddenOk = false;
+            throw new Error(`home hidden access: ${String(prop)}`);
+          }
+          const val = Reflect.get(target, prop, receiver);
+          return typeof val === 'function' ? val.bind(target) : val;
+        },
+      });
+      const m1 = AI.choose(proxy, mulberry32(seed * 101 + homeChecked));
+      const m2 = AI.choose(g, mulberry32(seed * 101 + homeChecked));
+      if (!isLegalMove(g, m1) || moveKey(m1) !== moveKey(m2)) homeDetOk = false;
+      if (snap(g) !== before) homeImmutOk = false;
+      g.play(m1);
+      homeChecked++;
+    }
+  }
+  check('거점 고르기(home) 결정성·불변성·숨은 정보 차단', homeDetOk && homeImmutOk && homeHiddenOk && homeChecked === 48,
+    `${homeChecked}회 검사`);
+}
+
+evalVariantMode({ label: '3인 역사', players: 3, draft: false, games: 200, seedBase: 70000 });
+evalVariantMode({ label: '5인 역사', players: 5, draft: false, games: 200, seedBase: 90000 });
+evalVariantMode({ label: '4인 거점 고르기', players: 4, draft: true, games: 200, seedBase: 110000 });
+
 const ok = fail === 0;
+console.log(`DAIMYO AI EVAL (4p historic): ${base4pPass === base4pTotal ? 'PASS' : 'FAIL'} (1AI-vs-3rand ${(aiWinRate1v3 * 100).toFixed(1)}%, 1rand-vs-3AI ${(randWinRateIn3AI * 100).toFixed(1)}%, 4AI seats [${seatFracRates.map((r) => (r * 100).toFixed(1) + '%').join(',')}], avgBid ${avgBid.toFixed(2)}, ${avgMsPerGame.toFixed(2)}ms/game, checks ${base4pPass}/${base4pTotal})`);
 console.log(`DAIMYO AI EVAL: ${ok ? 'PASS' : 'FAIL'} (1AI-vs-3rand ${(aiWinRate1v3 * 100).toFixed(1)}%, 1rand-vs-3AI ${(randWinRateIn3AI * 100).toFixed(1)}%, 4AI seats [${seatFracRates.map((r) => (r * 100).toFixed(1) + '%').join(',')}], avgBid ${avgBid.toFixed(2)}, ${avgMsPerGame.toFixed(2)}ms/game, checks ${pass}/${pass + fail})`);
 process.exit(ok ? 0 : 1);

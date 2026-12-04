@@ -1,4 +1,4 @@
-/* 안개의 다이묘 v2 화면: 나 = 오다(좌석 0), AI = 우에스기·모리·시마즈. 엔진 DaimyoEngine(+DaimyoMap), AI DaimyoAI, 소리 DaimyoAudio.
+/* #24 쇼군 화면: 나 = 좌석 0(고른 가문), AI = 나머지 2~4가문. 엔진 DaimyoEngine(+DaimyoMap), AI DaimyoAI, 소리 DaimyoAudio.
    계획: 내 구니 탭 → 손의 행동 카드 탭(또는 카드 먼저 → 구니). 진군은 이웃 탭 → 병력 −/+ → 진군 명령.
    공개: 모두의 카드가 뒤집히고, 행동 순서 카드 4장이 한 장씩 펼쳐지며 그 행동을 차례로 보여 준다. 전투는 안개 탑 연출.
    관전: AI 넷이 두는 판을 빠르기 조절하며 본다. */
@@ -9,19 +9,27 @@
   const sleepRaw = (ms) => new Promise((r) => setTimeout(r, ms));
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ME = 0;
-  const CL = E.CLANS;
-  const FACE = ['oda', 'uesugi', 'mori', 'shimazu'];
+  // 좌석별 가문 이름·얼굴·색은 판마다 정해진다(syncClans).
+  let CL = E.CLANS.slice(), FACE = ['oda', 'uesugi', 'mori', 'shimazu'], SEATS = [0, 1, 2, 3];
+  const CLAN_COLOR = ['#d9532b', '#3a5aa6', '#3d8a4f', '#8a46a0', '#c9a227', '#1f9aa8'];
+  const CLAN_FILL = ['#c65a35', '#4e69a8', '#4f8d5c', '#8a5a9c', '#b8962e', '#2b8d98'];
+  function syncClans(g) {
+    SEATS = g.seats.slice(); CL = SEATS.map((p) => g.clanName(p)); FACE = SEATS.map((p) => g.clanOf(p).face);
+    const st = document.documentElement.style;
+    SEATS.forEach((p) => { st.setProperty('--c' + p, CLAN_COLOR[g.clans[p]]); st.setProperty('--f' + p, CLAN_FILL[g.clans[p]]); });
+  }
   const KIND = { tax: '징세', recruit: '징병', march: '진군', build: '축성' };
   const KDESC = { tax: '금 +2', recruit: '병력 +2', march: '이웃으로', build: '금3 → 성' };
   const HAND = ['tax', 'recruit', 'march', 'march', 'build'];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
   const SEASON = ['봄', '여름', '가을'];
-  const EICON = ['⚔️', '💰', '🛡️', '🏯'];
+  const EICON = ['⚔️', '💰', '🥁', '🏯', '🛡️'];
   const EVICON = { harvest: '🌾', famine: '🥀', rain: '🌧️', typhoon: '🌀', ikki: '🔥', merchant: '🪙', plague: '☠️', ronin: '🗡️', mist: '🌫️', carpenter: '🔨' };
   const EVT = (id) => E.EVENTS.find((e) => e.id === id);
   const PN = (i) => E.PROV[i].name;
   const NS = 'http://www.w3.org/2000/svg';
 
+  let homeResolve = null; // 거점 고르기: 내 차례에 구니 탭을 기다림
   let game = null, busy = false, token = 0, practice = false, spectate = false, speed = 1, paused = false;
   let draft = [], sel = null, selCard = null, march = null; // march = {from, to|null, n}
   let view = null, shown = null, track = null, lastProv = [], phaseLabel = '계획';
@@ -53,6 +61,7 @@
     if (g.phase === 'plan') return m.type === 'plan' && !g.planErrors(g.current, m.orders).length;
     if (g.phase === 'bid') return m.type === 'bid' && Number.isInteger(m.gold) && m.gold >= 0 && m.gold <= g.gold[g.current];
     if (g.phase === 'pick') return m.type === 'edict' && g.freeEdicts().includes(m.edict);
+    if (g.phase === 'home') return m.type === 'home' && g.homeOptions(g.current).includes(m.prov);
     return false;
   };
   const aiChoose = (g) => {
@@ -62,6 +71,7 @@
     } catch (e) { /* AI 실패 → 대체 */ }
     if (g.phase === 'bid') return { type: 'bid', gold: Math.min(1, g.gold[g.current]) };
     if (g.phase === 'pick') return { type: 'edict', edict: g.freeEdicts()[0] };
+    if (g.phase === 'home') return { type: 'home', prov: g.homeOptions(g.current)[0] };
     const f = fallbackChoose(g);
     let mc = 0; f.orders = f.orders.filter((x) => x.kind !== 'march' || (g.canMarch(x.prov, x.to) && ++mc <= g.marchLimit()));
     f.orders = f.orders.filter((x) => x.kind !== 'build' || g.gold[g.current] >= g.buildCost(g.current));
@@ -182,13 +192,14 @@
   function render() {
     if (!game) return;
     const s = S();
-    const plans = shown || [draft, [], [], []];
-    const tgt = march && march.to === null ? new Set(E.NB[march.from].filter((j) => game.canMarch(march.from, j))) : null;
+    const plans = shown || SEATS.map((p) => (p === ME ? draft : []));
+    const tgt = march && march.to === null ? new Set(E.NB[march.from].filter((j) => game.canMarch(march.from, j)))
+      : (homeResolve && game.phase === 'home' ? new Set(game.homeOptions(ME)) : null);
     // 구니 칠하기
     board.querySelectorAll('.prov').forEach((el) => {
       const i = +el.dataset.i, o = s.owner[i];
       el.setAttribute('class', 'prov ' + (o === null ? 'neutral' : 'o' + o) +
-        (sel === i || (march && march.from === i) ? ' sel' : '') + (tgt && tgt.has(i) ? ' target' : '') + (tgt && !tgt.has(i) && march.from !== i ? ' dim' : '') +
+        (sel === i || (march && march.from === i) ? ' sel' : '') + (tgt && tgt.has(i) ? ' target' : '') + (tgt && !tgt.has(i) && (!march || march.from !== i) ? ' dim' : '') +
         (lastProv.includes(i) ? ' last' : ''));
     });
     // 화살표
@@ -206,7 +217,7 @@
       let ord = null, op = 0;
       plans.forEach((pl, p) => (pl || []).forEach((x) => { if (x.prov === i) { ord = x; op = p; } }));
       const up = !!shown || op === ME;
-      m.innerHTML = `<b class="nm">${E.PROV[i].name}</b>${cubesHTML(s.troops[i], o === null ? 4 : o)}` + (s.castle[i] ? '<i class="cs"></i>' : '') +
+      m.innerHTML = `<b class="nm">${E.PROV[i].name}</b>${cubesHTML(s.troops[i], o === null ? E.GRAY : o)}` + (s.castle[i] ? '<i class="cs"></i>' : '') +
         (ord ? `<i class="tok c${op}${up ? ' up' : ''}" data-k="${up ? KIND[ord.kind] : ''}"${up && ord.kind === 'march' ? ` data-n="${ord.n}"` : ''} style="${up ? `background-image:url('assets/card-${ord.kind}.webp')` : ''}"></i>` : '');
       m.setAttribute('aria-label', `${E.PROV[i].name}, ${o === null ? '중립' : CL[o]}, 병력 ${s.troops[i]}`);
     });
@@ -214,7 +225,8 @@
     // 가문 줄
     const order = view ? view.order : game.marchOrder();
     const pc = (p) => s.owner.filter((o) => o === p).length;
-    $('clans').innerHTML = [0, 1, 2, 3].map((p) => `<div class="clan c${p}${p === ME && !spectate ? ' me' : ''}${busy && !view && game.current === p && p !== ME ? ' think' : ''}">` +
+    $('clans').className = 'clans n' + SEATS.length;
+    $('clans').innerHTML = SEATS.map((p) => `<div class="clan c${p}${p === ME && !spectate ? ' me' : ''}${busy && !view && game.current === p && p !== ME ? ' think' : ''}">` +
       `<img class="face" src="assets/${FACE[p]}.webp" alt="" onerror="this.style.visibility='hidden'"><b>${CL[p]}${p === ME && !spectate ? '(나)' : ''}</b>` +
       `<span class="sc">${s.scores[p]}점</span><span class="mt">구니 ${pc(p)} · 금 ${s.gold[p]}</span><i class="ord" title="차례">${order.indexOf(p) + 1}</i>${game.edictOf[p] !== null ? `<i class="edb" title="${E.EDICTS[game.edictOf[p]].name}">${EICON[game.edictOf[p]]}</i>` : ''}</div>`).join('');
     // 계절·행동 순서
@@ -228,7 +240,7 @@
         `<div class="fc" style="${kd ? `background-image:url('assets/card-${kd}.webp')` : ''}"><span>${kd ? KIND[kd] : ''}</span></div></div>`;
     }).join('');
     // 탑
-    const wc = [0, 0, 0, 0, 0]; s.well.forEach((c) => wc[c]++);
+    const wc = [0, 0, 0, 0, 0, 0]; s.well.forEach((c) => wc[c]++);
     $('tower-chip').innerHTML = `<span>탑 ${s.well.length}</span>` + wc.map((n, c) => (n ? `<i class="c${c}"><i class="cube"></i>${n}</i>` : '')).join('');
     // 손 카드
     const can = planning();
@@ -260,7 +272,12 @@
   }
 
   function statusText() {
-    if (game.isOver) return game.winners.includes(ME) && !spectate ? '<b>천하가 오다의 손에!</b>' : `<b>${game.winners.map((p) => CL[p]).join('·')}</b>의 승리`;
+    if (game.isOver) return game.winners.includes(ME) && !spectate ? `<b>천하가 ${CL[ME]}의 손에!</b>` : `<b>${game.winners.map((p) => CL[p]).join('·')}</b>의 승리`;
+    if (game.phase === 'home') {
+      const p = game.current, k = game.provCount(p);
+      if (homeResolve) return `<b>${CL[ME]}</b> 차례 (${k + 1}/3) · ${k === 0 ? '<b>본거지</b>: 다른 가문과 붙지 않은 <b>빛나는 구니</b>' : '내 구니 옆 <b>빛나는 구니</b>'}를 누르세요`;
+      return `<b>${CL[p]}</b>(이)가 거점을 고르는 중… (${k + 1}/3)`;
+    }
     if (game.phase === 'bid' || game.phase === 'pick') return '<b>칙령 공매</b> 중';
     if (spectate) return busy ? '다이묘들이 계획하는 중…' : '관전 중';
     if (busy) return '다이묘들이 몰래 계획하는 중…';
@@ -268,7 +285,7 @@
     if (march) return `<b>${PN(march.from)} → ${PN(march.to)}</b> · 보낼 병력을 정하고 <b>진군 명령</b>`;
     if (selCard) return `<b>${KIND[selCard]}</b> 카드 · 놓을 <b>내 구니</b>를 누르세요`;
     if (sel !== null) { const o = orderAt(sel); return `<b>${PN(sel)}</b>(병력 ${game.troops[sel]}) · 아래 <b>행동 카드</b>를 누르세요${o ? ` · 같은 카드 = 거두기` : ''}`; }
-    return `<b>계획</b> · 내 구니(주홍)를 누르고 카드를 놓아요 <b>${draft.length}/5</b>${draft.length ? ' · 다 놓았으면 <b>계획 확정</b>' : ''}`;
+    return `<b>계획</b> · 내 구니(<b style="color:color-mix(in srgb,var(--c0) 60%,#fff)">${CL[ME]} 색</b>)를 누르고 카드를 놓아요 <b>${draft.length}/5</b>${draft.length ? ' · 다 놓았으면 <b>계획 확정</b>' : ''}`;
   }
 
   const maxSend = (from) => Math.max(1, game.troops[from] + 4);
@@ -293,6 +310,11 @@
   function onProv(i) {
     if (tapFilter && !tapFilter(i)) return;
     sfx('tap-map');
+    if (homeResolve && game.phase === 'home') {
+      if (game.homeOptions(ME).includes(i)) { const f = homeResolve; homeResolve = null; f(i); }
+      else flashStatus(`<b>${PN(i)}</b>은(는) 고를 수 없어요 · 빛나는 구니 중에서 고르세요`);
+      return;
+    }
     if (!planning()) return;
     if (march && march.to === null) {
       if (E.NB[march.from].includes(i) && game.canMarch(march.from, i)) {
@@ -346,10 +368,10 @@
   const MET = { eco: '💰 경제', mil: '⚔ 군사', cul: '🏯 문화' };
   let hist = [], seasonStart = 0, dtTab = 'eco';
   function metrics(s) {
-    const pc = [0, 0, 0, 0], cs = [0, 0, 0, 0], tr = [0, 0, 0, 0];
+    const z = () => SEATS.map(() => 0), pc = z(), cs = z(), tr = z();
     s.owner.forEach((o, i) => { if (o !== null) { pc[o]++; tr[o] += s.troops[i]; if (s.castle[i]) cs[o]++; } });
-    s.well.forEach((c) => { if (c < 4) tr[c]++; });
-    return { eco: [0, 1, 2, 3].map((p) => s.gold[p] + pc[p]), mil: tr, cul: [0, 1, 2, 3].map((p) => pc[p] + cs[p] * 2) };
+    s.well.forEach((c) => { if (c !== E.GRAY && c < tr.length) tr[c]++; });
+    return { eco: SEATS.map((p) => s.gold[p] + pc[p]), mil: tr, cul: SEATS.map((p) => pc[p] + cs[p] * 2) };
   }
   function pushTick(label) { hist.push({ ...metrics(S()), label }); if (hist.length > 160) { hist.shift(); seasonStart = Math.max(0, seasonStart - 1); } }
   const pctOf = (a, b) => (b ? ((a - b) / b) * 100 : 0);
@@ -359,12 +381,12 @@
     const cur = hist[hist.length - 1], prev = hist[Math.max(0, hist.length - 2)];
     document.querySelectorAll('#ledger .bal').forEach((b) => {
       const m = b.dataset.m, v = cur[m], tot = v.reduce((a, c) => a + c, 0) || 1, pv = prev[m], pt = pv.reduce((a, c) => a + c, 0) || 1;
-      if (!b.firstChild) b.innerHTML = `<div class="lb"><span>${MET[m]}</span><small></small></div><div class="bar">${[0, 1, 2, 3].map((p) => `<i class="c${p}"></i>`).join('')}</div>`;
+      if (!b.firstChild) b.innerHTML = `<div class="lb"><span>${MET[m]}</span><small></small></div><div class="bar">${SEATS.map((p) => `<i class="c${p}"></i>`).join('')}</div>`;
       b.querySelectorAll('.bar i').forEach((el, p) => {
         const sh = (v[p] / tot) * 100; el.style.width = sh + '%'; el.dataset.v = sh >= 9 ? `${CL[p].slice(0, 2)} ${Math.round(sh)}%` : '';
         if (v[p] !== pv[p]) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
       });
-      const lead = [0, 1, 2, 3].sort((a, c) => v[c] - v[a] || a - c)[0], d = (v[lead] / tot - pv[lead] / pt) * 100;
+      const lead = SEATS.slice().sort((a, c) => v[c] - v[a] || a - c)[0], d = (v[lead] / tot - pv[lead] / pt) * 100;
       b.querySelector('small').innerHTML = `<span style="color:color-mix(in srgb,var(--c${lead}) 60%,#fff)">${CL[lead]} 선두</span> ${arrow(d, 'p')}`;
     });
   }
@@ -376,7 +398,7 @@
   function feedRecap(title) {
     const a = hist[seasonStart] || hist[0], b = hist[hist.length - 1]; if (!a || !b) return;
     $('lg-title').textContent = title;
-    $('feed').innerHTML = `<div class="recap">${[0, 1, 2, 3].map((p) => `<div class="c${p}"><b>${CL[p]}</b>경제 ${arrow(b.eco[p] - a.eco[p], '')}<br>군사 ${arrow(b.mil[p] - a.mil[p], '')}</div>`).join('')}</div>`;
+    $('feed').innerHTML = `<div class="recap">${SEATS.map((p) => `<div class="c${p}"><b>${CL[p]}</b>경제 ${arrow(b.eco[p] - a.eco[p], '')}<br>군사 ${arrow(b.mil[p] - a.mil[p], '')}</div>`).join('')}</div>`;
   }
   function drawDetail() {
     if (!hist.length) return;
@@ -386,17 +408,17 @@
     let g = '';
     for (let k = 0; k < 5; k++) g += `<line x1="0" x2="320" y1="${12 + (k * H) / 4}" y2="${12 + (k * H) / 4}" stroke="#ffffff14"/>`;
     hist.forEach((h, k) => { if (h.label && k) g += `<line x1="${X(k)}" x2="${X(k)}" y1="6" y2="150" stroke="#d8b25a44" stroke-dasharray="2 3"/><text x="${X(k) + 2}" y="158" font-size="8" fill="#bfb299">${h.label}</text>`; });
-    [0, 1, 2, 3].forEach((p) => {
+    SEATS.forEach((p) => {
       const ser = hist.map((h) => h[m][p]), col = getComputedStyle(document.documentElement).getPropertyValue('--c' + p).trim();
       g += `<path d="${ser.map((v, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
       g += `<circle cx="${X(n - 1)}" cy="${Y(ser[n - 1])}" r="3.5" fill="${col}"/><text x="${X(n - 1) - 5}" y="${Y(ser[n - 1]) - 5}" font-size="9" font-weight="900" fill="${col}" text-anchor="end">${ser[n - 1]}</text>`;
     });
     $('dt-chart').innerHTML = g;
     const cur = hist[n - 1], ss = hist[seasonStart] || hist[0], first = hist[0];
-    $('dt-rows').innerHTML = [0, 1, 2, 3].sort((a, b) => cur[m][b] - cur[m][a] || a - b).map((p, r) =>
+    $('dt-rows').innerHTML = SEATS.slice().sort((a, b) => cur[m][b] - cur[m][a] || a - b).map((p, r) =>
       `<div class="r c${p}"><b style="width:12px;color:var(--ink-dim)">${r + 1}</b><span class="seal"><img src="assets/${FACE[p]}.webp" alt=""></span><span class="nm">${CL[p]}</span><span class="v">${cur[m][p]}</span>` +
       `<span class="p">${arrow(pctOf(cur[m][p], ss[m][p]))} <small style="color:var(--ink-dim)">(${pctOf(cur[m][p], first[m][p]) >= 0 ? '+' : ''}${pctOf(cur[m][p], first[m][p]).toFixed(0)}%)</small></span></div>`).join('');
-    const items = [0, 1, 2, 3].flatMap((p) => ['eco', 'mil'].map((k) => `<em>${CL[p]} ${k === 'eco' ? '경제' : '군사'} ${cur[k][p]} ${arrow(pctOf(cur[k][p], ss[k][p]))}</em>`)).join('');
+    const items = SEATS.flatMap((p) => ['eco', 'mil'].map((k) => `<em>${CL[p]} ${k === 'eco' ? '경제' : '군사'} ${cur[k][p]} ${arrow(pctOf(cur[k][p], ss[k][p]))}</em>`)).join('');
     $('tape').firstElementChild.innerHTML = items + items;
   }
   $('ledger').addEventListener('click', () => { drawDetail(); $('detail-modal').hidden = false; });
@@ -447,7 +469,7 @@
     $('flip').hidden = false; bc.style.animation = 'none'; void bc.offsetWidth; bc.style.animation = ''; sfx('flip');
     await wait(1900); $('flip').hidden = true; bc.className = 'big-card'; if (my !== token) return;
     if (sev.provs && sev.provs.length) { sev.provs.forEach((i) => { flashProv(i); fx(i, ex.id === 'ikki' ? '+1 낭인' : '−1', 'big'); }); render(); await wait(900); }
-    if (ex.id === 'merchant') { [0, 1, 2, 3].forEach((p) => { const h = E.HOME[p].find((i) => game.owner[i] === p); if (h !== undefined) fx(h, '+1금', 'big'); }); await wait(800); }
+    if (ex.id === 'merchant') { SEATS.forEach((p) => { const h = game.owner.indexOf(p); if (h >= 0) fx(h, '+1금', 'big'); }); await wait(800); }
     if (ex.id === 'mist') { toast('짙은 안개 — 탑 속 회색 큐브 +3', 1400); await wait(900); }
   }
   let bidVal = 0, bidResolve = null, pickResolve = null;
@@ -455,6 +477,7 @@
     const g = game, order = g.pickQueue || [];
     const evx = g.event ? EVT(g.event) : null;
     $('ct-title').textContent = `칙령 공매 · ${seasonName(g.round)}`;
+    $('edicts').className = 'edicts n' + g.nEdicts; $('bids').className = 'bids n' + g.n;
     $('ct-event').innerHTML = evx ? `${EVICON[evx.id]} ${evx.name}: ${evx.text}` : '평온한 계절';
     const pickable = g.phase === 'pick' && g.current === ME && !spectate && !!pickResolve;
     $('edicts').innerHTML = E.EDICTS.map((ed, k) => {
@@ -464,7 +487,7 @@
         (h >= 0 ? `<img class="holder c${h}" src="assets/${FACE[h]}.webp" alt="${CL[h]}">` : '') + '</button>';
     }).join('');
     $('edicts').querySelectorAll('.edict:not([disabled])').forEach((b) => b.addEventListener('click', () => { if (pickResolve) { const f = pickResolve; pickResolve = null; f(+b.dataset.k); } }));
-    $('bids').innerHTML = [0, 1, 2, 3].map((p) => {
+    $('bids').innerHTML = SEATS.map((p) => {
       const amt = revealed ? `<span class="amt pop">${g.bids[p]}금</span>` : g.bids[p] !== null ? '<span class="amt env">✉</span>' : `<span class="amt env">${p === g.current && g.phase === 'bid' ? '…' : ''}</span>`;
       const rk = revealed && order.length ? `<i class="rank">${order.indexOf(p) + 1}</i>` : '';
       return `<div class="bid c${p}${g.phase === 'pick' && g.current === p ? ' now' : ''}">${rk}<img src="assets/${FACE[p]}.webp" alt=""><b>${CL[p]}${p === ME && !spectate ? '(나)' : ''}</b>${amt}</div>`;
@@ -598,16 +621,16 @@
 
   async function showBattle(e) {
     const my = token, s = view;
-    const dc = e.defender === null ? 4 : e.defender, dn = e.defender === null ? '낭인' : CL[e.defender];
+    const dc = e.defender === null ? E.GRAY : e.defender, dn = e.defender === null ? '낭인' : CL[e.defender];
     await tweenCam(fitTo([e.from, e.to], 130, 20), 350);
     s.troops[e.from] -= e.n; lastProv = [e.from, e.to]; render(); sfx('march');
     sayLine(e.player, `${CL[e.player]} · 공격`, `${PN(e.to)}을(를) 쳐라! <b>${e.n}</b> 대 ${dn} <b>${e.m}</b>${e.drawn.bonus ? ' (성 +2)' : ''}`);
     await marchAnim(e.player, e.from, e.to, e.n); if (my !== token) return;
     clashAt(e.to); sfx('battle'); await wait(500); if (my !== token) return;
-    const cube = (c) => `<i class="cube c${c === 'x' ? 4 : c}"></i>`;
+    const cube = (c) => `<i class="cube c${c === 'x' ? E.GRAY : c}"></i>`;
     $('tw-title').innerHTML = `${PN(e.to)} 전투`;
     $('tw-att').innerHTML = `<b class="c${e.player}" style="color:var(--c)">${CL[e.player]}</b><div class="cubes">${cube(e.player).repeat(e.n)}</div><span>공격 ${e.n}</span>`;
-    $('tw-def').innerHTML = `<b style="color:${dc === 4 ? '#cfc6b4' : `var(--c${dc})`}">${dn}${e.drawn.bonus ? ' 🏯' : ''}</b><div class="cubes">${cube(dc).repeat(e.m)}</div><span>방어 ${e.m}${e.drawn.bonus ? ' · 성 +2' : ''}</span>`;
+    $('tw-def').innerHTML = `<b style="color:${dc === E.GRAY ? '#cfc6b4' : `var(--c${dc})`}">${dn}${e.drawn.bonus ? ' 🏯' : ''}</b><div class="cubes">${cube(dc).repeat(e.m)}</div><span>방어 ${e.m}${e.drawn.bonus ? ' · 성 +2' : ''}</span>`;
     const inside = (w) => { $('tw-inside').innerHTML = w.map((c) => cube(c)).join(''); };
     inside(s.well);
     $('tw-tray').innerHTML = ''; $('tw-result').innerHTML = `탑 속에 이미 <b>${s.well.length}</b>개가 걸려 있어요`;
@@ -653,7 +676,7 @@
       const win = r.tops.length ? r.tops.map((p) => `<span class="c${p}" style="color:var(--c)">${CL[p]}</span>`).join('·') + ` +${r.bonus}` : '—';
       return `<div class="sc-row"><span class="rg">${E.REGIONS[r.region]}</span><div class="sc-bars">${bars}</div><span class="sc-win">${win}</span></div>`;
     }).join('');
-    const tot = [0, 1, 2, 3].map((p) => `<div class="c${p}">${CL[p]}<b>${e.scores[p]}</b><em>+${e.gain[p]}</em></div>`).join('');
+    const tot = SEATS.map((p) => `<div class="c${p}">${CL[p]}<b>${e.scores[p]}</b><em>+${e.gain[p]}</em></div>`).join('');
     $('score-title').textContent = `${e.round === 3 ? '1년' : '2년'} 결산`;
     $('score-body').innerHTML = `<p class="lead" style="margin:0 0 6px;font-size:11px">구니 1점 · 성 1점 · 지방 1위 +3(동률 +1)</p>${rows}<div class="sc-tot">${tot}</div>`;
     $('score-modal').hidden = false;
@@ -668,8 +691,8 @@
   function showEnd() {
     const w = game.winners;
     $('end-mon').innerHTML = w.map((p) => `<img src="assets/mon-${FACE[p]}.webp" alt="${CL[p]} 가문 문장">`).join('');
-    $('end-title').textContent = spectate ? `${w.map((p) => CL[p]).join('·')}의 천하` : w.includes(ME) ? (w.length > 1 ? '⚑ 공동 천하!' : '⚑ 천하통일 — 오다!') : `${w.map((p) => CL[p]).join('·')}의 승리`;
-    const rank = [0, 1, 2, 3].sort((a, b) => game.scores[b] - game.scores[a] || a - b);
+    $('end-title').textContent = spectate ? `${w.map((p) => CL[p]).join('·')}의 천하` : w.includes(ME) ? (w.length > 1 ? '⚑ 공동 천하!' : `⚑ 천하통일 — ${CL[ME]}!`) : `${w.map((p) => CL[p]).join('·')}의 승리`;
+    const rank = SEATS.slice().sort((a, b) => game.scores[b] - game.scores[a] || a - b);
     $('end-score').innerHTML = rank.map((p) => `<p class="${p === ME && !spectate ? 'me' : ''}">${w.includes(p) ? '⚑ ' : ''}${CL[p]}: <b>${game.scores[p]}점</b> · 구니 ${game.provCount(p)} · 성 ${game.castle.filter((c, i) => c && game.owner[i] === p).length}</p>`).join('');
     if (!practice) $('end-modal').hidden = false;
     sfx(spectate ? 'win' : w.includes(ME) ? 'win' : 'defeat');
@@ -689,6 +712,7 @@
 
   // ---------- 시작 ----------
   function reset() {
+    homeResolve = null;
     bidResolve = null; pickResolve = null; $('court').hidden = true;
     hist = []; seasonStart = 0; $('say').hidden = true; $('detail-modal').hidden = true; $('feed').innerHTML = ''; $('lg-title').textContent = '세력 저울';
     document.querySelectorAll('#ledger .bal').forEach((b) => { b.innerHTML = ''; });
@@ -702,13 +726,71 @@
     reset();
     aiWeights = weights || null;
     spectate = !!watch;
-    game = new E.DaimyoGame({ seed: (Math.random() * 2 ** 32) >>> 0 });
+    game = new E.DaimyoGame({ seed: (Math.random() * 2 ** 32) >>> 0, ...setupOpts() });
+    syncClans(game);
     $('start-modal').hidden = true; $('end-modal').hidden = true;
     pushTick('시작'); drawLedger();
     render();
     Object.assign(cam, homeCam()); applyCam();
-    if (spectate) { Object.assign(cam, allCam()); applyCam(); }
-    seasonFlow(game.seasonLog.find((e) => e.type === 'season'));
+    if (spectate || game.phase === 'home') { Object.assign(cam, allCam()); applyCam(); }
+    if (game.phase === 'home') homeFlow().then((sev) => { if (sev) seasonFlow(sev); });
+    else seasonFlow(game.seasonLog.find((e) => e.type === 'season'));
+  }
+
+  // ---------- 시작 설정: 인원·배치·내 가문 ----------
+  const setupState = { n: 4, mode: 'hist', clan: 0 };
+  function setupOpts() {
+    const { n, mode, clan } = setupState, hist = E.HISTORIC[n].clans;
+    const others = hist.filter((c) => c !== clan);
+    if (others.length === n) others.pop(); // 고른 가문이 역사 배치 밖(거점 고르기)이면 마지막 가문을 뺀다
+    return { players: n, clans: [clan, ...others], draft: mode === 'draft' };
+  }
+  function renderSetup() {
+    const { n, mode } = setupState, hist = E.HISTORIC[n].clans;
+    if (mode === 'hist' && !hist.includes(setupState.clan)) setupState.clan = hist[0];
+    document.querySelectorAll('#seg-n button').forEach((b) => b.classList.toggle('on', +b.dataset.n === n));
+    document.querySelectorAll('#seg-mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    $('clan-pick').innerHTML = E.CLAN_POOL.map((c, k) => {
+      const ok = mode === 'draft' || hist.includes(k);
+      return `<button type="button" data-c="${k}" style="--cc:${CLAN_COLOR[k]}" class="${setupState.clan === k ? 'on' : ''}"${ok ? '' : ' disabled'} aria-pressed="${setupState.clan === k}">` +
+        `<img src="assets/${c.face}.webp" alt="">${c.name}</button>`;
+    }).join('');
+    const rivals = setupOpts().clans.slice(1).map((c) => E.CLAN_POOL[c].name).join('·');
+    $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : '역사 속 본거지에서 시작해요. ') + `상대: ${rivals}`;
+    $('start-btn').textContent = `⚔ 출진 (${E.CLAN_POOL[setupState.clan].name} 가문)`;
+  }
+  $('seg-n').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setupState.n = +b.dataset.n; renderSetup(); } });
+  $('seg-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setupState.mode = b.dataset.mode; renderSetup(); } });
+  $('clan-pick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { setupState.clan = +b.dataset.c; renderSetup(); } });
+  renderSetup();
+
+  // 거점 고르기(지그재그 3바퀴). 끝나면 첫 계절 사건 이벤트를 돌려준다.
+  async function homeFlow() {
+    const my = token;
+    busy = true; phaseLabel = '거점 고르기'; render();
+    banner('🏯 거점 고르기 — 차례대로 구니 3곳씩', 1500);
+    await wait(900); if (my !== token) return null;
+    while (game.phase === 'home') {
+      const p = game.current, k = game.provCount(p);
+      let prov;
+      if (p === ME && !spectate) {
+        busy = false; render();
+        flashStatus(`<b>${CL[ME]}</b> 차례 (${k + 1}/3) · ${k === 0 ? '<b>본거지</b>: 다른 가문과 붙지 않은 빛나는 구니를 고르세요' : '내 구니 옆 빛나는 구니를 고르세요'}`);
+        prov = await new Promise((r) => { homeResolve = r; render(); });
+        if (my !== token) return null;
+        busy = true;
+      } else {
+        render(); flashStatus(`<b>${CL[p]}</b>(이)가 거점을 고르는 중… (${k + 1}/3)`);
+        await wait(spectate ? 450 : 650); if (my !== token) return null;
+        prov = aiChoose(game).prov;
+      }
+      const ev = game.play({ type: 'home', prov });
+      sfx('order'); lastProv = [prov]; fx(prov, k === 0 ? '본거지' : '+구니', k === 0 ? 'big' : '');
+      render(); await wait(320); if (my !== token) return null;
+      const sev = ev.find((e) => e.type === 'season');
+      if (sev) { lastProv = []; hist = []; pushTick('시작'); drawLedger(); render(); if (!spectate) await tweenCam(homeCam(), 500); return sev; }
+    }
+    return null;
   }
 
   const setup = window.StrategyLabUI ? window.StrategyLabUI.mountSetup({
@@ -723,8 +805,8 @@
   $('rules-btn').addEventListener('click', () => { $('rules-modal').hidden = false; });
   $('rules-close').addEventListener('click', () => { $('rules-modal').hidden = true; });
   $('tower-chip').addEventListener('click', () => {
-    const s = S(), wc = [0, 0, 0, 0, 0]; s.well.forEach((c) => wc[c]++);
-    const names = [...CL, '낭인'];
+    const s = S(), wc = [0, 0, 0, 0, 0, 0]; s.well.forEach((c) => wc[c]++);
+    const names = wc.map((_, c) => (c === E.GRAY ? '낭인' : CL[c] || ''));
     toast(`안개 탑 속 큐브 ${s.well.length}개: ` + wc.map((n, c) => (n ? `${names[c]} ${n}` : '')).filter(Boolean).join(' · ') + '<br><small>전투 때 섞여 나올 수 있어요. 결산 때 비워져요.</small>', 2600);
   });
   function toast(html, ms) { const t = $('toast'); t.innerHTML = html; t.hidden = false; return sleepRaw(ms).then(() => { t.hidden = true; }); }
@@ -739,7 +821,7 @@
   syncSound();
 
   buildBoard();
-  game = new E.DaimyoGame({ seed: 1 });
+  game = new E.DaimyoGame({ seed: 1 }); syncClans(game);
   track = { kinds: null, open: 0, live: false };
   render();
   requestAnimationFrame(() => { Object.assign(cam, homeCam()); applyCam(); });
@@ -748,7 +830,7 @@
     reset();
     practice = opts.auto ? 'auto' : true;
     aiWeights = null;
-    game = g;
+    game = g; syncClans(g);
     $('start-modal').hidden = true; $('end-modal').hidden = true; $('rules-modal').hidden = true;
     pushTick('시작'); drawLedger();
     render();
@@ -760,7 +842,7 @@
   window.DaimyoUI = {
     beginSeason: () => { if (pendingSeason) { const e = pendingSeason; pendingSeason = null; seasonFlow(e); } },
     getGame: () => game, newGame, render, isBusy: () => busy, startPractice,
-    isAsking: () => (bidResolve ? 'bid' : pickResolve ? 'pick' : null),
+    isAsking: () => (homeResolve ? 'home' : bidResolve ? 'bid' : pickResolve ? 'pick' : null),
     getDraft: () => draft.map((o) => ({ ...o })), getSel: () => sel, getSelCard: () => selCard, getMarch: () => (march ? { ...march } : null),
     setAIOverride: (fn) => { aiOverride = fn || null; },
     setTapFilter: (fn) => { tapFilter = fn || null; },
