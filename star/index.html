@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#17152e">
+  <title>별빛 공방 · BoardGame Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="../css/tutorial.css">
+  <link rel="stylesheet" href="../css/strategy-lab.css">
+  <link rel="stylesheet" href="css/style.css?v=20261204-s4">
+</head>
+<body>
+<main class="app" id="app">
+  <header class="hdr">
+    <a href="../" class="icon-btn home" aria-label="허브로">⌂</a><h1 class="brand">별빛 공방</h1>
+    <div class="hdr-r"><button class="icon-btn" id="music-btn" type="button" aria-label="배경음 켜기/끄기" aria-pressed="true">♫</button><button class="icon-btn" id="sfx-btn" type="button" aria-label="효과음 켜기/끄기" aria-pressed="true">♪</button><button class="icon-btn" id="rules-btn" type="button" aria-label="규칙">?</button><button class="icon-btn" id="new-btn" type="button" aria-label="새 게임">↻</button></div>
+  </header>
+  <section class="side opp" id="opp-side" aria-label="황혼 공방 상대">
+    <div class="side-head"><span class="who">🌙 황혼 공방 · <span id="ai-label">AI</span></span><span class="metrics">⭐ <b id="opp-stars">0</b><small>/15</small>　♛ <b id="opp-crowns">0</b><small>/5</small>　📜 <b id="opp-res">0</b></span></div>
+    <div class="inventory"><div class="crystals" id="opp-crystals" aria-label="상대 결정"></div><div class="bonuses" id="opp-bonus" aria-label="상대 할인"></div></div>
+  </section>
+  <section id="market" aria-label="설계도 시장"><div class="mrow t2" aria-label="단계 3"></div><div class="mrow t1" aria-label="단계 2"></div><div class="mrow t0" aria-label="단계 1"></div></section>
+  <section class="mine-wrap" aria-label="결정 광맥"><div id="grid" role="grid" aria-label="4 곱하기 4 결정 광맥"></div></section>
+  <div id="status" class="status" role="status" aria-live="polite">광맥에서 결정을 캐고 설계도를 완성하세요.</div>
+  <section class="side me" id="my-side" aria-label="새벽 공방 나">
+    <div class="side-head"><span class="who">☀️ 새벽 공방 · 나</span><span class="metrics">⭐ <b id="my-stars">0</b><small>/15</small>　♛ <b id="my-crowns">0</b><small>/5</small></span></div>
+    <div class="inventory"><div class="crystals" id="my-crystals" aria-label="내 결정"></div><div class="bonuses" id="my-bonus" aria-label="내 할인"></div></div>
+    <div class="reserve-line"><span class="reserve-label">예약</span><div id="my-res" aria-label="예약한 설계도"></div></div>
+    <div class="actions"><button id="take-btn" type="button">⛏ 채굴</button><button id="build-btn" type="button">🔨 건설</button><button id="reserve-btn" type="button">📜 예약</button><button id="cancel-btn" type="button" disabled>취소</button></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-card"><p class="eyebrow">별이 내린 산의 두 공방</p><h2 id="start-title">별빛 공방</h2><img class="hero-art" src="../assets/star/hub-card.webp" alt="새벽빛과 황혼빛 공방 사이 빛나는 결정 광맥"><p class="lead">광맥에서 결정을 캐고 설계도를 완성해 별 15개 또는 왕관 5개를 먼저 모으세요.</p><div id="setup-extra"></div><button class="cta wide" id="start-btn" type="button">공방 열기</button><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button></div></div>
+<div class="modal" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden><div class="modal-card"><p class="eyebrow">공방의 승부</p><h2 id="end-title"></h2><p id="end-reason" class="hint"></p><table id="result-table" class="result"></table><button class="cta wide" id="again-btn" type="button">다시 시작</button></div></div>
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden><div class="modal-card rules"><p class="eyebrow">게임 안내</p><h2 id="rules-title">별빛 공방 규칙</h2><ol>
+  <li><b>차례에는 하나를 선택해요.</b> 채굴, 예약, 건설 중 하나를 할 수 있어요. 할 수 있는 일이 없으면 쉬어요.</li>
+  <li><b>채굴:</b> 광맥에서 가로나 세로로 이어진 결정 1~3개를 골라요. 별가루는 채굴할 수 없고, 손의 결정은 별가루를 포함해 최대 10개예요. 차례가 끝나면 결정은 각 열에서 아래로 떨어지고 위쪽 빈칸을 채워요.</li>
+  <li><b>예약:</b> 시장 설계도 한 장을 예약해요. 별가루가 광맥에 있고 손에 여유가 있으면 별가루 하나도 함께 가져와요. 예약은 최대 3장이에요.</li>
+  <li><b>건설:</b> 시장 또는 예약한 설계도 한 장의 비용을 내요. 지은 설계도 색의 결정은 이후 비용에서 1개씩 할인돼요. 모자란 결정은 별가루로 대신 낼 수 있어요.</li>
+  <li><b>설계도 능력:</b> ‘한 번 더’는 건설 뒤 즉시 한 차례를 더 줘요. ‘훔치기’는 상대 손에서 별가루가 아닌 결정 하나를 가져와요.</li>
+  <li><b>승리:</b> 차례를 마쳤을 때 별 15개 또는 왕관 5개를 먼저 모으면 이겨요. 두 사람이 연달아 쉬거나 120차례가 되면 별, 왕관, 지은 설계도 수를 차례로 비교해요.</li>
+</ol><button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼</button><button class="cta wide" id="rules-close" type="button">닫기</button></div></div>
+<script src="js/engine.js?v=20261204-s4"></script><script src="js/ai.js?v=20261204-s4"></script><script src="js/audio-core.js?v=20261204-s4"></script><script src="js/audio.js?v=20261204-s4"></script><script src="../js/strategy-lab-ui.js?v=20261204-s4"></script><script src="js/ui.js?v=20261204-s4"></script><script src="../js/tutorial.js?v=20261204-s4"></script><script src="js/tutorial-star.js?v=20261204-s4"></script>
+</body></html>

@@ -1,0 +1,615 @@
+{
+  "game": "star",
+  "gameName": "별빛 공방",
+  "variants": {},
+  "variantKey": "base",
+  "algorithm": "CEM self-play",
+  "params": {
+    "gens": 25,
+    "pop": 24,
+    "seedsPerGen": 60,
+    "holdoutPairs": 1000,
+    "seed": 1,
+    "trained": [
+      "starW",
+      "crownW",
+      "bonusW",
+      "againW",
+      "stealW",
+      "buildBiasW",
+      "takeEffW",
+      "takeQtyW",
+      "capAvoidW",
+      "dustW",
+      "reserveW",
+      "blockW"
+    ]
+  },
+  "baseline": {
+    "starW": 3.2,
+    "crownW": 7.5,
+    "bonusW": 2.6,
+    "againW": 4.4,
+    "stealW": 2.2,
+    "buildBiasW": 3.8,
+    "takeEffW": 4,
+    "takeQtyW": 1.8,
+    "capAvoidW": 2.8,
+    "dustW": 3.2,
+    "reserveW": 2.2,
+    "blockW": 5.5
+  },
+  "learned": {
+    "starW": 4.477,
+    "crownW": 5.745,
+    "bonusW": 4.78,
+    "againW": 7.185,
+    "stealW": 2.927,
+    "buildBiasW": 4.421,
+    "takeEffW": 1.072,
+    "takeQtyW": 2.501,
+    "capAvoidW": 1.371,
+    "dustW": 2.576,
+    "reserveW": 2.199,
+    "blockW": 7.396
+  },
+  "history": [
+    {
+      "gen": 1,
+      "best": 0.6715,
+      "meanFit": 0.5284,
+      "bestVsBase": 0.6667,
+      "weights": {
+        "starW": 4.146,
+        "crownW": 6.618,
+        "bonusW": 3.074,
+        "againW": 5.572,
+        "stealW": 2.058,
+        "buildBiasW": 4.068,
+        "takeEffW": 3.025,
+        "takeQtyW": 1.816,
+        "capAvoidW": 2.506,
+        "dustW": 3.293,
+        "reserveW": 2.792,
+        "blockW": 5.154
+      }
+    },
+    {
+      "gen": 2,
+      "best": 0.7337,
+      "meanFit": 0.5348,
+      "bestVsBase": 0.8,
+      "weights": {
+        "starW": 4.421,
+        "crownW": 6.289,
+        "bonusW": 3.133,
+        "againW": 5.766,
+        "stealW": 2.671,
+        "buildBiasW": 4.357,
+        "takeEffW": 2.295,
+        "takeQtyW": 1.764,
+        "capAvoidW": 2.089,
+        "dustW": 2.582,
+        "reserveW": 2.716,
+        "blockW": 6.401
+      }
+    },
+    {
+      "gen": 3,
+      "best": 0.6616,
+      "meanFit": 0.5484,
+      "bestVsBase": 0.7917,
+      "weights": {
+        "starW": 4.733,
+        "crownW": 6.152,
+        "bonusW": 3.524,
+        "againW": 6.223,
+        "stealW": 2.617,
+        "buildBiasW": 4.295,
+        "takeEffW": 2.045,
+        "takeQtyW": 1.803,
+        "capAvoidW": 2.254,
+        "dustW": 2.619,
+        "reserveW": 2.475,
+        "blockW": 6.952
+      }
+    },
+    {
+      "gen": 4,
+      "best": 0.683,
+      "meanFit": 0.5878,
+      "bestVsBase": 0.775,
+      "weights": {
+        "starW": 4.311,
+        "crownW": 6.258,
+        "bonusW": 3.605,
+        "againW": 6.336,
+        "stealW": 2.482,
+        "buildBiasW": 4.252,
+        "takeEffW": 1.89,
+        "takeQtyW": 2.321,
+        "capAvoidW": 1.865,
+        "dustW": 2.767,
+        "reserveW": 2.515,
+        "blockW": 6.857
+      }
+    },
+    {
+      "gen": 5,
+      "best": 0.7209,
+      "meanFit": 0.6055,
+      "bestVsBase": 0.85,
+      "weights": {
+        "starW": 4.234,
+        "crownW": 6.392,
+        "bonusW": 4.068,
+        "againW": 6.408,
+        "stealW": 2.584,
+        "buildBiasW": 4.336,
+        "takeEffW": 1.545,
+        "takeQtyW": 1.918,
+        "capAvoidW": 1.613,
+        "dustW": 2.486,
+        "reserveW": 2.409,
+        "blockW": 6.476
+      }
+    },
+    {
+      "gen": 6,
+      "best": 0.6957,
+      "meanFit": 0.62,
+      "bestVsBase": 0.8167,
+      "weights": {
+        "starW": 4.602,
+        "crownW": 6.326,
+        "bonusW": 3.816,
+        "againW": 6.23,
+        "stealW": 2.483,
+        "buildBiasW": 4.129,
+        "takeEffW": 1.575,
+        "takeQtyW": 2.299,
+        "capAvoidW": 1.428,
+        "dustW": 2.643,
+        "reserveW": 2.235,
+        "blockW": 6.362
+      }
+    },
+    {
+      "gen": 7,
+      "best": 0.6445,
+      "meanFit": 0.5915,
+      "bestVsBase": 0.7667,
+      "weights": {
+        "starW": 4.618,
+        "crownW": 6.442,
+        "bonusW": 4.137,
+        "againW": 6.411,
+        "stealW": 2.796,
+        "buildBiasW": 4.308,
+        "takeEffW": 1.556,
+        "takeQtyW": 2.409,
+        "capAvoidW": 1.709,
+        "dustW": 2.577,
+        "reserveW": 2.144,
+        "blockW": 6.418
+      }
+    },
+    {
+      "gen": 8,
+      "best": 0.7127,
+      "meanFit": 0.6394,
+      "bestVsBase": 0.8583,
+      "weights": {
+        "starW": 4.442,
+        "crownW": 6.465,
+        "bonusW": 4.279,
+        "againW": 6.517,
+        "stealW": 2.674,
+        "buildBiasW": 4.362,
+        "takeEffW": 1.484,
+        "takeQtyW": 2.258,
+        "capAvoidW": 1.858,
+        "dustW": 2.68,
+        "reserveW": 2.161,
+        "blockW": 6.482
+      }
+    },
+    {
+      "gen": 9,
+      "best": 0.7209,
+      "meanFit": 0.641,
+      "bestVsBase": 0.8417,
+      "weights": {
+        "starW": 4.545,
+        "crownW": 6.395,
+        "bonusW": 4.353,
+        "againW": 6.666,
+        "stealW": 2.697,
+        "buildBiasW": 4.393,
+        "takeEffW": 1.435,
+        "takeQtyW": 2.422,
+        "capAvoidW": 1.684,
+        "dustW": 2.536,
+        "reserveW": 2.212,
+        "blockW": 6.462
+      }
+    },
+    {
+      "gen": 10,
+      "best": 0.6915,
+      "meanFit": 0.6406,
+      "bestVsBase": 0.8333,
+      "weights": {
+        "starW": 4.535,
+        "crownW": 6.33,
+        "bonusW": 4.58,
+        "againW": 6.655,
+        "stealW": 2.75,
+        "buildBiasW": 4.388,
+        "takeEffW": 1.375,
+        "takeQtyW": 2.43,
+        "capAvoidW": 1.518,
+        "dustW": 2.476,
+        "reserveW": 2.218,
+        "blockW": 6.401
+      }
+    },
+    {
+      "gen": 11,
+      "best": 0.6702,
+      "meanFit": 0.6313,
+      "bestVsBase": 0.775,
+      "weights": {
+        "starW": 4.482,
+        "crownW": 6.311,
+        "bonusW": 4.564,
+        "againW": 6.688,
+        "stealW": 2.686,
+        "buildBiasW": 4.27,
+        "takeEffW": 1.318,
+        "takeQtyW": 2.429,
+        "capAvoidW": 1.557,
+        "dustW": 2.526,
+        "reserveW": 2.216,
+        "blockW": 6.354
+      }
+    },
+    {
+      "gen": 12,
+      "best": 0.7256,
+      "meanFit": 0.654,
+      "bestVsBase": 0.8667,
+      "weights": {
+        "starW": 4.485,
+        "crownW": 6.239,
+        "bonusW": 4.481,
+        "againW": 6.822,
+        "stealW": 2.698,
+        "buildBiasW": 4.335,
+        "takeEffW": 1.254,
+        "takeQtyW": 2.438,
+        "capAvoidW": 1.461,
+        "dustW": 2.526,
+        "reserveW": 2.25,
+        "blockW": 6.513
+      }
+    },
+    {
+      "gen": 13,
+      "best": 0.7041,
+      "meanFit": 0.6566,
+      "bestVsBase": 0.875,
+      "weights": {
+        "starW": 4.525,
+        "crownW": 6.225,
+        "bonusW": 4.315,
+        "againW": 6.882,
+        "stealW": 2.742,
+        "buildBiasW": 4.412,
+        "takeEffW": 1.275,
+        "takeQtyW": 2.448,
+        "capAvoidW": 1.162,
+        "dustW": 2.511,
+        "reserveW": 2.238,
+        "blockW": 6.842
+      }
+    },
+    {
+      "gen": 14,
+      "best": 0.6958,
+      "meanFit": 0.64,
+      "bestVsBase": 0.8917,
+      "weights": {
+        "starW": 4.473,
+        "crownW": 6.251,
+        "bonusW": 4.58,
+        "againW": 6.902,
+        "stealW": 2.772,
+        "buildBiasW": 4.513,
+        "takeEffW": 1.197,
+        "takeQtyW": 2.457,
+        "capAvoidW": 1.219,
+        "dustW": 2.438,
+        "reserveW": 2.203,
+        "blockW": 6.884
+      }
+    },
+    {
+      "gen": 15,
+      "best": 0.6874,
+      "meanFit": 0.6448,
+      "bestVsBase": 0.875,
+      "weights": {
+        "starW": 4.494,
+        "crownW": 6.309,
+        "bonusW": 4.627,
+        "againW": 6.954,
+        "stealW": 2.718,
+        "buildBiasW": 4.613,
+        "takeEffW": 1.203,
+        "takeQtyW": 2.5,
+        "capAvoidW": 1.326,
+        "dustW": 2.44,
+        "reserveW": 2.204,
+        "blockW": 6.9
+      }
+    },
+    {
+      "gen": 16,
+      "best": 0.6998,
+      "meanFit": 0.6592,
+      "bestVsBase": 0.8583,
+      "weights": {
+        "starW": 4.444,
+        "crownW": 6.37,
+        "bonusW": 4.755,
+        "againW": 6.979,
+        "stealW": 2.702,
+        "buildBiasW": 4.574,
+        "takeEffW": 1.178,
+        "takeQtyW": 2.486,
+        "capAvoidW": 1.291,
+        "dustW": 2.426,
+        "reserveW": 2.167,
+        "blockW": 6.966
+      }
+    },
+    {
+      "gen": 17,
+      "best": 0.7044,
+      "meanFit": 0.6515,
+      "bestVsBase": 0.8333,
+      "weights": {
+        "starW": 4.452,
+        "crownW": 6.178,
+        "bonusW": 4.82,
+        "againW": 6.953,
+        "stealW": 2.744,
+        "buildBiasW": 4.597,
+        "takeEffW": 1.1,
+        "takeQtyW": 2.484,
+        "capAvoidW": 1.341,
+        "dustW": 2.404,
+        "reserveW": 2.157,
+        "blockW": 7.133
+      }
+    },
+    {
+      "gen": 18,
+      "best": 0.7087,
+      "meanFit": 0.6648,
+      "bestVsBase": 0.8917,
+      "weights": {
+        "starW": 4.505,
+        "crownW": 6.353,
+        "bonusW": 4.729,
+        "againW": 6.919,
+        "stealW": 2.663,
+        "buildBiasW": 4.624,
+        "takeEffW": 1.174,
+        "takeQtyW": 2.516,
+        "capAvoidW": 1.313,
+        "dustW": 2.402,
+        "reserveW": 2.12,
+        "blockW": 7.409
+      }
+    },
+    {
+      "gen": 19,
+      "best": 0.6999,
+      "meanFit": 0.6762,
+      "bestVsBase": 0.8667,
+      "weights": {
+        "starW": 4.513,
+        "crownW": 6.21,
+        "bonusW": 4.777,
+        "againW": 6.915,
+        "stealW": 2.653,
+        "buildBiasW": 4.532,
+        "takeEffW": 1.123,
+        "takeQtyW": 2.53,
+        "capAvoidW": 1.291,
+        "dustW": 2.457,
+        "reserveW": 2.133,
+        "blockW": 7.27
+      }
+    },
+    {
+      "gen": 20,
+      "best": 0.6829,
+      "meanFit": 0.6382,
+      "bestVsBase": 0.8,
+      "weights": {
+        "starW": 4.466,
+        "crownW": 6.14,
+        "bonusW": 4.795,
+        "againW": 7.023,
+        "stealW": 2.768,
+        "buildBiasW": 4.515,
+        "takeEffW": 1.118,
+        "takeQtyW": 2.518,
+        "capAvoidW": 1.33,
+        "dustW": 2.471,
+        "reserveW": 2.135,
+        "blockW": 7.346
+      }
+    },
+    {
+      "gen": 21,
+      "best": 0.6914,
+      "meanFit": 0.6468,
+      "bestVsBase": 0.8333,
+      "weights": {
+        "starW": 4.486,
+        "crownW": 6.068,
+        "bonusW": 4.799,
+        "againW": 7.065,
+        "stealW": 2.764,
+        "buildBiasW": 4.564,
+        "takeEffW": 1.102,
+        "takeQtyW": 2.545,
+        "capAvoidW": 1.269,
+        "dustW": 2.468,
+        "reserveW": 2.161,
+        "blockW": 7.479
+      }
+    },
+    {
+      "gen": 22,
+      "best": 0.7083,
+      "meanFit": 0.6641,
+      "bestVsBase": 0.8417,
+      "weights": {
+        "starW": 4.497,
+        "crownW": 6.027,
+        "bonusW": 4.722,
+        "againW": 7.11,
+        "stealW": 2.775,
+        "buildBiasW": 4.516,
+        "takeEffW": 1.058,
+        "takeQtyW": 2.537,
+        "capAvoidW": 1.279,
+        "dustW": 2.541,
+        "reserveW": 2.201,
+        "blockW": 7.407
+      }
+    },
+    {
+      "gen": 23,
+      "best": 0.6999,
+      "meanFit": 0.6569,
+      "bestVsBase": 0.8583,
+      "weights": {
+        "starW": 4.506,
+        "crownW": 6.008,
+        "bonusW": 4.699,
+        "againW": 7.118,
+        "stealW": 2.878,
+        "buildBiasW": 4.517,
+        "takeEffW": 1.031,
+        "takeQtyW": 2.541,
+        "capAvoidW": 1.288,
+        "dustW": 2.588,
+        "reserveW": 2.249,
+        "blockW": 7.337
+      }
+    },
+    {
+      "gen": 24,
+      "best": 0.7422,
+      "meanFit": 0.6593,
+      "bestVsBase": 0.85,
+      "weights": {
+        "starW": 4.558,
+        "crownW": 5.887,
+        "bonusW": 4.717,
+        "againW": 7.096,
+        "stealW": 2.949,
+        "buildBiasW": 4.449,
+        "takeEffW": 1.04,
+        "takeQtyW": 2.51,
+        "capAvoidW": 1.388,
+        "dustW": 2.657,
+        "reserveW": 2.236,
+        "blockW": 7.396
+      }
+    },
+    {
+      "gen": 25,
+      "best": 0.7124,
+      "meanFit": 0.6707,
+      "bestVsBase": 0.825,
+      "weights": {
+        "starW": 4.477,
+        "crownW": 5.745,
+        "bonusW": 4.78,
+        "againW": 7.185,
+        "stealW": 2.927,
+        "buildBiasW": 4.421,
+        "takeEffW": 1.072,
+        "takeQtyW": 2.501,
+        "capAvoidW": 1.371,
+        "dustW": 2.576,
+        "reserveW": 2.199,
+        "blockW": 7.396
+      }
+    }
+  ],
+  "holdout": {
+    "games": 2000,
+    "winRate": 0.81,
+    "ci95": [
+      0.7922,
+      0.8266
+    ],
+    "scoreDiff": 3.51,
+    "seatWinRate": [
+      0.794,
+      0.826
+    ],
+    "firstSeatWinShare": 0.484,
+    "verdict": "improved"
+  },
+  "metrics": {
+    "winner": {
+      "finalScore": 15.65,
+      "stars": 15.21,
+      "crowns": 2.865,
+      "built": 8.473,
+      "tier2Built": 1.381,
+      "reserved": 2.449,
+      "dustTaken": 2.435,
+      "dustUsed": 2.897,
+      "steals": 1.179,
+      "agains": 1.246,
+      "takes": 10.275,
+      "avgTakeSize": 2.751
+    },
+    "loser": {
+      "finalScore": 10.899,
+      "stars": 10.584,
+      "crowns": 2.42,
+      "built": 5.919,
+      "tier2Built": 0.677,
+      "reserved": 2.378,
+      "dustTaken": 2.234,
+      "dustUsed": 2.107,
+      "steals": 1.141,
+      "agains": 0.439,
+      "takes": 11.607,
+      "avgTakeSize": 2.443
+    },
+    "decidedGames": 2000
+  },
+  "elapsedSec": 112,
+  "createdAt": "2026-12-04T00:44:27.222Z",
+  "insights": [
+    "학습된 AI가 기본 AI를 확실히 이긴다: 승률 81.0% (95% 신뢰구간 79.2%–82.7%, 2000판).",
+    "이기는 쪽으로 진화한 AI는 특정 색에 집착하기보다 전반적인 자원 확보에 비중을 둔다. (takeEffW: 4 → 1.072)",
+    "이기는 쪽으로 진화한 AI는 '한 번 더' 연속 차례 설계도를 적극적으로 챙긴다. (againW: 4.4 → 7.185)",
+    "이기는 쪽으로 진화한 AI는 초반 영구 할인 엔진을 탄탄히 쌓는 수를 선호한다. (bonusW: 2.6 → 4.78)",
+    "이긴 쪽은 진 쪽보다 한 번 더 발동이 평균 0.8번 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 3단계 설계도 건설이 평균 0.7장 많았다 (승패가 갈린 2000판 기준, 상관관계).",
+    "이긴 쪽은 진 쪽보다 모은 별이 평균 4.6개 많았다 (승패가 갈린 2000판 기준, 상관관계)."
+  ]
+}

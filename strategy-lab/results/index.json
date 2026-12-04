@@ -158,5 +158,17 @@
       "games": 800,
       "createdAt": "2026-12-03T18:45:47.915Z"
     }
+  },
+  "star": {
+    "base": {
+      "winRate": 0.81,
+      "ci95": [
+        0.7922,
+        0.8266
+      ],
+      "verdict": "improved",
+      "games": 2000,
+      "createdAt": "2026-12-04T00:44:27.222Z"
+    }
   }
 }

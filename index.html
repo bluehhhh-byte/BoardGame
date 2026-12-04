@@ -63,6 +63,10 @@
     .stage-isle.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
     .stage-isle.has-photo .card-stage-kicker, .stage-isle.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
     .kicker-isle { background: rgba(60,190,200,.22); border: 1px solid rgba(130,225,235,.6); color: #d6fbff; }
+    .stage-star { background: radial-gradient(80% 70% at 50% 35%, rgba(190,150,255,.28) 0%, rgba(190,150,255,0) 70%), linear-gradient(180deg, #2a1f55 0%, #0d0a22 100%); border-bottom: 1px solid rgba(200,170,255,.45); }
+    .stage-star.has-photo::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,0) 72%, rgba(0,0,0,.4) 100%); }
+    .stage-star.has-photo .card-stage-kicker, .stage-star.has-photo .card-stage-specs { background: rgba(0,0,0,.7); z-index: 3; }
+    .kicker-star { background: rgba(190,150,255,.22); border: 1px solid rgba(210,185,255,.6); color: #efe6ff; }
     .kicker-rose-king { background: rgba(179,32,46,.22); border: 1px solid rgba(240,120,130,.6); color: #ffd6da; }
     .kicker-triad {
       background: rgba(229, 192, 123, 0.16);
@@ -89,7 +93,7 @@
     </div>
     <div class="header-status-strip">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>14개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
+      <span>15개 타이틀 완비 · 웹 보드게임 스위트 올스타즈</span>
       <a href="https://github.com/bluehhhh-byte/BoardGame" class="github-link" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
@@ -1099,6 +1103,48 @@
           </div>
         </div>
       </article>
+      <!-- #15 별빛 공방 카드 -->
+      <article class="shelf-card" id="card-star">
+        <div class="card-art-stage stage-star">
+          <span class="card-stage-kicker kicker-star">#15 STARFORGE</span>
+          <span class="card-stage-specs">2인 · 20분</span>
+          <img class="stage-photo" src="assets/star/hub-card.webp" alt="별빛이 쏟아지는 산속 공방의 작업대 위에 여러 빛깔 결정과 설계도가 놓인 별빛 공방 대표 그림" loading="lazy" decoding="async" onload="this.closest('.card-art-stage').classList.add('has-photo')" onerror="this.remove()">
+        </div>
+
+        <div class="card-content">
+          <div class="card-header-row">
+            <h3 class="card-game-title">별빛 공방</h3>
+            <span class="card-en-title">Starforge</span>
+          </div>
+          <div class="card-specs-row">
+            <span>👥 2인 (vs AI)</span>
+            <span>⏱️ 20분</span>
+            <span>⚖️ 중급 (★★☆)</span>
+          </div>
+          <p class="card-short-desc">
+            4×4 <strong>광맥</strong>에서 한 줄로 결정을 캐면 위 결정이 떨어져 채워져요. 결정으로 <strong>설계도</strong>를 지어 영구 할인을 쌓고, <strong>별 15개</strong> 또는 <strong>왕관 5개</strong>를 먼저 모으면 승리!
+          </p>
+          <div class="card-chips-row">
+            <span class="chip">#엔진빌딩</span>
+            <span class="chip">#자원수집</span>
+            <span class="chip">#독자게임</span>
+            <span class="chip">#2인전용</span>
+          </div>
+
+          <div class="card-control-bar">
+            <a href="star/" class="btn-primary-play">
+              <span>게임 시작</span>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4l10 6-10 6V4z"/></svg>
+            </a>
+            <a href="star/?tutorial=1" class="btn-secondary-tut" title="1분 튜토리얼로 배우기">
+              <span>🎓 튜토리얼</span>
+            </a>
+            <button type="button" class="btn-secondary-rules" data-game="star" title="15초 핵심 룰 보기">
+              <span>📖 15초 룰북</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
     <!-- 차기작 로드맵 & 얼리 프로토타입 셸프 -->
@@ -1206,11 +1252,13 @@
         <span>·</span>
         <a href="isle/">#14 군도 쟁탈</a>
         <span>·</span>
+        <a href="star/">#15 별빛 공방</a>
+        <span>·</span>
         <a href="https://github.com/bluehhhh-byte/BoardGame" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
       </div>
     </div>
   </footer>
 
-  <script src="js/hub.js?v=20261204-i1"></script>
+  <script src="js/hub.js?v=20261204-s1"></script>
 </body>
 </html>
