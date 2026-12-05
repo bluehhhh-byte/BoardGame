@@ -90,7 +90,7 @@
 .hand[data-ink=black] .card{background:radial-gradient(120% 90% at 30% 20%,#f3ecde,#ddd2bd 70%,#c7b99c)!important}
 .card.bleed:before{content:'';position:absolute;right:4px;top:4px;width:14px;height:14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--ink-c);opacity:.85;box-shadow:0 0 4px var(--ink-c)}
 .card.bleed:after{content:'번짐';position:absolute;left:0;right:0;bottom:4px;font:600 8.5px var(--serif);color:var(--ink-c);opacity:.8}
-.card.bleed small{font-size:0!important}.card.bleed small:first-letter{font-size:11px}
+
 .card .badge{top:-8px!important;right:-5px!important;padding:3px 5px!important;border-radius:3px;background:#a8291f!important;color:#fff4e6!important;font:700 9px var(--serif)!important;transform:rotate(6deg);box-shadow:0 1px 3px #0008}
 .card.selected{transform:translateY(-7px)!important;border-color:var(--ink-c)!important;box-shadow:0 0 0 2px var(--ink-c),0 8px 16px #000a,inset 0 0 0 3px #f7edd9!important}
 .card:disabled{opacity:.38!important;filter:grayscale(.6)}
@@ -161,3 +161,10 @@ body{word-break:keep-all}
 @keyframes strokefade{to{opacity:0}}
 .bleed-toast{z-index:9!important}
 .cell.weak:before,.cell.weak:after{opacity:.75}
+/* 붓 위치를 정확히: 붓 그림은 칸 안에, 칸 테두리로 현재 위치 표시 */
+.cell.crown:after{inset:2%!important}
+.cell.crown{box-shadow:inset 0 0 0 2px #e0a24a;border-radius:3px}
+.board-wrap[data-turn=red] .cell.crown{box-shadow:inset 0 0 0 2px #c8372b,0 0 10px #c8372b88}
+.board-wrap[data-turn=black] .cell.crown{box-shadow:inset 0 0 0 2px #0d0a08,0 0 0 1px #d8ccb2}
+.cell.target{outline-width:3px!important}
+.card small{font-size:13px!important;letter-spacing:.12em}
