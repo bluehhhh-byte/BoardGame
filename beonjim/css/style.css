@@ -39,3 +39,4 @@
 .top-actions .sound-toggle{white-space:nowrap;font-size:11px;padding:6px 10px;min-height:34px}
 .topbar{grid-template-columns:auto 1fr auto!important;gap:6px}
 @media (max-width:400px){.wordmark small{display:none}.back-link{font-size:13px}}
+@media (max-width:520px){.coach{padding:10px 12px;margin:8px 0}.coach h3{font-size:16px;margin:2px 0}.coach p{font-size:13px;line-height:1.5}.coach-head .text-button{font-size:11px}.coach-actions{margin-top:6px}.coach-actions .primary-button{min-height:36px;padding:0 18px;font-size:14px}.coach-done{padding:6px 8px}}
