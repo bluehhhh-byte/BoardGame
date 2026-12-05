@@ -112,5 +112,24 @@ ok(aiWins >= 57, `AI 대 무작위 ${aiWins}/60`);
   ok(ms5 < 3000, '깊이 5 한 수 3초 미만');
 }
 
+// 5. 수행길 비급/비기: 각 변형 무작위 200판 불변식 + 복제 유지
+{
+  const { RunGame, MODS } = require('../beonjim/js/run.js');
+  let bad = 0;
+  for (const key of Object.keys(MODS)) for (let i = 0; i < 200; i++) {
+    const g = new RunGame({ seed: 30000 + i, mods: i % 2 ? [[key], []] : [[], [key]] }); const rng = mulberry(i + 11);
+    try {
+      while (!g.isOver) {
+        const ms = g.legalMoves(); g.play(ms[Math.floor(rng() * ms.length)]);
+        const c = g.clone(); if (!(c instanceof RunGame) || c.mods !== g.mods) { bad++; break; }
+        if (g.cardCount() !== 24 || g.heroes.some((h) => h < 0 || h > 6) || g.hands.some((h, p) => h.length > g.handMax(p))) { bad++; break; }
+      }
+    } catch (e) { bad++; }
+  }
+  ok(bad === 0, `수행길 변형 불변식 실패 ${bad}건`);
+  const g = new RunGame({ seed: 1, mods: [['spareBrush', 'wideSleeve', 'inkSeed'], []] });
+  ok(g.heroes[0] === 5 && g.hands[0].length === 6 && g.board.flat().filter((x) => x === 0).length === 4, '여분의 붓·넓은 소매·먹씨 시작 상태');
+}
+
 console.log(`\nBEONJIM EVAL: ${fail === 0 ? 'PASS' : 'FAIL'} (${pass}/${pass + fail})`);
 process.exit(fail ? 1 : 0);
