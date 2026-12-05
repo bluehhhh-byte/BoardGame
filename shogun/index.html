@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/tutorial.css">
   <link rel="stylesheet" href="../css/strategy-lab.css">
-  <link rel="stylesheet" href="css/style.css?v=20261205-sg11">
+  <link rel="stylesheet" href="css/style.css?v=20261205-sg12">
 </head>
 <body>
 <main class="app" id="app">
@@ -162,12 +162,12 @@
     <h2 id="rules-title">쇼군 규칙</h2>
     <ol>
       <li><b>목표</b>: 2년(봄·여름·가을 × 2) 뒤 점수가 가장 높은 다이묘가 승리. 1년이 끝날 때마다 결산해요. (AI끼리 관전은 5년·10년으로 길게 볼 수도 있어요.)</li>
-      <li><b>계획</b>: 계절마다 내 구니에 행동 카드를 한 장씩, 최대 5장 몰래 놓아요. <b>징세</b>(금 +2, 성이면 +3) · <b>징병</b>(병력 +2) · <b>진군 2장</b>(이웃으로 보내기, 남의 땅이면 전투) · <b>축성</b>(금 3으로 성).</li>
+      <li><b>계획</b>: 계절마다 내 구니에 행동 카드를 한 장씩, 최대 5장 몰래 놓아요. <b>징세</b>(금 +2, 성이면 +3) · <b>징병</b>(병력 +2) · <b>진군 2장</b>(이웃으로 보내기, 남의 땅이면 전투. <b>내 구니를 거치면 2칸까지</b>) · <b>축성</b>(금 3으로 성).</li>
       <li><b>군령 순서판</b>: 계절이 시작될 때 징세·징병·진군·축성의 순서를 뽑아 둬요. <b>앞 2장은 계획할 때부터 보이고</b>, 뒤 2장은 안개에 가려 있다가 공개 때 한 장씩 뒤집혀요(짙은 안개 땐 1장만 보임). 펼쳐지는 순서대로 모두가 실행해요. 같은 행동끼리는 칙령 번호 순.</li>
       <li><b>계절 사건</b>: 계절마다 사건 카드 1장이 뒤집혀요(풍년·흉년·장마·태풍·잇키·상인 행렬·역병·떠도는 무사·짙은 안개·목수 조합). 그 계절 모두에게 적용돼요.</li>
       <li><b>칙령 공매</b>: 모두 금을 몰래 걸고(건 금은 사라짐), 많이 건 가문부터 칙령을 골라요(동률은 지난 계절 차례가 앞선 쪽). 칙령 번호가 이번 계절 <b>차례</b>예요. ① 선봉령: 공격 +1 ② 상인 보호령: 징세 +1, 즉시 금 +1 ③ 모병령: 징병 +2 ④ 축성 지원령: 축성 금 −1. 5인이면 다섯째 칙령 <b>수비령</b>(방어 전투 +1), 6인이면 여섯째 <b>병량령</b>(즉시 금 +2)까지 더해져요. 3인은 4장 중 3장만 팔려요.</li>
       <li><b>안개 탑 전투</b>: 양쪽 큐브를 모두 탑에 넣고, 넣은 수만큼 아래로 쏟아져 나와요. 탑 속에 걸려 있던 예전 큐브가 섞여 나오기도 해요. 내 색이 더 많이 나오면 승리(성이 있으면 방어 +2). 이긴 쪽은 차이만큼 남아요.</li>
-      <li><b>진군</b>은 구니에 1명을 남기고 떠나요. 병력이 1뿐이면 진군 못 해요.</li>
+      <li><b>진군</b>은 구니에 1명을 남기고 떠나요. 병력이 1뿐이면 진군 못 해요. <b>연속 진군</b>: 내 구니 한 곳을 거쳐 2칸 떨어진 곳까지 카드 한 장으로 갈 수 있어요(거쳐 가는 구니의 병력은 그대로). 그 사이 거쳐 갈 구니를 잃으면 진군은 무산돼요.</li>
       <li><b>시작</b>: 3~6가문, 금 4. <b>역사 배치</b>는 가문마다 본거지 구니 3곳(병력 3 안팎, 4인은 시마즈가 병력 4·사쓰마 성)에서, <b>거점 고르기</b>는 제비뽑기 차례로 지그재그(1→끝→1) 돌며 구니를 3곳씩 직접 골라요. 첫 곳은 남의 구니와 붙지 않은 곳, 다음부터는 내 구니 옆. 수도 야마시로는 못 골라요.</li>
       <li><b>세력 저울·시세</b>: 공개 중 아래 막대가 경제(금+구니)·군사(병력)·문화(구니+성×2) 몫을 보여 줘요. 📈을 누르면 시세 그래프와 등락. 문화는 보여 주기용이에요.</li>
       <li><b>징발 불만·농민 봉기</b>: 징세한 구니엔 <b>불만 🔥</b>이 1 쌓여요. 불만이 있는 구니를 같은 해에 또 징세하면 <b>봉기군(1+불만)</b>과 안개 탑에서 싸워요. 지키면(내 큐브+성 ≥ 봉기군) 세금도 받지만, 지면 구니가 중립이 되고 성이 무너져요.</li>
@@ -182,16 +182,16 @@
   </div>
 </div>
 
-<script src="js/map-data.js?v=20261205-sg11"></script>
-<script src="js/engine.js?v=20261205-sg11"></script>
-<script src="js/ai.js?v=20261205-sg11"></script>
-<script src="js/audio-core.js?v=20261205-sg11"></script>
-<script src="js/audio.js?v=20261205-sg11"></script>
-<script src="../js/strategy-lab-ui.js?v=20261205-sg11"></script>
-<script src="js/bench.js?v=20261205-sg11"></script>
-<script src="js/ui.js?v=20261205-sg11"></script>
-<script src="../js/tutorial.js?v=20261205-sg11"></script>
-<script src="js/tutorial-shogun.js?v=20261205-sg11"></script>
+<script src="js/map-data.js?v=20261205-sg12"></script>
+<script src="js/engine.js?v=20261205-sg12"></script>
+<script src="js/ai.js?v=20261205-sg12"></script>
+<script src="js/audio-core.js?v=20261205-sg12"></script>
+<script src="js/audio.js?v=20261205-sg12"></script>
+<script src="../js/strategy-lab-ui.js?v=20261205-sg12"></script>
+<script src="js/bench.js?v=20261205-sg12"></script>
+<script src="js/ui.js?v=20261205-sg12"></script>
+<script src="../js/tutorial.js?v=20261205-sg12"></script>
+<script src="js/tutorial-shogun.js?v=20261205-sg12"></script>
 <script src="../js/rules-data.js?v=20261205b"></script>
 <script src="../js/rulebook.js?v=20261205" data-game="shogun"></script>
 </body>

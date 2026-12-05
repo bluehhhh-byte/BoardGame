@@ -27,14 +27,14 @@
   const START_CASTLES = [id('사쓰마')];
   // 역사 배치: 인원별 가문·본거지·시작 병력·성. 좌석 순서대로.
   const HISTORIC = {
-    // 3인: 서쪽이 넓은 모리는 병력 2, 빈 규슈(3)·시코쿠(2)에 낭인 수비 (AI 200판 좌석 37/34/30%)
-    3: { clans: [0, 1, 2], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미']], troops: [[3, 3, 3], [3, 3, 3], [2, 2, 2]], castles: [], garrison: { 0: 3, 1: 2 } },
+    // 3인: 서쪽이 넓은 모리는 병력 2·1·2, 빈 규슈(3)·시코쿠(2)에 낭인 수비 (연속 진군 뒤 AI 300판 좌석 35/33/31%)
+    3: { clans: [0, 1, 2], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미']], troops: [[3, 3, 3], [3, 3, 3], [2, 1, 2]], castles: [], garrison: { 0: 3, 1: 2 } },
     4: { clans: [0, 1, 2, 3], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: START_TROOPS, castles: ['사쓰마'] },
-    // 5인: 서쪽에 모리·시마즈 둘. 다케다 병력 4, 모리 2, 빈 시코쿠(3)·주고쿠(2)에 낭인 수비 (AI 200판 좌석 19/15/20/23/23%)
-    5: { clans: [0, 4, 1, 2, 3], home: [['오와리', '미노', '이세'], ['가이', '시나노', '고즈케'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: [[3, 3, 3], [4, 4, 4], [3, 3, 3], [2, 2, 2], [3, 3, 3]], castles: [], garrison: { 1: 3, 2: 2 } },
+    // 5인: 서쪽에 모리·시마즈 둘. 다케다 병력 4, 모리 2, 빈 시코쿠·주고쿠(3)에 낭인 수비 (연속 진군 뒤 AI 300판 좌석 16/20/19/25/20%)
+    5: { clans: [0, 4, 1, 2, 3], home: [['오와리', '미노', '이세'], ['가이', '시나노', '고즈케'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: [[3, 3, 3], [4, 4, 4], [3, 3, 3], [2, 2, 2], [3, 3, 3]], castles: [], garrison: { 1: 3, 2: 3 } },
     // 6인: 동쪽 넷(오다·다케다·우에스기·도쿠가와)이 붐벼 서쪽 모리가 크게 이기던 것을 맞춤. 다케다는 에치고까지, 우에스기는 호쿠리쿠 서쪽.
-    // 다케다·우에스기·도쿠가와 병력 4, 모리 2, 가이·에치고·스루가 성, 빈 시코쿠(3)·주고쿠(2) 낭인 수비 (AI 400판 좌석 12/20/15/21/14/18%)
-    6: { clans: [0, 4, 1, 2, 3, 5], home: [['미노', '오미', '이세'], ['가이', '시나노', '에치고'], ['엣추', '가가', '에치젠'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고'], ['미카와', '도토미', '스루가']], troops: [[3, 3, 3], [4, 4, 4], [4, 4, 4], [2, 2, 2], [3, 3, 3], [4, 4, 4]], castles: ['가이', '스루가', '에치고'], garrison: { 1: 3, 2: 2 } },
+    // 오다 4·3·4, 다케다·우에스기·도쿠가와 병력 4, 모리 2, 가이·에치고·스루가·엣추 성, 빈 시코쿠·주고쿠(3) 낭인 수비 (연속 진군 뒤 AI 400판 좌석 21/11/19/21/14/14%)
+    6: { clans: [0, 4, 1, 2, 3, 5], home: [['미노', '오미', '이세'], ['가이', '시나노', '에치고'], ['엣추', '가가', '에치젠'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고'], ['미카와', '도토미', '스루가']], troops: [[4, 3, 4], [4, 4, 4], [4, 4, 4], [2, 2, 2], [3, 3, 3], [4, 4, 4]], castles: ['가이', '스루가', '에치고', '엣추'], garrison: { 1: 3, 2: 3 } },
   };
   const DRAFT_PICKS = 3, DRAFT_TROOPS = [3, 3, 3];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
@@ -163,6 +163,16 @@
     visibleKinds() { if (!this.kindOrder) return KINDS.map(() => null); return this.kindOrder.map((k, i) => (i < this.openKinds || this.phase === 'over' ? k : null)); }
     marchLimit() { return this.event === 'rain' ? 1 : LIMIT.march; }
     canMarch(a, b) { return NB[a].includes(b) && !(this.event === 'typhoon' && isSea(a, b)); }
+    // 연속 진군: 진군 카드 한 장으로 내 구니 한 곳을 거쳐 2칸까지. a→via→b 둘 다 길이 있어야 하고 via는 p의 구니.
+    canMarchVia(p, a, via, b) { return via !== a && via !== b && a !== b && this.owner[via] === p && this.canMarch(a, via) && this.canMarch(via, b); }
+    // a에서 b로 거쳐 갈 수 있는 내 구니들(바로 이웃이면 빈 배열)
+    marchVias(p, a, b) { return NB[a].filter((v) => this.canMarchVia(p, a, v, b)); }
+    // a에서 진군으로 닿는 곳: 이웃 + 내 구니를 거친 2칸
+    marchTargets(p, a) {
+      const out = new Set(NB[a].filter((b) => this.canMarch(a, b)));
+      for (const v of NB[a]) if (this.owner[v] === p && this.canMarch(a, v)) for (const b of NB[v]) if (b !== a && this.canMarch(v, b)) out.add(b);
+      return [...out];
+    }
 
     _rand() { let a = (this._rngState = (this._rngState + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
     _shuffle(arr) { const a = arr.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(this._rand() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; }
@@ -195,7 +205,12 @@
         if (this.owner[o.prov] !== p) err.push('내 구니가 아님');
         if (!(o.kind in LIMIT)) { err.push('행동 종류'); continue; }
         if (++cnt[o.kind] > (o.kind === 'march' ? this.marchLimit() : LIMIT[o.kind])) err.push(o.kind + ' 개수 초과');
-        if (o.kind === 'march') {
+        if (o.kind === 'march' && o.via !== undefined) {
+          if (!Number.isInteger(o.via) || !NB[o.prov].includes(o.via) || !NB[o.via].includes(o.to) || o.via === o.to || o.prov === o.to) err.push('거쳐 갈 길이 아님');
+          else if (this.owner[o.via] !== p) err.push('거쳐 가는 구니는 내 구니여야 함');
+          else if (!this.canMarchVia(p, o.prov, o.via, o.to)) err.push('태풍: 바다 건너 진군 금지');
+          if (!Number.isInteger(o.n) || o.n < 1) err.push('병력 수');
+        } else if (o.kind === 'march') {
           if (!NB[o.prov].includes(o.to)) err.push('이웃이 아닌 목적지');
           else if (!this.canMarch(o.prov, o.to)) err.push('태풍: 바다 건너 진군 금지');
           if (!Number.isInteger(o.n) || o.n < 1) err.push('병력 수');
@@ -240,7 +255,7 @@
       if (this.phase !== 'plan' || move.type !== 'plan') throw new Error('Illegal move');
       const orders = move.orders;
       if (this.planErrors(this.current, orders).length) throw new Error('Illegal move');
-      this.plans[this.current] = orders.map((o) => (o.kind === 'march' ? { prov: o.prov, kind: o.kind, to: o.to, n: o.n } : { prov: o.prov, kind: o.kind }));
+      this.plans[this.current] = orders.map((o) => (o.kind === 'march' ? { prov: o.prov, kind: o.kind, to: o.to, n: o.n, ...(o.via !== undefined ? { via: o.via } : {}) } : { prov: o.prov, kind: o.kind }));
       const p = this.current;
       this.current++;
       if (this.current < this.n) return [{ type: 'planned', player: p }];
@@ -287,10 +302,13 @@
         if (!n) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
         this.reserve[p] -= n; this.troops[o.prov] += n; ev.push({ type: 'recruit', player: p, prov: o.prov, n });
       } else if (o.kind === 'march') {
-        if (this.owner[o.prov] !== p || this.troops[o.prov] < 2 || !this.canMarch(o.prov, o.to)) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'march' }); return; }
+        const via = o.via;
+        // 거쳐 가는 구니를 그 사이 잃었으면 진군 무산
+        const pathOk = via === undefined ? this.canMarch(o.prov, o.to) : this.canMarchVia(p, o.prov, via, o.to);
+        if (this.owner[o.prov] !== p || this.troops[o.prov] < 2 || !pathOk) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'march', ...(via !== undefined ? { via } : {}) }); return; }
         const n = Math.min(o.n, this.troops[o.prov] - 1);
-        if (this.owner[o.to] === p) { this.troops[o.prov] -= n; this.troops[o.to] += n; ev.push({ type: 'move', player: p, from: o.prov, to: o.to, n }); }
-        else this._battle(p, o.prov, o.to, n, ev);
+        if (this.owner[o.to] === p) { this.troops[o.prov] -= n; this.troops[o.to] += n; ev.push({ type: 'move', player: p, from: o.prov, to: o.to, n, ...(via !== undefined ? { via } : {}) }); }
+        else { this._battle(p, o.prov, o.to, n, ev); if (via !== undefined) ev[ev.length - 1].via = via; }
       } else if (o.kind === 'build') {
         const cost = this.buildCost(p);
         if (this.owner[o.prov] !== p || this.castle[o.prov] || this.gold[p] < cost) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'build' }); return; }

@@ -19,7 +19,7 @@
     SEATS.forEach((p) => { st.setProperty('--c' + p, CLAN_COLOR[g.clans[p]]); st.setProperty('--f' + p, CLAN_FILL[g.clans[p]]); });
   }
   const KIND = { tax: '징세', recruit: '징병', march: '진군', build: '축성' };
-  const KDESC = { tax: '금 +2', recruit: '병력 +2', march: '이웃으로', build: '금3 → 성' };
+  const KDESC = { tax: '금 +2', recruit: '병력 +2', march: '2칸까지', build: '금3 → 성' };
   const HAND = ['tax', 'recruit', 'march', 'march', 'build'];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
   const SEASON = ['봄', '여름', '가을'];
@@ -210,11 +210,18 @@
     return `<span class="stack c${c}">${'<i class="cube"></i>'.repeat(k)}<span class="n">${n}</span></span>`;
   }
 
+  // 진군 화살표: 거쳐 가는 구니가 있으면 꺾인 선(연속 진군)
+  function arrowSVG(a, via, b, cls, tip) {
+    const A = E.PROV[a], B = E.PROV[b];
+    if (via === undefined || via === null) return `<line class="${cls}" x1="${A.x}" y1="${A.y}" x2="${A.x + (B.x - A.x) * tip}" y2="${A.y + (B.y - A.y) * tip}"/>`;
+    const V = E.PROV[via];
+    return `<polyline class="${cls}" fill="none" points="${A.x},${A.y} ${V.x},${V.y} ${V.x + (B.x - V.x) * tip},${V.y + (B.y - V.y) * tip}"/>`;
+  }
   function render() {
     if (!game) return;
     const s = S();
     const plans = shown || SEATS.map((p) => (p === ME ? draft : []));
-    const tgt = march && march.to === null ? new Set(E.NB[march.from].filter((j) => game.canMarch(march.from, j)))
+    const tgt = march && march.to === null ? new Set(game.marchTargets(ME, march.from))
       : (homeResolve && game.phase === 'home' ? new Set(game.homeOptions(ME)) : null);
     // 구니 칠하기
     board.querySelectorAll('.prov').forEach((el) => {
@@ -227,10 +234,9 @@
     let ar = '';
     plans.forEach((pl, p) => (pl || []).forEach((o) => {
       if (o.kind !== 'march') return;
-      const A = E.PROV[o.prov], B = E.PROV[o.to];
-      ar += `<line class="arrow c${p}" x1="${A.x}" y1="${A.y}" x2="${A.x + (B.x - A.x) * 0.8}" y2="${A.y + (B.y - A.y) * 0.8}"/>`;
+      ar += arrowSVG(o.prov, o.via, o.to, `arrow c${p}`, 0.8);
     }));
-    if (march && march.to !== null) { const A = E.PROV[march.from], B = E.PROV[march.to]; ar += `<line class="arrow c0 pending" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`; }
+    if (march && march.to !== null) ar += arrowSVG(march.from, march.via, march.to, 'arrow c0 pending', 1);
     $('arrows').innerHTML = ar;
     // 표식
     marks.querySelectorAll('.mk').forEach((m) => {
@@ -273,7 +279,7 @@
       let used, blocked = false; if (k === 'march') { blocked = mSeen >= game.marchLimit(); used = blocked || countKind('march') > mSeen; mSeen++; } else used = countKind(k) >= 1;
       const on = selCard === k || (march && k === 'march') || (sel !== null && orderAt(sel) && orderAt(sel).kind === k);
       const pick = can && sel !== null && !march && !used;
-      const desc = k === 'tax' ? `금 +${game.taxGain(ME, -1)}` : k === 'recruit' ? `병력 +${game.recruitSize(ME)}` : k === 'build' ? `금${game.buildCost(ME)} → 성` : blocked ? '장마로 못 씀' : '이웃으로';
+      const desc = k === 'tax' ? `금 +${game.taxGain(ME, -1)}` : k === 'recruit' ? `병력 +${game.recruitSize(ME)}` : k === 'build' ? `금${game.buildCost(ME)} → 성` : blocked ? '장마로 못 씀' : '2칸까지';
       return `<button type="button" class="hc${used ? ' used' : ''}${blocked ? ' blocked' : ''}${on ? ' sel' : ''}${pick ? ' pick' : ''}" data-k="${k}" data-n="${n}" style="background-image:url('assets/card-${k}.webp')" aria-label="${KIND[k]} 카드">` +
         `<small>${desc}</small><span>${KIND[k]}</span></button>`;
     }).join('');
@@ -285,7 +291,7 @@
     const mp = $('march-panel');
     mp.hidden = !(march && march.to !== null);
     if (!mp.hidden) {
-      $('march-label').textContent = `${PN(march.from)}→${PN(march.to)}`;
+      $('march-label').textContent = `${PN(march.from)}${march.via !== undefined ? '⇢' : '→'}${PN(march.to)}`; // 거쳐 가는 길은 상태 줄에
       $('march-n').textContent = march.n; $('march-minus').disabled = march.n <= 1; $('march-plus').disabled = march.n >= maxSend(march.from);
       // 승률 계산기: 지금 탑 상태 기준 정확한 확률(행동 순서상 상대 징병·축성이 먼저 나오면 달라질 수 있음)
       const od = $('march-odds');
@@ -315,8 +321,8 @@
     if (game.phase === 'bid' || game.phase === 'pick') return '<b>칙령 공매</b> 중';
     if (spectate) return busy ? '다이묘들이 계획하는 중…' : '관전 중';
     if (busy) return '다이묘들이 몰래 계획하는 중…';
-    if (march && march.to === null) return `<b>${PN(march.from)}</b>에서 진군 · 빛나는 <b>이웃 구니</b>를 누르세요`;
-    if (march) return `<b>${PN(march.from)} → ${PN(march.to)}</b> · 보낼 병력을 정하고 <b>진군 명령</b>`;
+    if (march && march.to === null) return `<b>${PN(march.from)}</b>에서 진군 · 빛나는 구니를 누르세요 <small>(내 구니를 거치면 2칸까지)</small>`;
+    if (march) return `<b>${PN(march.from)} → ${march.via !== undefined ? `${PN(march.via)} → ` : ''}${PN(march.to)}</b> · 보낼 병력을 정하고 <b>진군 명령</b>`;
     if (selCard) return `<b>${KIND[selCard]}</b> 카드 · 놓을 <b>내 구니</b>를 누르세요`;
     if (sel !== null) { const o = orderAt(sel); return `<b>${PN(sel)}</b>(병력 ${game.troops[sel]}) · 아래 <b>행동 카드</b>를 누르세요${o ? ` · 같은 카드 = 거두기` : ''}`; }
     return `<b>계획</b> · 내 구니(<b style="color:color-mix(in srgb,var(--c0) 60%,#fff)">${CL[ME]} 색</b>)를 누르고 카드를 놓아요 <b>${draft.length}/5</b>${draft.length ? ' · 다 놓았으면 <b>계획 확정</b>' : ''}${game.round % 3 === 0 ? ` · ❄️ 겨울 군량 <b>금 ${game.upkeep(ME)}</b>` : ''}`;
@@ -358,8 +364,12 @@
     }
     if (!planning()) return;
     if (march && march.to === null) {
-      if (E.NB[march.from].includes(i) && game.canMarch(march.from, i)) {
+      if (game.marchTargets(ME, march.from).includes(i)) {
         const prev = orderAt(march.from);
+        // 바로 이웃이면 그대로, 아니면 거쳐 갈 내 구니(병력 많은 곳 먼저 — 거쳐 가는 동안 잃을 위험이 적다)
+        const direct = E.NB[march.from].includes(i) && game.canMarch(march.from, i);
+        const vias = direct ? [] : game.marchVias(ME, march.from, i).sort((a, b) => game.troops[b] - game.troops[a]);
+        march.via = direct ? undefined : vias[0];
         march.to = i; march.n = prev && prev.kind === 'march' && prev.to === i ? prev.n : Math.max(1, game.troops[march.from] - 1);
         sfx('pick'); render(); return;
       }
@@ -380,7 +390,7 @@
   $('march-plus').addEventListener('click', () => { if (march && march.n < maxSend(march.from)) { march.n++; render(); } });
   $('march-ok').addEventListener('click', () => {
     if (!planning() || !march || march.to === null) return;
-    draft = draft.filter((o) => o.prov !== march.from).concat([{ prov: march.from, kind: 'march', to: march.to, n: march.n }]);
+    draft = draft.filter((o) => o.prov !== march.from).concat([{ prov: march.from, kind: 'march', to: march.to, n: march.n, ...(march.via !== undefined ? { via: march.via } : {}) }]);
     march = null; sfx('order'); render();
   });
   $('march-cancel').addEventListener('click', () => { march = null; render(); });
@@ -479,15 +489,20 @@
   }
   const scr = (i) => { const r = mapEl.getBoundingClientRect(), b = board.viewBox.baseVal; return [(E.PROV[i].x - b.x) * (r.width / b.width), (E.PROV[i].y - b.y) * (r.height / b.height)]; };
   function flashProv(i) { const el = board.querySelector(`.prov[data-i="${i}"]`); if (el) { el.classList.remove('flash'); void el.getBoundingClientRect(); el.classList.add('flash'); } }
-  async function marchAnim(p, from, to, n) {
-    const [x0, y0] = scr(from), [x1, y1] = scr(to), dur = reduced ? 50 : 1900 / speed;
+  async function marchAnim(p, from, to, n, via) {
+    // 연속 진군: 거쳐 가는 구니까지 한 번, 거기서 목적지까지 한 번(합쳐 한 번 진군과 비슷한 시간)
+    if (via !== undefined && via !== null) { await marchLeg(p, from, via, n, 1100); fx(via, '거쳐 감', ''); await marchLeg(p, via, to, n, 1100); await wait(250); return; }
+    await marchLeg(p, from, to, n, 1900); await wait(350);
+  }
+  async function marchLeg(p, from, to, n, ms) {
+    const [x0, y0] = scr(from), [x1, y1] = scr(to), dur = reduced ? 50 : ms / speed;
     const t = document.createElement('div'); t.className = `trail c${p}`;
     t.style.left = x0 + 'px'; t.style.top = y0 + 'px'; t.style.width = Math.hypot(x1 - x0, y1 - y0) + 'px'; t.style.transform = `rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
     mapEl.appendChild(t); setTimeout(() => t.remove(), 3200 / speed);
     const a = document.createElement('div'); a.className = `army c${p}`; a.innerHTML = `<i class="flag"></i><i class="flag"></i><b>${n}</b>`;
     a.style.left = x0 + 'px'; a.style.top = y0 + 'px'; a.style.transitionDuration = dur + 'ms';
     mapEl.appendChild(a); void a.offsetWidth; a.style.left = x1 + 'px'; a.style.top = y1 + 'px';
-    await wait(1900); await wait(350); a.remove();
+    await wait(ms); a.remove();
   }
   function clashAt(i) {
     const [x, y] = scr(i), d = document.createElement('div'); d.className = 'clash'; d.style.left = x + 'px'; d.style.top = y + 'px';
@@ -708,15 +723,16 @@
       sayLine(p, `${nm} · 축성`, `${PN(g.prov)}에 성을 쌓아라! <b>금 −${g.cost || E.BUILD_COST}</b>`); feedEv(p, '🏯', '축성'); tick(); await wait(900); return;
     }
     if (g.type === 'cancel') {
-      const why = g.kind === 'build' ? '금이 모자라거나 이미 성' : g.kind === 'march' ? '구니를 잃었거나 병력 1' : g.kind === 'recruit' ? '남은 병력 없음' : '구니를 잃음';
+      const why = g.kind === 'build' ? '금이 모자라거나 이미 성' : g.kind === 'march' ? (g.via !== undefined && s.owner[g.via] !== p ? `거쳐 갈 ${J(PN(g.via), '을/를')} 잃음` : '구니를 잃었거나 병력 1') : g.kind === 'recruit' ? '남은 병력 없음' : '구니를 잃음';
       lastProv = [g.prov]; render(); fx(g.prov, '✕ 무산', 'cancel big');
       sayLine(p, `${nm} · ${KIND[g.kind]} 무산`, `${PN(g.prov)}… ${why}`); feedEv(p, '✕', `${KIND[g.kind]} 무산`); await wait(800); return;
     }
     if (g.type === 'move') {
-      await follow(fitTo([g.from, g.to], 130, 20), 350, [g.from, g.to]);
-      sayLine(p, `${nm} · 진군`, `${PN(g.from)}의 군세 <b>${g.n}</b>, ${J(PN(g.to), '으로/로')} 이동!`); sfx('march');
-      s.troops[g.from] -= g.n; lastProv = [g.from, g.to]; render();
-      await marchAnim(p, g.from, g.to, g.n);
+      const path = g.via !== undefined ? [g.from, g.via, g.to] : [g.from, g.to];
+      await follow(fitTo(path, 130, 20), 350, path);
+      sayLine(p, `${nm} · 진군`, `${PN(g.from)}의 군세 <b>${g.n}</b>, ${g.via !== undefined ? `${J(PN(g.via), '을/를')} 거쳐 ` : ''}${J(PN(g.to), '으로/로')} 이동!`); sfx('march');
+      s.troops[g.from] -= g.n; lastProv = path; render();
+      await marchAnim(p, g.from, g.to, g.n, g.via);
       s.troops[g.to] += g.n; render(); flashProv(g.to); feedEv(p, '⚑', '이동'); tick(); await wait(300); return;
     }
     if (g.type === 'uprising') { await showUprising(g); tick(); return; }
@@ -765,10 +781,11 @@
   async function showBattle(e) {
     const my = token, s = view;
     const dc = e.defender === null ? E.GRAY : e.defender, dn = e.defender === null ? '낭인' : CL[e.defender];
-    await follow(fitTo([e.from, e.to], 130, 20), 350, [e.from, e.to]);
-    s.troops[e.from] -= e.n; lastProv = [e.from, e.to]; render(); sfx('march');
-    sayLine(e.player, `${CL[e.player]} · 공격`, `${J(PN(e.to), '을/를')} 쳐라! <b>${e.n}</b> 대 ${dn} <b>${e.m}</b>${e.drawn.bonus ? ' (성 +2)' : ''}`);
-    await marchAnim(e.player, e.from, e.to, e.n); if (my !== token) return;
+    const path = e.via !== undefined ? [e.from, e.via, e.to] : [e.from, e.to];
+    await follow(fitTo(path, 130, 20), 350, path);
+    s.troops[e.from] -= e.n; lastProv = path; render(); sfx('march');
+    sayLine(e.player, `${CL[e.player]} · ${e.via !== undefined ? '강행군 공격' : '공격'}`, `${e.via !== undefined ? `${J(PN(e.via), '을/를')} 거쳐 ` : ''}${J(PN(e.to), '을/를')} 쳐라! <b>${e.n}</b> 대 ${dn} <b>${e.m}</b>${e.drawn.bonus ? ' (성 +2)' : ''}`);
+    await marchAnim(e.player, e.from, e.to, e.n, e.via); if (my !== token) return;
     clashAt(e.to); sfx('battle'); await wait(500); if (my !== token) return;
     const cube = (c) => `<i class="cube c${c === 'x' ? E.GRAY : c}"></i>`;
     $('tw-title').innerHTML = `${PN(e.to)} 전투`;

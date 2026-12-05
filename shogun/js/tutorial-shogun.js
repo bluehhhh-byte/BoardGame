@@ -131,7 +131,7 @@
     },
     {
       target: focus([P.mino], P.omi), mode: 'wait', title: '③ 진군 카드',
-      text: '<p><strong>진군</strong>은 이웃 구니로 병력을 보내요. 남의 땅이나 중립이면 <strong>전투</strong>! 떠날 땐 1명을 남겨요.</p>' +
+      text: '<p><strong>진군</strong>은 이웃 구니로 병력을 보내요. 남의 땅이나 중립이면 <strong>전투</strong>! 떠날 땐 1명을 남겨요. 내 구니를 하나 거치면 <strong>2칸</strong>까지도 갈 수 있어요.</p>' +
             '<p><strong>미노</strong> → <strong>진군</strong> → 빛나는 이웃 <strong>오미</strong>(왼쪽, 낭인 1) → 병력 <strong>2</strong> 그대로 <strong>진군 명령</strong>.</p>',
       hint: '미노 → 진군 → 오미 → 진군 명령',
       onEnter: () => setLock([card('march'), '#march-ok'], [P.mino, P.omi]),

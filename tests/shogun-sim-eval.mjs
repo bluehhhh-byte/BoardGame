@@ -426,7 +426,7 @@ function randomPlan(g, rng) {
   // 6인
   const g6 = new DaimyoGame({ seed: 6, players: 6, events: false });
   check('6인: 좌석 6·칙령 6장(병량령)·탑 회색은 좌석과 겹치지 않음', g6.n === 6 && g6.nEdicts === 6 && E.EDICTS[5].id === 'rice' && GRAY === 6 && g6.seats.every((p) => p !== GRAY));
-  check('6인 역사 배치: 여섯 가문 모두, 구니 18곳·성 3', g6.clans.slice().sort().join() === '0,1,2,3,4,5' && g6.owner.filter((o) => o !== null).length === 18 && g6.castle.filter(Boolean).length === 3);
+  check('6인 역사 배치: 여섯 가문 모두, 구니 18곳·성 4', g6.clans.slice().sort().join() === '0,1,2,3,4,5' && g6.owner.filter((o) => o !== null).length === 18 && g6.castle.filter(Boolean).length === 4);
   const pk = new DaimyoGame({ seed: 6, players: 6, events: false }); for (let p = 0; p < 6; p++) pk.play({ type: 'bid', gold: 0 });
   const k5 = 5; let got = null; while (pk.phase === 'pick') { const q = pk.current, mv = pk.freeEdicts().includes(k5) && got === null ? k5 : pk.freeEdicts()[0]; const before = pk.gold[q]; pk.play({ type: 'edict', edict: mv }); if (mv === k5) got = pk.gold[q] - before; }
   check('병량령: 즉시 금 +2', got === 2);
@@ -441,6 +441,29 @@ function randomPlan(g, rng) {
   const L2 = new DaimyoGame({ seed: 8, years: 10, events: false }); L2.tiebreak = [0, 1, 2, 3];
   let scorings = 0; toPlan(L2); for (let r = 0; r < 30; r++) { const e = runRound(L2, []); scorings += e.filter((x) => x.type === 'score').length; if (r < 29 && L2.isOver) break; }
   check('10년 판: 결산 10번 뒤 끝남', scorings === 10 && L2.isOver && L2.round === 30, `${scorings} ${L2.round}`);
+}
+
+// 21. 연속 진군: 진군 카드 한 장으로 내 구니를 거쳐 2칸
+{
+  const g = fresh(); // 오다: 오와리·미노·미카와. 오와리 → 미노 → 오미(중립)
+  check('연속 진군 목적지: 오와리에서 미노를 거쳐 오미·에치젠까지', g.marchTargets(0, OWARI).includes(OMI) && g.marchTargets(0, OWARI).includes(id('에치젠')) && g.marchVias(0, OWARI, OMI).includes(MINO));
+  check('연속 진군 합법·거쳐 가는 곳은 내 구니만', g.planErrors(0, [{ prov: OWARI, kind: 'march', to: OMI, via: MINO, n: 2 }]).length === 0 &&
+    g.planErrors(0, [{ prov: OWARI, kind: 'march', to: id('야마토'), via: ISE, n: 2 }]).length > 0 &&
+    g.planErrors(0, [{ prov: OWARI, kind: 'march', to: id('가가'), via: MINO, n: 2 }]).length > 0);
+  rig(g, [[0, 0, GRAY]]); fixOrder(g, ['march', 'tax', 'recruit', 'build']);
+  const ev = runRound(g, [[{ prov: OWARI, kind: 'march', to: OMI, via: MINO, n: 2 }]]);
+  const b = ev.find((e) => e.type === 'battle');
+  check('연속 진군 전투: 오와리 2명이 미노를 지나 오미를 침(미노 병력은 그대로)', b && b.from === OWARI && b.to === OMI && b.via === MINO && b.n === 2 && g.troops[MINO] === 3 && g.troops[OWARI] === 1);
+  const h = fresh(); fixOrder(h, ['march', 'tax', 'recruit', 'build']);
+  const ev2 = runRound(h, [[{ prov: OWARI, kind: 'march', to: OMI, via: MINO, n: 2 }], [{ prov: id('엣추'), kind: 'march', to: MINO, n: 2 }]], [1, 0, 2, 3]);
+  // 우에스기가 먼저 미노를 치면(이기든 지든) 순서를 보고, 미노를 잃었으면 오다의 연속 진군은 무산
+  const lost = h.owner[MINO] !== 0;
+  check('거쳐 가는 구니를 먼저 잃으면 진군 무산', !lost || ev2.some((e) => e.type === 'cancel' && e.player === 0 && e.via === MINO), `미노 주인 ${h.owner[MINO]}`);
+  const k = fresh(); fixOrder(k, ['march', 'tax', 'recruit', 'build']);
+  const ev3 = runRound(k, [[{ prov: OWARI, kind: 'march', to: id('시나노'), via: MIKAWA, n: 1 }]]);
+  check('연속 진군 이동/공격 이벤트에 via', ev3.some((e) => (e.type === 'battle' || e.type === 'move') && e.via === MIKAWA));
+  const t = fresh(); t.event = 'typhoon';
+  check('태풍: 거치는 길에 바다가 있으면 불가', (() => { const a = id('나가토'), m = id('지쿠젠'); t.owner[a] = 2; t.owner[m] = 2; return !t.marchTargets(2, id('이와미')).includes(id('히젠')); })());
 }
 
 let bad = 0;

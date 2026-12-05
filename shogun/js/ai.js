@@ -680,7 +680,7 @@
       const direct = Math.max(0, troops[e] - 1);
       enemyDirectAtk[e] = direct;
       let maxSup = 0;
-      if (marchLim >= 2) {
+      {
         const nbs = marchNB[e];
         for (let j = 0; j < nbs.length; j++) {
           const f = nbs[j];
@@ -690,7 +690,8 @@
           }
         }
       }
-      enemyChainAtk[e] = direct + Math.floor(maxSup * 0.5);
+      // 2연계(카드 2장) 또는 연속 진군(카드 1장으로 e를 거쳐 옴) 중 큰 쪽
+      enemyChainAtk[e] = Math.max(direct + Math.floor(maxSup * 0.5), maxSup);
     }
 
     const ctx = {
@@ -871,9 +872,22 @@
       const nbs = marchNB[u];
       const uThreat = baseThreat[u];
       const uPreempt = preEmptThreat[u];
+      // 연속 진군: 내 구니 x를 거쳐 2칸(이웃이 아닌 곳만). vias[j] = 거쳐 갈 구니(바로 이웃이면 -1)
+      const tg = nbs.slice(), vias = nbs.map(() => -1);
+      for (let a = 0; a < nbs.length; a++) {
+        const x = nbs[a];
+        if (owner[x] !== me) continue;
+        const nx = marchNB[x];
+        for (let b = 0; b < nx.length; b++) {
+          const w = nx[b];
+          if (w === u || tg.indexOf(w) >= 0) continue;
+          tg.push(w); vias.push(x);
+        }
+      }
 
-      for (let j = 0; j < nbs.length; j++) {
-        const v = nbs[j];
+      for (let j = 0; j < tg.length; j++) {
+        const v = tg[j], via = vias[j];
+        const vx = via >= 0 ? { via } : null;
         const ov = owner[v];
         if (ov !== me) {
           const dc = ov === null ? GRAY : ov;
@@ -919,7 +933,7 @@
               - (1 - ev.winProb) * (ov === null ? (0.28 + 0.08 * n) : (0.45 + 0.12 * n))
               - leavePen + provTie[v] + provTie[u] * 0.5;
             singleAttacks.push({
-              order: { prov: u, kind: 'march', to: v, n },
+              order: vx ? { prov: u, kind: 'march', to: v, n, ...vx } : { prov: u, kind: 'march', to: v, n },
               quick,
               winProb: ev.winProb,
             });
@@ -942,7 +956,7 @@
               - (tu - n === 1 && adjEnemies[u].length > 0 ? 1.3 : 0)
               + provTie[v];
             singleMoves.push({
-              order: { prov: u, kind: 'march', to: v, n },
+              order: vx ? { prov: u, kind: 'march', to: v, n, ...vx } : { prov: u, kind: 'march', to: v, n },
               quick,
             });
           }
@@ -2747,7 +2761,7 @@
     return {
       type: 'plan',
       orders: orders.map((o) => (o.kind === 'march'
-        ? { prov: o.prov, kind: 'march', to: o.to, n: o.n }
+        ? (o.via !== undefined ? { prov: o.prov, kind: 'march', to: o.to, n: o.n, via: o.via } : { prov: o.prov, kind: 'march', to: o.to, n: o.n })
         : { prov: o.prov, kind: o.kind })),
     };
   }
