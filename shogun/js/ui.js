@@ -865,14 +865,75 @@
   }
 
   function showEnd() {
-    const w = game.winners;
-    $('end-mon').innerHTML = w.map((p) => `<img src="assets/mon-${FACE[p]}.webp" alt="${CL[p]} 가문 문장">`).join('');
-    $('end-title').textContent = spectate ? `${w.map((p) => CL[p]).join('·')}의 천하` : w.includes(ME) ? (w.length > 1 ? '⚑ 공동 천하!' : `⚑ 천하통일 — ${CL[ME]}!`) : `${w.map((p) => CL[p]).join('·')}의 승리`;
+    const w = game.winners, st = game.stats || {}, n = SEATS.length;
     const rank = SEATS.slice().sort((a, b) => game.scores[b] - game.scores[a] || a - b);
-    $('end-score').innerHTML = rank.map((p) => `<p class="${p === ME && !spectate ? 'me' : ''}">${w.includes(p) ? '⚑ ' : ''}${CL[p]}: <b>${game.scores[p]}점</b> · 구니 ${game.provCount(p)} · 성 ${game.castle.filter((c, i) => c && game.owner[i] === p).length}</p>`).join('');
+    const top = Math.max(1, ...SEATS.map((p) => game.scores[p]));
+    const castles = (p) => game.castle.filter((c, i) => c && game.owner[i] === p).length;
+    const v = (k, p) => (st[k] ? st[k][p] : 0);
+    $('end-mon').innerHTML = w.map((p) => `<span class="end-hero c${p}"><img class="pt" src="assets/${FACE[p]}.webp" alt="${CL[p]}"><img class="mn" src="assets/mon-${FACE[p]}.webp" alt=""></span>`).join('');
+    $('end-kicker').textContent = `${game.years}년 · ${n}가문 천하 쟁탈 끝`;
+    $('end-title').textContent = spectate ? `${w.map((p) => CL[p]).join('·')}의 천하` : w.includes(ME) ? (w.length > 1 ? '⚑ 공동 천하!' : `⚑ 천하통일 — ${CL[ME]}!`) : `${w.map((p) => CL[p]).join('·')}의 승리`;
+    const second = rank.find((p) => !w.includes(p));
+    const gap = second === undefined ? 0 : game.scores[w[0]] - game.scores[second];
+    let sub = w.length > 1 ? `${w.length}가문이 ${game.scores[w[0]]}점으로 나란히 섰어요` : second === undefined ? '' : gap <= 2 ? `${CL[second]}에 ${gap}점 차, 아슬아슬한 승부` : gap >= 10 ? `${CL[second]}보다 ${gap}점 앞선 압승` : `${CL[second]}보다 ${gap}점 앞섰어요`;
+    if (!spectate && !w.includes(ME)) sub += ` · ${CL[ME]}는 ${rank.indexOf(ME) + 1}위`;
+    $('end-sub').textContent = sub;
+    $('end-score').innerHTML = rank.map((p, r) => `<div class="er c${p}${p === ME && !spectate ? ' me' : ''}${w.includes(p) ? ' win' : ''}" style="--d:${r * 0.12}s">` +
+      `<b class="rk">${w.includes(p) ? '⚑' : r + 1}</b><img src="assets/${FACE[p]}.webp" alt="">` +
+      `<div class="bd"><div class="hd"><span class="nm">${CL[p]}${p === ME && !spectate ? ' (나)' : ''}</span><b class="sc" data-v="${game.scores[p]}">0</b><small>점</small></div>` +
+      `<div class="bar"><i style="width:${(100 * game.scores[p] / top).toFixed(1)}%"></i></div>` +
+      `<div class="ft">구니 ${game.provCount(p)} · 성 ${castles(p)} · 전투 ${v('win', p)}승 ${v('loss', p)}패${v('kyoto', p) ? ` · 상경 ${v('kyoto', p)}` : ''}</div></div></div>`).join('');
+    $('end-chart').innerHTML = endChart(st.years || []);
+    $('end-awards').innerHTML = endAwards(st);
+    $('end-epic').innerHTML = endEpic(st.epic);
+    $('end-reopen').hidden = true;
     if (!practice) $('end-modal').hidden = false;
+    countUp();
     sfx(spectate ? 'win' : w.includes(ME) ? 'win' : 'defeat');
   }
+  function countUp() {
+    const els = [...document.querySelectorAll('#end-score .sc')], t0 = performance.now(), dur = 1100;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); els.forEach((el) => { el.textContent = Math.round(+el.dataset.v * e); }); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  // 해마다 점수 흐름(겨울 결산 기준)
+  function endChart(years) {
+    if (years.length < 2) return '';
+    const W = 320, H = 120, L = 22, R = 8, T = 8, B = 18, rows = [Array(SEATS.length).fill(0), ...years];
+    const max = Math.max(1, ...rows.flat()), x = (k) => L + (W - L - R) * k / (rows.length - 1), y = (v) => T + (H - T - B) * (1 - v / max);
+    const grid = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}"/><text x="${L - 4}" y="${y(max * f) + 3}" text-anchor="end">${Math.round(max * f)}</text>`).join('');
+    const step = Math.ceil((rows.length - 1) / 10);
+    const xl = rows.map((_, k) => (k && (k % step === 0 || k === rows.length - 1) ? `<text x="${x(k)}" y="${H - 4}" text-anchor="middle">${k}년</text>` : '')).join('');
+    const lines = SEATS.map((p) => `<polyline class="c${p}${game.winners.includes(p) ? ' win' : ''}" points="${rows.map((r, k) => `${x(k).toFixed(1)},${y(r[p]).toFixed(1)}`).join(' ')}"/>`).join('');
+    return `<h3>해마다 점수</h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="해마다 가문별 점수 흐름"><g class="gr">${grid}${xl}</g>${lines}</svg>`;
+  }
+  function endAwards(st) {
+    const A = [
+      ['⚔️', '백전백승', 'win', (v) => `전투 ${v}승`],
+      ['🗺️', '최대 판도', 'peak', (v) => `한때 구니 ${v}곳`],
+      ['⛩️', '교토의 주인', 'kyoto', (v) => `${v}계절 상경`],
+      ['🛡️', '철벽 수비', 'held', (v) => `침공 ${v}번 막음`],
+      ['🏯', '축성가', 'built', (v) => `성 ${v}채 쌓음`],
+      ['🪙', '거상', 'taxGold', (v) => `세금 ${v}금`],
+      ['🔥', '민심 진압', 'quell', (v) => `봉기 ${v}번 진압`],
+    ];
+    const out = [];
+    for (const [ic, name, k, fmt] of A) {
+      const arr = st[k]; if (!arr) continue;
+      const best = Math.max(...SEATS.map((p) => arr[p])); if (best <= 0) continue;
+      const who = SEATS.filter((p) => arr[p] === best); if (who.length > 2) continue;
+      out.push(`<div class="aw"><span class="ic">${ic}</span><b>${name}</b><span class="who">${who.map((p) => `<i class="c${p}">${CL[p]}</i>`).join(' · ')}</span><small>${fmt(best)}</small></div>`);
+      if (out.length >= 4) break;
+    }
+    return out.length ? `<h3>칭호</h3><div class="aws">${out.join('')}</div>` : '';
+  }
+  function endEpic(e) {
+    if (!e) return '';
+    const yr = yearOf(e.round), ss = SEASON[(e.round - 1) % 3];
+    return `<h3>최대의 격전</h3><p class="epic">${yr}년 ${ss}, <b class="c${e.player}">${CL[e.player]}</b> ${e.n}명이 <b class="c${e.defender}">${CL[e.defender]}</b> ${e.m}명이 지키던 <b>${PN(e.to)}</b>에 쳐들어가 ${e.win ? '빼앗았어요' : '물러났어요'}.</p>`;
+  }
+  $('end-map').addEventListener('click', () => { $('end-modal').hidden = true; $('end-reopen').hidden = false; });
+  $('end-reopen').addEventListener('click', () => { $('end-reopen').hidden = true; $('end-modal').hidden = false; });
 
   // ---------- 관전 ----------
   async function runSpectate() {
@@ -902,7 +963,7 @@
   function newGame(weights, watch) {
     reset();
     aiWeights = weights || null;
-    spectate = !!watch;
+    spectate = !!watch; $('end-reopen').hidden = true;
     game = new E.DaimyoGame({ seed: (Math.random() * 2 ** 32) >>> 0, ...setupOpts(), years: watch ? setupState.years : 2 });
     syncClans(game);
     $('start-modal').hidden = true; $('end-modal').hidden = true;
@@ -1022,7 +1083,7 @@
   const start = (watch) => { if (setup) setup.getWeights().then((w) => newGame(w, watch)); else newGame(null, watch); };
   $('start-btn').addEventListener('click', () => start(false));
   $('watch-btn').addEventListener('click', () => start(true));
-  $('again-btn').addEventListener('click', () => { $('end-modal').hidden = true; $('start-modal').hidden = false; });
+  $('again-btn').addEventListener('click', () => { $('end-modal').hidden = true; $('end-reopen').hidden = true; $('start-modal').hidden = false; });
   $('new-btn').addEventListener('click', () => { $('start-modal').hidden = false; });
   $('rules-btn').addEventListener('click', () => { $('rules-modal').hidden = false; });
   $('rules-close').addEventListener('click', () => { $('rules-modal').hidden = true; });

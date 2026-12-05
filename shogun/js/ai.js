@@ -471,7 +471,7 @@
       ? Math.max(1, BUILD_COST - edictField(simEdict, 'build') - (event === 'carpenter' ? 1 : 0))
       : (typeof game.buildCost === 'function' ? game.buildCost(me) : BUILD_COST);
     const myRecruitSize = hasOverrideEdict
-      ? (2 + edictField(simEdict, 'recruit') + (event === 'ronin' ? 1 : 0))
+      ? (2 + (typeof game.mobilize === 'function' ? game.mobilize() : 0) + edictField(simEdict, 'recruit') + (event === 'ronin' ? 1 : 0))
       : (typeof game.recruitSize === 'function' ? game.recruitSize(me) : 2);
     const marchLim = typeof game.marchLimit === 'function' ? game.marchLimit() : 2;
     const canMarchFn = typeof game.canMarch === 'function'

@@ -466,6 +466,32 @@ function randomPlan(g, rng) {
   check('태풍: 거치는 길에 바다가 있으면 불가', (() => { const a = id('나가토'), m = id('지쿠젠'); t.owner[a] = 2; t.owner[m] = 2; return !t.marchTargets(2, id('이와미')).includes(id('히젠')); })());
 }
 
+// 22. 긴 판 압박: 전국 동원(3년째 징병 +1, 5년째 +2)·잇키 상한·전적 집계
+{
+  const g = fresh(5);
+  const at = (r) => { g.round = r; return [g.mobilize(), g.recruitSize(0)]; };
+  check('전국 동원: 1~2년은 없음(2년 판 영향 없음)', at(1)[0] === 0 && at(6)[0] === 0 && at(6)[1] === 2);
+  check('전국 동원: 3~4년 징병 +1, 5년부터 +2(상한)', at(7)[0] === 1 && at(7)[1] === 3 && at(12)[0] === 1 && at(13)[0] === 2 && at(30)[1] === 4);
+  const h = new DaimyoGame({ seed: 9 }); const N = h.owner.map((o, i) => (o === null ? i : -1)).filter((i) => i >= 0);
+  h.troops[N[0]] = 3; h.troops[N[1]] = 2; h.troops[N[2]] = 5; h.eventDeck[h.round - 1] = 'ikki'; h._startSeason([]);
+  check('잇키: 낭인 2명 이하 중립만 +1, 3명 이상은 그대로', h.troops[N[0]] === 3 && h.troops[N[1]] === 3 && h.troops[N[2]] === 5);
+  let ok = true, okClone = true;
+  for (let s = 1; s <= 20 && ok; s++) {
+    const k = new DaimyoGame({ seed: s * 13, years: 3 }), rng = mul(s); let bt = 0, wn = 0, kyo = 0, guard = 0;
+    while (!k.isOver && guard++ < 200) {
+      const m = randomPlan(k, rng);
+      if (m.type === 'plan') { m.orders = m.orders.filter((o) => o.kind !== 'march' || k.canMarch(o.prov, o.to)); let mc = 0; m.orders = m.orders.filter((o) => o.kind !== 'march' || ++mc <= k.marchLimit()); }
+      for (const e of k.play(m)) { if (e.type === 'battle') { bt++; if (e.win) wn++; } if (e.type === 'kyoto') kyo++; }
+      if (s === 1 && k.round === 5 && k.stats) { const c = k.clone(); c.stats.win[0] += 99; c.stats.years.push([1]); okClone = k.stats.win[0] < 99 && k.stats.years.length !== c.stats.years.length; }
+    }
+    const st = k.stats, sum = (a) => a.reduce((x, y) => x + y, 0);
+    ok = !!st && st.years.length === 3 && JSON.stringify(st.years[2]) === JSON.stringify(k.scores) && sum(st.win) + sum(st.loss) === bt && sum(st.win) === wn && sum(st.take) === wn &&
+      sum(st.kyoto) === kyo && k.seats.every((p) => st.peak[p] >= k.provCount(p)) && (bt === 0 || st.epic === null || st.epic.size >= 2);
+  }
+  check('전적 집계: 해마다 점수·전투 승패·점령·상경 합이 사건과 일치', ok);
+  check('전적 집계: 복제본은 따로 기록', okClone);
+}
+
 let bad = 0;
 const wins = [0, 0, 0, 0];
 for (let s = 1; s <= 300; s++) {

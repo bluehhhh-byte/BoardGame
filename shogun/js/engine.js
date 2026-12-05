@@ -17,7 +17,7 @@
   const REBELS = 1, UPKEEP_PER = 2; // 봉기군 = 1 + 불만, 겨울 군량 = 구니 2곳마다 금 1(올림)
   const OPEN_KINDS = 2; // 군령 순서판: 계획 때 앞 2장 공개, 뒤 2장은 공개 때 뒤집힘
   const ROUNDS = 6, SUPPLY = 30, GRAY = 6, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
-  const KYOTO_GOLD = 1, KYOTO_PTS = 1, TRADE_GOLD = 1; // 상경: 야마시로 주인은 계절 끝마다 금·승점 +1 · 국경 교역: 다른 가문과 맞닿은 구니 징세 금 +1
+  const KYOTO_GOLD = 1, KYOTO_PTS = 1, TRADE_GOLD = 1, IKKI_CAP = 3; // 잇키는 낭인 2명 이하 중립 구니만 키움 · 상경: 야마시로 주인은 계절 끝마다 금·승점 +1 · 국경 교역: 다른 가문과 맞닿은 구니 징세 금 +1
   const MAX_YEARS = 10; // 관전 전용 긴 판(기본 2년)
   const id = (name) => { const i = PROV.findIndex((p) => p.name === name); if (i < 0) throw new Error('구니 없음: ' + name); return i; };
   const HOME = [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']].map((l) => l.map(id));
@@ -54,7 +54,7 @@
     { id: 'famine', name: '흉년', text: '징세 금 −1 (최소 1)' },
     { id: 'rain', name: '장마', text: '진군 카드는 1장만' },
     { id: 'typhoon', name: '태풍', text: '바다 건너 진군 금지' },
-    { id: 'ikki', name: '잇키', text: '중립 구니마다 낭인 +1' },
+    { id: 'ikki', name: '잇키', text: '낭인 2명 이하인 중립 구니마다 낭인 +1' },
     { id: 'merchant', name: '상인 행렬', text: '모든 가문 금 +1' },
     { id: 'plague', name: '역병', text: '병력 4 이상 구니마다 −1' },
     { id: 'ronin', name: '떠도는 무사', text: '징병 +1명' },
@@ -139,7 +139,7 @@
       this.bids = Array(this.n).fill(null); this.edictOf = Array(this.n).fill(null); this.pickQueue = [];
       this.phase = 'bid'; this.current = 0;
       const e = this.event, eff = [];
-      if (e === 'ikki') this.owner.forEach((o, i) => { if (o === null) { this.troops[i]++; eff.push(i); } });
+      if (e === 'ikki') this.owner.forEach((o, i) => { if (o === null && this.troops[i] < IKKI_CAP) { this.troops[i]++; eff.push(i); } });
       if (e === 'merchant') for (let p = 0; p < this.n; p++) this.gold[p]++;
       if (e === 'plague') this.owner.forEach((o, i) => { if (o !== null && this.troops[i] >= 4) { this.troops[i]--; this.reserve[o]++; eff.push(i); } });
       if (e === 'mist') for (let k = 0; k < 3; k++) this.well.push(GRAY);
@@ -157,7 +157,9 @@
     }
     // 국경 교역: 다른 가문 구니와 길로 맞닿은 내 구니
     tradeOk(p, prov) { return !!NB[prov] && NB[prov].some((j) => this.owner[j] !== null && this.owner[j] !== p); }
-    recruitSize(p) { return 2 + this.edictVal(p, 'recruit') + (this.event === 'ronin' ? 1 : 0); }
+    // 전국 동원: 긴 판에서 3년째부터 징병 +1, 5년째부터 +2 (2년 판은 영향 없음)
+    mobilize() { return Math.min(2, Math.floor((this.round - 1) / 6)); }
+    recruitSize(p) { return 2 + this.mobilize() + this.edictVal(p, 'recruit') + (this.event === 'ronin' ? 1 : 0); }
     buildCost(p) { return Math.max(1, BUILD_COST - this.edictVal(p, 'build') - (this.event === 'carpenter' ? 1 : 0)); }
     // 계획 때 보이는 군령 순서판(가려진 칸은 null). 게임이 끝났거나 공개 중이면 다 보인다.
     visibleKinds() { if (!this.kindOrder) return KINDS.map(() => null); return this.kindOrder.map((k, i) => (i < this.openKinds || this.phase === 'over' ? k : null)); }
@@ -261,6 +263,7 @@
       if (this.current < this.n) return [{ type: 'planned', player: p }];
       const ev = [];
       this._resolve(ev);
+      this._tally(ev);
       return ev;
     }
 
@@ -454,6 +457,27 @@
       ev.push({ type: 'flush' });
     }
 
+    // 전적 집계(결과 화면용): 전투 승패·점령·상경·봉기·축성·징세, 해마다 점수, 가장 큰 전투
+    _newStats() {
+      const z = () => Array(this.n).fill(0);
+      return { win: z(), loss: z(), held: z(), fell: z(), take: z(), kyoto: z(), quell: z(), revolt: z(), built: z(), taxGold: z(), peak: z(), years: [], epic: null };
+    }
+    _tally(ev) {
+      const st = this.stats || (this.stats = this._newStats());
+      for (const e of ev) {
+        if (e.type === 'battle') {
+          const d = e.defender;
+          if (e.win) { st.win[e.player]++; st.take[e.player]++; if (d !== null) st.fell[d]++; } else { st.loss[e.player]++; if (d !== null) st.held[d]++; }
+          if (d !== null) { const size = e.n + e.m; if (!st.epic || size > st.epic.size) st.epic = { size, round: this.round, player: e.player, defender: d, to: e.to, n: e.n, m: e.m, win: e.win }; }
+        } else if (e.type === 'uprising') { if (e.hold) st.quell[e.player]++; else st.revolt[e.player]++; }
+        else if (e.type === 'kyoto') st.kyoto[e.player]++;
+        else if (e.type === 'build') st.built[e.player]++;
+        else if (e.type === 'tax') st.taxGold[e.player] += e.gain;
+        else if (e.type === 'score') st.years.push(e.scores.slice());
+      }
+      for (let p = 0; p < this.n; p++) st.peak[p] = Math.max(st.peak[p], this.provCount(p));
+    }
+
     clone() {
       const g = Object.create(DaimyoGame.prototype);
       g.n = this.n; g.seats = this.seats.slice(); g.clans = this.clans.slice(); g.nEdicts = this.nEdicts; g.draft = this.draft; g.years = this.years; g.rounds = this.rounds;
@@ -468,6 +492,7 @@
       g.useEvents = this.useEvents; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
+      if (this.stats) { const st = this.stats; g.stats = {}; for (const k in st) g.stats[k] = Array.isArray(st[k]) ? st[k].map((x) => (Array.isArray(x) ? x.slice() : x)) : st[k] && typeof st[k] === 'object' ? { ...st[k] } : st[k]; }
       return g;
     }
   }
