@@ -255,7 +255,7 @@
     $('clans').className = 'clans n' + SEATS.length;
     $('clans').innerHTML = SEATS.map((p) => `<div class="clan c${p}${p === ME && !spectate ? ' me' : ''}${busy && !view && game.current === p && p !== ME ? ' think' : ''}">` +
       `<img class="face" src="assets/${FACE[p]}.webp" alt="" onerror="this.style.visibility='hidden'"><b>${CL[p]}${p === ME && !spectate ? '(나)' : ''}</b>` +
-      `<span class="sc">${s.scores[p]}점</span><span class="mt">구니 ${pc(p)} · 금 ${s.gold[p]}</span><i class="ord" title="차례">${order.indexOf(p) + 1}</i>${game.edictOf[p] !== null ? `<i class="edb" title="${E.EDICTS[game.edictOf[p]].name}">${EICON[game.edictOf[p]]}</i>` : ''}</div>`).join('');
+      `<span class="sc">${s.scores[p]}점</span><span class="mt" title="구니 ${pc(p)}곳 · 금 ${s.gold[p]}">구니<em>${pc(p)}</em>·금<em class="gd">${s.gold[p]}</em></span><i class="ord" title="차례">${order.indexOf(p) + 1}</i>${game.edictOf[p] !== null ? `<i class="edb" title="${E.EDICTS[game.edictOf[p]].name}">${EICON[game.edictOf[p]]}</i>` : ''}</div>`).join('');
     // 계절·행동 순서
     $('season-name').textContent = game.isOver && !view ? '천하 결산' : seasonName(view ? view.round : game.round);
     const evx = game.event ? EVT(game.event) : null;

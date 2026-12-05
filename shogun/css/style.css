@@ -489,3 +489,18 @@ table.bench .bm i { display: block; height: 100%; background: var(--gold); }
 .card-modal { scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
 .card-modal::-webkit-scrollbar { width: 6px; } .card-modal::-webkit-scrollbar-thumb { background: #8a6a3a; border-radius: 3px; } .card-modal::-webkit-scrollbar-track { background: transparent; }
 a.wide.hub-back { display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink-dim, #b9ab92); }
+
+/* v14: 현황판 가독성 — 차례 번호·칙령 아이콘을 글자 위가 아니라 초상 둘레에(금·이름을 가리지 않게) */
+.clan .ord { right: auto; left: 0; top: 0; min-width: 13px; height: 13px; font-size: 8.5px; line-height: 13px; box-shadow: 0 0 0 1.5px #1a120c; z-index: 1; }
+.clan .edb { right: auto; left: 22px; bottom: 0; font-size: 11px; line-height: 1; z-index: 1; }
+.clan b, .clan .mt { min-width: 0; overflow: hidden; text-overflow: clip; }
+.clans.n5 .clan .ord { left: 0; right: auto; } .clans.n5 .clan .edb { left: 15px; font-size: 10px; }
+.clans.n6 .clan .ord { min-width: 11px; height: 11px; font-size: 7.5px; line-height: 11px; top: 0; left: 0; } .clans.n6 .clan .edb { left: 12px; font-size: 9px; }
+.clan .mt { letter-spacing: -.2px; }
+.clan .mt em { font-style: normal; font-weight: 800; color: var(--ink, #eadfc8); margin: 0 2px 0 1px; }
+.clan .mt em.gd { color: var(--gold-hi); }
+/* 지도 확대 버튼: 오른쪽 위(에치고·동북 구니 위)에서 오른쪽 아래 바다 쪽으로 */
+.map-ctl { top: auto; bottom: 5px; flex-direction: row; }
+/* 아래쪽 AI 대사 말풍선이 떠 있는 동안엔 확대 버튼·탑 표시를 숨긴다(겹침 방지) */
+.map:has(.say:not([hidden])) .map-ctl, .map:has(.say:not([hidden])) .tower-chip { opacity: 0; pointer-events: none; }
+.map-ctl, .tower-chip { transition: opacity .2s; }
