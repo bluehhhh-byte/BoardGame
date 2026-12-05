@@ -511,6 +511,60 @@ function randomPlan(g, rng) {
   const kc = k.clone(); check('명망: 결산 사건에 기록되고 점수에 더해짐·복제 유지', ok && k.isOver && JSON.stringify(kc.famePts) === JSON.stringify(k.famePts));
 }
 
+// 24. 원정 모드 엔진: 좌석별 가보 보정(mods)·명망 끄기·이어하기 재생. mods가 없으면 일반 판과 같다.
+{
+  const g0 = new DaimyoGame({ seed: 5 });
+  check('원정: mods 없으면 보정 0', g0.mods === null && g0.modVal(0, 'atk') === 0 && g0.atkBonus(0, OWARI, ISE) === 0 && g0.defBonus(OWARI) === 0);
+  // 공격: 계절 첫 공격 +1(atkFirst) + 모든 공격 +1(atk). 탑에서 공격 1·낭인 2 → 1+2 = 3 > 2 승리
+  const g = fresh(); g.mods = [{ atk: 1, atkFirst: 1 }, null, null, null]; fixOrder(g, ['march', 'tax', 'recruit', 'build']);
+  check('원정: 공격 보너스(첫 공격 +2, 두 번째 +1, 중립 +atkNeutral)', g.atkBonus(0, OWARI, ISE) === 2 && (g.mods[0].atkNeutral = 1, g.atkBonus(0, OWARI, ISE) === 3));
+  g.mods[0].atkNeutral = 0;
+  rig(g, [[0, GRAY, GRAY]]);
+  const ev = runRound(g, [[{ prov: OWARI, kind: 'march', to: ISE, n: 2 }]]);
+  const b = ev.find((e) => e.type === 'battle');
+  check('원정: 가보 공격 보너스로 이김·첫 공격을 쓴 것으로 셈', b && b.win && b.drawn.atk === 2 && g.owner[ISE] === 0);
+  check('원정: 계절이 바뀌면 첫 공격 횟수 초기화', g.modUse[0].atk === 0 && g.atkBonus(0, MINO, OMI) === 2);
+  // 방어: def·성 방어(defCastle)
+  const h = fresh(); h.mods = [{ def: 1, defCastle: 1 }, null, null, null]; h.castle[MINO] = true;
+  check('원정: 방어 보너스(성 2 + 가보 def 1 + 성 가보 1)', h.defBonus(MINO) === 4 && h.defBonus(OWARI) === 1 && h.defBonus(ISE) === 0);
+  // 승률 계산도 보정을 읽는다
+  const o1 = fresh(), o2 = fresh(); o2.mods = [{ atk: 1 }, null, null, null];
+  check('원정: 승률 계산에 가보 반영', o2.battleOdds(0, ISE, 3, OWARI).win > o1.battleOdds(0, ISE, 3, OWARI).win);
+  // 징세 첫 n곳 +1, 징병·축성·군량·봉기군·계절 금·결산 승점
+  const t = fresh(); t.mods = [{ taxN: 1, recruit: 1, build: 1, upkeep: 1, rebels: 1, seasonGold: 2 }, null, null, null];
+  const base = fresh();
+  check('원정: 징세 +1(첫 곳)·징병 +1·축성 −1·군량 −1', t.taxGain(0, OWARI) === base.taxGain(0, OWARI) + 1 && t.recruitSize(0) === base.recruitSize(0) + 1 && t.buildCost(0) === base.buildCost(0) - 1 && t.upkeep(0) === Math.max(0, base.upkeep(0) - 1));
+  t.unrest[OWARI] = 1; base.unrest[OWARI] = 1;
+  check('원정: 봉기군 −1(최소 1)', t.uprisingOdds(OWARI).rebels === 1 && base.uprisingOdds(OWARI).rebels === 2);
+  fixOrder(t, ['tax', 'march', 'recruit', 'build']); t.unrest[OWARI] = 0;
+  const g1 = t.gold[0]; runRound(t, [[{ prov: OWARI, kind: 'tax' }]]);
+  check('원정: 징세 첫 곳 +1을 쓰고, 다음 계절 시작에 금 +2', t.gold[0] === g1 + base.taxGain(0, OWARI) + 1 + 2 && t.modUse[0].tax === 0);
+  // 결산 승점·지방 1위 보너스
+  const sc = fresh(); sc.mods = [{ score: 2, region: 1 }, null, null, null]; sc.round = 3;
+  const sb = fresh(); sb.round = 3;
+  const evs = runRound(sc, []), evb = runRound(sb, []);
+  const gs = evs.find((e) => e.type === 'score').gain[0], gb = evb.find((e) => e.type === 'score').gain[0];
+  const solo = evb.find((e) => e.type === 'score').regions.filter((r) => r.tops.length === 1 && r.tops[0] === 0).length;
+  check('원정: 결산 승점 +2·단독 지방 1위마다 +1', gs === gb + 2 + solo && solo >= 1);
+  // 안개 큐브: 싸울 때 예비 병력에서 제 색을 탑에 더 넣는다(병력 총량 유지)
+  const tw = fresh(); tw.mods = [{ tower: 2 }, null, null, null]; fixOrder(tw, ['march', 'tax', 'recruit', 'build']);
+  const tw0 = fresh();
+  check('원정: 안개 큐브가 승률을 올림', tw.battleOdds(0, ISE, 2, OWARI).win > tw0.battleOdds(0, ISE, 2, OWARI).win);
+  const r0 = tw.reserve[0]; runRound(tw, [[{ prov: OWARI, kind: 'march', to: ISE, n: 2 }]]);
+  check('원정: 안개 큐브는 예비에서 빠지고 총량 30 유지', tw.reserve[0] <= r0 && total(tw, 0) === SUPPLY);
+  // 명망 끄기
+  const nf = new DaimyoGame({ seed: 3, players: 6, fame: false }), nf10 = new DaimyoGame({ seed: 3, players: 6, years: 10, fame: false });
+  check('원정: fame:false면 명망 없음', nf.famePts.every((v) => v === 0) && nf10.famePts.every((v) => v === 0));
+  // AI 대국: 플레이어 자리(0)에만 가보, 끝까지 돌고 불변식·복제·재생 일치
+  const AI = require('../shogun/js/ai.js');
+  const opts = { seed: 77, players: 4, fame: false, mods: { 0: { atk: 1, atkFirst: 1, def: 1, taxN: 1, recruit: 1, build: 1, upkeep: 1, rebels: 1, seasonGold: 1, score: 1, region: 1, tower: 1 } } };
+  const ag = new DaimyoGame(opts), rng = mul(9), log = []; let inv = true, guard = 0;
+  while (!ag.isOver && guard++ < 200) { const m = AI.choose(ag, rng); log.push(m); ag.play(m); inv = inv && ag.seats.every((p) => total(ag, p) === SUPPLY) && ag.gold.every((x) => x >= 0); }
+  const rp = E.replay(opts, log), cl = ag.clone();
+  check('원정: 가보 AI 대국 완주·병력 총량 유지', ag.isOver && inv);
+  check('원정: 이어하기 재생이 원래 판과 같음·복제가 mods 유지', snap(rp) === snap(ag) && JSON.stringify(cl.mods) === JSON.stringify(ag.mods) && cl.mods !== ag.mods);
+}
+
 let bad = 0;
 const wins = [0, 0, 0, 0];
 for (let s = 1; s <= 300; s++) {

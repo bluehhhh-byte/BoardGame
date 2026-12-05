@@ -88,12 +88,16 @@
       this.gold = Array(n).fill(START_GOLD);
       this.reserve = Array(n).fill(SUPPLY);
       this.famePts = Array(n).fill(0); this.famePow = 1;
+      // 원정 모드 보정(가보): mods[좌석] = { atk, atkFirst, atkNeutral, atkSea, def, defCastle, tax, taxN, recruit, build, upkeep, rebels, seasonGold, score, region, tower }
+      // 없으면 일반 판과 똑같다. modUse = 이번 계절에 쓴 횟수(첫 공격·징세 n곳).
+      this.mods = opts.mods ? this.seats.map((p) => (opts.mods[p] ? { ...opts.mods[p] } : null)) : null;
+      this.modUse = this.seats.map(() => ({ atk: 0, tax: 0 }));
       if (!this.draft) {
         // 역사 배치: 그 인원의 역사 가문이면 제 본거지, 아니면 아무도 안 쓴 역사 자리를 차례로 받는다.
         const spare = hist.clans.map((_, k) => k).filter((k) => !this.clans.includes(hist.clans[k]));
         // 가문 명망: 지리상 불리한 자리 보정. 3년 이상 판은 결산마다 해가 갈수록 커지는 점수(fame),
         // 2년 판은 마지막 결산에 한 번(fame2).
-        const fame = this.years >= FAME_YEARS ? hist.fame || null : hist.fame2 ? { pts: hist.fame2, pow: 0 } : null;
+        const fame = opts.fame === false ? null : this.years >= FAME_YEARS ? hist.fame || null : hist.fame2 ? { pts: hist.fame2, pow: 0 } : null;
         this.seats.forEach((p) => {
           const k = hist.clans.indexOf(this.clans[p]), slot = k >= 0 ? k : spare.shift();
           if (fame && fame.pts[slot]) this.famePts[p] = fame.pts[slot];
@@ -145,6 +149,8 @@
       this.event = this.useEvents ? this.eventDeck[this.round - 1] : null;
       this.bids = Array(this.n).fill(null); this.edictOf = Array(this.n).fill(null); this.pickQueue = [];
       this.phase = 'bid'; this.current = 0;
+      this.modUse = this.seats.map(() => ({ atk: 0, tax: 0 }));
+      if (this.mods) for (const p of this.seats) this.gold[p] += this.modVal(p, 'seasonGold');
       const e = this.event, eff = [];
       if (e === 'ikki') this.owner.forEach((o, i) => { if (o === null && this.troops[i] < IKKI_CAP) { this.troops[i]++; eff.push(i); } });
       if (e === 'merchant') for (let p = 0; p < this.n; p++) this.gold[p]++;
@@ -158,16 +164,33 @@
     edictIndex(p) { return this.edictOf[p]; }
     has(p, edictId) { const k = this.edictOf[p]; return k !== null && EDICTS[k].id === edictId; }
     edictVal(p, key) { const k = this.edictOf[p]; return k === null || k === undefined ? 0 : EDICTS[k][key] || 0; }
+    modVal(p, key) { return this.mods && p !== null && p !== undefined && this.mods[p] ? this.mods[p][key] || 0 : 0; }
+    // 공격 쪽 보너스(칙령 + 가보). consume이면 '계절 첫 공격'을 쓴 것으로 센다.
+    atkBonus(p, from, to, via, consume) {
+      let a = this.edictVal(p, 'atk');
+      if (!this.mods || !this.mods[p]) return a;
+      a += this.modVal(p, 'atk');
+      if (this.modVal(p, 'atkFirst') && this.modUse[p].atk === 0) a += this.modVal(p, 'atkFirst');
+      if (this.owner[to] === null) a += this.modVal(p, 'atkNeutral');
+      if (this.modVal(p, 'atkSea') && from !== undefined && (via === undefined ? isSea(from, to) : isSea(from, via) || isSea(via, to))) a += this.modVal(p, 'atkSea');
+      if (consume) this.modUse[p].atk++;
+      return a;
+    }
+    // 방어 쪽 보너스(성 2 + 칙령 + 가보)
+    defBonus(to) {
+      const d = this.owner[to], c = this.castle[to];
+      return (c ? 2 : 0) + (d === null ? 0 : this.edictVal(d, 'def') + this.modVal(d, 'def') + (c ? this.modVal(d, 'defCastle') : 0));
+    }
     taxGain(p, prov) {
-      let g = (this.castle[prov] ? 3 : 2) + this.edictVal(p, 'tax') + (this.tradeOk(p, prov) ? TRADE_GOLD : 0) + (this.event === 'harvest' ? 1 : 0) - (this.event === 'famine' ? 1 : 0);
+      let g = (this.castle[prov] ? 3 : 2) + this.edictVal(p, 'tax') + this.modVal(p, 'tax') + (this.modUse[p] && this.modUse[p].tax < this.modVal(p, 'taxN') ? 1 : 0) + (this.tradeOk(p, prov) ? TRADE_GOLD : 0) + (this.event === 'harvest' ? 1 : 0) - (this.event === 'famine' ? 1 : 0);
       return Math.max(1, g);
     }
     // 국경 교역: 다른 가문 구니와 길로 맞닿은 내 구니
     tradeOk(p, prov) { return !!NB[prov] && NB[prov].some((j) => this.owner[j] !== null && this.owner[j] !== p); }
     // 전국 동원: 긴 판에서 3년째부터 징병 +1, 5년째부터 +2 (2년 판은 영향 없음)
     mobilize() { return Math.min(2, Math.floor((this.round - 1) / 6)); }
-    recruitSize(p) { return 2 + this.mobilize() + this.edictVal(p, 'recruit') + (this.event === 'ronin' ? 1 : 0); }
-    buildCost(p) { return Math.max(1, BUILD_COST - this.edictVal(p, 'build') - (this.event === 'carpenter' ? 1 : 0)); }
+    recruitSize(p) { return 2 + this.mobilize() + this.edictVal(p, 'recruit') + this.modVal(p, 'recruit') + (this.event === 'ronin' ? 1 : 0); }
+    buildCost(p) { return Math.max(1, BUILD_COST - this.edictVal(p, 'build') - this.modVal(p, 'build') - (this.event === 'carpenter' ? 1 : 0)); }
     // 계획 때 보이는 군령 순서판(가려진 칸은 null). 게임이 끝났거나 공개 중이면 다 보인다.
     visibleKinds() { if (!this.kindOrder) return KINDS.map(() => null); return this.kindOrder.map((k, i) => (i < this.openKinds || this.phase === 'over' ? k : null)); }
     marchLimit() { return this.event === 'rain' ? 1 : LIMIT.march; }
@@ -304,7 +327,7 @@
         if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'tax' }); return; }
         // 불만이 쌓인 구니를 또 징세하면 농민 봉기부터
         if (this.unrest[o.prov] > 0 && !this._uprising(o.prov, REBELS + this.unrest[o.prov], 'tax', ev)) return;
-        const gain = this.taxGain(p, o.prov); this.gold[p] += gain; this.unrest[o.prov]++;
+        const gain = this.taxGain(p, o.prov); this.gold[p] += gain; this.unrest[o.prov]++; this.modUse[p].tax++;
         ev.push({ type: 'tax', player: p, prov: o.prov, gain, unrest: this.unrest[o.prov], trade: this.tradeOk(p, o.prov) });
       } else if (o.kind === 'recruit') {
         if (this.owner[o.prov] !== p) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'recruit' }); return; }
@@ -318,7 +341,7 @@
         if (this.owner[o.prov] !== p || this.troops[o.prov] < 2 || !pathOk) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'march', ...(via !== undefined ? { via } : {}) }); return; }
         const n = Math.min(o.n, this.troops[o.prov] - 1);
         if (this.owner[o.to] === p) { this.troops[o.prov] -= n; this.troops[o.to] += n; ev.push({ type: 'move', player: p, from: o.prov, to: o.to, n, ...(via !== undefined ? { via } : {}) }); }
-        else { this._battle(p, o.prov, o.to, n, ev); if (via !== undefined) ev[ev.length - 1].via = via; }
+        else { this._battle(p, o.prov, o.to, n, ev, via); if (via !== undefined) ev[ev.length - 1].via = via; }
       } else if (o.kind === 'build') {
         const cost = this.buildCost(p);
         if (this.owner[o.prov] !== p || this.castle[o.prov] || this.gold[p] < cost) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'build' }); return; }
@@ -335,8 +358,11 @@
       return w.slice(0, k);
     }
 
-    _battle(p, from, to, n, ev) {
+    _battle(p, from, to, n, ev, via) {
       const d = this.owner[to], dc = d === null ? GRAY : d, m = this.troops[to];
+      const atk = this.atkBonus(p, from, to, via, true), bonus = this.defBonus(to);
+      // 가보 '안개 큐브': 싸우기 전에 예비 병력에서 제 색 큐브를 탑에 더 넣는다
+      this._towerAdd(p); if (d !== null) this._towerAdd(d);
       const before = this.well.length;
       this.troops[from] -= n;
       for (let i = 0; i < n; i++) this.well.push(p);
@@ -344,8 +370,7 @@
       this.troops[to] = 0;
       const drawn = this._drawWell(n + m);
       const A = drawn.filter((c) => c === p).length, Dtok = drawn.filter((c) => c === dc).length;
-      const def = d === null ? 0 : this.edictVal(d, 'def');
-      const bonus = (this.castle[to] ? 2 : 0) + def, D = Dtok + bonus, atk = this.edictVal(p, 'atk'), AA = A + atk;
+      const D = Dtok + bonus, AA = A + atk;
       const win = AA > D;
       const survivors = win ? Math.min(A, AA - D) : Math.min(Dtok, D - AA);
       const winC = win ? p : dc;
@@ -371,11 +396,12 @@
       return out;
     }
     // p가 from에서 to로 n명 공격할 때: 이길 확률, 이겼을 때 기대 생존, 방어 쪽 기대 생존(지금 탑 상태 기준)
-    battleOdds(p, to, n) {
+    battleOdds(p, to, n, from, via) {
       const d = this.owner[to], dc = d === null ? GRAY : d, m = this.troops[to];
-      const x = this.well.filter((c) => c === p).length + n, y = this.well.filter((c) => c === dc).length + m;
-      const z = this.well.length + n + m - x - y;
-      const atk = this.edictVal(p, 'atk'), bonus = (this.castle[to] ? 2 : 0) + (d === null ? 0 : this.edictVal(d, 'def'));
+      const tp = this._towerCan(p), td = d === null ? 0 : this._towerCan(d);
+      const x = this.well.filter((c) => c === p).length + n + tp, y = this.well.filter((c) => c === dc).length + m + td;
+      const z = this.well.length + tp + td + n + m - x - y;
+      const atk = this.atkBonus(p, from, to, via, false), bonus = this.defBonus(to);
       let win = 0, surv = 0, defSurv = 0;
       for (const [A, Dt, pr] of this._towerDist(x, y, z, n + m)) {
         const AA = A + atk, D = Dt + bonus;
@@ -387,6 +413,7 @@
     uprisingOdds(i, r) {
       const p = this.owner[i], m = this.troops[i];
       if (r === undefined) r = REBELS + this.unrest[i];
+      r = Math.max(1, r - this.modVal(p, 'rebels'));
       const x = this.well.filter((c) => c === p).length + m, y = this.well.filter((c) => c === GRAY).length + r;
       const z = this.well.length + m + r - x - y, bonus = this.castle[i] ? 2 : 0;
       let hold = 0;
@@ -394,11 +421,15 @@
       return { hold, rebels: r };
     }
 
-    upkeep(p) { return Math.ceil(this.provCount(p) / UPKEEP_PER); }
+    upkeep(p) { return Math.max(0, Math.ceil(this.provCount(p) / UPKEEP_PER) - this.modVal(p, 'upkeep')); }
+    // 가보 '안개 큐브': 이 좌석이 싸울 때 탑에 더 넣을 수 있는 제 색 큐브 수
+    _towerCan(p) { return Math.min(this.modVal(p, 'tower'), this.reserve[p]); }
+    _towerAdd(p) { const k = this._towerCan(p); for (let i = 0; i < k; i++) { this.well.push(p); this.reserve[p]--; } }
 
     // 농민 봉기: 구니 병력 vs 봉기군(회색) — 안개 탑. 지키면 true, 뺏기면 중립(성 무너짐) false.
     _uprising(i, r, cause, ev) {
       const p = this.owner[i], m = this.troops[i], before = this.well.length;
+      r = Math.max(1, r - this.modVal(p, 'rebels'));
       for (let k = 0; k < m; k++) this.well.push(p);
       for (let k = 0; k < r; k++) this.well.push(GRAY);
       this.troops[i] = 0;
@@ -451,11 +482,11 @@
         if (!top) { detail.push({ region: r, tops: [], bonus: 0 }); continue; }
         const tops = this.seats.filter((q) => c[q] === top);
         const bonus = tops.length === 1 ? 3 : 1;
-        for (const q of tops) gain[q] += bonus;
+        for (const q of tops) gain[q] += bonus + (tops.length === 1 ? this.modVal(q, 'region') : 0);
         detail.push({ region: r, tops, bonus });
       }
       const fame = this.seats.map((q) => this.fameAt(q, this.round / 3));
-      for (let q = 0; q < this.n; q++) { gain[q] += fame[q]; this.scores[q] += gain[q]; }
+      for (let q = 0; q < this.n; q++) { gain[q] += fame[q] + this.modVal(q, 'score'); this.scores[q] += gain[q]; }
       ev.push({ type: 'score', round: this.round, gain, fame, scores: this.scores.slice(), regions: detail });
     }
 
@@ -503,12 +534,16 @@
       g.useEvents = this.useEvents; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
+      g.mods = this.mods ? this.mods.map((m) => (m ? { ...m } : null)) : null; g.modUse = this.modUse.map((u) => ({ ...u }));
       if (this.stats) { const st = this.stats; g.stats = {}; for (const k in st) g.stats[k] = Array.isArray(st[k]) ? st[k].map((x) => (Array.isArray(x) ? x.slice() : x)) : st[k] && typeof st[k] === 'object' ? { ...st[k] } : st[k]; }
       return g;
     }
   }
 
-  const api = { FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  // 이어하기: 같은 옵션(시드 포함)으로 새로 만들고 저장된 수를 차례로 다시 둔다(엔진은 시드로 결정된다)
+  function replay(opts, moves) { const g = new DaimyoGame(opts); for (const m of moves) g.play(m); return g; }
+
+  const api = { replay, FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

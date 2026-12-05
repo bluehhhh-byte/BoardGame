@@ -437,7 +437,9 @@
    */
   // 칙령 수치는 엔진 표(EDICTS)에서 읽는다 — 엔진 밸런스를 바꿔도 AI가 따라감
   function edictField(k, key) { const T = EDICTS; return T && T[k] ? T[k][key] || 0 : 0; }
-  function edictOfVal(game, q, key) { return game.edictOf && game.edictOf[q] !== null && game.edictOf[q] !== undefined ? edictField(game.edictOf[q], key) : 0; }
+  // 칙령 + 원정 가보 보정(가보는 플레이어 자리에만 있다 — AI도 그 수치를 알고 계산한다)
+  function modOf(game, q, key) { return typeof game.modVal === 'function' ? game.modVal(q, key) : 0; }
+  function edictOfVal(game, q, key) { return (game.edictOf && game.edictOf[q] !== null && game.edictOf[q] !== undefined ? edictField(game.edictOf[q], key) : 0) + modOf(game, q, key); }
   function buildContext(game, rand, W, overrides) {
     const n = game.n || 4;
     const seats = Array.isArray(game.seats) ? game.seats : Array.from({ length: n }, (_, q) => q);
@@ -460,11 +462,11 @@
     const simEdict = hasOverrideEdict ? overrides.edict : null;
 
     const myAtkBonus = hasOverrideEdict
-      ? edictField(simEdict, 'atk')
+      ? edictField(simEdict, 'atk') + modOf(game, me, 'atk')
       : edictOfVal(game, me, 'atk');
     const oppAtkBonus = seats.map((q) => (q === me ? myAtkBonus : edictOfVal(game, q, 'atk')));
     const myDefBonus = hasOverrideEdict
-      ? edictField(simEdict, 'def')
+      ? edictField(simEdict, 'def') + modOf(game, me, 'def')
       : edictOfVal(game, me, 'def');
     const oppDefBonus = seats.map((q) => (q === me ? myDefBonus : edictOfVal(game, q, 'def')));
     const myBuildCost = hasOverrideEdict
