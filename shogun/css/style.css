@@ -509,3 +509,69 @@ a.wide.hub-back { display: flex; align-items: center; justify-content: center; t
 .clans.n5 .clan .ord { left: 17px; } .clans.n6 .clan .ord { left: 13px; min-width: 11px; height: 11px; font-size: 7.5px; line-height: 11px; }
 .clan { will-change: transform; }
 .ibtn.speed { min-width: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* ===== 원정 모드 ===== */
+#run-open { display: grid; gap: 1px; border: 1px solid #e0b25a; background: linear-gradient(#5a2a1a, #2a140d); color: #ffe7b3; font-weight: 900; }
+#run-open small { font-weight: 500; font-size: 10.5px; color: #e9cf9d; }
+.run-card { width: min(440px, 100%); }
+.run-card h3 { font-size: 13px; margin: 10px 0 4px; color: var(--gold-hi); }
+.run-card p { margin: 3px 0; font-size: 12px; }
+.run-body { margin: 8px 0; }
+#run-tabs, .run-card .tabs { display: flex; gap: 4px; }
+#run-tabs button { flex: 1; }
+.run-stages { margin: 8px 0 0; padding-left: 18px; font-size: 11.5px; line-height: 1.6; color: var(--ink-dim); }
+.run-stages b { color: var(--ink); } .run-stages em { font-style: normal; color: var(--gold-hi); }
+.run-clans { margin: 6px 0 8px; }
+.run-cont { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: #0006; margin-bottom: 8px; font-size: 12px; }
+.run-cont img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); }
+.up-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 10px; background: #0005; margin-bottom: 5px; font-size: 12.5px; }
+.up-row button { white-space: nowrap; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gold); background: #3a2617; color: var(--gold-hi); font-weight: 800; }
+.up-row button:disabled { opacity: .4; }
+.up-done { color: #9fd49a; font-weight: 800; font-size: 12px; }
+/* 가보 카드 */
+.tc { position: relative; display: grid; gap: 3px; padding: 8px 8px 9px; border-radius: 12px; text-align: left; color: var(--ink);
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--tg) 35%, transparent), transparent 70%), linear-gradient(170deg, #2e231a, #15100c);
+  border: 1px solid color-mix(in srgb, var(--tg) 70%, #000); box-shadow: inset 0 0 0 1px #ffffff0d; }
+.tc-top { display: flex; justify-content: space-between; align-items: center; }
+.tc-ic { font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 3px #000); }
+.tc-tag { font: 900 15px "Gowun Batang", serif; color: var(--tg); background: #0008; border-radius: 6px; padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--tg) 60%, #000); }
+.tc-nm { font: 800 14px "Gowun Batang", serif; }
+.tc-lv { font-size: 10px; letter-spacing: 1px; color: var(--gold-hi); }
+.tc-tx { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--ink); }
+.tc-tx small { color: var(--ink-dim); }
+.tc-set { display: block; margin-top: 4px; font-style: normal; font-size: 10.5px; color: #ffd98a; }
+.pick-card { width: min(520px, 100%); text-align: center; }
+.pick-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+.pick { padding: 0; border: 0; background: none; border-radius: 12px; cursor: pointer; animation: pickin .35s both; }
+.pick:nth-child(2) { animation-delay: .08s; } .pick:nth-child(3) { animation-delay: .16s; } .pick:nth-child(4) { animation-delay: .24s; }
+.pick .tc { height: 100%; transition: transform .15s, box-shadow .15s; }
+.pick:hover .tc, .pick:focus-visible .tc { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--tg), 0 8px 18px #000; }
+@keyframes pickin { from { opacity: 0; transform: translateY(14px) rotateX(30deg); } to { opacity: 1; transform: none; } }
+.pick-btns button small { font-weight: 500; }
+.codex { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
+.cx.lock .tc { filter: grayscale(.8); opacity: .6; }
+.pair.lock { opacity: .45; }
+.hold-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin: 6px 0; }
+.cap { color: #ffb47a; }
+/* 단계 결과 */
+.stage-card { text-align: center; }
+.st-rank { display: grid; gap: 4px; margin: 8px 0; }
+.sr { display: grid; grid-template-columns: 18px 30px 1fr auto; gap: 7px; align-items: center; padding: 5px 8px; border-radius: 10px; background: #0006; text-align: left; font-size: 13px; }
+.sr.me { box-shadow: inset 0 0 0 1px var(--gold); }
+.sr img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 2px solid var(--c); }
+.sr em { font-style: normal; font-weight: 900; color: #fff3d6; }
+.st-held { font-size: 20px; letter-spacing: 2px; } .st-held small { font-size: 10px; color: var(--gold-hi); vertical-align: super; }
+.st-merit b, .st-next b { color: var(--gold-hi); }
+.st-un { color: #ffd98a; }
+/* 게임 중 원정 막대 */
+.run-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 2px 0; padding: 2px 8px; border-radius: 10px; border: 1px solid #e0b25a66;
+  background: linear-gradient(90deg, #3a1d12, #1a120c); color: var(--ink); font-size: 11.5px; text-align: left; cursor: pointer; }
+.run-bar[hidden] { display: none; }
+.rb-st { font-weight: 900; color: #ffd98a; white-space: nowrap; }
+.rb-lv { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 800; }
+.rb-lv > i { display: block; width: 42px; height: 5px; border-radius: 3px; background: #0009; overflow: hidden; }
+.rb-lv > i > i { display: block; height: 100%; background: linear-gradient(90deg, #e0a040, #ffe08a); }
+.rb-tr { flex: 1; display: flex; gap: 3px; overflow: hidden; }
+.rb-tr > i { font-style: normal; font-size: 15px; line-height: 1; } .rb-tr small { font-size: 8.5px; color: var(--gold-hi); vertical-align: super; }
+.rb-goal { white-space: nowrap; font-size: 10.5px; color: var(--ink-dim); }
+@media (min-width: 900px) and (min-height: 560px) { .run-bar { grid-column: 2; grid-row: 4; align-self: end; margin-top: 38px; } }

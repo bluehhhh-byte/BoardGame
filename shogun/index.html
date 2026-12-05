@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/tutorial.css">
   <link rel="stylesheet" href="../css/strategy-lab.css">
-  <link rel="stylesheet" href="css/style.css?v=20261205-sg25">
+  <link rel="stylesheet" href="css/style.css?v=20261205-sg27">
 </head>
 <body>
 <main class="app" id="app">
@@ -46,6 +46,7 @@
   </section>
 
   <div id="status" class="status" role="status" aria-live="polite"></div>
+  <button type="button" id="run-bar" class="run-bar" hidden aria-label="원정 가보 자세히"></button>
 
   <section id="ledger" class="ledger" hidden aria-label="세력 저울 — 누르면 시세 자세히">
     <div class="lg-ttl"><b id="lg-title">세력 저울</b><small>천하에서 차지한 몫 · 눌러서 시세 📈</small></div>
@@ -125,6 +126,7 @@
     </div>
     <div id="setup-extra"></div>
     <button class="hot wide" id="start-btn" type="button">⚔ 출진</button>
+    <button class="wide run-open" id="run-open" type="button">⚔️ 원정 <small>가보를 모아 다섯 전장을 넘는 1인 도전</small></button>
     <button class="ghost wide" id="watch-btn" type="button">👁 AI끼리 관전하기</button>
     <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼 (2분)</button>
     <a class="ghost wide hub-back" href="../">🏠 보드게임 목록으로</a>
@@ -136,6 +138,40 @@
     <h2 id="score-title">결산</h2>
     <div id="score-body"></div>
     <button class="hot wide" id="score-ok" type="button">계속</button>
+  </div>
+</div>
+
+<!-- 원정 모드 -->
+<div class="modal" id="run-modal" role="dialog" aria-modal="true" aria-labelledby="run-title" hidden>
+  <div class="card-modal run-card">
+    <h2 id="run-title">⚔️ 원정</h2>
+    <p class="lead" id="run-lead"></p>
+    <div class="tabs" id="run-tabs"><button type="button" data-t="go" class="on">출진</button><button type="button" data-t="up">강화</button><button type="button" data-t="codex">도감</button></div>
+    <div id="run-body" class="run-body"></div>
+    <button class="ghost wide" id="run-close" type="button">처음 화면으로</button>
+  </div>
+</div>
+<div class="modal" id="pick-modal" role="dialog" aria-modal="true" aria-labelledby="pick-title" hidden>
+  <div class="card-modal pick-card">
+    <h2 id="pick-title">가보를 고르세요</h2>
+    <p class="lead" id="pick-lead"></p>
+    <div id="pick-cards" class="pick-cards"></div>
+    <div class="pick-btns"><button class="ghost wide" id="pick-reroll" type="button">🔄 새로찾기</button></div>
+  </div>
+</div>
+<div class="modal" id="stage-modal" role="dialog" aria-modal="true" aria-labelledby="stage-title" hidden>
+  <div class="card-modal stage-card">
+    <p class="end-kicker" id="stage-kicker"></p>
+    <h2 id="stage-title"></h2>
+    <div id="stage-body" class="stage-body"></div>
+    <div class="end-btns"><button class="ghost wide" id="stage-map" type="button">🗾 전장 보기</button><button class="hot wide" id="stage-next" type="button">다음</button></div>
+  </div>
+</div>
+<div class="modal" id="hold-modal" role="dialog" aria-modal="true" aria-labelledby="hold-title" hidden>
+  <div class="card-modal run-card">
+    <h2 id="hold-title">내 가보</h2>
+    <div id="hold-body" class="run-body"></div>
+    <button class="hot wide" id="hold-close" type="button">닫기</button>
   </div>
 </div>
 
@@ -184,6 +220,9 @@
       <li><b>겨울 군량</b>: 1년 결산 직전 <b>구니 2곳마다 금 1</b>(올림)을 내요. 모자라면 모자란 만큼 불만 큰 구니(같으면 병력 적은 구니)부터 봉기(봉기군 2+불만). 결산 뒤 불만은 모두 사라져요.</li>
       <li><b>상경 ⛩</b>: 수도 <b>야마시로(교토)</b>를 가진 가문은 <b>계절이 끝날 때마다 승점 +1·금 +1</b>. 교토는 처음엔 낭인 1명이 지켜요.</li>
       <li><b>가문 명망</b>: 역사 배치에서 지리상 불리한 자리(끼인 가문, 넓은 땅을 못 가진 가문 등)는 <b>명망 점수</b>를 받아요. 2년 판은 마지막 결산에 1~2점, 3년 이상 판(관전)은 겨울 결산마다 해가 갈수록 커져요. 시작 화면에 내 가문의 명망이 보여요. 거점 고르기엔 없어요.</li>
+      <li><b>⚔️ 원정(1인 도전)</b>: 2년 판 다섯 전장(3→4→4→5→6가문)을 차례로 넘어요. 1·2전장은 2등 안, 3전장부터는 1등이어야 통과하고, 한 번 지면 원정이 끝나요. 적은 전장마다 영리해지고(우직한 영주 → 천하의 책사), 가문마다 성향이 달라요. 마지막 대장전은 가장 불리한 자리에서 시작해요. 명망은 없어요.</li>
+      <li><b>가보</b>: 싸우고 땅을 넓히고 결산 점수를 얻으면 경험치가 쌓여요. 레벨이 오를 때마다 가보 3장 중 하나를 골라요(같은 가보를 또 고르면 레벨 업, 최대 Lv3·5종). 마음에 안 들면 금을 내고 <b>새로찾기</b>(할수록 비싸짐). 같은 글자(武·商·城·民·霧·名) 가보 2~3종은 <b>묶음</b>, 정해진 두 가보는 <b>짝</b> 효과가 더해져요. 같은 효과는 상한까지만 쌓여요. 가보는 나만 받아요.</li>
+      <li><b>도감·공훈</b>: 원정 중 과제(바다 건너 점령, 봉기 진압 등)를 이루면 새 가보가 도감에 열려 다음 원정부터 나와요. 원정이 끝나면 통과한 전장만큼 공훈을 받아 시작 금·후보 4장·새 가문 같은 영구 강화를 사요.</li>
       <li><b>전국 동원</b>: 긴 판에서는 <b>3년째부터 징병 +1, 5년째부터 +2</b>(2년 판엔 해당 없음). <b>잇키</b> 사건은 낭인 2명 이하인 중립 구니만 키워요.</li>
       <li><b>국경 교역 🤝</b>: 다른 가문 구니와 길로 맞닿은 내 구니에서 징세하면 <b>금 +1</b>. 이웃과 붙어 있을수록 이득이에요.</li>
       <li><b>결산</b>: 구니 1점, 성 1점, 지방(7곳)마다 구니가 가장 많은 다이묘 +3(동률은 각 +1). 결산 때 탑이 비워져요.</li>
@@ -194,16 +233,18 @@
   </div>
 </div>
 
-<script src="js/map-data.js?v=20261205-sg25"></script>
-<script src="js/engine.js?v=20261205-sg25"></script>
-<script src="js/ai.js?v=20261205-sg25"></script>
-<script src="js/audio-core.js?v=20261205-sg25"></script>
-<script src="js/audio.js?v=20261205-sg25"></script>
-<script src="../js/strategy-lab-ui.js?v=20261205-sg25"></script>
-<script src="js/bench.js?v=20261205-sg25"></script>
-<script src="js/ui.js?v=20261205-sg25"></script>
-<script src="../js/tutorial.js?v=20261205-sg25"></script>
-<script src="js/tutorial-shogun.js?v=20261205-sg25"></script>
+<script src="js/map-data.js?v=20261205-sg27"></script>
+<script src="js/engine.js?v=20261205-sg27"></script>
+<script src="js/ai.js?v=20261205-sg27"></script>
+<script src="js/ai-tiers.js?v=20261205-sg27"></script>
+<script src="js/run.js?v=20261205-sg27"></script>
+<script src="js/audio-core.js?v=20261205-sg27"></script>
+<script src="js/audio.js?v=20261205-sg27"></script>
+<script src="../js/strategy-lab-ui.js?v=20261205-sg27"></script>
+<script src="js/bench.js?v=20261205-sg27"></script>
+<script src="js/ui.js?v=20261205-sg27"></script>
+<script src="../js/tutorial.js?v=20261205-sg27"></script>
+<script src="js/tutorial-shogun.js?v=20261205-sg27"></script>
 <script src="../js/rules-data.js?v=20261205b"></script>
 <script src="../js/rulebook.js?v=20261205" data-game="shogun"></script>
 </body>

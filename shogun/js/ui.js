@@ -22,6 +22,11 @@
   const KDESC = { tax: '금 +2', recruit: '병력 +2', march: '2칸까지', build: '금3 → 성' };
   const HAND = ['tax', 'recruit', 'march', 'march', 'build'];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
+  // 원정 가보 '돌격 북'이면 진군 카드가 더 생긴다
+  const handKinds = () => { const x = game && game.modVal ? game.modVal(ME, 'march') : 0; return x > 0 ? HAND.slice(0, 4).concat(Array(x).fill('march'), ['build']) : HAND; };
+  // 원정 가보 '그림자 첩자'면 가려진 군령 순서판을 더 본다(내 화면에서만)
+  const peekN = () => (game && game.modVal ? game.modVal(ME, 'peek') : 0);
+  const myKinds = (g) => { const v = g.visibleKinds(); const k = peekN(); return k && g.kindOrder ? g.kindOrder.map((x, i) => (i < g.openKinds + k ? x : v[i])) : v; };
   const SEASON = ['봄', '여름', '가을'];
   const EICON = ['⚔️', '💰', '🥁', '🏯', '🛡️', '🍙'];
   const EVICON = { harvest: '🌾', famine: '🥀', rain: '🌧️', typhoon: '🌀', ikki: '🔥', merchant: '🪙', plague: '☠️', ronin: '🗡️', mist: '🌫️', carpenter: '🔨' };
@@ -77,6 +82,7 @@
   };
   const aiChoose = (g) => {
     const o = aiOverride && aiOverride(g); if (legal(g, o)) return o;
+    if (RUN.on && RUN.chooser && g.current !== ME) { try { const m = RUN.chooser(g); if (legal(g, m)) return m; } catch (e) { /* 강도 AI 실패 → 기본 AI */ } }
     try {
       if (window.DaimyoAI && window.DaimyoAI.choose) { const m = window.DaimyoAI.choose(g, Math.random, aiWeights); if (legal(g, m)) return m; }
     } catch (e) { /* AI 실패 → 대체 */ }
@@ -94,7 +100,7 @@
   const orderAt = (i) => draft.find((o) => o.prov === i);
   const countKind = (k, except) => draft.filter((o) => o.kind === k && o.prov !== except).length;
   const S = () => view || game;
-  const snapshot = (g) => ({ round: g.round, order: g.marchOrder(), owner: g.owner.slice(), troops: g.troops.slice(), castle: g.castle.slice(), gold: g.gold.slice(), reserve: g.reserve.slice(), well: g.well.slice(), scores: g.scores.slice(), openKinds: g.openKinds, unrest: g.unrest.slice() });
+  const snapshot = (g) => ({ round: g.round, order: g.marchOrder(), owner: g.owner.slice(), troops: g.troops.slice(), castle: g.castle.slice(), gold: g.gold.slice(), reserve: g.reserve.slice(), well: g.well.slice(), scores: g.scores.slice(), openKinds: g.openKinds + peekN(), unrest: g.unrest.slice() });
   const yearOf = (r) => Math.ceil(r / 3);
   const seasonName = (r) => `${yearOf(r)}년 · ${SEASON[(r - 1) % 3]}`;
 
@@ -272,7 +278,7 @@
     $('season-sub').innerHTML = (evx ? `<span class="ev-chip" title="${evx.text}">${EVICON[evx.id]} ${evx.name}</span>` : '') + phaseLabel + ((view ? view.round : game.round) % 3 === 0 && !game.isOver ? ' · 이번 계절 끝에 결산' : '');
     // 군령 순서판: 계획 중엔 앞 openKinds장이 보이고, 공개 중엔 실행한 카드까지 + 미리 보이던 카드
     const live = !!(track && track.live);
-    const kinds = live ? track.kinds : (game.isOver && track ? track.kinds : game.visibleKinds());
+    const kinds = live ? track.kinds : (game.isOver && track ? track.kinds : myKinds(game));
     $('order-track').innerHTML = [0, 1, 2, 3].map((k) => {
       const kd = kinds && kinds[k];
       const open = live ? (k < track.open || k < (track.known || 0)) : !!kd;
@@ -285,7 +291,7 @@
     // 손 카드
     const can = planning();
     let mSeen = 0;
-    $('hand').innerHTML = HAND.map((k, n) => {
+    $('hand').innerHTML = handKinds().map((k, n) => {
       let used, blocked = false; if (k === 'march') { blocked = mSeen >= game.marchLimit(); used = blocked || countKind('march') > mSeen; mSeen++; } else used = countKind(k) >= 1;
       const on = selCard === k || (march && k === 'march') || (sel !== null && orderAt(sel) && orderAt(sel).kind === k);
       const pick = can && sel !== null && !march && !used;
@@ -294,6 +300,7 @@
         `<small>${desc}</small><span>${KIND[k]}</span></button>`;
     }).join('');
     $('hand').querySelectorAll('.hc').forEach((b) => { b.disabled = !can; b.addEventListener('click', () => onCard(b.dataset.k)); });
+    renderRunBar();
     const hideHand = spectate || !!view;
     $('ledger').hidden = !(view || spectate) || !hist.length;
     $('status').hidden = !!view;
@@ -637,12 +644,13 @@
   async function seasonFlow(sev) {
     const my = token;
     if (summaryOn()) { await summarySeason(my); return; }
+    if (RUN.on) { runSave(sev); await runLevelUps(); if (my !== token) return; }
     busy = true; phaseLabel = '칙령 공매'; draft = []; render();
     if (sev) await showEvent(sev); if (my !== token) return;
     await auction(); if (my !== token) return;
     busy = false; phaseLabel = '계획'; render();
     if (spectate) { busy = true; render(); await aiPlans(my); return; }
-    const vk = game.visibleKinds();
+    const vk = myKinds(game);
     banner(`${seasonName(game.round)} — 순서판 ${vk.map((k, n) => `${n + 1}.${k ? KIND[k] : '?'}`).join(' ')}<br><small>보이는 칸을 보고 군령을 놓으세요</small>`, 1900);
     await tweenCam(homeCam(), 500);
   }
@@ -712,7 +720,8 @@
     track = game.isOver ? track : { kinds: null, open: 0, live: false };
     busy = false;
     render();
-    if (!game.isOver) { await seasonFlow(nextSeason); } else { await wait(500); showEnd(); }
+    if (RUN.on) { await runLevelUps(); if (my !== token) return; }
+    if (!game.isOver) { await seasonFlow(nextSeason); } else { await wait(500); if (RUN.on) runStageEnd(); else showEnd(); }
   }
 
   async function showAct(g) {
@@ -980,6 +989,7 @@
     bidResolve = null; pickResolve = null; $('court').hidden = true;
     hist = []; seasonStart = 0; $('say').hidden = true; $('detail-modal').hidden = true; $('feed').innerHTML = ''; $('lg-title').textContent = '세력 저울';
     document.querySelectorAll('#ledger .bal').forEach((b) => { b.innerHTML = ''; });
+    RUN.on = false; RUN.chooser = null; RUN.reopen = false; $('run-bar').hidden = true; ['pick-modal', 'stage-modal', 'hold-modal'].forEach((id) => { $(id).hidden = true; });
     token++; busy = false; sel = null; selCard = null; march = null; draft = []; view = null; shown = null; track = { kinds: null, open: 0, live: false };
     lastProv = []; practice = false; spectate = false; speed = userSpeed; paused = false; stepping = false; phaseLabel = '계획';
     $('tower').hidden = true; $('flip').hidden = true; $('toast').hidden = true; $('banner').hidden = true; $('score-modal').hidden = true;
@@ -1131,6 +1141,224 @@
   $('sfx-btn').addEventListener('click', () => { if (window.DaimyoAudio) window.DaimyoAudio.toggleSfx(); syncSound(); });
   $('music-btn').addEventListener('click', () => { if (window.DaimyoAudio) window.DaimyoAudio.toggleMusic(); syncSound(); });
   syncSound();
+
+  // ======================= 원정 모드(로그라이크) =======================
+  // 원정 = 2년 판 5단계. 가보는 플레이어만. 로직은 ShogunRun(run.js), 적 강도·성향은 ShogunTiers(ai-tiers.js).
+  // 저장: 영구 'shogun-meta-v1', 진행 중 원정 'shogun-run-v1'(계절 시작마다: 원정 상태 + 대국 설정 + 둔 수·가보 기록).
+  const RN = window.ShogunRun, TI = window.ShogunTiers;
+  const RUN = { on: false, meta: null, run: null, setup: null, log: [], chooser: null, sev: null };
+  const META_KEY = 'shogun-meta-v1', RUN_KEY = 'shogun-run-v1';
+  const lsGet = (k) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장소 없음 */ } };
+  const loadMeta = () => { const m = lsGet(META_KEY); return m && m.v === 1 ? m : (RN ? RN.newMeta() : null); };
+  const saveMeta = () => lsSet(META_KEY, RUN.meta);
+  const TAGC = { mu: '#d9532b', sang: '#c9a227', seong: '#8a8f99', min: '#3d8a4f', mu2: '#6b6fb8', myeong: '#b0478a' };
+  const tierName = (t) => (TI && TI.TIERS[t - 1] ? TI.TIERS[t - 1].name : '강도 ' + t);
+
+  // 대국에 둔 수·가보 변화를 기록하고, 경험치·도감 해제를 센다
+  function wrapPlay(g) {
+    const orig = g.play.bind(g);
+    g.play = (m) => {
+      const ev = orig(m);
+      if (!RUN.on || g !== game) return ev;
+      RUN.log.push(m);
+      const fresh = RN.track(RUN.run, RUN.meta, ev, g, ME);
+      if (fresh.length) { saveMeta(); RUN.fresh = (RUN.fresh || []).concat(fresh); }
+      const x = Math.round(RN.xpFromEvents(ev, ME) * RN.xpMul(RUN.run, RUN.setup, RUN.meta));
+      if (x > 0) { RUN.run.xpGain = (RUN.run.xpGain || 0) + x; RN.addXp(RUN.run, x); }
+      return ev;
+    };
+  }
+  function goldDelta(d) { game.gold[ME] += d; RUN.log.push({ gold: d }); }
+  function setMods() { game.mods[ME] = RN.modsFor(RUN.run); RUN.log.push({ mods: { ...game.mods[ME] } }); }
+  function replayLog(opts, log) {
+    const g = new E.DaimyoGame(opts);
+    for (const e of log) { if (e.gold !== undefined && !e.type) g.gold[ME] += e.gold; else if (e.mods && !e.type) g.mods[ME] = { ...e.mods }; else g.play(e); }
+    return g;
+  }
+  function runSave(sev) {
+    if (!RUN.on) return;
+    RUN.sev = sev || RUN.sev;
+    lsSet(RUN_KEY, { v: 1, run: RUN.run, setup: RUN.setup, log: RUN.log, sev: RUN.sev });
+  }
+
+  // 단계 시작(이어하기면 기록을 다시 둔다)
+  function startStage(saved) {
+    reset();
+    RUN.on = true; aiWeights = null; spectate = false; $('end-reopen').hidden = true;
+    if (saved) { RUN.run = saved.run; RUN.setup = saved.setup; RUN.log = saved.log.slice(); RUN.sev = saved.sev; game = replayLog(RUN.setup.opts, RUN.log); }
+    else {
+      RUN.setup = RN.stageSetup(RUN.run, RUN.meta); RUN.log = []; RUN.run.xpGain = 0; RUN.fresh = [];
+      game = new E.DaimyoGame(RUN.setup.opts);
+      if (RUN.setup.startGold) goldDelta(RUN.setup.startGold);
+      RUN.sev = game.seasonLog.find((e) => e.type === 'season');
+    }
+    wrapPlay(game);
+    RUN.chooser = TI.makeChooser(game, { tiers: RUN.setup.tiers, seed: (RUN.run.seed + RUN.run.stage * 131) >>> 0, focus: RUN.setup.focus });
+    syncClans(game);
+    ['start-modal', 'end-modal', 'run-modal', 'stage-modal', 'pick-modal'].forEach((id) => { $(id).hidden = true; });
+    pushTick('시작'); drawLedger(); render();
+    Object.assign(cam, homeCam()); applyCam();
+    const st = RN.STAGES[RUN.run.stage - 1];
+    if (!saved) banner(`⚔️ 원정 ${RUN.run.stage}/5 — ${st.name}<br><small>${RUN.setup.n}가문 · 적 ${tierName(st.tiers[st.tiers.length - 1])} · ${st.rank === 1 ? '1등' : st.rank + '등 안'}이면 통과${RUN.setup.mul > 1 ? ` · 불리한 자리 보상 ×${RUN.setup.mul}` : ''}</small>`, 3200);
+    seasonFlow(RUN.sev);
+  }
+
+  // 레벨업: 고를 가보가 남아 있으면 카드 3장(또는 4장)을 차례로 보여 준다
+  let pickResolveRun = null;
+  async function runLevelUps() {
+    const my = token, r = RUN.run;
+    if (RUN.fresh && RUN.fresh.length) {
+      const names = RUN.fresh.map((id) => `${RN.BY_ID[id].icon} ${RN.BY_ID[id].name}`).join(' · ');
+      RUN.fresh = []; await toast(`📖 도감 해제! <b>${names}</b><br><small>다음 레벨업부터 후보에 나와요</small>`, 2400); if (my !== token) return;
+    }
+    while (RUN.on && (r.picks > 0 || r.heirPending) && my === token) {
+      if (!r.offer) { const o = RN.drawOffer(r, RUN.meta); if (!o.length) { goldDelta(RN.skipPick(r)); await toast('가보가 모두 최고 레벨 — <b>금 +3</b>', 1600); continue; } }
+      const id = await new Promise((res) => { pickResolveRun = res; renderPick(); $('pick-modal').hidden = false; });
+      $('pick-modal').hidden = true; pickResolveRun = null; if (my !== token) return;
+      const lv = RN.pick(r, id); setMods(); sfx('confirm');
+      const t = RN.BY_ID[id];
+      await toast(`${t.icon} <b>${t.name}</b> ${lv > 1 ? `Lv${lv}로 강화` : '획득'}<br><small>${t.text[lv - 1]}</small>`, 1500); if (my !== token) return;
+      render();
+    }
+    runSave();
+  }
+  function cardHTML(t, lv, extra = '') {
+    const tag = RN.TAGS[t.tag];
+    return `<div class="tc" style="--tg:${TAGC[t.tag]}"><div class="tc-top"><span class="tc-ic">${t.icon}</span><span class="tc-tag">${tag.kanji}</span></div>` +
+      `<b class="tc-nm">${t.name}</b>${lv ? `<span class="tc-lv">${'●'.repeat(lv)}${'○'.repeat(3 - lv)}</span>` : ''}<p class="tc-tx">${extra}</p></div>`;
+  }
+  function renderPick() {
+    const r = RUN.run, heir = r.heirPending && !r.picks;
+    $('pick-title').textContent = heir ? '🎁 가전 보물 — 하나를 가지고 출진' : `⬆️ 레벨 ${r.level}! 가보를 고르세요`;
+    const tc = RN.tagCounts(r);
+    $('pick-lead').innerHTML = `가보 ${r.held.length}/${RN.MAX_KINDS}종${r.held.length >= RN.MAX_KINDS ? ' · 가득 차서 가진 가보만 강화' : ''}${r.picks > 1 ? ` · 남은 선택 ${r.picks}` : ''}`;
+    $('pick-cards').innerHTML = r.offer.map((id) => {
+      const t = RN.BY_ID[id], cur = RN.heldLv(r, id), nx = cur + 1;
+      const setNote = !cur && tc[t.tag] ? `<em class="tc-set">${RN.TAGS[t.tag].kanji} ${tc[t.tag] + 1}종 묶음 → ${RN.SET_TEXT[t.tag][Math.min(1, tc[t.tag] - 1)]}</em>` : '';
+      const pair = RN.PAIRS.find((p) => (p.a === id && RN.heldLv(r, p.b)) || (p.b === id && RN.heldLv(r, p.a)));
+      const pairNote = !cur && pair ? `<em class="tc-set">짝 「${pair.name}」 ${pair.text}</em>` : '';
+      return `<button type="button" class="pick" data-id="${id}">${cardHTML(t, 0, `${cur ? `<small>Lv${cur} → </small>` : '<small>새 가보 · </small>'}<b>Lv${nx}</b> ${t.text[nx - 1]}${setNote}${pairNote}`)}</button>`;
+    }).join('');
+    $('pick-cards').querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => { if (pickResolveRun) pickResolveRun(b.dataset.id); }));
+    const c = RN.rerollCost(r, RUN.meta), can = game.gold[ME] >= c;
+    $('pick-reroll').hidden = heir;
+    $('pick-reroll').disabled = !can;
+    $('pick-reroll').innerHTML = `🔄 새로찾기 <small>(${c ? `금 ${c} · 내 금 ${game.gold[ME]}` : '무료'})</small>`;
+  }
+  $('pick-reroll').addEventListener('click', () => {
+    const r = RUN.run, c = RN.rerollCost(r, RUN.meta);
+    if (!pickResolveRun || game.gold[ME] < c) return;
+    RN.reroll(r, RUN.meta); if (c) goldDelta(-c); sfx('flip'); renderPick(); render();
+  });
+
+  // 판 끝 → 단계 결과
+  function runStageEnd() {
+    const r = RUN.run, res = RN.finishStage(r, RUN.meta, game, RUN.setup);
+    let merit = 0;
+    if (res.over) { merit = RN.endRun(r, RUN.meta); saveMeta(); lsSet(RUN_KEY, null); } else { saveMeta(); }
+    const st = RN.STAGES[r.results[r.results.length - 1].stage - 1];
+    $('stage-kicker').textContent = `원정 ${r.results.length}/5 · ${st.name} · ${res.rank}등`;
+    $('stage-title').textContent = res.cleared ? '🏯 천하통일 — 원정 완수!' : res.pass ? `⚑ ${r.results.length}단계 통과!` : '원정 실패';
+    const gotXp = r.xpGain || 0;
+    const sc = SEATS.slice().sort((a, b) => game.scores[b] - game.scores[a]).map((p, k) => `<div class="sr c${p}${p === ME ? ' me' : ''}"><span>${k + 1}</span><img src="assets/${FACE[p]}.webp" alt=""><b>${CL[p]}${p === ME ? '(나)' : ''}</b><em>${game.scores[p]}점</em></div>`).join('');
+    const un = r.unlocked.length ? `<p class="st-un">📖 이번 원정에서 해제: ${r.unlocked.map((id) => `${RN.BY_ID[id].icon} ${RN.BY_ID[id].name}`).join(' · ')}</p>` : '';
+    const held = r.held.length ? `<p class="st-held">${r.held.map((h) => `${RN.BY_ID[h.id].icon}<small>${h.lv}</small>`).join(' ')}</p>` : '';
+    const tail = res.over ? `<p class="st-merit">공훈 <b>+${merit}</b> (모은 공훈 ${RUN.meta.merit}) · 강화 탭에서 영구 강화를 살 수 있어요</p>` : `<p class="st-next">다음: <b>${RN.STAGES[r.stage - 1].name}</b> — ${RN.STAGES[r.stage - 1].n}가문 · 적 ${tierName(RN.STAGES[r.stage - 1].tiers.slice(-1)[0])} · ${RN.STAGES[r.stage - 1].rank === 1 ? '1등' : RN.STAGES[r.stage - 1].rank + '등 안'}</p>`;
+    $('stage-body').innerHTML = `<div class="st-rank">${sc}</div><p class="st-xp">이번 판 경험치 +${gotXp} · 레벨 ${r.level}</p>${held}${un}${tail}`;
+    $('stage-next').textContent = res.over ? '원정 메뉴로' : '다음 전장으로 ⚔️';
+    $('stage-modal').hidden = false; sfx(res.pass ? 'score' : 'reveal');
+    RUN.after = res.over ? 'menu' : 'next';
+    if (!res.over) lsSet(RUN_KEY, { v: 1, run: r, setup: null, log: [], sev: null });
+  }
+  $('stage-next').addEventListener('click', () => { $('stage-modal').hidden = true; if (RUN.after === 'next') startStage(null); else { RUN.on = false; openRunMenu('go'); } });
+  $('stage-map').addEventListener('click', () => { $('stage-modal').hidden = true; $('end-reopen').hidden = false; lastProv = []; render(); tweenCam(allCam(), 500); RUN.reopen = true; });
+  $('end-reopen').addEventListener('click', (e) => { if (RUN.reopen) { e.stopImmediatePropagation(); RUN.reopen = false; $('end-reopen').hidden = true; $('stage-modal').hidden = false; } }, true);
+
+  // 화면 아래 원정 막대
+  function renderRunBar() {
+    const b = $('run-bar'); if (!b) return;
+    b.hidden = !RUN.on || !RUN.run;
+    if (b.hidden) return;
+    const r = RUN.run, need = RN.xpNeed(r.level), st = RN.STAGES[r.stage - 1];
+    b.innerHTML = `<span class="rb-st">⚔️ ${r.stage}/5</span><span class="rb-lv">Lv${r.level}<i><i style="width:${Math.min(100, (100 * r.xp) / need)}%"></i></i></span>` +
+      `<span class="rb-tr">${r.held.length ? r.held.map((h) => `<i title="${RN.BY_ID[h.id].name}">${RN.BY_ID[h.id].icon}<small>${h.lv}</small></i>`).join('') : '<small>가보 없음</small>'}</span><span class="rb-goal">${st.rank === 1 ? '1등' : st.rank + '등 안'}</span>`;
+  }
+  $('run-bar').addEventListener('click', () => {
+    if (!RUN.on) return;
+    const r = RUN.run, sets = RN.activeSets(r), pairs = RN.activePairs(r), m = RN.modsFor(r);
+    const held = r.held.length ? r.held.map((h) => { const t = RN.BY_ID[h.id]; return `<div class="hl">${cardHTML(t, h.lv, t.text[h.lv - 1])}</div>`; }).join('') : '<p class="lead">아직 가보가 없어요. 경험치를 모으면 고를 수 있어요.</p>';
+    const capped = Object.keys(RN.CAPS).filter((k) => m[k] !== undefined && m[k] >= RN.CAPS[k] && k !== 'upkeep');
+    $('hold-body').innerHTML = `<p class="lead">레벨 ${r.level} · 경험치 ${r.xp}/${RN.xpNeed(r.level)} · 가보 ${r.held.length}/${RN.MAX_KINDS}종 (종마다 최대 Lv3)</p><div class="hold-grid">${held}</div>` +
+      (sets.length ? `<h3>묶음</h3>${sets.map((x) => `<p>${RN.TAGS[x.tag].kanji} ${x.size}종 — ${x.text}</p>`).join('')}` : '') +
+      (pairs.length ? `<h3>짝</h3>${pairs.map((x) => `<p>「${x.name}」 ${RN.BY_ID[x.a].icon}+${RN.BY_ID[x.b].icon} — ${x.text}</p>`).join('')}` : '') +
+      (capped.length ? `<p class="cap">상한에 닿은 효과가 있어요(같은 효과는 더 쌓이지 않음)</p>` : '');
+    $('hold-modal').hidden = false;
+  });
+  $('hold-close').addEventListener('click', () => { $('hold-modal').hidden = true; });
+
+  // 원정 메뉴: 출진·강화·도감
+  let runTab = 'go', runClan = 0;
+  function openRunMenu(tab) {
+    RUN.meta = loadMeta(); runTab = tab || runTab;
+    if (!RN.clansOpen(RUN.meta).includes(runClan)) runClan = RN.clansOpen(RUN.meta)[0];
+    $('start-modal').hidden = true; $('run-modal').hidden = false; renderRunMenu();
+  }
+  function renderRunMenu() {
+    const m = RUN.meta, saved = lsGet(RUN_KEY);
+    $('run-lead').innerHTML = `공훈 <b>${m.merit}</b> · 도감 ${m.codex.length}/${RN.TREASURES.length} · 원정 ${m.runs}번 · 완수 ${m.clears}번${m.best ? ` · 최고 ${m.best}단계` : ''}`;
+    document.querySelectorAll('#run-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === runTab));
+    let h = '';
+    if (runTab === 'go') {
+      const stages = RN.STAGES.map((st, k) => `<li><b>${k + 1}. ${st.name}</b> ${st.n}가문 · 적 ${tierName(st.tiers[st.tiers.length - 1])}${st.tiers.some((t) => t !== st.tiers[0]) ? ' 섞임' : ''}${st.focus ? ' · 선두 견제' : ''}${st.worst ? ' · 불리한 자리' : ''} · <em>${st.rank === 1 ? '1등' : st.rank + '등 안'}</em></li>`).join('');
+      if (saved && saved.run) {
+        const r = saved.run;
+        h = `<div class="run-cont"><img src="assets/${E.CLAN_POOL[r.clan].face}.webp" alt=""><div><b>${E.CLAN_POOL[r.clan].name} 가문 원정 중</b><br>${r.stage}단계 ${RN.STAGES[r.stage - 1].name} · 레벨 ${r.level} · 가보 ${r.held.map((x) => RN.BY_ID[x.id].icon).join('') || '없음'}</div></div>` +
+          `<button class="hot wide" id="run-continue" type="button">이어하기</button><button class="ghost wide" id="run-quit" type="button">이 원정 포기</button>`;
+      } else {
+        const open = RN.clansOpen(m);
+        h = `<p class="lead">가문을 고르세요. 2년 판 다섯 전장을 차례로 넘어요. 경험치가 차면 <b>가보</b>를 골라 강해지고, 적은 전장마다 영리해져요.</p>` +
+          `<div class="clan-pick run-clans">${E.CLAN_POOL.map((c, k) => `<button type="button" data-c="${k}" style="--cc:${CLAN_COLOR[k]}" class="${runClan === k ? 'on' : ''}"${open.includes(k) ? '' : ' disabled title="강화 탭에서 열기"'}><img src="assets/${c.face}.webp" alt="">${open.includes(k) ? c.name : '🔒'}</button>`).join('')}</div>` +
+          `<button class="hot wide" id="run-new" type="button">⚔️ ${E.CLAN_POOL[runClan].name} 가문으로 원정 시작</button>`;
+      }
+      h += `<ol class="run-stages">${stages}</ol>`;
+    } else if (runTab === 'up') {
+      h = RN.UPGRADES.map((u) => {
+        const lv = RN.upLv(m, u.id), c = RN.upgradeCost(m, u.id);
+        return `<div class="up-row"><div><b>${u.name}</b> ${u.cost.length > 1 ? `<small>${lv}/${u.cost.length}</small>` : lv ? '<small>✓</small>' : ''}<br><small>${u.text}</small></div>` +
+          (c === null ? '<span class="up-done">완료</span>' : `<button type="button" data-u="${u.id}"${m.merit >= c ? '' : ' disabled'}>공훈 ${c}</button>`) + '</div>';
+      }).join('') + '<p class="lead">공훈은 원정이 끝날 때 통과한 전장 수만큼 받아요(불리한 자리일수록 더, 완수하면 +5).</p>';
+    } else {
+      const st = saved && saved.run ? saved.run.stats : null;
+      h = `<div class="codex">${RN.TREASURES.map((t) => {
+        const open = m.codex.includes(t.id);
+        if (open) return `<div class="cx">${cardHTML(t, 0, t.text.map((x, i) => `<small>Lv${i + 1}</small> ${x}`).join('<br>'))}</div>`;
+        const prog = st && t.unlock ? ` (${Math.min(st[t.unlock.key] || 0, t.unlock.need)}/${t.unlock.need})` : '';
+        return `<div class="cx lock"><div class="tc" style="--tg:${TAGC[t.tag]}"><div class="tc-top"><span class="tc-ic">🔒</span><span class="tc-tag">${RN.TAGS[t.tag].kanji}</span></div><b class="tc-nm">${t.name}</b><p class="tc-tx">해제: ${t.unlock.text}${prog}</p></div></div>`;
+      }).join('')}</div><h3>짝</h3>${RN.PAIRS.map((p) => `<p class="pair${m.codex.includes(p.a) && m.codex.includes(p.b) ? '' : ' lock'}">「${p.name}」 ${RN.BY_ID[p.a].icon} ${RN.BY_ID[p.a].name} + ${RN.BY_ID[p.b].icon} ${RN.BY_ID[p.b].name} — ${p.text}</p>`).join('')}` +
+        `<h3>묶음 (같은 글자 가보 2종·3종)</h3>${Object.keys(RN.TAGS).map((g) => `<p>${RN.TAGS[g].kanji} ${RN.TAGS[g].name}: 2종 ${RN.SET_TEXT[g][0]} · 3종 ${RN.SET_TEXT[g][1]}</p>`).join('')}`;
+    }
+    $('run-body').innerHTML = h;
+    const q = (id) => $('run-body').querySelector('#' + id);
+    $('run-body').querySelectorAll('.run-clans button').forEach((b) => b.addEventListener('click', () => { if (!b.disabled) { runClan = +b.dataset.c; renderRunMenu(); } }));
+    if (q('run-new')) q('run-new').addEventListener('click', () => {
+      RUN.run = RN.newRun(RUN.meta, runClan, (Math.random() * 2 ** 32) >>> 0); saveMeta(); startStage(null);
+    });
+    if (q('run-continue')) q('run-continue').addEventListener('click', () => {
+      const sv = lsGet(RUN_KEY); RUN.run = sv.run;
+      if (sv.setup && sv.log) startStage(sv); else startStage(null);
+    });
+    if (q('run-quit')) q('run-quit').addEventListener('click', () => {
+      if (!window.confirm('이 원정을 포기할까요? 지금까지 통과한 전장만큼 공훈을 받아요.')) return;
+      const sv = lsGet(RUN_KEY); if (sv && sv.run) { sv.run.over = true; RN.endRun(sv.run, RUN.meta); saveMeta(); }
+      lsSet(RUN_KEY, null); renderRunMenu();
+    });
+    $('run-body').querySelectorAll('[data-u]').forEach((b) => b.addEventListener('click', () => { if (RN.buyUpgrade(RUN.meta, b.dataset.u)) { saveMeta(); sfx('confirm'); renderRunMenu(); } }));
+  }
+  $('run-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { runTab = b.dataset.t; renderRunMenu(); } });
+  $('run-open').addEventListener('click', () => openRunMenu('go'));
+  $('run-close').addEventListener('click', () => { $('run-modal').hidden = true; $('start-modal').hidden = false; });
+  if (!RN || !TI) $('run-open').hidden = true;
 
   buildBoard();
   game = new E.DaimyoGame({ seed: 1 }); syncClans(game);
