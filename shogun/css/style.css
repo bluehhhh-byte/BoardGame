@@ -485,3 +485,6 @@ table.bench .bm i { display: block; height: 100%; background: var(--gold); }
 .end-btns .wide { margin-top: 0; }
 .end-card { scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
 .end-card::-webkit-scrollbar { width: 6px; } .end-card::-webkit-scrollbar-thumb { background: #8a6a3a; border-radius: 3px; } .end-card::-webkit-scrollbar-track { background: transparent; }
+#sg-years-note:empty { display: none; }
+.card-modal { scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
+.card-modal::-webkit-scrollbar { width: 6px; } .card-modal::-webkit-scrollbar-thumb { background: #8a6a3a; border-radius: 3px; } .card-modal::-webkit-scrollbar-track { background: transparent; }

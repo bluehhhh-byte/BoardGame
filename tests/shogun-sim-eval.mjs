@@ -492,6 +492,24 @@ function randomPlan(g, rng) {
   check('전적 집계: 복제본은 따로 기록', okClone);
 }
 
+// 23. 가문 명망: 3년 이상 역사 배치에서 불리한 자리에 결산마다 점수(해가 갈수록 커짐)
+{
+  const g2 = new DaimyoGame({ seed: 3, players: 6 }), g10 = new DaimyoGame({ seed: 3, players: 6, years: 10 }), gd = new DaimyoGame({ seed: 3, players: 6, years: 10, draft: true });
+  check('명망: 2년 판·거점 고르기엔 없음', g2.famePts.every((v) => v === 0) && gd.famePts.every((v) => v === 0));
+  const tk = g10.seats.find((p) => g10.clanName(p) === '다케다'), sm = g10.seats.find((p) => g10.clanName(p) === '시마즈');
+  const sum = (g, p) => { let t = 0; for (let y = 1; y <= g.years; y++) t += g.fameAt(p, y); return t; };
+  check('명망: 6인 10년 다케다는 해마다 커지고 합계 약 60, 시마즈는 약 10', g10.fameAt(tk, 1) < g10.fameAt(tk, 10) && Math.abs(sum(g10, tk) - 60) <= 3 && Math.abs(sum(g10, sm) - 10) <= 3);
+  const g3 = new DaimyoGame({ seed: 3, players: 3, years: 10 }), od = g3.seats.find((p) => g3.clanName(p) === '오다');
+  check('명망: 3인은 늦게 커짐(1년째 0, 10년째 최대)', g3.fameAt(od, 1) === 0 && g3.fameAt(od, 10) > g3.fameAt(od, 5));
+  const k = new DaimyoGame({ seed: 21, players: 6, years: 3 }), rng = mul(5); let ok = true, guard = 0;
+  while (!k.isOver && guard++ < 300) {
+    const m = randomPlan(k, rng);
+    if (m.type === 'plan') { m.orders = m.orders.filter((o) => o.kind !== 'march' || k.canMarch(o.prov, o.to)); let mc = 0; m.orders = m.orders.filter((o) => o.kind !== 'march' || ++mc <= k.marchLimit()); }
+    for (const e of k.play(m)) if (e.type === 'score') ok = ok && k.seats.every((p) => e.fame[p] === k.fameAt(p, e.round / 3) && e.gain[p] >= e.fame[p]);
+  }
+  const kc = k.clone(); check('명망: 결산 사건에 기록되고 점수에 더해짐·복제 유지', ok && k.isOver && JSON.stringify(kc.famePts) === JSON.stringify(k.famePts));
+}
+
 let bad = 0;
 const wins = [0, 0, 0, 0];
 for (let s = 1; s <= 300; s++) {

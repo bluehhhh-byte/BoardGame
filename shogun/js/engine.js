@@ -14,6 +14,7 @@
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
   const KINDS = ['tax', 'recruit', 'march', 'build'];
+  const FAME_YEARS = 3; // 가문 명망은 3년 이상 판에서만
   const REBELS = 1, UPKEEP_PER = 2; // 봉기군 = 1 + 불만, 겨울 군량 = 구니 2곳마다 금 1(올림)
   const OPEN_KINDS = 2; // 군령 순서판: 계획 때 앞 2장 공개, 뒤 2장은 공개 때 뒤집힘
   const ROUNDS = 6, SUPPLY = 30, GRAY = 6, START_GOLD = 4, TOWER_BASE = 7, MAX_ORDERS = 5, BUILD_COST = 3;
@@ -28,13 +29,13 @@
   // 역사 배치: 인원별 가문·본거지·시작 병력·성. 좌석 순서대로.
   const HISTORIC = {
     // 3인: 서쪽이 넓은 모리는 병력 2·1·2, 빈 규슈(3)·시코쿠(2)에 낭인 수비 (연속 진군 뒤 AI 300판 좌석 35/33/31%)
-    3: { clans: [0, 1, 2], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미']], troops: [[3, 3, 3], [3, 3, 3], [2, 1, 2]], castles: [], garrison: { 0: 3, 1: 2 } },
-    4: { clans: [0, 1, 2, 3], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: START_TROOPS, castles: ['사쓰마'] },
+    3: { clans: [0, 1, 2], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미']], troops: [[3, 3, 3], [3, 3, 3], [2, 1, 2]], castles: [], garrison: { 0: 3, 1: 2 }, fame: { pts: [6, 6, 0], pow: 2 } },
+    4: { clans: [0, 1, 2, 3], home: [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: START_TROOPS, castles: ['사쓰마'], fame: { pts: [3, 0, 6, 3] } },
     // 5인: 서쪽에 모리·시마즈 둘. 다케다 병력 4, 모리 2, 빈 시코쿠·주고쿠(3)에 낭인 수비 (연속 진군 뒤 AI 300판 좌석 16/20/19/25/20%)
-    5: { clans: [0, 4, 1, 2, 3], home: [['오와리', '미노', '이세'], ['가이', '시나노', '고즈케'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: [[3, 3, 3], [4, 4, 4], [3, 3, 3], [2, 2, 2], [3, 3, 3]], castles: [], garrison: { 1: 3, 2: 3 } },
+    5: { clans: [0, 4, 1, 2, 3], home: [['오와리', '미노', '이세'], ['가이', '시나노', '고즈케'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']], troops: [[3, 3, 3], [4, 4, 4], [3, 3, 3], [2, 2, 2], [3, 3, 3]], castles: [], garrison: { 1: 3, 2: 3 }, fame: { pts: [1, 3, 2, 2, 0] } },
     // 6인: 동쪽 넷(오다·다케다·우에스기·도쿠가와)이 붐벼 서쪽 모리가 크게 이기던 것을 맞춤. 다케다는 에치고까지, 우에스기는 호쿠리쿠 서쪽.
     // 오다 4·3·4, 다케다·우에스기·도쿠가와 병력 4, 모리 2, 가이·에치고·스루가·엣추 성, 빈 시코쿠·주고쿠(3) 낭인 수비 (연속 진군 뒤 AI 400판 좌석 21/11/19/21/14/14%)
-    6: { clans: [0, 4, 1, 2, 3, 5], home: [['미노', '오미', '이세'], ['가이', '시나노', '에치고'], ['엣추', '가가', '에치젠'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고'], ['미카와', '도토미', '스루가']], troops: [[4, 3, 4], [4, 4, 4], [4, 4, 4], [2, 2, 2], [3, 3, 3], [4, 4, 4]], castles: ['가이', '스루가', '에치고', '엣추'], garrison: { 1: 3, 2: 3 } },
+    6: { clans: [0, 4, 1, 2, 3, 5], home: [['미노', '오미', '이세'], ['가이', '시나노', '에치고'], ['엣추', '가가', '에치젠'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고'], ['미카와', '도토미', '스루가']], troops: [[4, 3, 4], [4, 4, 4], [4, 4, 4], [2, 2, 2], [3, 3, 3], [4, 4, 4]], castles: ['가이', '스루가', '에치고', '엣추'], garrison: { 1: 3, 2: 3 }, fame: { pts: [1, 6, 2, 3, 1, 5] } },
   };
   const DRAFT_PICKS = 3, DRAFT_TROOPS = [3, 3, 3];
   const LIMIT = { tax: 1, recruit: 1, march: 2, build: 1 };
@@ -86,13 +87,18 @@
       this.unrest = Array(PROV.length).fill(0); // 징발 불만(해마다 결산 뒤 0)
       this.gold = Array(n).fill(START_GOLD);
       this.reserve = Array(n).fill(SUPPLY);
+      this.famePts = Array(n).fill(0); this.famePow = 1;
       if (!this.draft) {
         // 역사 배치: 그 인원의 역사 가문이면 제 본거지, 아니면 아무도 안 쓴 역사 자리를 차례로 받는다.
         const spare = hist.clans.map((_, k) => k).filter((k) => !this.clans.includes(hist.clans[k]));
+        // 가문 명망(3년 이상 판): 지리상 불리한 자리에 겨울 결산마다 해가 갈수록 커지는 점수
+        const fame = this.years >= FAME_YEARS && hist.fame ? hist.fame : null;
         this.seats.forEach((p) => {
           const k = hist.clans.indexOf(this.clans[p]), slot = k >= 0 ? k : spare.shift();
+          if (fame && fame.pts[slot]) this.famePts[p] = fame.pts[slot];
           hist.home[slot].forEach((nm, j) => { const i = id(nm); this.owner[i] = p; this.troops[i] = hist.troops[slot][j]; this.reserve[p] -= hist.troops[slot][j]; });
         });
+        if (fame && fame.pow) this.famePow = fame.pow;
         hist.castles.forEach((nm) => { const i = id(nm); if (this.owner[i] !== null) this.castle[i] = true; });
         // 빈 땅 수비: 가문이 없는 지방의 중립 구니에 낭인을 더 둔다(혼자 넓게 뻗는 가문 견제)
         if (hist.garrison) PROV.forEach((pv, i) => { if (this.owner[i] === null && hist.garrison[pv.region]) this.troops[i] = hist.garrison[pv.region]; });
@@ -447,9 +453,13 @@
         for (const q of tops) gain[q] += bonus;
         detail.push({ region: r, tops, bonus });
       }
-      for (let q = 0; q < this.n; q++) this.scores[q] += gain[q];
-      ev.push({ type: 'score', round: this.round, gain, scores: this.scores.slice(), regions: detail });
+      const fame = this.seats.map((q) => this.fameAt(q, this.round / 3));
+      for (let q = 0; q < this.n; q++) { gain[q] += fame[q]; this.scores[q] += gain[q]; }
+      ev.push({ type: 'score', round: this.round, gain, fame, scores: this.scores.slice(), regions: detail });
     }
+
+    // y년째 겨울의 명망 점수: 기본값 × y/5.5 (3인은 × y²/38.5) — 10년 합계는 기본값 × 10
+    fameAt(p, y) { const b = this.famePts ? this.famePts[p] : 0; if (!b) return 0; return Math.round(b * (this.famePow === 2 ? y * y / 38.5 : y / 5.5)); }
 
     _flush(ev) {
       for (const c of this.well) if (c !== GRAY) this.reserve[c]++;
@@ -487,7 +497,7 @@
       g.gold = this.gold.slice(); g.reserve = this.reserve.slice(); g.well = this.well.slice();
       g.round = this.round; g.phase = this.phase; g.current = this.current;
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
-      g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
+      g.famePts = this.famePts.slice(); g.famePow = this.famePow; g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
       g.lastOrder = this.lastOrder ? this.lastOrder.slice() : null;
       g.useEvents = this.useEvents; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
@@ -497,7 +507,7 @@
     }
   }
 
-  const api = { KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

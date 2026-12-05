@@ -852,9 +852,10 @@
       const win = r.tops.length ? r.tops.map((p) => `<span class="c${p}" style="color:var(--c)">${CL[p]}</span>`).join('·') + ` +${r.bonus}` : '—';
       return `<div class="sc-row"><span class="rg">${E.REGIONS[r.region]}</span><div class="sc-bars">${bars}</div><span class="sc-win">${win}</span></div>`;
     }).join('');
+    const fame = e.fame && e.fame.some((v) => v > 0) ? `<div class="sc-row"><span class="rg">명망</span><span class="sc-win" style="flex:1;text-align:left">${SEATS.filter((p) => e.fame[p] > 0).map((p) => `<span class="c${p}" style="color:var(--c)">${CL[p]}</span> +${e.fame[p]}`).join(' · ')}</span></div>` : '';
     const tot = SEATS.map((p) => `<div class="c${p}">${CL[p]}<b>${e.scores[p]}</b><em>+${e.gain[p]}</em></div>`).join('');
     $('score-title').textContent = `${yearOf(e.round)}년 결산${game.years > 2 ? ` (${game.years}년 중)` : ''}`;
-    $('score-body').innerHTML = `<p class="lead" style="margin:0 0 6px;font-size:11px">구니 1점 · 성 1점 · 지방 1위 +3(동률 +1)</p>${rows}<div class="sc-tot">${tot}</div>`;
+    $('score-body').innerHTML = `<p class="lead" style="margin:0 0 6px;font-size:11px">구니 1점 · 성 1점 · 지방 1위 +3(동률 +1)${fame ? ' · 명망(불리한 자리 보정)' : ''}</p>${rows}${fame}<div class="sc-tot">${tot}</div>`;
     $('score-modal').hidden = false;
     return new Promise((res) => {
       const my = token;
@@ -882,7 +883,7 @@
       `<b class="rk">${w.includes(p) ? '⚑' : r + 1}</b><img src="assets/${FACE[p]}.webp" alt="">` +
       `<div class="bd"><div class="hd"><span class="nm">${CL[p]}${p === ME && !spectate ? ' (나)' : ''}</span><b class="sc" data-v="${game.scores[p]}">0</b><small>점</small></div>` +
       `<div class="bar"><i style="width:${(100 * game.scores[p] / top).toFixed(1)}%"></i></div>` +
-      `<div class="ft">구니 ${game.provCount(p)} · 성 ${castles(p)} · 전투 ${v('win', p)}승 ${v('loss', p)}패${v('kyoto', p) ? ` · 상경 ${v('kyoto', p)}` : ''}</div></div></div>`).join('');
+      `<div class="ft">구니 ${game.provCount(p)} · 성 ${castles(p)} · 전투 ${v('win', p)}승 ${v('loss', p)}패${v('kyoto', p) ? ` · 상경 ${v('kyoto', p)}` : ''}${fameSum(p) ? ` · 명망 ${fameSum(p)}` : ''}</div></div></div>`).join('');
     $('end-chart').innerHTML = endChart(st.years || []);
     $('end-awards').innerHTML = endAwards(st);
     $('end-epic').innerHTML = endEpic(st.epic);
@@ -891,6 +892,7 @@
     countUp();
     sfx(spectate ? 'win' : w.includes(ME) ? 'win' : 'defeat');
   }
+  function fameSum(p) { let t = 0; if (game.fameAt) for (let y = 1; y <= game.years; y++) t += game.fameAt(p, y); return t; }
   function countUp() {
     const els = [...document.querySelectorAll('#end-score .sc')], t0 = performance.now(), dur = 1100;
     const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); els.forEach((el) => { el.textContent = Math.round(+el.dataset.v * e); }); if (k < 1) requestAnimationFrame(step); };
@@ -997,6 +999,7 @@
     const hk = hist.indexOf(setupState.clan), slot = hk >= 0 ? hk : hist.findIndex((c) => !setupOpts().clans.includes(c));
     const where = mode === 'hist' && slot >= 0 ? `(${E.HISTORIC[n].home[slot].join('·')})` : '';
     $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : `${hk >= 0 ? '역사 속 본거지' : '빈 역사 자리'}${where}에서 시작해요. `) + `상대: ${rivals}`;
+    $('sg-years-note').textContent = setupState.years > 2 ? `${setupState.years}년 관전엔 지리상 불리한 가문에 결산마다 명망 점수가 붙어요(해가 갈수록 커짐).` : '';
     document.querySelectorAll('#seg-years button').forEach((b) => b.classList.toggle('on', +b.dataset.y === setupState.years));
     $('watch-btn').textContent = `👁 AI끼리 관전하기 (${setupState.years}년)`;
     $('start-btn').textContent = `⚔ 출진 (${E.CLAN_POOL[setupState.clan].name} 가문)`;
