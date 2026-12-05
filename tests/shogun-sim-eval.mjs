@@ -555,6 +555,21 @@ function randomPlan(g, rng) {
   // 명망 끄기
   const nf = new DaimyoGame({ seed: 3, players: 6, fame: false }), nf10 = new DaimyoGame({ seed: 3, players: 6, years: 10, fame: false });
   check('원정: fame:false면 명망 없음', nf.famePts.every((v) => v === 0) && nf10.famePts.every((v) => v === 0));
+  // 4단계 보정: 진군 카드 +N·국경 교역 금·상경 금/승점·봉기 진압 금·대장전 자리 지정
+  const mc = fresh(); mc.mods = [{ march: 1 }, null, null, null];
+  const three = [{ prov: OWARI, kind: 'march', to: ISE, n: 1 }, { prov: MINO, kind: 'march', to: OMI, n: 1 }, { prov: MIKAWA, kind: 'march', to: TOTOMI, n: 1 }];
+  check('원정: 진군 카드 +1이면 3장까지(남은 2장)', mc.planErrors(0, three).length === 0 && mc.marchLimit(1) === 2 && fresh().planErrors(0, three).length > 0);
+  const tg = fresh(); tg.mods = [{ tradeGold: 2 }, null, null, null]; tg.owner[ISE] = 1;
+  check('원정: 국경 교역 금 +2', tg.taxGain(0, OWARI) === (() => { const b = fresh(); b.owner[ISE] = 1; return b.taxGain(0, OWARI); })() + 2);
+  const ky = fresh(); ky.mods = [{ kyotoGold: 1, kyotoPts: 2 }, null, null, null]; ky.owner[YAMASHIRO] = 0;
+  const kyEv = runRound(ky, []).find((e) => e.type === 'kyoto');
+  check('원정: 상경 금 +1·승점 +2', kyEv && kyEv.gold === 2 && kyEv.pts === 3);
+  const qg = fresh(); qg.mods = [{ quellGold: 2 }, null, null, null]; qg.unrest[OWARI] = 1; fixOrder(qg, ['tax', 'march', 'recruit', 'build']);
+  rig(qg, [[0, 0, 0, GRAY, GRAY]]);
+  const qg0 = qg.gold[0], qEv = runRound(qg, [[{ prov: OWARI, kind: 'tax' }]]);
+  check('원정: 봉기 진압하면 금 +2', qEv.some((e) => e.type === 'uprising' && e.hold) && qg.gold[0] === qg0 + 2 + qEv.find((e) => e.type === 'tax').gain);
+  const sl = new DaimyoGame({ seed: 4, players: 6, slots: [1, 0, 2, 3, 4, 5] });
+  check('원정: 자리 지정(오다가 다케다 자리)', E.HISTORIC[6].home[1].every((nm) => sl.owner[id(nm)] === 0) && throws(() => new DaimyoGame({ seed: 4, players: 6, slots: [0, 0, 2, 3, 4, 5] })));
   // AI 대국: 플레이어 자리(0)에만 가보, 끝까지 돌고 불변식·복제·재생 일치
   const AI = require('../shogun/js/ai.js');
   const opts = { seed: 77, players: 4, fame: false, mods: { 0: { atk: 1, atkFirst: 1, def: 1, taxN: 1, recruit: 1, build: 1, upkeep: 1, rebels: 1, seasonGold: 1, score: 1, region: 1, tower: 1 } } };

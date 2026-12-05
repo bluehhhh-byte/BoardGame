@@ -88,18 +88,21 @@
       this.gold = Array(n).fill(START_GOLD);
       this.reserve = Array(n).fill(SUPPLY);
       this.famePts = Array(n).fill(0); this.famePow = 1;
-      // 원정 모드 보정(가보): mods[좌석] = { atk, atkFirst, atkNeutral, atkSea, def, defCastle, tax, taxN, recruit, build, upkeep, rebels, seasonGold, score, region, tower }
+      // 원정 모드 보정(가보): mods[좌석] = { atk, atkFirst, atkNeutral, atkSea, def, defCastle, tax, taxN, tradeGold, recruit, build, upkeep, rebels, quellGold, seasonGold, score, region, kyotoGold, kyotoPts, tower, march }
       // 없으면 일반 판과 똑같다. modUse = 이번 계절에 쓴 횟수(첫 공격·징세 n곳).
       this.mods = opts.mods ? this.seats.map((p) => (opts.mods[p] ? { ...opts.mods[p] } : null)) : null;
       this.modUse = this.seats.map(() => ({ atk: 0, tax: 0 }));
       if (!this.draft) {
         // 역사 배치: 그 인원의 역사 가문이면 제 본거지, 아니면 아무도 안 쓴 역사 자리를 차례로 받는다.
         const spare = hist.clans.map((_, k) => k).filter((k) => !this.clans.includes(hist.clans[k]));
+        // 원정 대장전: 좌석마다 앉을 역사 자리를 직접 정한다(slots[좌석] = 자리 번호)
+        const slots = Array.isArray(opts.slots) ? opts.slots : null;
+        if (slots && (slots.length !== n || new Set(slots).size !== n || slots.some((k) => !Number.isInteger(k) || k < 0 || k >= n))) throw new Error('자리 목록');
         // 가문 명망: 지리상 불리한 자리 보정. 3년 이상 판은 결산마다 해가 갈수록 커지는 점수(fame),
         // 2년 판은 마지막 결산에 한 번(fame2).
         const fame = opts.fame === false ? null : this.years >= FAME_YEARS ? hist.fame || null : hist.fame2 ? { pts: hist.fame2, pow: 0 } : null;
         this.seats.forEach((p) => {
-          const k = hist.clans.indexOf(this.clans[p]), slot = k >= 0 ? k : spare.shift();
+          const k = hist.clans.indexOf(this.clans[p]), slot = slots ? slots[p] : k >= 0 ? k : spare.shift();
           if (fame && fame.pts[slot]) this.famePts[p] = fame.pts[slot];
           hist.home[slot].forEach((nm, j) => { const i = id(nm); this.owner[i] = p; this.troops[i] = hist.troops[slot][j]; this.reserve[p] -= hist.troops[slot][j]; });
         });
@@ -182,7 +185,7 @@
       return (c ? 2 : 0) + (d === null ? 0 : this.edictVal(d, 'def') + this.modVal(d, 'def') + (c ? this.modVal(d, 'defCastle') : 0));
     }
     taxGain(p, prov) {
-      let g = (this.castle[prov] ? 3 : 2) + this.edictVal(p, 'tax') + this.modVal(p, 'tax') + (this.modUse[p] && this.modUse[p].tax < this.modVal(p, 'taxN') ? 1 : 0) + (this.tradeOk(p, prov) ? TRADE_GOLD : 0) + (this.event === 'harvest' ? 1 : 0) - (this.event === 'famine' ? 1 : 0);
+      let g = (this.castle[prov] ? 3 : 2) + this.edictVal(p, 'tax') + this.modVal(p, 'tax') + (this.modUse[p] && this.modUse[p].tax < this.modVal(p, 'taxN') ? 1 : 0) + (this.tradeOk(p, prov) ? TRADE_GOLD + this.modVal(p, 'tradeGold') : 0) + (this.event === 'harvest' ? 1 : 0) - (this.event === 'famine' ? 1 : 0);
       return Math.max(1, g);
     }
     // 국경 교역: 다른 가문 구니와 길로 맞닿은 내 구니
@@ -193,7 +196,7 @@
     buildCost(p) { return Math.max(1, BUILD_COST - this.edictVal(p, 'build') - this.modVal(p, 'build') - (this.event === 'carpenter' ? 1 : 0)); }
     // 계획 때 보이는 군령 순서판(가려진 칸은 null). 게임이 끝났거나 공개 중이면 다 보인다.
     visibleKinds() { if (!this.kindOrder) return KINDS.map(() => null); return this.kindOrder.map((k, i) => (i < this.openKinds || this.phase === 'over' ? k : null)); }
-    marchLimit() { return this.event === 'rain' ? 1 : LIMIT.march; }
+    marchLimit(p) { const q = p === undefined ? this.current : p; return (this.event === 'rain' ? 1 : LIMIT.march) + this.modVal(q, 'march'); }
     canMarch(a, b) { return NB[a].includes(b) && !(this.event === 'typhoon' && isSea(a, b)); }
     // 연속 진군: 진군 카드 한 장으로 내 구니 한 곳을 거쳐 2칸까지. a→via→b 둘 다 길이 있어야 하고 via는 p의 구니.
     canMarchVia(p, a, via, b) { return via !== a && via !== b && a !== b && this.owner[via] === p && this.canMarch(a, via) && this.canMarch(via, b); }
@@ -236,7 +239,7 @@
         seen.add(o.prov);
         if (this.owner[o.prov] !== p) err.push('내 구니가 아님');
         if (!(o.kind in LIMIT)) { err.push('행동 종류'); continue; }
-        if (++cnt[o.kind] > (o.kind === 'march' ? this.marchLimit() : LIMIT[o.kind])) err.push(o.kind + ' 개수 초과');
+        if (++cnt[o.kind] > (o.kind === 'march' ? this.marchLimit(p) : LIMIT[o.kind])) err.push(o.kind + ' 개수 초과');
         if (o.kind === 'march' && o.via !== undefined) {
           if (!Number.isInteger(o.via) || !NB[o.prov].includes(o.via) || !NB[o.via].includes(o.to) || o.via === o.to || o.prov === o.to) err.push('거쳐 갈 길이 아님');
           else if (this.owner[o.via] !== p) err.push('거쳐 가는 구니는 내 구니여야 함');
@@ -440,7 +443,7 @@
       let keep = hold ? keep0 : 0;
       for (const c of drawn) { if (c === p && keep > 0) { keep--; continue; } if (c !== GRAY) this.reserve[c]++; }
       const castleLost = !hold && this.castle[i];
-      if (hold) this.troops[i] = keep0;
+      if (hold) { this.troops[i] = keep0; this.gold[p] += this.modVal(p, 'quellGold'); }
       else { this.owner[i] = null; this.castle[i] = false; this.troops[i] = Math.max(1, R - D); this.unrest[i] = 0; }
       ev.push({ type: 'uprising', player: p, prov: i, cause, rebels: r, m, drawn: { Dtok, R, bonus, cubes: drawn.slice() }, towerBefore: before, towerAfter: this.well.length, hold, survivors: this.troops[i], castleLost });
       return hold;
@@ -450,8 +453,9 @@
     _kyoto(ev) {
       const o = this.owner[CAPITAL];
       if (o === null) return;
-      this.gold[o] += KYOTO_GOLD; this.scores[o] += KYOTO_PTS;
-      ev.push({ type: 'kyoto', player: o, gold: KYOTO_GOLD, pts: KYOTO_PTS, scores: this.scores.slice() });
+      const kg = KYOTO_GOLD + this.modVal(o, 'kyotoGold'), kp = KYOTO_PTS + this.modVal(o, 'kyotoPts');
+      this.gold[o] += kg; this.scores[o] += kp;
+      ev.push({ type: 'kyoto', player: o, gold: kg, pts: kp, scores: this.scores.slice() });
     }
 
     // 겨울 군량: 구니 2곳마다 금 1. 모자란 만큼 불만 큰(같으면 병력 적은) 구니부터 봉기.
