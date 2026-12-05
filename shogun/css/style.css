@@ -504,3 +504,8 @@ a.wide.hub-back { display: flex; align-items: center; justify-content: center; t
 /* 아래쪽 AI 대사 말풍선이 떠 있는 동안엔 확대 버튼·탑 표시를 숨긴다(겹침 방지) */
 .map:has(.say:not([hidden])) .map-ctl, .map:has(.say:not([hidden])) .tower-chip { opacity: 0; pointer-events: none; }
 .map-ctl, .tower-chip { transition: opacity .2s; }
+/* v15: 차례 번호는 둥근 모서리에 잘리지 않게 초상 오른쪽 위로 · 상단 속도 버튼 */
+.clan .ord { left: 24px; top: 1px; min-width: 14px; height: 14px; font-size: 9px; line-height: 14px; box-shadow: 0 0 0 1.5px #1a120c, 0 1px 3px #000; }
+.clans.n5 .clan .ord { left: 17px; } .clans.n6 .clan .ord { left: 13px; min-width: 11px; height: 11px; font-size: 7.5px; line-height: 11px; }
+.clan { will-change: transform; }
+.ibtn.speed { min-width: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }

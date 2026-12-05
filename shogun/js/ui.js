@@ -37,7 +37,9 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   let homeResolve = null; // 거점 고르기: 내 차례에 구니 탭을 기다림
-  let game = null, busy = false, token = 0, practice = false, spectate = false, speed = 1, paused = false, stepping = false;
+  const SPEEDS = [1, 1.5, 2, 3];
+  let userSpeed = 1; try { const v = +localStorage.getItem('shogun-speed'); if (SPEEDS.includes(v)) userSpeed = v; } catch (e) { /* 저장소 없음 */ }
+  let game = null, busy = false, token = 0, practice = false, spectate = false, speed = userSpeed, paused = false, stepping = false;
   let draft = [], sel = null, selCard = null, march = null; // march = {from, to|null, n}
   let view = null, shown = null, track = null, lastProv = [], phaseLabel = '계획';
   const sfx = (n) => { try { window.DaimyoAudio && window.DaimyoAudio.play(n); } catch (e) { /* 소리 실패 무시 */ } };
@@ -253,9 +255,17 @@
     const order = view ? view.order : game.marchOrder();
     const pc = (p) => s.owner.filter((o) => o === p).length;
     $('clans').className = 'clans n' + SEATS.length;
-    $('clans').innerHTML = SEATS.map((p) => `<div class="clan c${p}${p === ME && !spectate ? ' me' : ''}${busy && !view && game.current === p && p !== ME ? ' think' : ''}">` +
+    // 차례 순서대로 왼쪽부터. 자리가 바뀌면 이전 위치에서 미끄러져 온다(FLIP).
+    const before = {}; $('clans').querySelectorAll('.clan').forEach((el) => { before[el.dataset.p] = el.getBoundingClientRect(); });
+    const seatsInOrder = order.length === SEATS.length ? order.slice() : SEATS.slice();
+    $('clans').innerHTML = seatsInOrder.map((p) => `<div data-p="${p}" class="clan c${p}${p === ME && !spectate ? ' me' : ''}${busy && !view && game.current === p && p !== ME ? ' think' : ''}">` +
       `<img class="face" src="assets/${FACE[p]}.webp" alt="" onerror="this.style.visibility='hidden'"><b>${CL[p]}${p === ME && !spectate ? '(나)' : ''}</b>` +
       `<span class="sc">${s.scores[p]}점</span><span class="mt" title="구니 ${pc(p)}곳 · 금 ${s.gold[p]}">구니<em>${pc(p)}</em>·금<em class="gd">${s.gold[p]}</em></span><i class="ord" title="차례">${order.indexOf(p) + 1}</i>${game.edictOf[p] !== null ? `<i class="edb" title="${E.EDICTS[game.edictOf[p]].name}">${EICON[game.edictOf[p]]}</i>` : ''}</div>`).join('');
+    if (!reduced) $('clans').querySelectorAll('.clan').forEach((el) => {
+      const b = before[el.dataset.p]; if (!b) return; const a = el.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 450 / Math.max(speed, 1), easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
     // 계절·행동 순서
     $('season-name').textContent = game.isOver && !view ? '천하 결산' : seasonName(view ? view.round : game.round);
     const evx = game.event ? EVT(game.event) : null;
@@ -950,8 +960,17 @@
     await aiPlans(my);
   }
   document.querySelectorAll('#spec-bar [data-speed]').forEach((b) => b.addEventListener('click', () => {
-    speed = +b.dataset.speed; summaryCam = false; document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', x === b));
+    speed = +b.dataset.speed; summaryCam = false; document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', x === b)); showSpeed();
   }));
+  // 상단 진행 속도 버튼: ×1 → ×1.5 → ×2 → ×3 (기억함)
+  function showSpeed() { const b = $('speed-btn'); if (b) { b.textContent = '×' + speed; b.setAttribute('aria-label', '진행 속도 ×' + speed); } }
+  $('speed-btn').addEventListener('click', () => {
+    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] || 1; userSpeed = speed; summaryCam = false;
+    try { localStorage.setItem('shogun-speed', String(speed)); } catch (e) { /* 저장소 없음 */ }
+    document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', +x.dataset.speed === speed));
+    showSpeed();
+  });
+  showSpeed();
   $('spec-pause').addEventListener('click', () => { paused = !paused; stepping = false; $('spec-pause').textContent = paused ? '계속' : '일시정지'; $('spec-step').disabled = !paused; });
   $('spec-step').addEventListener('click', () => { if (paused) stepping = true; });
 
@@ -962,10 +981,10 @@
     hist = []; seasonStart = 0; $('say').hidden = true; $('detail-modal').hidden = true; $('feed').innerHTML = ''; $('lg-title').textContent = '세력 저울';
     document.querySelectorAll('#ledger .bal').forEach((b) => { b.innerHTML = ''; });
     token++; busy = false; sel = null; selCard = null; march = null; draft = []; view = null; shown = null; track = { kinds: null, open: 0, live: false };
-    lastProv = []; practice = false; spectate = false; speed = 1; paused = false; stepping = false; phaseLabel = '계획';
+    lastProv = []; practice = false; spectate = false; speed = userSpeed; paused = false; stepping = false; phaseLabel = '계획';
     $('tower').hidden = true; $('flip').hidden = true; $('toast').hidden = true; $('banner').hidden = true; $('score-modal').hidden = true;
     $('spec-pause').textContent = '일시정지'; $('spec-step').disabled = true;
-    document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', x.dataset.speed === '1'));
+    document.querySelectorAll('#spec-bar [data-speed]').forEach((x) => x.classList.toggle('on', +x.dataset.speed === speed)); showSpeed();
   }
   function newGame(weights, watch) {
     reset();
