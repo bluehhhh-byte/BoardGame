@@ -146,3 +146,18 @@ body{word-break:keep-all}
 @media(prefers-reduced-motion:reduce){.run-node.current img{animation:none}.perk-card{transition:none}}
 .hud-run-mods{display:flex;gap:3px;margin-top:3px}.run-mod-mark{width:20px;height:20px;padding:0;border:1px solid #9c8455;border-radius:50%;background:#292117;color:#f0dfbd;font-size:10px;line-height:18px;cursor:pointer}.run-mod-mark.rare{border-color:#c34b3d;color:#f2a69b}.run-mod-mark.legend{border-color:#e2bd58;color:#f8df8b;box-shadow:0 0 8px #d3a43355}.run-refill-message{color:#f2d26f!important;text-shadow:0 0 14px #d39732}
 .run-best-record{flex-basis:100%;padding:8px;color:#d5bd7b;text-align:center;font-size:12px}
+/* ===== 가림 해소 v5 ===== */
+.hud .hud-run-mods{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:3px;margin-top:4px;max-width:100%}
+.hud .hud-run-mods[hidden]{display:none!important}
+.player-fighter .hud-run-mods{justify-content:flex-end}
+.hud .run-mod-mark{width:19px;height:19px;font-size:9.5px;line-height:17px;flex:none}
+.fighter{align-items:flex-start}
+.fighter img{margin-top:2px}
+.blob-labels{position:absolute;inset:0;z-index:7;pointer-events:none}
+.blob-label{position:absolute;transform:translate(-50%,-50%);min-width:20px;padding:1px 5px;border-radius:10px;font:700 12px/1.3 var(--serif);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #0009}
+.blob-label.red{background:#7d1f18e6;color:#fff3ea;border:1px solid #f2a69b88}
+.blob-label.black{background:#0d0a08e6;color:#f4ead9;border:1px solid #d8ccb266}
+.stroke-layer.animate path{animation:brush .5s ease-out forwards,strokefade .5s ease-in 1.1s forwards!important}
+@keyframes strokefade{to{opacity:0}}
+.bleed-toast{z-index:9!important}
+.cell.weak:before,.cell.weak:after{opacity:.75}
