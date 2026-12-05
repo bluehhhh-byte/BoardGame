@@ -1,0 +1,13 @@
+[beonjim.md](file:///C:/Users/psych/orca/workspaces/BoardGame/docs/image-prompts/beonjim.md) 끝에 초상 5종과 낙관 2종 프롬프트를 추가했고, 7개 이미지 생성을 병렬로 진행 중입니다. 결과가 도착하면 각 이미지를 검수하고 `beonjim/_src/`에 최종 PNG로 정리하겠습니다.
+[art-brief-2.md](file:///C:/Users/psych/orca/workspaces/BoardGame/research/rose-sequel/art-brief-2.md) 범위 내 작업을 마쳤습니다.
+
+### 만든·수정한 파일
+- [beonjim.md](file:///C:/Users/psych/orca/workspaces/BoardGame/docs/image-prompts/beonjim.md) — 기존 내용 수정 없이 끝에 7개 에셋 프롬프트 추가
+- [portrait-jujak.png](file:///C:/Users/psych/orca/workspaces/BoardGame/beonjim/_src/portrait-jujak.png) (`1024×1024` PNG) — 주작문 대표 초상
+- [portrait-heukun.png](file:///C:/Users/psych/orca/workspaces/BoardGame/beonjim/_src/portrait-heukun.png) (`1024×1024` PNG) — 흑운문 대표 초상
+- [portrait-cheongyeon.png](file:///C:/Users/psych/orca/workspaces/BoardGame/beonjim/_src/portrait-cheongyeon.png) (`1024×1024` PNG) — 청연 초상
+- [portrait-mukho.png](file:///C:/Users/psych/orca/workspaces/BoardGame/beonjim/_src/portrait-mukho.png) (`1024×1024` PNG) — 묵호 초상
+- [portrait-baekha.png](file:///C:/Users/psych/orca/workspaces/BoardGame/beonjim/_src/portrait-baekha.png) (`1024×1024` PNG) — 백하 노사 초상(상단 이중 붓끝 보정 완료)
+- [seal-jujak.png](file:///C:/Users/psych/orca/workspaces/BoardGame/beonjim/_src/seal-jujak.png) (`1024×1024` RGBA 투명 PNG) — 주작 붉은 인주 낙관
+- [seal-heukun.png](file:///C:/Users/psych/orca/workspaces/BoardGame/beonjim/_src/seal-heukun.png) (`1024×1024` RGBA 투명 PNG) — 흑운 붉은 인주 낙관
+- [REPORT-2.md](file:///C:/Users/psych/orca/workspaces/BoardGame/research/rose-sequel/art-concepts/REPORT-2.md) — 작업 결과 및 참고 사항(묵호 손 부근 보조 붓끝 및 API 429 할당량 도달 기록 포함)

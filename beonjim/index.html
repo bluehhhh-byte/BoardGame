@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17140f">
+  <title>번짐 — 묵객, 한 장의 한지 위에서</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar"><a class="back-link" href="../">← 보드게임</a><div class="wordmark"><span>墨戰</span><small>한 장의 한지 위에서</small></div><button id="soundToggle" class="sound-toggle" type="button" aria-pressed="false" aria-label="소리 켜기">소리 꺼짐</button></header>
+    <section id="menu" class="screen menu-screen">
+      <div class="hero"><img src="../assets/beonjim/hub-card.webp" alt="먹과 주묵이 번지는 한지 위의 붓 대결"><div class="hero-copy"><span class="eyebrow">먹으로 겨루는 한 판</span><h1>번짐</h1><p>묵객, 한 장의 한지 위에서</p></div></div>
+      <div class="setup">
+        <section class="choice-block"><div class="section-title"><span>01</span><h2>문파를 고르세요</h2></div><div class="faction-options">
+          <button class="faction-card selected" data-faction="0" type="button" aria-pressed="true"><img src="../assets/beonjim/portrait-jujak.webp" alt="주작문 대표 초상"><span class="card-text"><b>주작문</b><small>朱雀門 · 주묵 · 선공 · 덤 8점</small></span><i>선</i></button>
+          <button class="faction-card" data-faction="1" type="button" aria-pressed="false"><img src="../assets/beonjim/portrait-heukun.webp" alt="흑운문 대표 초상"><span class="card-text"><b>흑운문</b><small>黑雲門 · 먹 · 후공</small></span><i>후</i></button>
+        </div></section>
+        <section class="choice-block"><div class="section-title"><span>02</span><h2>상대 고수를 고르세요</h2></div><div class="rival-options">
+          <button class="rival-card selected" data-persona="cheongyeon" type="button" aria-pressed="true"><img src="../assets/beonjim/portrait-cheongyeon.webp" alt="청연 초상"><b>청연</b><small>무난하고 실수가 있음</small><i>입문 제자</i></button>
+          <button class="rival-card" data-persona="mukho" type="button" aria-pressed="false"><img src="../assets/beonjim/portrait-mukho.webp" alt="묵호 초상"><b>묵호</b><small>덧칠을 아끼지 않고<br>큰 덩어리를 키움</small><i>공세의 고수</i></button>
+          <button class="rival-card" data-persona="baekha" type="button" aria-pressed="false"><img src="../assets/beonjim/portrait-baekha.webp" alt="백하 노사 초상"><b>백하 노사</b><small>덧칠을 아끼고<br>끝까지 읽음</small><i>장문인</i></button>
+        </div></section>
+        <section class="choice-block mode-block"><div class="section-title"><span>03</span><h2>번짐의 세기</h2></div><div class="mode-options"><button type="button" class="mode-option selected" data-mode="mid" aria-pressed="true"><b>보통</b><small>값 I·II · 상하좌우</small></button><button type="button" class="mode-option" data-mode="strong" aria-pressed="false"><b>강함</b><small>값 I · 여덟 방향</small></button></div></section>
+        <div class="menu-actions"><button id="startBtn" class="primary-button" type="button">대국 시작 <span>→</span></button><button id="tutorialBtn" class="text-button" type="button">튜토리얼 보기</button></div>
+      </div>
+    </section>
+    <section id="game" class="screen game-screen" hidden>
+      <div class="match-head"><div class="fighter" id="rivalFighter"><img id="rivalPortrait" src="" alt=""><span><b id="rivalName"></b><small>상대 고수</small></span></div><div class="tug"><div class="tug-label"><span id="rivalLead">—</span><span>판세</span><span id="playerLead">—</span></div><div class="tug-bar"><i id="tugFill"></i></div><small>점수 차 + 덧칠 1회당 25점</small></div><div class="fighter player-fighter"><img id="playerPortrait" src="" alt=""><span><b id="playerFaction"></b><small>나 · <span id="playerSeat"></span></small></span></div></div>
+      <div class="game-layout"><section class="play-column"><div class="board-wrap"><svg class="filter-defs" aria-hidden="true"><defs><filter id="inkWarp"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></defs></svg><canvas id="boardCanvas" aria-label="9 곱하기 9 한지 게임판"></canvas><div id="board" class="board" role="grid" aria-label="9 곱하기 9 게임판"></div><svg id="strokeLayer" class="stroke-layer" aria-hidden="true"><path id="brushStroke" d=""></path><circle id="ripple" r="4"></circle></svg><div id="bleedToast" class="bleed-toast" aria-live="polite"></div></div><div class="hand-row"><div class="hand-label"><b id="handTitle">내 획 카드</b><span id="handHint">카드를 고르고 판을 누르세요</span></div><div id="hand" class="hand"></div><div class="actions"><button id="playBtn" class="primary-button" type="button" disabled>찍기</button><button id="drawBtn" class="secondary-button" type="button">획 뽑기</button></div></div></section>
+        <aside class="side-panel"><div class="score-pair"><div><small id="playerColor"></small><b id="playerScore">0</b><span id="playerArea">영역 0 · 덧칠 4</span></div><span class="vs">對</span><div><small id="rivalColor"></small><b id="rivalScore">8</b><span id="rivalArea">영역 0 · 덧칠 4</span></div></div><div class="side-stats"><span>남은 먹 <b id="tokensLeft">52</b></span><span>획 더미 <b id="deckLeft">42</b></span></div><div class="ink-key"><span><i class="red-dot"></i>주묵 · 선 · 덤 +8</span><span><i class="black-dot"></i>먹 · 후</span></div><p class="game-message" id="message" role="status" aria-live="polite"></p><div class="game-buttons"><button id="tutorialInGame" class="text-button" type="button">튜토리얼</button><button id="backMenu" class="text-button" type="button">대국 그만두기</button></div></aside></div>
+    </section>
+  </main>
+  <div id="tutorialOverlay" class="modal-layer" hidden><section class="modal tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle"><button class="close-modal" data-close type="button" aria-label="닫기">×</button><span class="eyebrow">붓을 쥐는 법</span><h2 id="tutorialTitle">한 수, 한 번의 번짐</h2><div id="tutorialContent" class="tutorial-content"></div><div class="tutorial-controls"><button id="tutorialPrev" class="secondary-button" type="button">이전</button><span id="tutorialCount"></span><button id="tutorialNext" class="primary-button" type="button">다음</button></div></section></div>
+  <div id="welcomeOverlay" class="modal-layer" hidden><section class="modal welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle"><div class="seal-mini">初</div><h2 id="welcomeTitle">첫 묵전이군요</h2><p>튜토리얼에서 획 카드와 번짐의 규칙을 익혀 보세요.</p><button id="welcomeTutorial" class="primary-button" type="button">튜토리얼 보기</button><button id="welcomeSkip" class="text-button" type="button">바로 대국하기</button></section></div>
+  <div id="resultOverlay" class="result-overlay" hidden><div class="result-wash"></div><section class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="seal-stamp" id="resultSeal"><img src="" alt=""><span>勝</span></div><p class="eyebrow">墨戰 · 結</p><h2 id="resultTitle">승리</h2><p id="resultQuote" class="result-quote"></p><div id="resultScores" class="result-scores"></div><p id="resultExplain" class="result-explain"></p><button id="resultAgain" class="primary-button" type="button">다시 겨루기</button><button id="resultMenu" class="text-button" type="button">문파로 돌아가기</button></section></div>
+  <script src="js/engine.js"></script><script src="js/ai.js"></script>
+  <script src="../js/rules-data.js"></script><script src="../js/rulebook.js" data-game="beonjim"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
