@@ -488,3 +488,4 @@ table.bench .bm i { display: block; height: 100%; background: var(--gold); }
 #sg-years-note:empty { display: none; }
 .card-modal { scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
 .card-modal::-webkit-scrollbar { width: 6px; } .card-modal::-webkit-scrollbar-thumb { background: #8a6a3a; border-radius: 3px; } .card-modal::-webkit-scrollbar-track { background: transparent; }
+a.wide.hub-back { display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink-dim, #b9ab92); }
