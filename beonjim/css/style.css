@@ -103,3 +103,27 @@
 #playerSeat{display:none!important}
 .f-info small{white-space:nowrap}
 .player-fighter .f-info small:after{content:' · 나';color:#e0a24a}
+/* ===== 디자인 보정 v4 ===== */
+body{word-break:keep-all}
+.hud{grid-template-columns:1fr 1fr 1fr!important}
+.player-fighter .f-info small:after{content:none}
+.player-fighter .f-info b:after{content:' · 나';font-size:10px;color:#e0a24a}
+.f-info b{font-size:12.5px}
+.f-info span{font-size:9px;letter-spacing:1px;color:#c9b48d}
+.fighter[data-ink=red] .f-info span{color:#e07a66}
+.fighter[data-ink=black] .f-info span{color:#d8ccb2}
+.hud-mid{gap:4px}
+.hud .tug-bar{border-radius:4px;overflow:hidden;background:#0e0c0a;box-shadow:inset 0 0 0 1px #5a4a33}
+.game-message{color:#e6cf9c!important;font-family:var(--serif)}
+.card{transition:transform .15s,box-shadow .15s}
+.card:hover:not(:disabled){transform:translateY(-4px)}
+.mode-option small,.faction-card small{line-height:1.45}
+/* 끝 화면 */
+.result-card{border-width:1px;background:linear-gradient(180deg,#2a221a,#1b1611)!important;box-shadow:0 0 0 1px #000,0 30px 90px #000d!important}
+.result-overlay.winner-red .result-card{border-color:#c4473a}
+.result-overlay.winner-black .result-card{border-color:#8a7656}
+.seal-stamp{width:104px!important;height:104px!important;margin-bottom:8px!important;filter:drop-shadow(0 4px 10px #000a)}
+.seal-stamp span{font-size:38px!important}
+.result-card h2{font-size:38px!important;letter-spacing:.2em}
+.result-overlay.winner-red .result-card h2{color:#f3a08d}
+.result-scores b{font-size:30px}
