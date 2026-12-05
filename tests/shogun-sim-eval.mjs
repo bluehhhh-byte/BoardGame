@@ -495,7 +495,8 @@ function randomPlan(g, rng) {
 // 23. 가문 명망: 3년 이상 역사 배치에서 불리한 자리에 결산마다 점수(해가 갈수록 커짐)
 {
   const g2 = new DaimyoGame({ seed: 3, players: 6 }), g10 = new DaimyoGame({ seed: 3, players: 6, years: 10 }), gd = new DaimyoGame({ seed: 3, players: 6, years: 10, draft: true });
-  check('명망: 2년 판·거점 고르기엔 없음', g2.famePts.every((v) => v === 0) && gd.famePts.every((v) => v === 0));
+  const tk2 = g2.seats.find((p) => g2.clanName(p) === '다케다'), od2 = g2.seats.find((p) => g2.clanName(p) === '오다');
+  check('명망: 2년 판은 마지막 결산에만(6인 다케다 +2, 오다 0)·거점 고르기엔 없음', g2.fameAt(tk2, 1) === 0 && g2.fameAt(tk2, 2) === 2 && g2.fameAt(od2, 2) === 0 && gd.famePts.every((v) => v === 0));
   const tk = g10.seats.find((p) => g10.clanName(p) === '다케다'), sm = g10.seats.find((p) => g10.clanName(p) === '시마즈');
   const sum = (g, p) => { let t = 0; for (let y = 1; y <= g.years; y++) t += g.fameAt(p, y); return t; };
   check('명망: 6인 10년 다케다는 해마다 커지고 합계 약 60, 시마즈는 약 10', g10.fameAt(tk, 1) < g10.fameAt(tk, 10) && Math.abs(sum(g10, tk) - 60) <= 3 && Math.abs(sum(g10, sm) - 10) <= 3);

@@ -999,7 +999,9 @@
     const hk = hist.indexOf(setupState.clan), slot = hk >= 0 ? hk : hist.findIndex((c) => !setupOpts().clans.includes(c));
     const where = mode === 'hist' && slot >= 0 ? `(${E.HISTORIC[n].home[slot].join('·')})` : '';
     $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : `${hk >= 0 ? '역사 속 본거지' : '빈 역사 자리'}${where}에서 시작해요. `) + `상대: ${rivals}`;
-    $('sg-years-note').textContent = setupState.years > 2 ? `${setupState.years}년 관전엔 지리상 불리한 가문에 결산마다 명망 점수가 붙어요(해가 갈수록 커짐).` : '';
+    const f2 = mode === 'hist' && slot >= 0 && E.HISTORIC[n].fame2 ? E.HISTORIC[n].fame2[slot] : 0;
+    if (f2) $('sg-note').innerHTML += ` · 불리한 자리라 마지막 결산에 <b>명망 +${f2}</b>`;
+    $('sg-years-note').textContent = setupState.years > 2 ? `${setupState.years}년 관전엔 지리상 불리한 가문에 결산마다 명망 점수가 붙어요(해가 갈수록 커짐). 2년 판은 마지막 결산에 한 번.` : '';
     document.querySelectorAll('#seg-years button').forEach((b) => b.classList.toggle('on', +b.dataset.y === setupState.years));
     $('watch-btn').textContent = `👁 AI끼리 관전하기 (${setupState.years}년)`;
     $('start-btn').textContent = `⚔ 출진 (${E.CLAN_POOL[setupState.clan].name} 가문)`;
