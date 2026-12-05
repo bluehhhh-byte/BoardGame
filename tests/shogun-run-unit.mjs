@@ -32,11 +32,11 @@ check('열리지 않은 가문으로 원정 시작 불가', (() => { try { R.new
   const run = R.newRun(R.newMeta(), 0, 7);
   run.held = [{ id: 'spear', lv: 2 }, { id: 'drum', lv: 1 }];
   const m = R.modsFor(run);
-  // 창끝 Lv2 atk1 + 북 Lv1 march1 + 武 2종 묶음 atkFirst1 + 돌격 진형 atk1
-  check('보정: 레벨 + 묶음(2종) + 짝', m.atk === 2 && m.march === 1 && m.atkFirst === 1, JSON.stringify(m));
+  // 창끝 Lv2 atkFirst1·atkNeutral1 + 북 Lv1 march1·recruit1 + 武 2종 묶음 recruit1 + 돌격 진형 atkFirst1 → 계절 첫 공격은 상한 1
+  check('보정: 레벨 + 묶음(2종) + 짝, 상한 적용', m.atkFirst === 1 && m.atkNeutral === 1 && m.march === 1 && m.recruit === 2 && !m.atk, JSON.stringify(m));
   run.held.push({ id: 'hawk', lv: 1 });
   const m3 = R.modsFor(run);
-  check('보정: 武 3종 묶음은 2종 효과 + 모든 공격 +1', m3.atk === 3 && m3.atkFirst === 1 && m3.atkNeutral === 1 && R.activeSets(run).length === 2);
+  check('보정: 武 3종 묶음이 켜져도 종류별 상한(첫 공격 1·중립 1·징병 2)', m3.atkFirst === R.CAPS.atkFirst && m3.atkNeutral === R.CAPS.atkNeutral && m3.recruit === 2 && R.activeSets(run).length === 2);
   run.held = [{ id: 'spear', lv: 1 }];
   check('1종이면 묶음 없음', R.activeSets(run).length === 0 && R.activePairs(run).length === 0);
 }

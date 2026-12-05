@@ -12,42 +12,42 @@
 
   // 가보 20종: lv[0..2] = 레벨별 엔진 보정(mods). peek은 화면 전용(군령 순서판 더 보기).
   const TREASURES = [
-    { id: 'spear', name: '붉은 창끝', tag: 'mu', icon: '🗡️', open: true, lv: [{ atkFirst: 1 }, { atk: 1 }, { atk: 1, atkFirst: 1 }], text: ['계절 첫 공격 +1', '모든 공격 +1', '모든 공격 +1 · 계절 첫 공격 +1 더'] },
-    { id: 'drum', name: '돌격 북', tag: 'mu', icon: '🥁', open: true, lv: [{ march: 1 }, { march: 1, atkFirst: 1 }, { march: 2 }], text: ['진군 카드 +1장', '진군 카드 +1장 · 계절 첫 공격 +1', '진군 카드 +2장'] },
-    { id: 'hawk', name: '매의 깃발', tag: 'mu', icon: '🦅', open: true, lv: [{ atkNeutral: 1 }, { atkNeutral: 2 }, { atkNeutral: 3 }], text: ['중립 구니 공격 +1', '중립 구니 공격 +2', '중립 구니 공격 +3'] },
-    { id: 'bell', name: '징병 종', tag: 'mu', icon: '🔔', open: true, lv: [{ recruit: 1 }, { recruit: 2 }, { recruit: 3 }], text: ['징병 +1명', '징병 +2명', '징병 +3명'] },
+    { id: 'spear', name: '붉은 창끝', tag: 'mu', icon: '🗡️', open: true, lv: [{ atkFirst: 1 }, { atkFirst: 1, atkNeutral: 1 }, { atk: 1, recruit: 1 }], text: ['계절 첫 공격 +1', '계절 첫 공격 +1 · 중립 공격 +1', '모든 공격 +1 · 징병 +1'] },
+    { id: 'drum', name: '돌격 북', tag: 'mu', icon: '🥁', open: true, lv: [{ march: 1, recruit: 1 }, { march: 1, recruit: 1, atkFirst: 1 }, { march: 2, recruit: 2 }], text: ['진군 카드 +1장 · 징병 +1', '진군 카드 +1장 · 징병 +1 · 계절 첫 공격 +1', '진군 카드 +2장 · 징병 +2'] },
+    { id: 'hawk', name: '매의 깃발', tag: 'mu', icon: '🦅', open: true, lv: [{ atkNeutral: 1 }, { atkNeutral: 1, recruit: 1 }, { atkNeutral: 1, recruit: 1, tax: 1 }], text: ['중립 구니 공격 +1', '중립 공격 +1 · 징병 +1', '중립 공격 +1 · 징병 +1 · 징세 금 +1'] },
+    { id: 'bell', name: '징병 종', tag: 'mu', icon: '🔔', open: true, lv: [{ recruit: 1 }, { recruit: 1, tax: 1 }, { recruit: 2 }], text: ['징병 +1명', '징병 +1명 · 징세 금 +1', '징병 +2명'] },
     { id: 'pirate', name: '해적 깃발', tag: 'mu', icon: '🏴', open: false, lv: [{ atkSea: 1 }, { atkSea: 2 }, { atkSea: 3 }], text: ['바다 건너 공격 +1', '바다 건너 공격 +2', '바다 건너 공격 +3'], unlock: { key: 'seaTake', need: 2, text: '바다 건너 구니 2곳 점령' } },
     { id: 'ledger', name: '쌀가마 장부', tag: 'sang', icon: '🌾', open: true, lv: [{ tax: 1 }, { tax: 2 }, { tax: 3 }], text: ['징세 금 +1', '징세 금 +2', '징세 금 +3'] },
     { id: 'seal', name: '상인 인장', tag: 'sang', icon: '💮', open: true, lv: [{ seasonGold: 1 }, { seasonGold: 1, rerollDisc: 1 }, { seasonGold: 2 }], text: ['계절 시작 금 +1', '계절 시작 금 +1 · 새로찾기 금 −1', '계절 시작 금 +2'] },
-    { id: 'market', name: '국경 시장', tag: 'sang', icon: '⚖️', open: false, lv: [{ tradeGold: 1 }, { tradeGold: 2 }, { tradeGold: 3 }], text: ['국경 교역 금 +1', '국경 교역 금 +2', '국경 교역 금 +3'], unlock: { key: 'tradeTax', need: 5, text: '국경 교역 징세 5번' } },
-    { id: 'stone', name: '주춧돌', tag: 'seong', icon: '🪨', open: true, lv: [{ build: 1 }, { build: 1, defCastle: 1 }, { build: 2 }], text: ['축성 금 −1', '축성 금 −1 · 성 방어 +1', '축성 금 −2'] },
-    { id: 'gate', name: '철벽 문', tag: 'seong', icon: '🚪', open: false, lv: [{ defCastle: 1 }, { defCastle: 2 }, { defCastle: 3 }], text: ['성 방어 +1', '성 방어 +2', '성 방어 +3'], unlock: { key: 'castleHold', need: 2, text: '성으로 공격 2번 막기' } },
+    { id: 'market', name: '국경 시장', tag: 'sang', icon: '⚖️', open: false, lv: [{ tradeGold: 2 }, { tradeGold: 3 }, { tradeGold: 3, tax: 1 }], text: ['국경 교역 금 +2', '국경 교역 금 +3', '국경 교역 금 +3 · 징세 금 +1'], unlock: { key: 'tradeTax', need: 5, text: '국경 교역 징세 5번' } },
+    { id: 'stone', name: '주춧돌', tag: 'seong', icon: '🪨', open: true, lv: [{ build: 1 }, { build: 1, defCastle: 1 }, { build: 2, defCastle: 1 }], text: ['축성 금 −1', '축성 금 −1 · 성 방어 +1', '축성 금 −2 · 성 방어 +1'] },
+    { id: 'gate', name: '철벽 문', tag: 'seong', icon: '🚪', open: false, lv: [{ defCastle: 2, build: 1 }, { defCastle: 2, def: 1 }, { defCastle: 2, def: 1, build: 1 }], text: ['성 방어 +2 · 축성 금 −1', '성 방어 +2 · 방어 +1', '성 방어 +2 · 방어 +1 · 축성 금 −1'], unlock: { key: 'castleHold', need: 2, text: '성으로 공격 2번 막기' } },
     { id: 'tower', name: '망루', tag: 'seong', icon: '🗼', open: false, lv: [{ def: 1 }, { def: 1, tower: 1 }, { def: 2 }], text: ['방어 +1', '방어 +1 · 안개 큐브 +1', '방어 +2'], unlock: { key: 'built', need: 4, text: '성 4곳 쌓기' } },
-    { id: 'mill', name: '물레방아', tag: 'min', icon: '🎡', open: true, lv: [{ rebels: 1 }, { rebels: 2 }, { rebels: 3 }], text: ['봉기군 −1', '봉기군 −2', '봉기군 −3'] },
-    { id: 'inn', name: '다다미 숙소', tag: 'min', icon: '🏮', open: false, lv: [{ quellGold: 2 }, { quellGold: 3 }, { quellGold: 4 }], text: ['봉기 진압하면 금 +2', '봉기 진압하면 금 +3', '봉기 진압하면 금 +4'], unlock: { key: 'quell', need: 3, text: '봉기 3번 진압' } },
-    { id: 'granary', name: '곡창', tag: 'min', icon: '🍚', open: false, lv: [{ upkeep: 1 }, { upkeep: 2 }, { upkeep: 9 }], text: ['겨울 군량 −1', '겨울 군량 −2', '겨울 군량 없음'], unlock: { key: 'maxGold', need: 15, text: '금 15 모으기' } },
-    { id: 'fan', name: '안개 부채', tag: 'mu2', icon: '🪭', open: true, lv: [{ tower: 1 }, { tower: 2 }, { tower: 3 }], text: ['싸울 때 안개 큐브 +1', '싸울 때 안개 큐브 +2', '싸울 때 안개 큐브 +3'] },
-    { id: 'spy', name: '그림자 첩자', tag: 'mu2', icon: '🥷', open: false, lv: [{ peek: 1 }, { peek: 2 }, { peek: 2, tower: 1 }], text: ['가려진 군령 1장 더 보기', '가려진 군령 2장 더 보기', '군령 모두 보기 · 안개 큐브 +1'], unlock: { key: 'seasonWins', need: 3, text: '한 계절에 전투 3번 승리' } },
-    { id: 'beacon', name: '봉화대', tag: 'mu2', icon: '🔥', open: false, lv: [{ tower: 1 }, { tower: 1, def: 1 }, { tower: 2, def: 1 }], text: ['싸울 때 안개 큐브 +1', '안개 큐브 +1 · 방어 +1', '안개 큐브 +2 · 방어 +1'], unlock: { key: 'held', need: 3, text: '가문의 공격 3번 막기' } },
-    { id: 'scroll', name: '족보 두루마리', tag: 'myeong', icon: '📜', open: true, lv: [{ score: 1 }, { score: 2 }, { score: 3 }], text: ['결산 승점 +1', '결산 승점 +2', '결산 승점 +3'] },
-    { id: 'kyoto', name: '교토 연줄', tag: 'myeong', icon: '⛩️', open: false, lv: [{ kyotoGold: 1 }, { kyotoGold: 1, kyotoPts: 1 }, { kyotoGold: 1, kyotoPts: 2 }], text: ['상경 금 +1', '상경 금·승점 +1', '상경 금 +1 · 승점 +2'], unlock: { key: 'kyoto', need: 4, text: '야마시로를 4계절 차지' } },
-    { id: 'banner', name: '가문 문장기', tag: 'myeong', icon: '🎌', open: false, lv: [{ region: 1 }, { region: 2 }, { region: 3 }], text: ['단독 지방 1위마다 +1', '단독 지방 1위마다 +2', '단독 지방 1위마다 +3'], unlock: { key: 'soloRegions', need: 3, text: '한 결산에 지방 단독 1위 3곳' } },
+    { id: 'mill', name: '물레방아', tag: 'min', icon: '🎡', open: true, lv: [{ rebels: 1, tax: 1 }, { rebels: 2, tax: 2 }, { rebels: 3, tax: 2, upkeep: 1 }], text: ['봉기군 −1 · 징세 금 +1', '봉기군 −2 · 징세 금 +2', '봉기군 −3 · 징세 금 +2 · 겨울 군량 −1'] },
+    { id: 'inn', name: '다다미 숙소', tag: 'min', icon: '🏮', open: false, lv: [{ quellGold: 2, recruit: 1 }, { quellGold: 3, recruit: 1, rebels: 1 }, { quellGold: 4, recruit: 2, rebels: 1 }], text: ['징병 +1 · 봉기 진압하면 금 +2', '징병 +1 · 봉기군 −1 · 진압 금 +3', '징병 +2 · 봉기군 −1 · 진압 금 +4'], unlock: { key: 'quell', need: 3, text: '봉기 3번 진압' } },
+    { id: 'granary', name: '곡창', tag: 'min', icon: '🍚', open: false, lv: [{ upkeep: 1, seasonGold: 1 }, { upkeep: 2, seasonGold: 1 }, { upkeep: 9, seasonGold: 2 }], text: ['겨울 군량 −1 · 계절 시작 금 +1', '겨울 군량 −2 · 계절 시작 금 +1', '겨울 군량 없음 · 계절 시작 금 +2'], unlock: { key: 'maxGold', need: 15, text: '금 15 모으기' } },
+    { id: 'fan', name: '안개 부채', tag: 'mu2', icon: '🪭', open: true, lv: [{ tower: 1 }, { tower: 1, seasonGold: 1 }, { tower: 1, seasonGold: 1, build: 1 }], text: ['싸울 때 안개 큐브 +1', '안개 큐브 +1 · 계절 시작 금 +1', '안개 큐브 +1 · 계절 시작 금 +1 · 축성 금 −1'] },
+    { id: 'spy', name: '그림자 첩자', tag: 'mu2', icon: '🥷', open: false, lv: [{ peek: 1, seasonGold: 1 }, { peek: 2, seasonGold: 1 }, { peek: 2, tower: 1 }], text: ['가려진 군령 1장 더 보기 · 계절 시작 금 +1', '가려진 군령 2장 더 보기 · 계절 시작 금 +1', '군령 모두 보기 · 안개 큐브 +1'], unlock: { key: 'seasonWins', need: 3, text: '한 계절에 전투 3번 승리' } },
+    { id: 'beacon', name: '봉화대', tag: 'mu2', icon: '🔥', open: false, lv: [{ def: 1 }, { def: 1, seasonGold: 1 }, { def: 1, tower: 1 }], text: ['방어 +1', '방어 +1 · 계절 시작 금 +1', '방어 +1 · 안개 큐브 +1'], unlock: { key: 'held', need: 3, text: '가문의 공격 3번 막기' } },
+    { id: 'scroll', name: '족보 두루마리', tag: 'myeong', icon: '📜', open: true, lv: [{ score: 1 }, { score: 1, seasonGold: 1 }, { score: 2 }], text: ['결산 승점 +1', '결산 승점 +1 · 계절 시작 금 +1', '결산 승점 +2'] },
+    { id: 'kyoto', name: '교토 연줄', tag: 'myeong', icon: '⛩️', open: false, lv: [{ kyotoGold: 1, kyotoPts: 1, seasonGold: 1 }, { kyotoGold: 2, kyotoPts: 2, seasonGold: 1 }, { kyotoGold: 2, kyotoPts: 3, seasonGold: 2 }], text: ['상경 금·승점 +1 · 계절 시작 금 +1', '상경 금·승점 +2 · 계절 시작 금 +1', '상경 금 +2·승점 +3 · 계절 시작 금 +2'], unlock: { key: 'kyoto', need: 4, text: '야마시로를 4계절 차지' } },
+    { id: 'banner', name: '가문 문장기', tag: 'myeong', icon: '🎌', open: false, lv: [{ region: 1 }, { region: 1, seasonGold: 1 }, { region: 1, score: 1 }], text: ['단독 지방 1위마다 +1', '단독 지방 1위마다 +1 · 계절 시작 금 +1', '단독 지방 1위마다 +1 · 결산 승점 +1'], unlock: { key: 'soloRegions', need: 3, text: '한 결산에 지방 단독 1위 3곳' } },
   ];
   const BY_ID = Object.fromEntries(TREASURES.map((t) => [t.id, t]));
   const MAX_LV = 3, MAX_KINDS = 5;
 
   // 묶음: 같은 태그 가보 2종·3종
   const SETS = {
-    mu: [{ atkFirst: 1 }, { atk: 1 }], sang: [{ tax: 1 }, { seasonGold: 1 }], seong: [{ build: 1 }, { defCastle: 1 }],
-    min: [{ rebels: 1 }, { upkeep: 1 }], mu2: [{ tower: 1 }, { tower: 1, peek: 1 }], myeong: [{ score: 1 }, { score: 1 }],
+    mu: [{ recruit: 1 }, { atkFirst: 1 }], sang: [{ tax: 1 }, { seasonGold: 1 }], seong: [{ build: 1 }, { defCastle: 1 }],
+    min: [{ rebels: 1, upkeep: 1 }, { seasonGold: 1 }], mu2: [{ peek: 1, seasonGold: 1 }, { tower: 1 }], myeong: [{ seasonGold: 1 }, { score: 1 }],
   };
   const SET_TEXT = {
-    mu: ['계절 첫 공격 +1', '모든 공격 +1'], sang: ['징세 금 +1', '계절 시작 금 +1'], seong: ['축성 금 −1', '성 방어 +1'],
-    min: ['봉기군 −1', '겨울 군량 −1'], mu2: ['안개 큐브 +1', '안개 큐브 +1 · 군령 1장 더 보기'], myeong: ['결산 승점 +1', '결산 승점 +1 더'],
+    mu: ['징병 +1', '계절 첫 공격 +1'], sang: ['징세 금 +1', '계절 시작 금 +1'], seong: ['축성 금 −1', '성 방어 +1'],
+    min: ['봉기군 −1 · 겨울 군량 −1', '계절 시작 금 +1'], mu2: ['군령 1장 더 보기 · 계절 시작 금 +1', '안개 큐브 +1'], myeong: ['계절 시작 금 +1', '결산 승점 +1'],
   };
   // 짝: 두 가보를 함께 가지면
   const PAIRS = [
-    { a: 'spear', b: 'drum', name: '돌격 진형', mods: { atk: 1 }, text: '모든 공격 +1' },
+    { a: 'spear', b: 'drum', name: '돌격 진형', mods: { atkFirst: 1 }, text: '계절 첫 공격 +1' },
     { a: 'ledger', b: 'granary', name: '풍요한 곳간', mods: { seasonGold: 1 }, text: '계절 시작 금 +1' },
     { a: 'stone', b: 'gate', name: '난공불락', mods: { def: 1 }, text: '방어 +1' },
     { a: 'fan', b: 'spy', name: '안개 속 눈', mods: { tower: 1 }, text: '안개 큐브 +1' },
@@ -68,10 +68,11 @@
 
   // 단계: 인원·AI 강도·문턱(이 등수 안)·압박
   const STAGES = [
+    // 봇 원정 측정(2026-12-05, 도감 전부 열림·상한·경험치 0.7): 플레이어 강도 3이면 클리어 30%, 강도 4면 53%
     { n: 3, tiers: [1, 1], rank: 2, name: '첫 출진' },
-    { n: 4, tiers: [2, 2, 2], rank: 2, name: '세력 다툼' },
-    { n: 4, tiers: [3, 3, 3], rank: 1, name: '패권 경쟁' },
-    { n: 5, tiers: [4, 4, 4, 5], rank: 1, name: '명장들의 땅' },
+    { n: 4, tiers: [3, 3, 3], rank: 2, name: '세력 다툼' },
+    { n: 4, tiers: [4, 4, 4], rank: 1, name: '패권 경쟁', focus: 1.5 },
+    { n: 5, tiers: [4, 4, 5, 5], rank: 1, name: '명장들의 땅', focus: 2 },
     { n: 6, tiers: [5, 5, 5, 5, 5], rank: 1, name: '대장전', worst: true, focus: 2 },
   ];
 
@@ -106,11 +107,15 @@
   function activeSets(run) { const c = tagCounts(run), out = []; for (const t in c) for (let k = 0; k < Math.min(2, c[t] - 1); k++) out.push({ tag: t, size: k + 2, mods: SETS[t][k], text: SET_TEXT[t][k] }); return out; }
   function activePairs(run) { return PAIRS.filter((p) => heldLv(run, p.a) && heldLv(run, p.b)); }
   // 엔진에 넘길 플레이어 보정(가보 레벨 + 묶음 + 짝). peek·rerollDisc는 화면·원정 전용 키.
+  // 효과 종류별 상한: 가보를 아무리 모아도 한 효과는 여기까지(넓게 강해지게, 한 방향 몰빵 방지)
+  const CAPS = { atk: 1, atkFirst: 1, atkNeutral: 1, atkSea: 2, def: 1, defCastle: 2, tower: 1, score: 1, region: 1, recruit: 2, tax: 2, tradeGold: 3,
+    seasonGold: 2, build: 2, rebels: 3, upkeep: 9, march: 1, kyotoGold: 2, kyotoPts: 3, quellGold: 4, peek: 2, rerollDisc: 1 };
   function modsFor(run) {
     const m = {};
     for (const h of run.held) addMods(m, BY_ID[h.id].lv[h.lv - 1]);
     for (const s of activeSets(run)) addMods(m, s.mods);
     for (const p of activePairs(run)) addMods(m, p.mods);
+    for (const k in m) if (CAPS[k] !== undefined) m[k] = Math.min(m[k], CAPS[k]);
     return m;
   }
 
@@ -165,7 +170,8 @@
     }
     return x;
   }
-  function xpMul(run, setup, meta) { return setup.mul * (1 + 0.1 * upLv(meta, 'xp')); }
+  const XP_RATE = 0.7; // 가보가 너무 빨리 쌓이면 원정이 쉬워진다(1.0이면 봇 클리어 75%)
+  function xpMul(run, setup, meta) { return XP_RATE * setup.mul * (1 + 0.1 * upLv(meta, 'xp')); }
   // 경험치를 더하고 새로 오른 레벨 수를 돌려준다(그만큼 가보를 고른다)
   function addXp(run, x) {
     run.xp += x; let ups = 0;
@@ -250,7 +256,7 @@
     return merit;
   }
 
-  const api = { TAGS, TREASURES, BY_ID, SETS, SET_TEXT, PAIRS, UPGRADES, STAGES, MAX_LV, MAX_KINDS, BASE_CLANS, EXTRA_CLANS,
+  const api = { CAPS, TAGS, TREASURES, BY_ID, SETS, SET_TEXT, PAIRS, UPGRADES, STAGES, MAX_LV, MAX_KINDS, BASE_CLANS, EXTRA_CLANS,
     newMeta, clansOpen, upgradeCost, buyUpgrade, upLv, newRun, heldLv, tagCounts, activeSets, activePairs, modsFor, seatMul, seatOf, stageSetup,
     xpNeed, xpFromEvents, xpMul, addXp, pool, drawOffer, rerollCost, reroll, pick, skipPick, track, rankOf, finishStage, endRun };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
