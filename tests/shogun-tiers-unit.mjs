@@ -10,7 +10,7 @@ const check = (name, ok, extra = '') => { if (ok) pass++; else { fail++; console
 const KEYS = Object.keys(AI.DEFAULT_WEIGHTS);
 const close = (a, b) => Math.abs(a - b) < 1e-9;
 
-check('강도 4단계·이름', Array.isArray(T.TIERS) && T.TIERS.length === 4 && T.TIERS.map((t) => t.tier).join() === '1,2,3,4' && T.TIERS[0].name === '우직한 영주' && T.TIERS[3].name === '명장');
+check('강도 5단계·이름', Array.isArray(T.TIERS) && T.TIERS.length === 5 && T.TIERS.map((t) => t.tier).join() === '1,2,3,4,5' && T.TIERS[0].name === '우직한 영주' && T.TIERS[3].name === '명장' && T.TIERS[4].name === '천하의 책사' && T.TIERS[4].search);
 check('강도 수치(무작위 섞기 0.6·0.35·0.15·0)', close(T.TIERS[0].noise, 0.4) && close(T.TIERS[0].rand, 0.6) && close(T.TIERS[1].rand, 0.35) && close(T.TIERS[2].rand, 0.15) && T.TIERS[3].noise === 0 && T.TIERS[3].rand === 0);
 check('여섯 가문 성향', ['오다', '다케다', '우에스기', '모리', '시마즈', '도쿠가와'].every((c) => T.CLAN_TRAITS[c] && typeof T.CLAN_TRAITS[c].line === 'string' && T.CLAN_TRAITS[c].mul));
 check('성향 반만 반영', T.TRAIT_SHARE === 0.5);
@@ -69,6 +69,25 @@ check('tierWeights는 base를 바꾸지 않음', KEYS.every((k) => base[k] === A
   guard = 0; while (!h.isOver && guard++ < 300) h.play(hc(h));
   check('같은 시드 결정적', JSON.stringify(h.scores) === JSON.stringify(g.scores));
 }
+
+// 강도 5: 숨은 정보 다시 정하기·완주·결정적·압박
+{
+  const g = new E.DaimyoGame({ seed: 31, players: 4 });
+  let k = 0; while (g.phase !== 'plan' || g.current !== 2) { g.play(AI.choose(g, T.mulberry(k))); if (++k > 50) break; }
+  const d = T.determinize(g, 2, T.mulberry(4));
+  const open = g.openKinds;
+  check('강도 5: 남이 낸 계획은 다시 짜고 공개된 순서판은 유지', d !== g && d.plans[0] && d.plans[2] === null && JSON.stringify(d.kindOrder.slice(0, open)) === JSON.stringify(g.kindOrder.slice(0, open)) && d._rngState !== g._rngState && snapKeep(g));
+  const h = new E.DaimyoGame({ seed: 41, players: 3 }), ch = T.makeChooser(h, { tiers: [5, 4, 4], seed: 2, focus: 2 });
+  check('압박: 선두 견제 ×2', close(ch.weights[0].leaderTargetW, T.makeChooser(h, { tiers: [5, 4, 4], seed: 2 }).weights[0].leaderTargetW * 2));
+  let guard = 0, ok = true; const t0 = Date.now();
+  try { while (!h.isOver && guard++ < 300) h.play(ch(h)); } catch (e) { ok = false; console.log('  ' + e.message); }
+  check('강도 5 섞인 3인 판 완주', ok && h.isOver);
+  console.log('• 강도 5 한 자리 3인 판: ' + (Date.now() - t0) + 'ms');
+  const h2 = new E.DaimyoGame({ seed: 41, players: 3 }), ch2 = T.makeChooser(h2, { tiers: [5, 4, 4], seed: 2, focus: 2 });
+  guard = 0; while (!h2.isOver && guard++ < 300) h2.play(ch2(h2));
+  check('강도 5 결정적', JSON.stringify(h2.scores) === JSON.stringify(h.scores));
+}
+function snapKeep(g) { return g.plans[0] && g.plans[1]; }
 
 // 빠른 사다리: 강도 4 두 자리 vs 강도 1 두 자리(자리 돌림) 120판 — 윗강도 우승 몫 75% 이상 (1200판 측정은 1→2 71%·2→3 66%·3→4 62%)
 {

@@ -9,7 +9,9 @@
     { tier: 1, name: '우직한 영주', noise: 0.4, rand: 0.6 },
     { tier: 2, name: '노련한 영주', noise: 0.25, rand: 0.35 },
     { tier: 3, name: '영리한 영주', noise: 0.1, rand: 0.15 },
-    { tier: 4, name: '명장', noise: 0, rand: 0 }
+    { tier: 4, name: '명장', noise: 0, rand: 0 },
+    // 5: 입찰·칙령·계획 후보를 표본 대국(판 끝까지, 숨은 정보는 새로 섞음)으로 다시 평가. 강도 4 상대 57.5%(4인 600판) — 60%는 못 넘어 대장전 압박으로 채운다
+    { tier: 5, name: '천하의 책사', noise: 0, rand: 0, search: { K: 4, M: 6 } }
   ];
 
   const CLAN_TRAITS = {
@@ -55,7 +57,54 @@
     return w;
   };
 
+  // ---------- 강도 5: 표본 대국 재평가 ----------
+  const shuffle = (a, r) => { a = a.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(r() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; };
+  // me의 시점에서 모르는 것(탑 뽑기 운·가려진 군령 순서·앞으로의 사건·남이 낸 입찰과 계획)을 새로 정한 복제
+  function determinize(g, me, r) {
+    const c = g.clone();
+    c._rngState = (r() * 4294967296) >>> 0;
+    if (c.kindOrder) c.kindOrder = c.kindOrder.slice(0, c.openKinds).concat(shuffle(c.kindOrder.slice(c.openKinds), r));
+    c.eventDeck = c.eventDeck.slice(0, c.round).concat(shuffle(c.eventDeck.slice(c.round), r));
+    const cur = c.current;
+    if (c.phase === 'bid') for (let q = 0; q < c.n; q++) if (q !== me && c.bids[q] !== null) { c.current = q; c.bids[q] = AI.choose(c, r).gold; }
+    for (let q = 0; q < c.n; q++) if (q !== me && c.plans[q]) { c.current = q; c.plans[q] = AI.choose(c, r).orders; }
+    c.current = cur;
+    return c;
+  }
+  // 판 끝 가치: 1등과의 점수 차 + 이기면 6, 공동이면 2
+  function finalValue(c, me) {
+    const best = Math.max(...c.seats.filter((q) => q !== me).map((q) => c.scores[q]));
+    return c.scores[me] - best + (c.scores[me] > best ? 6 : c.scores[me] === best ? 2 : 0);
+  }
+  function chooseSearch(game, rng, weights, search) {
+    const me = game.current, cands = [], seen = new Set();
+    const add = (m) => { const k = JSON.stringify(m); if (!seen.has(k)) { seen.add(k); cands.push(m); } };
+    const base = AI.choose(game, rng, weights); add(base);
+    if (game.phase === 'plan') {
+      for (let t = 0; cands.length < search.K && t < search.K * 3; t++) {
+        const w = { ...weights }; for (const k of Object.keys(AI.DEFAULT_WEIGHTS)) w[k] *= 1 + 0.5 * (2 * rng() - 1);
+        add(AI.choose(game, rng, w));
+      }
+    } else if (game.phase === 'pick') { for (const k of game.freeEdicts()) add({ type: 'edict', edict: k }); }
+    else if (game.phase === 'bid') { for (let b = 0; b <= Math.min(game.gold[me], 8); b++) add({ type: 'bid', gold: b }); }
+    if (cands.length === 1) return base;
+    const sum = cands.map(() => 0);
+    for (let j = 0; j < search.M; j++) {
+      const seed = (rng() * 4294967296) >>> 0; // 후보끼리 같은 운으로 비교
+      cands.forEach((m, ci) => {
+        const r = mulberry(seed), c = determinize(game, me, r);
+        c.play(m);
+        let k = 0; while (!c.isOver && k++ < 600) c.play(AI.choose(c, r));
+        sum[ci] += finalValue(c, me);
+      });
+    }
+    let bi = 0; sum.forEach((v, i) => { if (v > sum[bi] + 1e-9) bi = i; });
+    return cands[bi];
+  }
+
   const chooseTiered = (game, rng, tier, weights) => {
+    const sp = TIERS[tier - 1].search;
+    if (sp && !game.isOver) return chooseSearch(game, rng, weights, sp);
     const q = TIERS[tier - 1].rand;
     if (q > 0 && rng() < q) {
       const m = AI.randomPlan(game, rng);
@@ -72,13 +121,14 @@
       if (opts.tiers[p] == null) continue;
       const base = opts.traits !== false ? traitWeights(game.clanName(p), rng) : { ...AI.DEFAULT_WEIGHTS };
       W[p] = tierWeights(base, opts.tiers[p], rng);
+      if (opts.focus) W[p].leaderTargetW *= opts.focus; // 대장전 압박: 선두(주로 플레이어) 견제를 키운다
     }
     const chooser = (g) => chooseTiered(g, rng, opts.tiers[g.current], W[g.current]);
     chooser.weights = W;
     return chooser;
   };
 
-  const api = { TIERS, CLAN_TRAITS, TRAIT_SHARE, mulberry, traitWeights, tierWeights, chooseTiered, makeChooser };
+  const api = { determinize, chooseSearch, TIERS, CLAN_TRAITS, TRAIT_SHARE, mulberry, traitWeights, tierWeights, chooseTiered, makeChooser };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ShogunTiers = api;
 }(typeof self !== 'undefined' ? self : this));
