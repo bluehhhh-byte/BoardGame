@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>번짐 시험판</title>
+<link rel="preload" as="image" href="../../assets/beonjim/ink-0.webp"><link rel="preload" as="image" href="../../assets/beonjim/ink-1.webp">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--bg:#15130f;--fg:#e9e2d4;--mute:#8f877a;--line:#2c2822;--soft:#211e19;--red:#d0533f;--white:#ece6d8;--gold:#e2b45a;--warn:#f08a5d}
+:root{--bg:#15130f;--fg:#e9e2d4;--mute:#8f877a;--line:#2c2822;--soft:#211e19;--red:#d0533f;--white:#ece6d8;--ink:#1b1916;--paper:#f3ead8;--mark:#a8741a;--gold:#e2b45a;--warn:#f08a5d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:560px;margin:0 auto;padding:14px 16px 40px}
@@ -19,20 +20,21 @@ h1{font-size:18px;margin:4px 0 2px}
 .side{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 2px}
 .side b{font-size:15px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px}
-.dot.r{background:var(--red)}.dot.w{background:var(--white)}
+.dot.r{background:var(--red)}.dot.w{background:#0d0c0a;box-shadow:0 0 0 1px var(--mute)}
 .meta{color:var(--mute)}
-.balance{height:8px;border-radius:4px;background:var(--white);overflow:hidden;margin:4px 0 2px}
+.balance{height:8px;border-radius:4px;background:#4a453e;overflow:hidden;margin:4px 0 2px}
 .balance i{display:block;height:100%;background:var(--red);transition:width .3s}
 .balance-label{font-size:11.5px;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:8px}
-.board{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;background:var(--line);padding:2px;border-radius:8px;aspect-ratio:1}
-.cell{background:#24201a;position:relative;display:flex;align-items:center;justify-content:center;border-radius:3px}
-.cell .t{width:72%;height:72%;border-radius:50%}
-.cell .t.r{background:radial-gradient(circle at 35% 30%,#f08a76,var(--red) 60%,#8e2e22)}
-.cell .t.w{background:radial-gradient(circle at 35% 30%,#fff,var(--white) 60%,#a9a294)}
-.cell.crown::after{content:'♛';position:absolute;color:var(--gold);font-size:min(4.2vw,22px);text-shadow:0 0 4px #000}
-.cell.target{outline:2px solid var(--gold);outline-offset:-2px}
+.board{display:grid;grid-template-columns:repeat(9,1fr);gap:0;background:var(--paper) url(../../assets/beonjim/board-bg.webp) center/cover;padding:4px;border-radius:6px;aspect-ratio:1;box-shadow:0 2px 14px rgba(0,0,0,.5)}
+.cell{background:transparent;border:1px solid rgba(90,70,40,.18);position:relative;display:flex;align-items:center;justify-content:center;border-radius:3px}
+.cell .t{width:88%;height:88%;background:center/contain no-repeat}
+.cell .t.r{background-image:url(../../assets/beonjim/ink-1.webp)}
+.cell .t.w{background-image:url(../../assets/beonjim/ink-0.webp)}
+.cell.crown{box-shadow:inset 0 0 0 2px var(--mark)}
+.cell.crown::after{content:'';position:absolute;inset:-35%;background:url(../../assets/beonjim/brush.webp) center/contain no-repeat;z-index:2;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.cell.target{outline:3px solid var(--mark);outline-offset:-2px}
 .cell.infect{outline:2px dashed var(--warn);outline-offset:-2px}
-.cell.last .t{box-shadow:0 0 0 2px var(--gold)}
+.cell.last{background:rgba(168,116,26,.16)}
 .cell.flipped .t{animation:flip .5s}
 @keyframes flip{0%{transform:scale(.3) rotateY(90deg)}100%{transform:none}}
 .cell.weak::before{content:'';position:absolute;inset:18%;border-radius:50%;border:2px solid var(--warn);z-index:1}
@@ -53,33 +55,33 @@ h1{font-size:18px;margin:4px 0 2px}
 <body>
 <div class="wrap">
   <a href="../../" style="color:var(--mute);font-size:13px;text-decoration:none">← 보드게임 서재</a>
-  <h1>번짐 <span class="meta" style="font-size:12px">시험판 · 그림은 아직 장미</span></h1>
-  <p class="note">#11 장미전쟁 규칙 + <b style="color:var(--warn)">감염</b>: 값 I·II 카드로 놓으면 상하좌우의 상대 장미가 내 색이 됩니다(강함: 값 I은 주변 8칸). 값 III는 감염 없음.</p>
+  <h1>번짐 <span class="meta" style="font-size:12px">시험판</span></h1>
+  <p class="note">붓을 옮겨 먹을 찍고, 이어진 먹의 넓이(칸 수의 제곱)로 겨룹니다. <b style="color:var(--warn)">번짐</b>: 값 I·II 획으로 찍으면 상하좌우의 상대 먹이 내 색으로 물듭니다(강함: 값 I은 주변 8칸). 값 III는 번짐 없음.</p>
   <div class="bar">
     <label>AI <select id="depth"><option value="3">보통(깊이 3)</option><option value="5" selected>강함(깊이 5)</option></select></label>
-    <label>감염 <select id="infect"><option value="mid" selected>보통</option><option value="strong">강함</option></select></label>
+    <label>번짐 <select id="infect"><option value="mid" selected>보통</option><option value="strong">강함</option></select></label>
     <label><input type="checkbox" id="aiFirst"> AI 먼저</label>
     <label><input type="checkbox" id="showWeak" checked> 급소 표시</label>
     <button id="newBtn">새 판</button>
   </div>
 
-  <div class="side ai"><span><span class="dot w"></span><b>AI</b> <span class="meta" id="aiMeta"></span></span><span id="aiScore"></span></div>
+  <div class="side ai"><span><span class="dot" id="aiDot"></span><b>AI</b> <span class="meta" id="aiMeta"></span></span><span id="aiScore"></span></div>
   <div class="hand ai" id="aiHand"></div>
 
   <div class="balance"><i id="balance"></i></div>
   <div class="balance-label"><span>나 우세</span><span id="balanceTxt"></span><span>AI 우세</span></div>
   <div class="board" id="board"></div>
 
-  <div class="side"><span><span class="dot r"></span><b>나</b> <span class="meta" id="meMeta"></span></span><span id="meScore"></span></div>
+  <div class="side"><span><span class="dot" id="meDot"></span><b>나</b> <span class="meta" id="meMeta"></span></span><span id="meScore"></span></div>
   <div class="hand" id="meHand"></div>
   <div class="actions"><button class="btn" id="playBtn" disabled>두기</button><button class="btn" id="drawBtn">카드 뽑기</button></div>
   <div class="msg" id="msg"></div>
 
   <div class="legend">
-    • 카드를 누르면 도착 칸(금색)과 감염될 장미(주황 점선)가 보입니다. 다시 누르거나 [두기]로 확정.<br>
-    • 도착 칸에 상대 장미가 있으면 영웅 카드를 써서 뒤집습니다(4장).<br>
-    • <span style="color:var(--warn)">급소(주황 원)</span>: 그 장미를 잃으면 영토가 크게 깎이는 자리. 양쪽 모두 표시됩니다.<br>
-    • 판세 막대 = 점수 차 + 남은 영웅 카드(1장 ≈ 25점). 점수 = 이어진 영토 칸 수의 제곱 합.
+    • 카드를 누르면 도착 칸(금색)과 번질 자리(주황 점선)가 보입니다. 다시 누르거나 [두기]로 확정.<br>
+    • 도착 칸에 상대 먹이 있으면 덧칠로 빼앗습니다(4번).<br>
+    • <span style="color:var(--warn)">급소(주황 원)</span>: 그 먹을 잃으면 덩어리가 크게 깎이는 자리. 양쪽 모두 표시됩니다.<br>
+    • 판세 막대 = 점수 차 + 남은 덧칠(1번 ≈ 25점). 점수 = 이어진 먹 덩어리 칸 수의 제곱 합.
   </div>
 </div>
 <script src="../../rose-king/js/engine.js"></script>
@@ -96,7 +98,7 @@ let g, human=0, sel=null, busy=false, last=null, flipped=[];
 function newGame(){
   g=new VariantGame({seed:(Math.random()*1e9)>>>0, rule:RULES[$('#infect').value]});
   human=$('#aiFirst').checked?1:0; sel=null; last=null; flipped=[]; busy=false;
-  $('#msg').textContent=human===0?'당신(빨강)이 먼저 둡니다.':'AI(빨강)가 먼저 둡니다. 당신은 흰색.';
+  $('#msg').textContent=human===0?'당신(주묵)이 먼저 둡니다.':'AI(주묵)가 먼저 둡니다. 당신은 먹.';
   render(); maybeAI();
 }
 const colorOf=p=>p===0?'r':'w';
@@ -129,12 +131,13 @@ function render(){
   const legal=g.current===me&&!g.isOver&&!busy?g.legalMoves(me):[];
   const cardHtml=(card,p,clickable)=>{const mv=legal.find(m=>m.cardId===card.id);
     const cls=['card']; const md=g.infectMode(card.n); if(md!=='none')cls.push('one'); if(clickable&&!mv)cls.push('no'); if(mv&&mv.type==='hero')cls.push('hero'); if(sel&&sel.cardId===card.id)cls.push('sel');
-    return `<div class="${cls.join(' ')}" data-id="${card.id}">${E.DIR_NAMES[card.dir]}<small>${'I'.repeat(card.n)}${md==='all8'?' 감염8':md!=='none'?' 감염':''}${mv&&mv.type==='hero'?' 영웅':''}</small></div>`;};
+    return `<div class="${cls.join(' ')}" data-id="${card.id}">${E.DIR_NAMES[card.dir]}<small>${'I'.repeat(card.n)}${md==='all8'?' 번짐8':md!=='none'?' 번짐':''}${mv&&mv.type==='hero'?' 덧칠':''}</small></div>`;};
   $('#meHand').innerHTML=g.hands[me].map(c=>cardHtml(c,me,true)).join('');
   $('#aiHand').innerHTML=g.hands[ai].map(c=>cardHtml(c,ai,false)).join('');
+  $('#meDot').className='dot '+colorOf(me); $('#aiDot').className='dot '+colorOf(ai);
   $('#meScore').innerHTML=`<b>${s[me].total}</b>점`; $('#aiScore').innerHTML=`<b>${s[ai].total}</b>점`;
-  $('#meMeta').textContent=`영웅 ${g.heroes[me]} · 최대 영토 ${s[me].largest}`;
-  $('#aiMeta').textContent=`영웅 ${g.heroes[ai]} · 최대 영토 ${s[ai].largest} · 남은 장미 ${g.tokensLeft} · 더미 ${g.deck.length}`;
+  $('#meMeta').textContent=`덧칠 ${g.heroes[me]} · 최대 덩어리 ${s[me].largest}`;
+  $('#aiMeta').textContent=`덧칠 ${g.heroes[ai]} · 최대 덩어리 ${s[ai].largest} · 남은 먹 ${g.tokensLeft} · 더미 ${g.deck.length}`;
   const adv=(s[me].total-s[ai].total)+HERO_VALUE*(g.heroes[me]-g.heroes[ai]);
   $('#balance').style.width=Math.max(5,Math.min(95,50+adv/4))+'%';
   $('#balanceTxt').textContent=adv===0?'균형':(adv>0?`나 +${adv}`:`AI +${-adv}`);
@@ -154,8 +157,8 @@ function doMove(m){
   const ev=g.play(m); afterMove(ev,p);
   const passed=ev.some(e=>e.type==='pass');
   let txt='';
-  if(flipped.length) txt=`${p===human?'당신':'AI'}의 감염! 장미 ${flipped.length}개 뒤집힘. `;
-  if(ev.some(e=>e.type==='hero')) txt+=`${p===human?'당신':'AI'}이(가) 영웅 카드를 썼습니다. `;
+  if(flipped.length) txt=`${p===human?'당신':'AI'}의 번짐! 먹 ${flipped.length}개가 물듦. `;
+  if(ev.some(e=>e.type==='hero')) txt+=`${p===human?'당신':'AI'}이(가) 덧칠했습니다. `;
   if(passed) txt+=`${p===human?'AI':'당신'}은(는) 둘 곳이 없어 패스. `;
   if(g.isOver){const s=g.scores(); txt=`끝! 나 ${s[human].total} : AI ${s[1-human].total} — ${g.winner===human?'승리':g.winner===null?'무승부':'패배'}`;}
   $('#msg').textContent=txt;

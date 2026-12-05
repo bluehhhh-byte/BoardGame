@@ -1,0 +1,13 @@
+`docs/image-prompts/beonjim.md`에 5개 파일별 이미지 프롬프트 작성을 마쳤고, 시안 이미지 3장(키아트 2안 + 말·판 1안) 생성을 진행 중입니다. 완료되는 대로 확인 후 `REPORT.md`를 정리하겠습니다.
+키아트 1안 이미지가 생성되어 확인했습니다. 나머지 2안(키아트 2안, 말·판 시안) 완료를 기다리고 있습니다.
+말·판 시안 이미지도 생성되어 확인했습니다(정확한 9×9 한지 판 + 먹·주묵·붓 말 3종 실루엣). 키아트 2안 완료를 기다리고 있습니다.
+지시서 범위 안에서 아래 파일들을 만들었습니다.
+
+1. [beonjim.md](file:///C:/Users/psych/orca/workspaces/BoardGame/docs/image-prompts/beonjim.md) — `hub-card.png`, `board-bg.png`, `ink-0.png`, `ink-1.png`, `brush.png` 5개 파일별 이미지 프롬프트(비율·투명 여부·금지 요소 모두 명시)
+2. 시안 PNG 3장 (글자·숫자·로고 및 금지 요소 없음 검수 완료):
+   - [keyart-v1.png](file:///C:/Users/psych/orca/workspaces/BoardGame/research/rose-sequel/art-concepts/keyart-v1.png) — 키아트 1안 (1376×655, 2.1:1 수직 탑다운 한지 번짐)
+   - [keyart-v2.png](file:///C:/Users/psych/orca/workspaces/BoardGame/research/rose-sequel/art-concepts/keyart-v2.png) — 키아트 2안 (1376×655, 2.1:1 부감 탁상·격자 한지 위 겹침 번짐)
+   - [pieces-and-board.png](file:///C:/Users/psych/orca/workspaces/BoardGame/research/rose-sequel/art-concepts/pieces-and-board.png) — 말·판 시안 1안 (1200×896, 9×9 한지 판 + 먹·주묵·붓 3종 실루엣 대비)
+3. [REPORT.md](file:///C:/Users/psych/orca/workspaces/BoardGame/research/rose-sequel/art-concepts/REPORT.md) — 한 일·만든 파일·못 한 일 및 참고 사항 정리
+
+코드 수정 및 git commit/push는 하지 않았습니다.
