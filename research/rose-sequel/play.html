@@ -56,7 +56,7 @@ h1{font-size:18px;margin:4px 0 2px}
 <div class="wrap">
   <a href="../../" style="color:var(--mute);font-size:13px;text-decoration:none">← 보드게임 서재</a>
   <h1>번짐 <span class="meta" style="font-size:12px">시험판</span></h1>
-  <p class="note">붓을 옮겨 먹을 찍고, 이어진 먹의 넓이(칸 수의 제곱)로 겨룹니다. <b style="color:var(--warn)">번짐</b>: 값 I·II 획으로 찍으면 상하좌우의 상대 먹이 내 색으로 물듭니다(강함: 값 I은 주변 8칸). 값 III는 번짐 없음.</p>
+  <p class="note">붓을 옮겨 먹을 찍고, 이어진 먹의 넓이(칸 수의 제곱)로 겨룹니다. <b style="color:var(--warn)">번짐</b>: 값 I·II 획으로 찍으면 상하좌우의 상대 먹이 내 색으로 물듭니다(강함: 값 I은 주변 8칸). 값 III는 번짐 없음. 먼저 두는 주묵은 <b>덤 8점</b>을 받습니다(후공 유리 보정).</p>
   <div class="bar">
     <label>AI <select id="depth"><option value="3">보통(깊이 3)</option><option value="5" selected>강함(깊이 5)</option></select></label>
     <label>번짐 <select id="infect"><option value="mid" selected>보통</option><option value="strong">강함</option></select></label>
@@ -91,7 +91,7 @@ h1{font-size:18px;margin:4px 0 2px}
 (function(){
 'use strict';
 const E=window.RoseEngine, {VariantGame}=window.RoseVariant, AI=window.RoseSearchAI;
-const RULES={mid:{infect:{1:'orth',2:'orth'}},strong:{infect:{1:'all8',2:'orth'}}}, HERO_VALUE=25, N4=[[-1,0],[1,0],[0,-1],[0,1]], N8=[...N4,[-1,-1],[-1,1],[1,-1],[1,1]];
+const KOMI=8, RULES={mid:{infect:{1:'orth',2:'orth'},komi:KOMI},strong:{infect:{1:'all8',2:'orth'},komi:KOMI}}, HERO_VALUE=25, N4=[[-1,0],[1,0],[0,-1],[0,1]], N8=[...N4,[-1,-1],[-1,1],[1,-1],[1,1]];
 const $=s=>document.querySelector(s);
 let g, human=0, sel=null, busy=false, last=null, flipped=[];
 
@@ -135,7 +135,7 @@ function render(){
   $('#meHand').innerHTML=g.hands[me].map(c=>cardHtml(c,me,true)).join('');
   $('#aiHand').innerHTML=g.hands[ai].map(c=>cardHtml(c,ai,false)).join('');
   $('#meDot').className='dot '+colorOf(me); $('#aiDot').className='dot '+colorOf(ai);
-  $('#meScore').innerHTML=`<b>${s[me].total}</b>점`; $('#aiScore').innerHTML=`<b>${s[ai].total}</b>점`;
+  const dm=p=>p===0?` <span class="meta">(덤 ${KOMI})</span>`:''; $('#meScore').innerHTML=`<b>${s[me].total}</b>점${dm(me)}`; $('#aiScore').innerHTML=`<b>${s[ai].total}</b>점${dm(ai)}`;
   $('#meMeta').textContent=`덧칠 ${g.heroes[me]} · 최대 덩어리 ${s[me].largest}`;
   $('#aiMeta').textContent=`덧칠 ${g.heroes[ai]} · 최대 덩어리 ${s[ai].largest} · 남은 먹 ${g.tokensLeft} · 더미 ${g.deck.length}`;
   const adv=(s[me].total-s[ai].total)+HERO_VALUE*(g.heroes[me]-g.heroes[ai]);

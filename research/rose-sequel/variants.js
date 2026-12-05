@@ -14,7 +14,8 @@ class VariantGame extends E.RoseGame {
   constructor(opts) {
     super(opts);
     this.rule = { infect: 'none', heroes: 4, ...(opts.rule || {}) };
-    this.heroes = [this.rule.heroes, this.rule.heroes];
+    // heroes2: 후공(1번 자리)의 덧칠 수(없으면 heroes와 같음), komi: 선공(0번 자리) 점수에 더하는 덤
+    this.heroes = [this.rule.heroes, this.rule.heroes2 == null ? this.rule.heroes : this.rule.heroes2];
     this.infections = 0;
   }
   play(move) {
@@ -39,6 +40,7 @@ class VariantGame extends E.RoseGame {
     return ev;
   }
   // infect가 문자열이면 값 I 카드만, 객체면 {1:'all8',2:'orth'}처럼 카드 값별로 정한다
+  scores() { const s = super.scores(); if (this.rule.komi) s[0].total += this.rule.komi; return s; }
   infectMode(n) { const f = this.rule.infect; return typeof f === 'object' ? (f[n] || 'none') : (n === 1 ? f : 'none'); }
   clone() {
     const g = super.clone();
