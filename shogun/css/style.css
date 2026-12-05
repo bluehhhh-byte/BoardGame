@@ -542,10 +542,10 @@ a.wide.hub-back { display: flex; align-items: center; justify-content: center; t
 .tc-set { display: block; margin-top: 4px; font-style: normal; font-size: 10.5px; color: #ffd98a; }
 .pick-card { width: min(520px, 100%); text-align: center; }
 .pick-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
-.pick { padding: 0; border: 0; background: none; border-radius: 12px; cursor: pointer; animation: pickin .35s both; }
-.pick:nth-child(2) { animation-delay: .08s; } .pick:nth-child(3) { animation-delay: .16s; } .pick:nth-child(4) { animation-delay: .24s; }
-.pick .tc { height: 100%; transition: transform .15s, box-shadow .15s; }
-.pick:hover .tc, .pick:focus-visible .tc { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--tg), 0 8px 18px #000; }
+.tpick { padding: 0; border: 0; background: none; border-radius: 12px; cursor: pointer; animation: pickin .35s both; }
+.tpick:nth-child(2) { animation-delay: .08s; } .tpick:nth-child(3) { animation-delay: .16s; } .tpick:nth-child(4) { animation-delay: .24s; }
+.tpick .tc { height: 100%; transition: transform .15s, box-shadow .15s; }
+.tpick:hover .tc, .tpick:focus-visible .tc { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--tg), 0 8px 18px #000; }
 @keyframes pickin { from { opacity: 0; transform: translateY(14px) rotateX(30deg); } to { opacity: 1; transform: none; } }
 .pick-btns button small { font-weight: 500; }
 .codex { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }

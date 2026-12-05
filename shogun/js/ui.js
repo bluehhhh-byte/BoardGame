@@ -1238,9 +1238,9 @@
       const setNote = !cur && tc[t.tag] ? `<em class="tc-set">${RN.TAGS[t.tag].kanji} ${tc[t.tag] + 1}종 묶음 → ${RN.SET_TEXT[t.tag][Math.min(1, tc[t.tag] - 1)]}</em>` : '';
       const pair = RN.PAIRS.find((p) => (p.a === id && RN.heldLv(r, p.b)) || (p.b === id && RN.heldLv(r, p.a)));
       const pairNote = !cur && pair ? `<em class="tc-set">짝 「${pair.name}」 ${pair.text}</em>` : '';
-      return `<button type="button" class="pick" data-id="${id}">${cardHTML(t, 0, `${cur ? `<small>Lv${cur} → </small>` : '<small>새 가보 · </small>'}<b>Lv${nx}</b> ${t.text[nx - 1]}${setNote}${pairNote}`)}</button>`;
+      return `<button type="button" class="tpick" data-id="${id}">${cardHTML(t, 0, `${cur ? `<small>Lv${cur} → </small>` : '<small>새 가보 · </small>'}<b>Lv${nx}</b> ${t.text[nx - 1]}${setNote}${pairNote}`)}</button>`;
     }).join('');
-    $('pick-cards').querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => { if (pickResolveRun) pickResolveRun(b.dataset.id); }));
+    $('pick-cards').querySelectorAll('.tpick').forEach((b) => b.addEventListener('click', () => { if (pickResolveRun) pickResolveRun(b.dataset.id); }));
     const c = RN.rerollCost(r, RUN.meta), can = game.gold[ME] >= c;
     $('pick-reroll').hidden = heir;
     $('pick-reroll').disabled = !can;
