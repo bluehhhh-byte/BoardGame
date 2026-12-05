@@ -40,3 +40,66 @@
 .topbar{grid-template-columns:auto 1fr auto!important;gap:6px}
 @media (max-width:400px){.wordmark small{display:none}.back-link{font-size:13px}}
 @media (max-width:520px){.coach{padding:10px 12px;margin:8px 0}.coach h3{font-size:16px;margin:2px 0}.coach p{font-size:13px;line-height:1.5}.coach-head .text-button{font-size:11px}.coach-actions{margin-top:6px}.coach-actions .primary-button{min-height:36px;padding:0 18px;font-size:14px}.coach-done{padding:6px 8px}}
+
+/* ===== 한눈 배치 v3 ===== */
+.game-screen{max-width:560px!important;margin:8px auto 0!important}
+.game-layout{display:block!important}
+.play-column{width:100%!important}
+.side-panel,.match-head{display:none!important}
+.hud{display:grid;grid-template-columns:1fr minmax(0,1.15fr) 1fr;gap:8px;align-items:center;padding:8px 10px;border:1px solid #4e3e2c;background:linear-gradient(160deg,#242019,#1b1813)}
+.fighter{display:flex;align-items:center;gap:7px;min-width:0;padding:4px;border-radius:8px;transition:.25s;border:1px solid transparent}
+.player-fighter{flex-direction:row-reverse;text-align:right}
+.fighter img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #6b5638;flex:none}
+.fighter[data-ink=red] img{border-color:#a8322a}.fighter[data-ink=black] img{border-color:#0b0907;box-shadow:0 0 0 1px #8a7656}
+.f-info{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.f-info b{font:600 13px var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-info small{font-size:9.5px;color:#a99a80;white-space:nowrap}
+.f-info strong{font:700 22px var(--serif);font-variant-numeric:tabular-nums;color:#f4ead6}
+.f-info span{font-size:9px;color:#9c8e75;white-space:nowrap}
+.fighter[data-ink=red] strong{color:#ef8f78}
+.fighter.active{border-color:#e0a24a;background:#e0a24a14;box-shadow:0 0 14px #e0a24a33}
+.fighter.active[data-ink=red]{border-color:#c4473a;background:#b8392c22;box-shadow:0 0 16px #b8392c55}
+.fighter.active[data-ink=black]{border-color:#d9cdb2;background:#00000055;box-shadow:0 0 16px #000c,inset 0 0 0 1px #000}
+.hud-mid{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:center}
+.turn-banner{font:700 13px var(--serif);padding:4px 6px;border-radius:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:.25s}
+.turn-banner[data-ink=red]{background:linear-gradient(90deg,#7d1f18,#b8392c,#7d1f18);color:#fff1e8;box-shadow:0 0 12px #b8392c88}
+.turn-banner[data-ink=black]{background:linear-gradient(90deg,#000,#2a241d,#000);color:#f1e7d2;border:1px solid #8a7656}
+.hud .tug-label{display:flex;justify-content:space-between;font-size:9px;color:#b6a88d}
+.hud .tug-bar{height:7px}
+.hud-stats{display:flex;justify-content:space-between;font-size:9.5px;color:#a99a80}.hud-stats b{color:#f0e6d4}
+.game-message{min-height:0!important;margin:6px 2px!important;font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.board-wrap{width:min(100%,calc(100dvh - 340px))!important;min-width:min(100%,300px);margin:0 auto!important;transition:box-shadow .3s}
+.board-wrap[data-turn=red]{box-shadow:0 0 0 2px #b8392c,0 0 26px #b8392c66,0 14px 42px #0008}
+.board-wrap[data-turn=black]{box-shadow:0 0 0 2px #0b0907,0 0 0 4px #8a7656,0 14px 42px #0008}
+/* 붓: 차례 색 */
+.board-wrap[data-turn=red] .cell.crown:after{filter:drop-shadow(0 0 4px #d23a2b) drop-shadow(0 0 9px #d23a2bbb) sepia(1) saturate(4) hue-rotate(-30deg)}
+.board-wrap[data-turn=black] .cell.crown:after{filter:drop-shadow(0 0 2px #fff8) brightness(.35) contrast(1.3)}
+.cell.crown:before{content:'';position:absolute;z-index:4;inset:18%;border-radius:50%;animation:crownpulse 1.4s ease-in-out infinite;pointer-events:none}
+.board-wrap[data-turn=red] .cell.crown:before{background:radial-gradient(circle,#c8372bcc 0 35%,#c8372b00 72%)}
+.board-wrap[data-turn=black] .cell.crown:before{background:radial-gradient(circle,#0d0a08ee 0 35%,#0d0a0800 72%)}
+@keyframes crownpulse{50%{transform:scale(1.35);opacity:.6}}
+/* 카드 */
+.hand-row{padding:8px 0 0!important}
+.hand-label{margin-bottom:6px}
+.hand{gap:6px!important;flex-wrap:nowrap!important;justify-content:center}
+.card{flex:1 1 0!important;max-width:66px!important;min-width:0!important;height:78px!important;border-radius:6px!important;border:1px solid #b9a27a!important;background:radial-gradient(120% 90% at 30% 20%,#fbf3e2,#eadbbd 70%,#d9c59d)!important;color:#1a1612!important;box-shadow:0 3px 0 #0006,inset 0 0 0 3px #f7edd9,inset 0 0 0 4px #b9a27a66;overflow:visible;gap:2px}
+.card .arrow{font:700 30px/1 var(--serif)!important;color:var(--ink-c);text-shadow:0 0 1px var(--ink-c),1px 1px 0 #0002}
+.card small{font:700 11px var(--serif)!important;color:var(--ink-c)!important;letter-spacing:.05em}
+.hand[data-ink=red]{--ink-c:#a8291f}
+.hand[data-ink=black]{--ink-c:#120f0c}
+.hand[data-ink=black] .card{background:radial-gradient(120% 90% at 30% 20%,#f3ecde,#ddd2bd 70%,#c7b99c)!important}
+.card.bleed:before{content:'';position:absolute;right:4px;top:4px;width:14px;height:14px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--ink-c);opacity:.85;box-shadow:0 0 4px var(--ink-c)}
+.card.bleed:after{content:'번짐';position:absolute;left:0;right:0;bottom:4px;font:600 8.5px var(--serif);color:var(--ink-c);opacity:.8}
+.card.bleed small{font-size:0!important}.card.bleed small:first-letter{font-size:11px}
+.card .badge{top:-8px!important;right:-5px!important;padding:3px 5px!important;border-radius:3px;background:#a8291f!important;color:#fff4e6!important;font:700 9px var(--serif)!important;transform:rotate(6deg);box-shadow:0 1px 3px #0008}
+.card.selected{transform:translateY(-7px)!important;border-color:var(--ink-c)!important;box-shadow:0 0 0 2px var(--ink-c),0 8px 16px #000a,inset 0 0 0 3px #f7edd9!important}
+.card:disabled{opacity:.38!important;filter:grayscale(.6)}
+.actions{margin-top:8px!important}.actions .primary-button,.actions .secondary-button{min-height:40px!important}
+.game-buttons{display:flex;justify-content:space-between;margin-top:6px}
+@media (max-width:420px){.hud{padding:6px;gap:4px}.fighter img{width:32px;height:32px}.f-info strong{font-size:19px}.turn-banner{font-size:11.5px}.card{height:70px!important}.card .arrow{font-size:26px!important}.board-wrap{width:min(100%,calc(100dvh - 330px))!important}}
+.board-wrap{width:min(100%,calc(100dvh - 400px))!important}
+@media (max-width:420px){.board-wrap{width:min(100%,calc(100dvh - 330px))!important}.f-info span{font-size:8.5px}}
+.f-info small span{white-space:nowrap}
+#playerSeat{display:none!important}
+.f-info small{white-space:nowrap}
+.player-fighter .f-info small:after{content:' · 나';color:#e0a24a}
