@@ -934,7 +934,12 @@
     const yr = yearOf(e.round), ss = SEASON[(e.round - 1) % 3];
     return `<h3>최대의 격전</h3><p class="epic">${yr}년 ${ss}, <b class="c${e.player}">${CL[e.player]}</b> ${e.n}명이 <b class="c${e.defender}">${CL[e.defender]}</b> ${e.m}명이 지키던 <b>${PN(e.to)}</b>에 쳐들어가 ${e.win ? '빼앗았어요' : '물러났어요'}.</p>`;
   }
-  $('end-map').addEventListener('click', () => { $('end-modal').hidden = true; $('end-reopen').hidden = false; });
+  // 전체 전장 보기: 결과 창을 닫고 지도를 전국이 다 보이게 줄인 뒤, 가리는 안내 창을 치운다.
+  $('end-map').addEventListener('click', () => {
+    $('end-modal').hidden = true; $('end-reopen').hidden = false;
+    ['court', 'flip', 'tower', 'banner', 'toast', 'score-modal'].forEach((id) => { if ($(id)) $(id).hidden = true; });
+    lastProv = []; render(); tweenCam(allCam(), 500);
+  });
   $('end-reopen').addEventListener('click', () => { $('end-reopen').hidden = true; $('end-modal').hidden = false; });
 
   // ---------- 관전 ----------
