@@ -327,7 +327,7 @@ body.dm-tut-watch .bgt-root { display: none !important; }
 .court { background: radial-gradient(120% 70% at 50% 0%, #3a2a1c, #120d0a 70%); }
 .ct-head { flex-direction: column; gap: 4px; }
 .ct-event { width: 100%; }
-.edict:disabled { opacity: 1; color: #2b1a0c; }
+.edict:disabled { opacity: 1; filter: none; color: #2b1a0c; }
 .edict.taken:disabled { opacity: .62; }
 
 /* ---------- 쇼군 v5: 시작 설정(인원·배치·가문) ---------- */
