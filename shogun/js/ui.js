@@ -550,6 +550,17 @@
     if (ex.id === 'mist') { toast('짙은 안개 — 탑 속 회색 큐브 +3', 1400); await wait(900); }
   }
   let bidVal = 0, bidResolve = null, pickResolve = null;
+  // 칙령 공매 창이 위쪽 장수 현황(6가문이면 두 줄)을 가리지 않게 그 아래에 붙인다
+  function placeCourt() {
+    const c = $('court'); if (c.hidden) return;
+    c.style.top = ''; c.style.maxHeight = ''; c.style.overflowY = '';
+    const par = c.offsetParent; if (!par) return;
+    const cl = $('clans').getBoundingClientRect(), cr = c.getBoundingClientRect(), pr = par.getBoundingClientRect();
+    if (cl.right <= cr.left || cl.left >= cr.right || cl.bottom + 4 <= cr.top) return;
+    const top = Math.round(cl.bottom - pr.top + 4);
+    c.style.top = top + 'px'; c.style.maxHeight = Math.max(200, Math.round(pr.height - top - 6)) + 'px'; c.style.overflowY = 'auto';
+  }
+  window.addEventListener('resize', placeCourt);
   function renderCourt(revealed) {
     const g = game, order = g.pickQueue || [];
     const evx = g.event ? EVT(g.event) : null;
@@ -563,6 +574,7 @@
         `<i class="no">${k + 1}</i><span class="ic">${EICON[k]}</span><b>${ed.name}</b><small>${ed.text}</small>` +
         (h >= 0 ? `<img class="holder c${h}" src="assets/${FACE[h]}.webp" alt="${CL[h]}">` : '') + '</button>';
     }).join('');
+    placeCourt();
     $('edicts').querySelectorAll('.edict:not([disabled])').forEach((b) => b.addEventListener('click', () => { if (pickResolve) { const f = pickResolve; pickResolve = null; f(+b.dataset.k); } }));
     $('bids').innerHTML = SEATS.map((p) => {
       const amt = revealed ? `<span class="amt pop">${g.bids[p]}금</span>` : g.bids[p] !== null ? '<span class="amt env">✉</span>' : `<span class="amt env">${p === g.current && g.phase === 'bid' ? '…' : ''}</span>`;
