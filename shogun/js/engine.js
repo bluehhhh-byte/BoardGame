@@ -155,7 +155,7 @@
       this.scores = Array(n).fill(0); this.isOver = false; this.winners = [];
       this.lastOrder = null;
       this.useEvents = opts.events !== false;
-      this.goalsOn = !!opts.goals; // 비밀 목표: 해마다 1장, 그해 결산에 이루면 +GOAL_PTS
+      this.goalsOn = !!opts.goals; this.goalSeats = Array.isArray(opts.goals) ? opts.goals.slice() : null; // 배열이면 그 자리만 목표를 받는다(원정: 플레이어만) // 비밀 목표: 해마다 1장, 그해 결산에 이루면 +GOAL_PTS
       this.goals = Array(n).fill(null); this.goalTrack = this._newTrack(n);
       this.teaOn = !!opts.tea; // 다회(성 있는 구니에 축성 = 금 → 승점)
       this.raidsOn = !!opts.raids; // 외침(왜구 습격·잇키 진격). 기본은 꺼짐(예전 판과 같음)
@@ -562,6 +562,7 @@
     _drawGoals() {
       const ids = GOALS.filter((g) => this.teaOn || g.id !== 'tea').map((g) => g.id);
       this.goals = this.seats.map((p) => {
+        if (this.goalSeats && !this.goalSeats.includes(p)) return null;
         const id = ids[Math.floor(this._rand() * ids.length)];
         if (id !== 'region') return { id };
         // 지방 목표: 내 구니가 있는 지방 중 하나(없으면 아무 지방)
@@ -685,7 +686,7 @@
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
       g.famePts = this.famePts.slice(); g.famePow = this.famePow; g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
       g.lastOrder = this.lastOrder ? this.lastOrder.slice() : null;
-      g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.teaOn = this.teaOn; g.goalsOn = this.goalsOn; g.goals = this.goals.map((x) => (x ? { ...x } : null)); g.goalTrack = { lost: this.goalTrack.lost.slice(), took: this.goalTrack.took.slice(), teas: this.goalTrack.teas.slice() }; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
+      g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.teaOn = this.teaOn; g.goalsOn = this.goalsOn; g.goalSeats = this.goalSeats; g.goals = this.goals.map((x) => (x ? { ...x } : null)); g.goalTrack = { lost: this.goalTrack.lost.slice(), took: this.goalTrack.took.slice(), teas: this.goalTrack.teas.slice() }; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
       g.mods = this.mods ? this.mods.map((m) => (m ? { ...m } : null)) : null; g.powers = this.powers ? this.powers.map((m) => ({ ...m })) : null; g.modUse = this.modUse.map((u) => ({ ...u }));

@@ -243,7 +243,7 @@
     for (let p = 1; p < n; p++) { const fm = addMods(addMods({}, b.all || {}), b.foes || {}); if (b.boss && p === 1) addMods(fm, b.boss); mods[p] = Object.keys(fm).length ? fm : null; }
     const setup0 = { mine };
     mods[0] = playerMods(run, setup0);
-    const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods, raids: true, powers: true, tea: true, goals: true };
+    const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods, raids: true, powers: true, tea: true, goals: [0] }; // 원정: 비밀 목표는 가보처럼 플레이어만(적도 받으면 완수율 19%)
     if (slots) opts.slots = slots;
     if (layout === 'border') opts.layout = 'border';
     if (b.neutral) opts.neutralPlus = b.neutral;
