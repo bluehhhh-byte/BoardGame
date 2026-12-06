@@ -8,8 +8,14 @@
   const REGIONS = MAP.REGIONS;
   // 가문 6개(번호 = 가문 id). 한 판에는 3~6가문이 앉는다. 좌석 번호(큐브 색)와 가문 id는 다를 수 있다.
   const CLAN_POOL = [
-    { name: '오다', face: 'oda' }, { name: '우에스기', face: 'uesugi' }, { name: '모리', face: 'mori' },
-    { name: '시마즈', face: 'shimazu' }, { name: '다케다', face: 'takeda' }, { name: '도쿠가와', face: 'tokugawa' },
+    // power = 가문 고유 능력(opts.powers가 켜진 판에서만). 가보와 같은 보정 키를 쓴다(AI도 그대로 계산).
+    // 강도 4 AI끼리 6인 400판(흩어진·맞붙은 배치, 외침): 가문별 1등 14~19% (2026-12-06)
+    { name: '오다', face: 'oda', power: { name: '낙시낙좌', text: '징세 금 +1', mods: { tax: 1 } } },
+    { name: '우에스기', face: 'uesugi', power: { name: '군신', text: '성 방어 +2 · 축성 금 −1', mods: { defCastle: 2, build: 1 } } },
+    { name: '모리', face: 'mori', power: { name: '수군', text: '바다 건너 공격 +1 · 국경 교역 금 +1', mods: { atkSea: 1, tradeGold: 1 } } },
+    { name: '시마즈', face: 'shimazu', power: { name: '귀신 시마즈', text: '징병 +1명', mods: { recruit: 1 } } },
+    { name: '다케다', face: 'takeda', power: { name: '풍림화산', text: '중립 구니 공격 +1', mods: { atkNeutral: 1 } } },
+    { name: '도쿠가와', face: 'tokugawa', power: { name: '인내', text: '겨울 군량 −2 · 봉기·외침 세기 −1 · 막으면 금 +1', mods: { upkeep: 2, rebels: 1, quellGold: 1 } } },
   ];
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
@@ -97,6 +103,7 @@
       // 원정 모드 보정(가보): mods[좌석] = { atk, atkFirst, atkNeutral, atkSea, def, defCastle, tax, taxN, tradeGold, recruit, build, upkeep, rebels, quellGold, seasonGold, score, region, kyotoGold, kyotoPts, tower, march }
       // 없으면 일반 판과 똑같다. modUse = 이번 계절에 쓴 횟수(첫 공격·징세 n곳).
       this.mods = opts.mods ? this.seats.map((p) => (opts.mods[p] ? { ...opts.mods[p] } : null)) : null;
+      this.powers = opts.powers ? this.seats.map((p) => ({ ...CLAN_POOL[this.clans[p]].power.mods })) : null;
       this.modUse = this.seats.map(() => ({ atk: 0, tax: 0 }));
       // 시작 배치: hist = 역사 본거지(가문마다 고정), shuffle = 역사 본거지를 가문끼리 섞음, border = 가문들이 국경을 맞댄 무작위 거점
       this.layout = opts.layout || 'hist';
@@ -172,7 +179,7 @@
       this.bids = Array(this.n).fill(null); this.edictOf = Array(this.n).fill(null); this.pickQueue = [];
       this.phase = 'bid'; this.current = 0;
       this.modUse = this.seats.map(() => ({ atk: 0, tax: 0 }));
-      if (this.mods) for (const p of this.seats) this.gold[p] += this.modVal(p, 'seasonGold');
+      if (this.mods || this.powers) for (const p of this.seats) this.gold[p] += this.modVal(p, 'seasonGold');
       const e = this.event, eff = [];
       if (e === 'ikki') this.owner.forEach((o, i) => { if (o === null && this.troops[i] < IKKI_CAP) { this.troops[i]++; eff.push(i); } });
       if (e === 'merchant') for (let p = 0; p < this.n; p++) this.gold[p]++;
@@ -186,11 +193,14 @@
     edictIndex(p) { return this.edictOf[p]; }
     has(p, edictId) { const k = this.edictOf[p]; return k !== null && EDICTS[k].id === edictId; }
     edictVal(p, key) { const k = this.edictOf[p]; return k === null || k === undefined ? 0 : EDICTS[k][key] || 0; }
-    modVal(p, key) { return this.mods && p !== null && p !== undefined && this.mods[p] ? this.mods[p][key] || 0 : 0; }
+    modVal(p, key) {
+      if (p === null || p === undefined) return 0;
+      return (this.mods && this.mods[p] ? this.mods[p][key] || 0 : 0) + (this.powers && this.powers[p] ? this.powers[p][key] || 0 : 0);
+    }
     // 공격 쪽 보너스(칙령 + 가보). consume이면 '계절 첫 공격'을 쓴 것으로 센다.
     atkBonus(p, from, to, via, consume) {
       let a = this.edictVal(p, 'atk');
-      if (!this.mods || !this.mods[p]) return a;
+      if (!(this.mods && this.mods[p]) && !(this.powers && this.powers[p])) return a;
       a += this.modVal(p, 'atk');
       if (this.modVal(p, 'atkFirst') && this.modUse[p].atk === 0) a += this.modVal(p, 'atkFirst');
       if (this.owner[to] === null) a += this.modVal(p, 'atkNeutral');
@@ -608,7 +618,7 @@
       g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
-      g.mods = this.mods ? this.mods.map((m) => (m ? { ...m } : null)) : null; g.modUse = this.modUse.map((u) => ({ ...u }));
+      g.mods = this.mods ? this.mods.map((m) => (m ? { ...m } : null)) : null; g.powers = this.powers ? this.powers.map((m) => ({ ...m })) : null; g.modUse = this.modUse.map((u) => ({ ...u }));
       if (this.stats) { const st = this.stats; g.stats = {}; for (const k in st) g.stats[k] = Array.isArray(st[k]) ? st[k].map((x) => (Array.isArray(x) ? x.slice() : x)) : st[k] && typeof st[k] === 'object' ? { ...st[k] } : st[k]; }
       return g;
     }

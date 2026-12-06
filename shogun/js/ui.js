@@ -1021,6 +1021,7 @@
     render();
     Object.assign(cam, homeCam()); applyCam();
     if (spectate || game.phase === 'home') { Object.assign(cam, allCam()); applyCam(); }
+    if (!spectate && game.powers) { const pw = E.CLAN_POOL[game.clans[ME]].power; banner(`${CL[ME]} 가문 능력 「${pw.name}」<br><small>${pw.text}</small>`, 2600); }
     if (game.phase === 'home') homeFlow().then((sev) => { if (sev) seasonFlow(sev); });
     else seasonFlow(game.seasonLog.find((e) => e.type === 'season'));
   }
@@ -1031,7 +1032,7 @@
     const { n, mode, clan } = setupState, hist = E.HISTORIC[n].clans;
     const others = hist.filter((c) => c !== clan);
     if (others.length === n) others.pop(); // 고른 가문이 역사 배치 밖(거점 고르기)이면 마지막 가문을 뺀다
-    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist', raids: true };
+    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist', raids: true, powers: true };
   }
   // 관전 길이(2·5·10년)는 AI끼리 관전할 때만 쓴다. 직접 두는 판은 늘 2년.
   function renderSetup() {
@@ -1049,6 +1050,7 @@
     $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : mode === 'shuffle' ? '역사 본거지 중 한 곳을 무작위로 받아요(판마다 다른 곳). ' : mode === 'border' ? '모든 가문이 국경을 맞댄 무작위 거점에서 시작해요. 첫 계절부터 이웃과 부딪혀요. ' : `${hk >= 0 ? '역사 속 본거지' : '빈 역사 자리'}${where}에서 시작해요. `) + `상대: ${rivals}`;
     const f2 = mode === 'hist' && slot >= 0 && E.HISTORIC[n].fame2 ? E.HISTORIC[n].fame2[slot] : 0;
     if (f2) $('sg-note').innerHTML += ` · 불리한 자리라 마지막 결산에 <b>명망 +${f2}</b>`;
+    { const pw = E.CLAN_POOL[setupState.clan].power; if (pw) $('sg-note').innerHTML += `<br>가문 능력 <b>「${pw.name}」</b> ${pw.text}`; }
     $('sg-years-note').textContent = setupState.years > 2 ? `${setupState.years}년 관전엔 지리상 불리한 가문에 결산마다 명망 점수가 붙어요(해가 갈수록 커짐). 2년 판은 마지막 결산에 한 번.` : '';
     document.querySelectorAll('#seg-years button').forEach((b) => b.classList.toggle('on', +b.dataset.y === setupState.years));
     $('watch-btn').textContent = `👁 AI끼리 관전하기 (${setupState.years}년)`;
@@ -1241,7 +1243,7 @@
     pushTick('시작'); drawLedger(); render();
     Object.assign(cam, homeCam()); applyCam();
     const su = RUN.setup, b = RN.BATTLE_BY[su.battle || 'plain'] || RN.PLAIN;
-    if (!saved) banner(`${b.icon} 원정 ${RUN.run.stage}/5 — ${su.name}<br><small>${b.id === 'plain' ? '' : b.text + '<br>'}${su.n}가문 · 적 ${tierName(Math.max(...su.tiers.slice(1)))} · ${goalText(su.rank)}이면 통과${su.mul > 1 ? ` · 불리한 자리 보상 ×${su.mul}` : ''}</small>`, 3400);
+    if (!saved) banner(`${b.icon} 원정 ${RUN.run.stage}/5 — ${su.name}<br><small>${b.id === 'plain' ? '' : b.text + '<br>'}${su.n}가문 · 적 ${tierName(Math.max(...su.tiers.slice(1)))} · ${goalText(su.rank)}이면 통과${su.mul > 1 ? ` · 불리한 자리 보상 ×${su.mul}` : ''}${su.layout === 'border' ? ' · 맞붙은 배치' : ''}<br>가문 능력 「${E.CLAN_POOL[RUN.run.clan].power.name}」 ${E.CLAN_POOL[RUN.run.clan].power.text}</small>`, 3800);
     // 지난 전장 보상(가보 선택)이 남아 있으면 먼저 고르고 시작
     if (!saved && RUN.run.picks > 0) { const my = token; (async () => { RUN.rewardPick = true; await runLevelUps(); RUN.rewardPick = false; if (my === token) seasonFlow(RUN.sev); })(); } else seasonFlow(RUN.sev);
   }
@@ -1362,6 +1364,7 @@
         const open = RN.clansOpen(m);
         h = `<p class="lead">가문을 고르세요. 2년 판 다섯 전장을 차례로 넘어요. 경험치가 차면 <b>가보</b>를 골라 강해지고, 적은 전장마다 영리해져요.</p>` +
           `<div class="clan-pick run-clans">${E.CLAN_POOL.map((c, k) => `<button type="button" data-c="${k}" style="--cc:${CLAN_COLOR[k]}" class="${runClan === k ? 'on' : ''}"${open.includes(k) ? '' : ' disabled title="강화 탭에서 열기"'}><img src="assets/${c.face}.webp" alt="">${open.includes(k) ? c.name : '🔒'}</button>`).join('')}</div>` +
+          (E.CLAN_POOL[runClan].power ? `<p class="lead">가문 능력 <b>「${E.CLAN_POOL[runClan].power.name}」</b> ${E.CLAN_POOL[runClan].power.text}</p>` : '') +
           `<button class="hot wide" id="run-new" type="button">⚔️ ${E.CLAN_POOL[runClan].name} 가문으로 원정 시작</button>`;
       }
       h += `<ul class="run-stages">${stages}</ul>`;

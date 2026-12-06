@@ -659,8 +659,23 @@ for (let s = 1; s <= 300; s++) {
   check('복제에 외침·배치 설정 유지', c.raidsOn === true && c.layout === 'border');
 }
 
+// 27. 가문 고유 능력(opts.powers)
+{
+  const P = E.CLAN_POOL;
+  check('가문 6개 모두 능력(이름·설명·보정)', P.every((c) => c.power && c.power.name && c.power.text && Object.keys(c.power.mods).length));
+  const off = new DaimyoGame({ seed: 2, players: 6 }), on = new DaimyoGame({ seed: 2, players: 6, powers: true });
+  check('능력 기본값 꺼짐', off.powers === null && off.modVal(0, 'tax') === 0);
+  check('능력: 좌석 가문의 보정이 modVal에 더해짐', on.seats.every((p) => Object.entries(P[on.clans[p]].power.mods).every(([k, v]) => on.modVal(p, k) === v)));
+  const both = new DaimyoGame({ seed: 2, players: 6, powers: true, mods: { 0: { tax: 2 } } });
+  check('능력 + 가보 보정은 합산', both.modVal(0, 'tax') === 2 + (P[both.clans[0]].power.mods.tax || 0));
+  check('복제에 능력 유지', JSON.stringify(on.clone().powers) === JSON.stringify(on.powers));
+  // 오다 징세 +1: 같은 상황에서 금이 1 더
+  const oda = on.clans.indexOf(0), prov = PROV.findIndex((_, i) => on.owner[i] === oda);
+  check('오다 「낙시낙좌」 징세 금 +1', on.taxGain(oda, prov) === off.taxGain(off.clans.indexOf(0), prov) + 1);
+}
+
 // 3인·5인·거점 고르기 무작위 대국: 불변식·재생 결정론
-const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }, { players: 4, layout: 'border', raids: true }, { players: 6, layout: 'shuffle', raids: true }];
+const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }, { players: 4, layout: 'border', raids: true }, { players: 6, layout: 'shuffle', raids: true }, { players: 5, layout: 'border', raids: true, powers: true }];
 const vWins = variants.map((v) => Array(v.players).fill(0));
 variants.forEach((v, vi) => {
   for (let s = 1; s <= 60; s++) {
@@ -679,7 +694,7 @@ variants.forEach((v, vi) => {
   }
 });
 console.log(`• 규칙 픽스처     : ${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
-variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.raids ? ' 외침' : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
+variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.raids ? ' 외침' : ''}${v.powers ? ' 능력' : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
 console.log(`• 무작위 300판 : 승리(공동 포함) ${wins.join(' / ')}`);
 const ok = !fail && !bad;
 console.log(`SHOGUN EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures, 300+300 games)`);
