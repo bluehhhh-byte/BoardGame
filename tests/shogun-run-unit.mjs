@@ -163,7 +163,7 @@ check('열리지 않은 가문으로 원정 시작 불가', (() => { try { R.new
 // 갈림길·전장
 {
   const open = R.newMeta(); open.best = 4; open.clears = 1;
-  check('전장 19종 + 정면 승부, 결전 3종', R.BATTLES.length === 19 && R.BATTLES.filter((b) => b.stages.includes(5)).length === 3 && R.BATTLE_BY.plain);
+  check('전장 20종 + 정면 승부, 결전 3종', R.BATTLES.length === 20 && R.BATTLES.filter((b) => b.stages.includes(5)).length === 3 && R.BATTLE_BY.plain);
   check('전장마다 이름·설명·보상·위험도·단계', R.BATTLES.every((b) => b.name && b.text && b.reward && [0, 1, 2].includes(b.risk) && b.stages.length && b.stages.every((k) => k >= 1 && k <= 5)));
   check('전장 사건은 엔진에 있는 사건만', R.BATTLES.every((b) => !b.events || b.events.every((x) => E.EVENTS.some((e) => e.id === x))));
   const fresh = R.newMeta();
@@ -199,9 +199,14 @@ check('열리지 않은 가문으로 원정 시작 불가', (() => { try { R.new
   [r1, s1] = setFor(1, 'rival');
   check('강적 출현: 적 하나 강도 +1', s1.tiers.slice(1).join() === '2,1' || s1.tiers.slice(1).join() === '1,2');
   [r1, s1] = setFor(5, 'castleboss');
-  check('쇼군의 성: 5가문·한 가문만 방어+1', s1.n === 5 && s1.opts.mods[1].def === 1 && !(s1.opts.mods[2] && s1.opts.mods[2].def) && !s1.opts.slots);
+  check('쇼군의 성: 5가문·한 가문만 방어+1', s1.n === 5 && s1.opts.mods[1].def === 1 && !(s1.opts.mods[2] && s1.opts.mods[2].def));
   [r1, s1] = setFor(5, 'plain');
   check('대장전: 6가문·불리한 자리', s1.n === 6 && !!s1.opts.slots);
+  // 배치: 판마다 흩어진(역사 본거지 섞기)·맞붙은 배치
+  { const lay = new Set(), homes = new Set(); for (let k = 0; k < 16; k++) { const r = R.newRun(open, 0, 3000 + k); r.stage = 2; const su = R.stageSetup(r, open); lay.add(su.layout); const g = new E.DaimyoGame(su.opts); homes.add(E.PROV.filter((_, i) => g.owner[i] === 0).map((p) => p.name).sort().join()); }
+    check('원정 배치: 흩어진·맞붙은 둘 다 나오고 내 시작 땅이 판마다 다름', lay.has('border') && lay.has('hist') && homes.size >= 6, [...lay].join() + ' ' + homes.size); }
+  [r1, s1] = setFor(2, 'border');
+  { const g = new E.DaimyoGame(s1.opts); check('맞붙은 국경: 내 땅이 다른 가문과 맞닿음', s1.layout === 'border' && E.PROV.some((_, i) => g.owner[i] === 0 && E.NB[i].some((j) => g.owner[j] !== null && g.owner[j] !== 0))); }
   // 보상
   [r1, s1] = setFor(2, 'wall');
   const fake2 = (sc) => ({ seats: sc.map((_, k) => k), scores: sc });

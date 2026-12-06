@@ -13,6 +13,8 @@
   ];
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
+  const BORDER_SPREAD = { 3: 1, 4: 1, 5: 2, 6: 2 }; // 맞붙은 배치: 가문 사이 둘레 차이 허용치(인원이 많으면 지도가 좁아 조금 넓게)
+  const BORDER_TROOPS = 3; // 맞붙은 배치의 시작 병력(구니마다)
   const KINDS = ['tax', 'recruit', 'march', 'build'];
   const FAME_YEARS = 3; // 가문 명망은 3년 이상 판에서만
   const REBELS = 1, UPKEEP_PER = 2; // 봉기군 = 1 + 불만, 겨울 군량 = 구니 2곳마다 금 1(올림)
@@ -92,11 +94,19 @@
       // 없으면 일반 판과 똑같다. modUse = 이번 계절에 쓴 횟수(첫 공격·징세 n곳).
       this.mods = opts.mods ? this.seats.map((p) => (opts.mods[p] ? { ...opts.mods[p] } : null)) : null;
       this.modUse = this.seats.map(() => ({ atk: 0, tax: 0 }));
-      if (!this.draft) {
+      // 시작 배치: hist = 역사 본거지(가문마다 고정), shuffle = 역사 본거지를 가문끼리 섞음, border = 가문들이 국경을 맞댄 무작위 거점
+      this.layout = opts.layout || 'hist';
+      if (!['hist', 'shuffle', 'border'].includes(this.layout)) throw new Error('배치');
+      if (!this.draft && this.layout === 'border') {
+        const homes = this._borderHomes(n);
+        homes.forEach((set, p) => set.forEach((i) => { this.owner[i] = p; this.troops[i] = BORDER_TROOPS; this.reserve[p] -= BORDER_TROOPS; }));
+        // 가문 땅에 닿지 않은 중립은 낭인 2(먼 빈 땅으로 쉽게 뻗지 못하게, 이웃 가문과 먼저 부딪히게)
+        PROV.forEach((_, i) => { if (this.owner[i] === null && !NB[i].some((j) => this.owner[j] !== null)) this.troops[i] = 2; });
+      } else if (!this.draft) {
         // 역사 배치: 그 인원의 역사 가문이면 제 본거지, 아니면 아무도 안 쓴 역사 자리를 차례로 받는다.
         const spare = hist.clans.map((_, k) => k).filter((k) => !this.clans.includes(hist.clans[k]));
         // 원정 대장전: 좌석마다 앉을 역사 자리를 직접 정한다(slots[좌석] = 자리 번호)
-        const slots = Array.isArray(opts.slots) ? opts.slots : null;
+        const slots = Array.isArray(opts.slots) ? opts.slots : this.layout === 'shuffle' ? this._shuffle([...Array(n).keys()]) : null;
         if (slots && (slots.length !== n || new Set(slots).size !== n || slots.some((k) => !Number.isInteger(k) || k < 0 || k >= n))) throw new Error('자리 목록');
         // 가문 명망: 지리상 불리한 자리 보정. 3년 이상 판은 결산마다 해가 갈수록 커지는 점수(fame),
         // 2년 판은 마지막 결산에 한 번(fame2).
@@ -216,6 +226,33 @@
     _rand() { let a = (this._rngState = (this._rngState + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
     _shuffle(arr) { const a = arr.slice(); for (let j = a.length - 1; j > 0; j--) { const k = Math.floor(this._rand() * (j + 1)); [a[j], a[k]] = [a[k], a[j]]; } return a; }
     // 동률 차례 제비뽑기: tiebreak[k] = k번째로 앞서는 좌석. 계절마다 새로 뽑는다.
+    // 맞붙은 배치: 가문마다 이어진 구니 3곳, 둘째 가문부터는 이미 놓인 가문 땅에 닿게 시작(교토 제외)
+    _borderHomes(n) {
+      const all = PROV.map((_, i) => i);
+      for (let t = 0; t < 5000; t++) {
+        const own = Array(PROV.length).fill(null), homes = [];
+        const free = (i) => own[i] === null && i !== CAPITAL;
+        let ok = true;
+        for (let p = 0; p < n && ok; p++) {
+          const c = all.filter((i) => free(i) && (p === 0 || NB[i].some((j) => own[j] !== null)));
+          if (!c.length) { ok = false; break; }
+          const set = [c[Math.floor(this._rand() * c.length)]]; own[set[0]] = p;
+          while (set.length < 3) {
+            const nx = [...new Set(set.flatMap((i) => NB[i]))].filter(free);
+            if (!nx.length) { ok = false; break; }
+            const k = nx[Math.floor(this._rand() * nx.length)]; set.push(k); own[k] = p;
+          }
+          homes.push(set);
+        }
+        if (!ok) continue;
+        // 공정성: 모든 가문이 다른 가문과 맞닿고, 둘레의 빈 중립 구니 수와 맞닿은 적 구니 수가 엇비슷할 때만
+        const ring = (set, f) => new Set(set.flatMap((i) => NB[i]).filter((j) => !set.includes(j) && f(j))).size;
+        const F = homes.map((set) => ring(set, (j) => own[j] === null)), Ec = homes.map((set) => ring(set, (j) => own[j] !== null));
+        if (Ec.some((e) => e === 0) || Math.max(...F) - Math.min(...F) > BORDER_SPREAD[n] || Math.max(...Ec) - Math.min(...Ec) > BORDER_SPREAD[n]) continue;
+        return this._shuffle(homes); // 놓은 순서(안쪽·바깥쪽)가 좌석에 묶이지 않게
+      }
+      throw new Error('맞붙은 배치 실패');
+    }
     _drawTiebreak() { this.tiebreak = this._shuffle(this.seats); }
 
     provCount(p) { let n = 0; for (const o of this.owner) if (o === p) n++; return n; }

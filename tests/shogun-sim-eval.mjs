@@ -601,8 +601,35 @@ for (let s = 1; s <= 300; s++) {
   const r = new DaimyoGame({ seed: s * 31 }); for (const m of log) r.play(m);
   if (snap(r) !== snap(g)) bad++;
 }
+// 25. 시작 배치: 흩어진(역사 본거지 섞기)·맞붙은(국경을 맞댄 무작위 거점)
+{
+  const E = await import('../shogun/js/engine.js').then((m) => m.default || m);
+  const homeOf = (g, p) => E.PROV.filter((_, i) => g.owner[i] === p).map((x) => x.name).sort().join();
+  const h0 = new DaimyoGame({ seed: 3, players: 4 }), h1 = new DaimyoGame({ seed: 3, players: 4, layout: 'hist' });
+  check('배치 기본값 = 역사 배치(예전과 같음)', snap(h0) === snap(h1) && h0.layout === 'hist');
+  const sh = new Set(); for (let k = 0; k < 20; k++) sh.add(homeOf(new DaimyoGame({ seed: k, players: 4, layout: 'shuffle' }), 0));
+  const histSets = E.HISTORIC[4].home.map((l) => l.slice().sort().join());
+  check('흩어진 배치: 역사 본거지 중 하나를 무작위로(여러 곳)', sh.size >= 3 && [...sh].every((x) => histSets.includes(x)));
+  let okB = true, adj = true, diff = new Set();
+  for (const n of [3, 4, 5, 6]) for (let k = 0; k < 30; k++) {
+    const g = new DaimyoGame({ seed: k, players: n, layout: 'border' });
+    for (const p of g.seats) {
+      const mine = E.PROV.map((_, i) => i).filter((i) => g.owner[i] === p);
+      const conn = mine.every((i) => E.NB[i].some((j) => mine.includes(j)));
+      if (mine.length !== 3 || !conn || mine.includes(E.CAPITAL) || mine.some((i) => g.troops[i] !== 3) || total(g, p) !== SUPPLY) okB = false;
+      if (!mine.some((i) => E.NB[i].some((j) => g.owner[j] !== null && g.owner[j] !== p))) adj = false;
+    }
+    diff.add(homeOf(g, 0));
+  }
+  check('맞붙은 배치: 가문마다 이어진 구니 3곳·병력 3·교토 제외·보급 일치', okB);
+  check('맞붙은 배치: 모든 가문이 다른 가문과 국경을 맞댐', adj);
+  check('맞붙은 배치: 판마다 다른 거점', diff.size >= 60, diff.size);
+  let bad2 = false; try { new DaimyoGame({ layout: 'zigzag' }); } catch (e) { bad2 = true; }
+  check('없는 배치 이름은 거부', bad2);
+}
+
 // 3인·5인·거점 고르기 무작위 대국: 불변식·재생 결정론
-const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }];
+const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }];
 const vWins = variants.map((v) => Array(v.players).fill(0));
 variants.forEach((v, vi) => {
   for (let s = 1; s <= 60; s++) {
@@ -621,7 +648,7 @@ variants.forEach((v, vi) => {
   }
 });
 console.log(`• 규칙 픽스처     : ${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
-variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
+variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
 console.log(`• 무작위 300판 : 승리(공동 포함) ${wins.join(' / ')}`);
 const ok = !fail && !bad;
 console.log(`SHOGUN EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures, 300+300 games)`);

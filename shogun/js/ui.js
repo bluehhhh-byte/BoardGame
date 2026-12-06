@@ -1024,12 +1024,12 @@
   }
 
   // ---------- 시작 설정: 인원·배치·내 가문 ----------
-  const setupState = { n: 4, mode: 'hist', clan: 0, years: 2 };
+  const setupState = { n: 4, mode: 'shuffle', clan: 0, years: 2 };
   function setupOpts() {
     const { n, mode, clan } = setupState, hist = E.HISTORIC[n].clans;
     const others = hist.filter((c) => c !== clan);
     if (others.length === n) others.pop(); // 고른 가문이 역사 배치 밖(거점 고르기)이면 마지막 가문을 뺀다
-    return { players: n, clans: [clan, ...others], draft: mode === 'draft' };
+    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist' };
   }
   // 관전 길이(2·5·10년)는 AI끼리 관전할 때만 쓴다. 직접 두는 판은 늘 2년.
   function renderSetup() {
@@ -1044,7 +1044,7 @@
     const rivals = setupOpts().clans.slice(1).map((c) => E.CLAN_POOL[c].name).join('·');
     const hk = hist.indexOf(setupState.clan), slot = hk >= 0 ? hk : hist.findIndex((c) => !setupOpts().clans.includes(c));
     const where = mode === 'hist' && slot >= 0 ? `(${E.HISTORIC[n].home[slot].join('·')})` : '';
-    $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : `${hk >= 0 ? '역사 속 본거지' : '빈 역사 자리'}${where}에서 시작해요. `) + `상대: ${rivals}`;
+    $('sg-note').innerHTML = (mode === 'draft' ? '지그재그로 구니 3곳씩 직접 골라 시작해요. ' : mode === 'shuffle' ? '역사 본거지 중 한 곳을 무작위로 받아요(판마다 다른 곳). ' : mode === 'border' ? '모든 가문이 국경을 맞댄 무작위 거점에서 시작해요. 첫 계절부터 이웃과 부딪혀요. ' : `${hk >= 0 ? '역사 속 본거지' : '빈 역사 자리'}${where}에서 시작해요. `) + `상대: ${rivals}`;
     const f2 = mode === 'hist' && slot >= 0 && E.HISTORIC[n].fame2 ? E.HISTORIC[n].fame2[slot] : 0;
     if (f2) $('sg-note').innerHTML += ` · 불리한 자리라 마지막 결산에 <b>명망 +${f2}</b>`;
     $('sg-years-note').textContent = setupState.years > 2 ? `${setupState.years}년 관전엔 지리상 불리한 가문에 결산마다 명망 점수가 붙어요(해가 갈수록 커짐). 2년 판은 마지막 결산에 한 번.` : '';
@@ -1072,7 +1072,7 @@
       <div data-k="bbody"></div>`;
     let N = 100;
     const q = (k) => pane.querySelector(`[data-k="${k}"]`);
-    const desc = () => { const o = setupOpts(); return `설정: ${o.players}인 · ${o.draft ? '거점 고르기' : '역사 배치'} · 2년 (시작 창에서 바꿔요)`; };
+    const desc = () => { const o = setupOpts(); return `설정: ${o.players}인 · ${o.draft ? '거점 고르기' : { shuffle: '흩어진 배치', border: '맞붙은 배치', hist: '역사 배치' }[o.layout]} · 2년 (시작 창에서 바꿔요)`; };
     q('bset').textContent = desc();
     pane._refresh = () => { q('bset').textContent = desc(); };
     q('bn').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || benchRun) return; N = +b.dataset.g; q('bn').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });

@@ -95,6 +95,7 @@
     { id: 'kyoto', icon: '⛩️', name: '교토 쟁탈', text: '교토 주인 승점 +1 · 금 +1 (모든 가문)', stages: [3, 4], all: { kyotoPts: 1, kyotoGold: 1 }, reward: { merit: 1 }, risk: 1, unlock: { best: 2 } },
     { id: 'alone', icon: '🏚️', name: '고립무원', text: '내 시작 금 −2', stages: [1, 2, 3], gold: -2, reward: { pick: 1 }, risk: 1, unlock: { best: 1 } },
     { id: 'blitz', icon: '⏱️', name: '속전속결', text: '1년(3계절)만에 결판', stages: [1, 2, 3], years: 1, reward: { merit: 1 }, risk: 1, unlock: { best: 2 } },
+    { id: 'border', icon: '⚔️', name: '맞붙은 국경', text: '모든 가문이 국경을 맞대고 시작 · 빈 땅은 낭인 2', stages: [1, 2, 3, 4], layout: 'border', reward: { xp: 1.2 }, risk: 1 },
     { id: 'rival', icon: '👹', name: '강적 출현', text: '적 하나가 한 단계 더 영리함', stages: [1, 2, 3, 4], tierUp: 1, reward: { xp: 1.5 }, risk: 2 },
     { id: 'rich', icon: '💎', name: '부유한 적', text: '적 가문 계절마다 금 +1', stages: [1, 2, 3, 4], foes: { seasonGold: 1 }, reward: { merit: 2 }, risk: 2 },
     { id: 'wall', icon: '🛡️', name: '철벽', text: '적 가문 방어 전투 +1', stages: [2, 3, 4], foes: { def: 1 }, reward: { pick: 1, merit: 1 }, risk: 2 },
@@ -107,6 +108,7 @@
   ];
   const BATTLE_BY = Object.fromEntries(BATTLES.concat([PLAIN]).map((b) => [b.id, b]));
   const ROUTE_N = 3;
+  const BORDER_SHARE = 0.5; // 결전 대장전이 아니면 판마다 맞붙은 배치가 나올 확률(나머지는 흩어진 배치)
 
   const mulberry = (st) => { let s = st >>> 0; return () => { let a = (s = (s + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const addMods = (into, m) => { for (const k in m) into[k] = (into[k] || 0) + m[k]; return into; };
@@ -213,6 +215,7 @@
     while (others.length > n - 1) others.splice(Math.floor(r() * others.length), 1);
     const clans = [run.clan].concat(others);
     let slots = null, slot;
+    let layout = 'hist';
     if (st.worst) {
       // 대장전: 플레이어는 명망 보정이 가장 큰(가장 불리한) 자리에. 나머지는 남은 자리를 역사 가문 순서대로.
       const f = hist.fame2, worst = f.indexOf(Math.max(...f));
@@ -226,9 +229,13 @@
       for (const c of order) if (byClan[c] === undefined) byClan[c] = free.shift();
       for (const c of others) slots.push(byClan[c]);
       slot = worst;
+    } else if (b.layout === 'border' || r() < BORDER_SHARE) {
+      layout = 'border'; slot = -1; // 맞붙은 배치: 무작위 거점(자리 보상 없음)
     } else {
-      const k = hist.clans.indexOf(run.clan);
-      slot = k >= 0 ? k : hist.clans.map((_, j) => j).find((j) => !clans.includes(hist.clans[j]));
+      // 흩어진 배치: 역사 본거지를 가문끼리 섞는다(같은 가문이라도 판마다 다른 곳에서 시작)
+      slots = [...Array(n).keys()];
+      for (let j = n - 1; j > 0; j--) { const k = Math.floor(r() * (j + 1)); [slots[j], slots[k]] = [slots[k], slots[j]]; }
+      slot = slots[0];
     }
     const seed = (run.seed * 31 + run.stage * 104729) >>> 0;
     const mine = addMods(addMods({}, b.all || {}), b.mine || {});
@@ -238,11 +245,12 @@
     mods[0] = playerMods(run, setup0);
     const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods };
     if (slots) opts.slots = slots;
+    if (layout === 'border') opts.layout = 'border';
     if (b.neutral) opts.neutralPlus = b.neutral;
     if (b.events) opts.eventPool = E.EVENTS.map((e) => e.id).concat(b.events);
     const rw = b.reward || {};
     return { stage: run.stage, name: b.id === 'plain' ? st.name : b.name, battle: b.id, n, opts, mine, tiers: [null].concat(st.tiers), rank: st.rank, focus: st.focus || 0,
-      mul: seatMul(n, slot), slot, startGold: upLv(meta, 'gold') + (rw.gold || 0) + (b.gold || 0), xpBonus: rw.xp || 1, reward: rw, years: b.years || 2 };
+      mul: seatMul(n, slot), slot, layout, startGold: upLv(meta, 'gold') + (rw.gold || 0) + (b.gold || 0), xpBonus: rw.xp || 1, reward: rw, years: b.years || 2 };
   }
 
   // ---------- 경험치 ----------
