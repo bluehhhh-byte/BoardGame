@@ -288,6 +288,10 @@
     // 탑
     const wc = Array(E.GRAY + 1).fill(0); s.well.forEach((c) => wc[c]++);
     $('tower-chip').innerHTML = `<span>탑 ${s.well.length}</span>` + wc.map((n, c) => (n ? `<i class="c${c}"><i class="cube"></i>${n}</i>` : '')).join('');
+    // 내 비밀 목표
+    const gq = !spectate && game.goalsOn && !game.isOver ? game.goals[ME] : null, gpr = gq ? game.goalProgress(ME) : null;
+    $('goal-chip').hidden = !gq;
+    if (gq) { const ok = gpr.have >= gpr.need; $('goal-chip').className = 'goal-chip' + (ok ? ' ok' : ''); $('goal-chip').innerHTML = `${goalIcon(gq)} <b>${goalName(gq)}</b> <em>${Math.min(gpr.have, gpr.need)}/${gpr.need}</em>${ok ? ' ✓' : ''}`; $('goal-chip').title = `비밀 목표 — ${goalDesc(gq)} · 이루면 결산에 +${E.GOAL_PTS}점`; }
     // 손 카드
     const can = planning();
     let mSeen = 0;
@@ -659,6 +663,7 @@
     if (RUN.on) { runSave(sev); await runLevelUps(); if (my !== token) return; }
     busy = true; phaseLabel = '칙령 공매'; draft = []; render();
     if (sev) await showEvent(sev); if (my !== token) return;
+    if (game.goalsOn && !spectate && game.round % 3 === 1 && game.goals[ME]) { render(); await goalCard(game.goals[ME]); if (my !== token) return; }
     await auction(); if (my !== token) return;
     busy = false; phaseLabel = '계획'; render();
     if (spectate) { busy = true; render(); await aiPlans(my); return; }
@@ -884,6 +889,11 @@
     await wait(700);
   }
 
+  // 비밀 목표 글
+  const goalDef = (g) => E.GOALS.find((x) => x.id === g.id) || { icon: '🎯', name: g.id, text: '' };
+  const goalIcon = (g) => goalDef(g).icon;
+  const goalName = (g) => (g.id === 'region' ? `${E.REGIONS[g.region]} 평정` : goalDef(g).name);
+  const goalDesc = (g) => (g.id === 'region' ? `결산 때 ${E.REGIONS[g.region]} 지방 단독 1등` : goalDef(g).text);
   async function showScore(e) {
     await showRegionWinners(e);
     const s = view;
@@ -895,9 +905,10 @@
       return `<div class="sc-row"><span class="rg">${E.REGIONS[r.region]}</span><div class="sc-bars">${bars}</div><span class="sc-win">${win}</span></div>`;
     }).join('');
     const fame = e.fame && e.fame.some((v) => v > 0) ? `<div class="sc-row"><span class="rg">명망</span><span class="sc-win" style="flex:1;text-align:left">${SEATS.filter((p) => e.fame[p] > 0).map((p) => `<span class="c${p}" style="color:var(--c)">${CL[p]}</span> +${e.fame[p]}`).join(' · ')}</span></div>` : '';
+    const goals = e.goals ? `<div class="sc-row sc-goals"><span class="rg">비밀 목표</span><span class="sc-win" style="flex:1;text-align:left">${SEATS.filter((p) => e.goals[p]).map((p) => `<span class="c${p}${e.goals[p].ok ? ' ok' : ' no'}" title="${goalDesc(e.goals[p])}"><b style="color:var(--c)">${CL[p]}</b> ${goalIcon(e.goals[p])}${goalName(e.goals[p])} ${e.goals[p].ok ? `✓+${E.GOAL_PTS}` : '✗'}</span>`).join(' · ')}</span></div>` : '';
     const tot = SEATS.map((p) => `<div class="c${p}">${CL[p]}<b>${e.scores[p]}</b><em>+${e.gain[p]}</em></div>`).join('');
     $('score-title').textContent = `${yearOf(e.round)}년 결산${game.years > 2 ? ` (${game.years}년 중)` : ''}`;
-    $('score-body').innerHTML = `<p class="lead" style="margin:0 0 6px;font-size:11px">구니 1점 · 성 1점 · 지방 1위 +3(동률 +1)${fame ? ' · 명망(불리한 자리 보정)' : ''}</p>${rows}${fame}<div class="sc-tot">${tot}</div>`;
+    $('score-body').innerHTML = `<p class="lead" style="margin:0 0 6px;font-size:11px">구니 1점 · 성 1점 · 지방 1위 +3(동률 +1)${fame ? ' · 명망(불리한 자리 보정)' : ''}${goals ? ` · 비밀 목표 +${E.GOAL_PTS}` : ''}</p>${rows}${fame}${goals}<div class="sc-tot">${tot}</div>`;
     $('score-modal').hidden = false;
     return new Promise((res) => {
       const my = token;
@@ -1041,7 +1052,7 @@
     const { n, mode, clan } = setupState, hist = E.HISTORIC[n].clans;
     const others = hist.filter((c) => c !== clan);
     if (others.length === n) others.pop(); // 고른 가문이 역사 배치 밖(거점 고르기)이면 마지막 가문을 뺀다
-    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist', raids: true, powers: true, tea: true };
+    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist', raids: true, powers: true, tea: true, goals: true };
   }
   // 관전 길이(2·5·10년)는 AI끼리 관전할 때만 쓴다. 직접 두는 판은 늘 2년.
   function renderSetup() {
@@ -1156,6 +1167,10 @@
     const names = wc.map((_, c) => (c === E.GRAY ? '낭인' : CL[c] || ''));
     toast(`안개 탑 속 큐브 ${s.well.length}개: ` + wc.map((n, c) => (n ? `${names[c]} ${n}` : '')).filter(Boolean).join(' · ') + '<br><small>전투 때 섞여 나올 수 있어요. 결산 때 비워져요.</small>', 2600);
   });
+  function goalCard(g) {
+    sfx('reveal');
+    return toast(`<div class="goal-card"><small>${yearOf(game.round)}년 비밀 목표</small><b>${goalIcon(g)} ${goalName(g)}</b><span>${goalDesc(g)}</span><em>이루면 그해 결산에 +${E.GOAL_PTS}점 · 다른 가문은 몰라요</em></div>`, 2600);
+  }
   function toast(html, ms) { const t = $('toast'); t.innerHTML = html; t.hidden = false; return sleepRaw(ms).then(() => { t.hidden = true; }); }
 
   function syncSound() {

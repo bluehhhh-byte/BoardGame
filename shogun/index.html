@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/tutorial.css">
   <link rel="stylesheet" href="../css/strategy-lab.css">
-  <link rel="stylesheet" href="css/style.css?v=20261206-sg42">
+  <link rel="stylesheet" href="css/style.css?v=20261206-sg43">
 </head>
 <body>
 <main class="app" id="app">
@@ -41,6 +41,7 @@
       <button type="button" id="zoom-all" aria-label="전체 보기">⤢</button>
     </div>
     <button type="button" id="tower-chip" class="tower-chip" aria-label="안개 탑 속 큐브"></button>
+    <div id="goal-chip" class="goal-chip" hidden></div>
     <div id="banner" class="banner" hidden></div>
     <div id="say" class="say" hidden><img class="face" alt=""><div><b></b><span></span></div></div>
   </section>
@@ -230,6 +231,7 @@
       <li><b>징발 불만·농민 봉기</b>: 징세한 구니엔 <b>불만 🔥</b>이 1 쌓여요. 불만이 있는 구니를 같은 해에 또 징세하면 <b>봉기군(1+불만)</b>과 안개 탑에서 싸워요. 지키면(내 큐브+성 ≥ 봉기군) 세금도 받지만, 지면 구니가 중립이 되고 성이 무너져요.</li>
       <li><b>겨울 군량</b>: 1년 결산 직전 <b>구니 2곳마다 금 1</b>(올림)을 내요. 모자라면 모자란 만큼 불만 큰 구니(같으면 병력 적은 구니)부터 봉기(봉기군 2+불만). 결산 뒤 불만은 모두 사라져요.</li>
       <li><b>상경 ⛩</b>: 수도 <b>야마시로(교토)</b>를 가진 가문은 <b>계절이 끝날 때마다 승점 +1·금 +1</b>. 교토는 처음엔 낭인 1명이 지켜요.</li>
+      <li><b>🎯 비밀 목표</b>: 해마다 봄에 목표 카드 1장을 몰래 받아요(성곽·곳간·해안·내륙·지방 평정·태평·정벌·다도·상경길). 그해 결산 때 이루면 <b>+3점</b>. 다른 가문의 목표는 결산 때 공개돼요. 지도 왼쪽 아래에 내 목표와 진척이 보여요.</li>
       <li><b>🍵 다회</b>: 이미 성이 있는 내 구니에 <b>축성 카드</b>를 놓으면 다회가 돼요. 금 3을 내고 <b>승점 +1</b>(교토 성이면 +2). 땅을 넓히지 않고 금으로 점수를 버는 길이에요. 금이 모자라면 무산돼요.</li>
       <li><b>가문 능력</b>: 오다 「낙시낙좌」 징세 금 +1 · 우에스기 「군신」 성 방어 +2·축성 금 −1 · 모리 「수군」 바다 건너 공격 +1·국경 교역 금 +1 · 시마즈 「귀신 시마즈」 징병 +1명 · 다케다 「풍림화산」 중립 구니 공격 +1 · 도쿠가와 「인내」 겨울 군량 −2·봉기·외침 −1·막으면 금 +1. AI 가문도 똑같이 가져요.</li>
       <li><b>외침</b>: 둘째 계절부터 계절 끝마다 바깥 세력이 가문 구니 하나를 칠 수 있어요. <b>🏴‍☠️ 왜구</b>는 바다에 닿은 구니, <b>🔥 잇키 진격</b>은 낭인 2명 이상인 중립 땅과 맞닿은 구니를 노려요. 세기는 1년째 3, 2년째 4이고, 점수 선두 가문을 3배 자주 노려요. 안개 탑에서 봉기처럼 싸우고, 막으면 금 +1, 지면 그 구니는 중립이 돼요.</li>
@@ -249,18 +251,18 @@
   </div>
 </div>
 
-<script src="js/map-data.js?v=20261206-sg42"></script>
-<script src="js/engine.js?v=20261206-sg42"></script>
-<script src="js/ai.js?v=20261206-sg42"></script>
-<script src="js/ai-tiers.js?v=20261206-sg42"></script>
-<script src="js/run.js?v=20261206-sg42"></script>
-<script src="js/audio-core.js?v=20261206-sg42"></script>
-<script src="js/audio.js?v=20261206-sg42"></script>
-<script src="../js/strategy-lab-ui.js?v=20261206-sg42"></script>
-<script src="js/bench.js?v=20261206-sg42"></script>
-<script src="js/ui.js?v=20261206-sg42"></script>
-<script src="../js/tutorial.js?v=20261206-sg42"></script>
-<script src="js/tutorial-shogun.js?v=20261206-sg42"></script>
+<script src="js/map-data.js?v=20261206-sg43"></script>
+<script src="js/engine.js?v=20261206-sg43"></script>
+<script src="js/ai.js?v=20261206-sg43"></script>
+<script src="js/ai-tiers.js?v=20261206-sg43"></script>
+<script src="js/run.js?v=20261206-sg43"></script>
+<script src="js/audio-core.js?v=20261206-sg43"></script>
+<script src="js/audio.js?v=20261206-sg43"></script>
+<script src="../js/strategy-lab-ui.js?v=20261206-sg43"></script>
+<script src="js/bench.js?v=20261206-sg43"></script>
+<script src="js/ui.js?v=20261206-sg43"></script>
+<script src="../js/tutorial.js?v=20261206-sg43"></script>
+<script src="js/tutorial-shogun.js?v=20261206-sg43"></script>
 <script src="../js/rules-data.js?v=20261205b"></script>
 <script src="../js/rulebook.js?v=20261205" data-game="shogun"></script>
 </body>

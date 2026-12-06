@@ -20,7 +20,8 @@
     ? require('./engine.js')
     : root.DaimyoEngine;
 
-  const { PROV, NB, REGIONS, ROUNDS, GRAY, KYOTO_PTS = 0, KYOTO_GOLD = 0, TRADE_GOLD = 0, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS, REBELS, UPKEEP_PER, TEA_COST = 3, TEA_PTS = 1 } = DaimyoEngine;
+  const { PROV, NB, REGIONS, ROUNDS, GRAY, KYOTO_PTS = 0, KYOTO_GOLD = 0, TRADE_GOLD = 0, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS, REBELS, UPKEEP_PER, TEA_COST = 3, TEA_PTS = 1, GOAL_PTS = 3, INLAND = [] } = DaimyoEngine;
+  const IS_INLAND = PROV.map((_, i) => INLAND.includes(i));
   const NPROV = PROV.length;
   const NREG = REGIONS.length;
   const MAX_ORDERS = 5;
@@ -422,6 +423,7 @@
       dOpp += dq * oppWeights[q];
     }
     let out = (dMe - dOpp) * scoringMult;
+    if (ctx.goal) out += goalSwing(ctx.goal, prov, oldO, newOwner, me, n);
     // 상경: 야마시로 주인은 계절 끝마다 승점·금. 남은 계절(최대 3)만큼 바로 들어오는 점수로 본다.
     if (prov === CAPITAL && ctx.kyotoVal) {
       const kv = ctx.kyotoVal;
@@ -430,6 +432,32 @@
       if (newOwner !== null && newOwner !== me && newOwner >= 0 && newOwner < n) out -= kv * oppWeights[newOwner];
     }
     return out;
+  }
+
+  function myGoal(game, me, isScoring) {
+    if (!game.goalsOn || !game.goals || !game.goals[me] || typeof game.goalProgress !== 'function') return null;
+    const gp = game.goalProgress(me);
+    return gp ? { id: game.goals[me].id, region: game.goals[me].region, have: gp.have, need: gp.need, val: GOAL_PTS * (isScoring ? 1 : 0.6) } : null;
+  }
+  // 비밀 목표: 구니 주인이 바뀔 때 내 목표 달성 기대 변화(승점 단위)
+  function goalSwing(gl, prov, oldO, newO, me, n) {
+    const { id, have, need, val } = gl;
+    const gain = newO === me, lose = oldO === me;
+    switch (id) {
+      case 'kyoto': case 'coast': case 'inland': {
+        if (id === 'kyoto' ? !(prov === CAPITAL || NB[CAPITAL].includes(prov)) : (id === 'inland') !== IS_INLAND[prov]) return 0;
+        if (gain && have < need) return have + 1 >= need ? val : val * 0.35;
+        if (lose && have >= need && have - 1 < need) return -val;
+        return 0;
+      }
+      case 'region': {
+        if (PROV[prov].region !== gl.region) return 0;
+        return gain && have < need ? val * 0.5 : (lose && have >= need ? -val * 0.5 : 0);
+      }
+      case 'wins': return gain && have < need && oldO !== null && oldO >= 0 && oldO < n ? val : 0;
+      case 'quiet': return lose && have >= need ? -val : 0;
+    }
+    return 0;
   }
 
   /**
@@ -709,6 +737,7 @@
       hasCleanCastleTax: false,
       baseRegCnt, baseRegPts, curGain, estTotal, oppWeights, leaderFactor, provTie,
       isScoring, isFinal, roundsToScore, scoringMult, teaOn: !!game.teaOn,
+      goal: myGoal(game, me, isScoring),
       adjEnemies, adjNeutrals, adjFriends, isFrontier, hasEnemyAdj,
       distToFront, enemyDirectAtk, enemyChainAtk,
       baseThreat: new Float64Array(NPROV),
@@ -1571,12 +1600,12 @@
 
     let expGoldEnd = myGold + taxGain * taxSuccessProb - myBuildCost * buildProb;
     // 다회: 성 있는 구니에 축성 카드 = 금 TEA_COST → 승점(교토 +1). 금이 모자라면 징세가 먼저 와야 함.
-    let teaVp = 0;
+    let teaVp = 0, teaPr = 0;
     if (ctx.teaOn && buildOrder && castle[buildOrder.prov]) {
       const pts = TEA_PTS + (buildOrder.prov === CAPITAL ? 1 : 0);
       let pr = myGold >= TEA_COST ? 1 : (taxOrder && myGold + taxGain >= TEA_COST ? orderProbs.pTaxBeforeBuild * taxHoldProb : 0);
       pr *= Math.max(0.05, 1 - baseThreat[buildOrder.prov] * 0.5);
-      teaVp = pts * pr; expGoldEnd -= TEA_COST * pr;
+      teaVp = pts * pr; teaPr = pr; expGoldEnd -= TEA_COST * pr;
     }
 
     // 3. 전투 결과 조합 기대 점수 (O(1) 증분)
@@ -1867,6 +1896,18 @@
       troopPosScore = (expRecruited * 0.36 + frontTroops * 0.09 + strikeReady * 0.38) * W.recruitW;
     }
 
+    // 8b. 비밀 목표(성곽·다도·곳간 — 구니 목표는 provinceSwingFast에서)
+    let goalScore = 0;
+    const gl = ctx.goal;
+    if (gl && gl.have < gl.need) {
+      if (gl.id === 'castle' && buildProv >= 0) goalScore = buildProb * gl.val * (gl.have + 1 >= gl.need ? 1 : 0.3);
+      else if (gl.id === 'tea') goalScore = teaPr * gl.val;
+      else if (gl.id === 'gold') {
+        const g = expGoldEnd - (isScoring ? expUpkeepNow : 0);
+        goalScore = isScoring ? gl.val * Math.max(0, Math.min(1, (g - gl.need + 1.5) / 1.5)) : 0.3 * gl.val * Math.min(1, Math.max(0, g) / gl.need);
+      }
+    }
+
     // 9. 종합 점수 결합
     const totalProjected = new Array(n);
     for (let q = 0; q < n; q++) totalProjected[q] = scores[q] + expGain[q] * scoringMult;
@@ -1878,6 +1919,7 @@
       scoreAdv * W.scoreW
       + expFinalWinValue * (1.2 + 0.5 * W.scoreW)
       + (isFinal ? teaVp * 1.5 : 0)
+      + goalScore * W.scoreW
       + expRegionBonusDiff * 0.35 * W.regionW * (isScoring ? 1.45 : 0.90)
       + expandScore
       + castleScore

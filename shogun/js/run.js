@@ -243,7 +243,7 @@
     for (let p = 1; p < n; p++) { const fm = addMods(addMods({}, b.all || {}), b.foes || {}); if (b.boss && p === 1) addMods(fm, b.boss); mods[p] = Object.keys(fm).length ? fm : null; }
     const setup0 = { mine };
     mods[0] = playerMods(run, setup0);
-    const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods, raids: true, powers: true, tea: true };
+    const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods, raids: true, powers: true, tea: true, goals: true };
     if (slots) opts.slots = slots;
     if (layout === 'border') opts.layout = 'border';
     if (b.neutral) opts.neutralPlus = b.neutral;

@@ -91,6 +91,13 @@ button:disabled { cursor: default; }
 .map-ctl button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: #120e0bcc; color: var(--gold-hi); font-weight: 900; }
 .tower-chip { position: absolute; left: 5px; bottom: 5px; z-index: 4; display: flex; align-items: center; gap: 3px; padding: 3px 6px 3px 24px; min-height: 30px; border: 1px solid var(--line); border-radius: 8px;
   background: #120e0bd9 url('../assets/tower.webp') 3px center / 16px auto no-repeat; font-size: 10px; }
+.goal-chip { position: absolute; left: 5px; bottom: 40px; z-index: 4; max-width: 62%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: #120e0bd9; color: var(--ink, #f3e6c8); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.goal-chip b { color: var(--gold-hi); } .goal-chip em { font-style: normal; font-weight: 800; opacity: .85; }
+.goal-chip.ok { border-color: #6fbf73; box-shadow: 0 0 0 1px #6fbf7366 inset; } .goal-chip.ok em { color: #8fe093; }
+.map:has(.say:not([hidden])) .goal-chip { opacity: 0; pointer-events: none; }
+.goal-card { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.goal-card small { opacity: .75; } .goal-card b { font-size: 18px; color: var(--gold-hi); } .goal-card em { font-style: normal; font-size: 11px; opacity: .75; }
+.sc-goals .ok { opacity: 1; } .sc-goals .no { opacity: .55; }
 .tower-chip i { display: inline-flex; align-items: center; gap: 1px; font-style: normal; font-weight: 800; }
 .banner { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 6; padding: 5px 12px; border: 1px solid var(--gold); border-radius: 18px; background: #120e0be6; color: var(--gold-hi); font: 700 13px "Gowun Batang", serif; white-space: nowrap; box-shadow: 0 4px 14px #000; }
 

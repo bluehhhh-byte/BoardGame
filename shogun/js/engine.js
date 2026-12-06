@@ -19,6 +19,20 @@
   ];
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
+  // 비밀 목표(해마다 1장, 결산 때 이루면 +GOAL_PTS)
+  const GOAL_PTS = 3;
+  const GOAL_NEED = { kyoto: 1, castle: 4, gold: 4, coast: 4, inland: 2, wins: 1, tea: 1 };
+  const GOALS = [
+    { id: 'kyoto', icon: '⛩', name: '상경길', text: '결산 때 교토(야마시로)나 그 이웃 구니를 가짐' },
+    { id: 'castle', icon: '🏯', name: '성곽', text: '결산 때 성 4개 이상' },
+    { id: 'gold', icon: '💰', name: '곳간', text: '결산 때(겨울 군량 뒤) 금 4 이상' },
+    { id: 'coast', icon: '🌊', name: '해안', text: '결산 때 바다에 닿은 구니 4곳 이상' },
+    { id: 'inland', icon: '⛰', name: '내륙', text: '결산 때 내륙 구니(야마시로·야마토·오미·미노·시나노·가이·고즈케) 2곳 이상' },
+    { id: 'region', icon: '🗾', name: '지방 평정', text: '결산 때 정해진 지방 단독 1등' },
+    { id: 'quiet', icon: '🕊', name: '태평', text: '이번 해 구니를 하나도 잃지 않음(전투·봉기·외침)' },
+    { id: 'wins', icon: '⚔', name: '정벌', text: '이번 해 다른 가문의 구니 빼앗기' },
+    { id: 'tea', icon: '🍵', name: '다도', text: '이번 해 다회 열기' },
+  ];
   // 다회
   const TEA_COST = 3, TEA_PTS = 1;
   // 외침
@@ -141,6 +155,8 @@
       this.scores = Array(n).fill(0); this.isOver = false; this.winners = [];
       this.lastOrder = null;
       this.useEvents = opts.events !== false;
+      this.goalsOn = !!opts.goals; // 비밀 목표: 해마다 1장, 그해 결산에 이루면 +GOAL_PTS
+      this.goals = Array(n).fill(null); this.goalTrack = this._newTrack(n);
       this.teaOn = !!opts.tea; // 다회(성 있는 구니에 축성 = 금 → 승점)
       this.raidsOn = !!opts.raids; // 외침(왜구 습격·잇키 진격). 기본은 꺼짐(예전 판과 같음)
       this._drawTiebreak();
@@ -178,6 +194,7 @@
 
     // 계절 시작: 사건 공개(즉시 효과), 칙령 공매 준비
     _startSeason(ev) {
+      if (this.goalsOn && this.round % 3 === 1) this._drawGoals();
       this.event = this.useEvents ? this.eventDeck[this.round - 1] : null;
       this.bids = Array(this.n).fill(null); this.edictOf = Array(this.n).fill(null); this.pickQueue = [];
       this.phase = 'bid'; this.current = 0;
@@ -372,7 +389,8 @@
       }
       this._kyoto(ev);
       if (this.raidsOn) this._raid(ev);
-      if (this.round % 3 === 0) { this._winter(ev); this._score(ev); this._flush(ev); this.unrest.fill(0); }
+      if (this.round % 3 === 0) { this._winter(ev); if (this.goalsOn) this._goalScan(ev); this._score(ev); this._flush(ev); this.unrest.fill(0); }
+      else if (this.goalsOn) this._goalScan(ev);
       if (this.round === this.rounds) {
         this.isOver = true; this.phase = 'over';
         const best = Math.max(...this.scores);
@@ -539,6 +557,45 @@
       ev.push({ type: 'raid', kind: pick.kind, prov: pick.i, from: pick.from, player: p, lead, hold, gold: hold ? RAID_GOLD : 0 });
     }
 
+    // ---------- 비밀 목표 ----------
+    _newTrack(n) { return { lost: Array(n).fill(false), took: Array(n).fill(0), teas: Array(n).fill(0) }; }
+    _drawGoals() {
+      const ids = GOALS.filter((g) => this.teaOn || g.id !== 'tea').map((g) => g.id);
+      this.goals = this.seats.map((p) => {
+        const id = ids[Math.floor(this._rand() * ids.length)];
+        if (id !== 'region') return { id };
+        // 지방 목표: 내 구니가 있는 지방 중 하나(없으면 아무 지방)
+        const mine = PROV.map((_, i) => i).filter((i) => this.owner[i] === p);
+        const r = mine.length ? PROV[mine[Math.floor(this._rand() * mine.length)]].region : Math.floor(this._rand() * REGIONS.length);
+        return { id, region: r };
+      });
+    }
+    _goalScan(ev) {
+      const t = this.goalTrack;
+      for (const e of ev) {
+        if (e.type === 'battle' && e.win && e.defender !== null && e.defender !== undefined) { t.took[e.player]++; t.lost[e.defender] = true; }
+        else if (e.type === 'uprising' && !e.hold) t.lost[e.player] = true;
+        else if (e.type === 'tea') t.teas[e.player]++;
+      }
+    }
+    goalProgress(p) {
+      const g = this.goals[p]; if (!g) return null;
+      const own = PROV.map((_, i) => i).filter((i) => this.owner[i] === p), t = this.goalTrack;
+      switch (g.id) {
+        case 'kyoto': return { have: [CAPITAL, ...NB[CAPITAL]].filter((i) => this.owner[i] === p).length, need: GOAL_NEED.kyoto };
+        case 'castle': return { have: own.filter((i) => this.castle[i]).length, need: GOAL_NEED.castle };
+        case 'gold': return { have: this.gold[p], need: GOAL_NEED.gold };
+        case 'coast': return { have: own.filter((i) => !INLAND.includes(i)).length, need: GOAL_NEED.coast };
+        case 'inland': return { have: own.filter((i) => INLAND.includes(i)).length, need: GOAL_NEED.inland };
+        case 'region': { const c = this.regionCounts(g.region), mx = Math.max(...c.filter((_, q) => q !== p)); return { have: c[p] > mx ? 1 : 0, need: 1, mine: c[p], top: mx }; }
+        case 'quiet': return { have: t.lost[p] ? 0 : 1, need: 1 };
+        case 'wins': return { have: t.took[p], need: GOAL_NEED.wins };
+        case 'tea': return { have: t.teas[p], need: GOAL_NEED.tea };
+      }
+      return null;
+    }
+    goalMet(p) { const g = this.goalProgress(p); return !!g && g.have >= g.need; }
+
     // 상경: 계절 끝에 야마시로를 가진 가문은 금·승점 +1
     _kyoto(ev) {
       const o = this.owner[CAPITAL];
@@ -579,9 +636,12 @@
         for (const q of tops) gain[q] += bonus + (tops.length === 1 ? this.modVal(q, 'region') : 0);
         detail.push({ region: r, tops, bonus });
       }
+      // 비밀 목표: 그해 목표를 이룬 가문에 +GOAL_PTS (결산 이벤트에 공개)
+      const goals = this.goalsOn ? this.seats.map((q) => { const gl = this.goals[q]; if (!gl) return null; const ok = this.goalMet(q); if (ok) gain[q] += GOAL_PTS; return { ...gl, ok }; }) : null;
       const fame = this.seats.map((q) => this.fameAt(q, this.round / 3));
       for (let q = 0; q < this.n; q++) { gain[q] += fame[q] + this.modVal(q, 'score'); this.scores[q] += gain[q]; }
-      ev.push({ type: 'score', round: this.round, gain, fame, scores: this.scores.slice(), regions: detail });
+      ev.push({ type: 'score', round: this.round, gain, fame, scores: this.scores.slice(), regions: detail, ...(goals ? { goals } : {}) });
+      if (this.goalsOn) { this.goals = Array(this.n).fill(null); this.goalTrack = this._newTrack(this.n); }
     }
 
     // y년째 겨울의 명망 점수: 기본값 × y/5.5 (3인은 × y²/38.5) — 10년 합계는 기본값 × 10. 2년 판은 마지막 결산에 기본값.
@@ -625,7 +685,7 @@
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
       g.famePts = this.famePts.slice(); g.famePow = this.famePow; g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
       g.lastOrder = this.lastOrder ? this.lastOrder.slice() : null;
-      g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.teaOn = this.teaOn; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
+      g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.teaOn = this.teaOn; g.goalsOn = this.goalsOn; g.goals = this.goals.map((x) => (x ? { ...x } : null)); g.goalTrack = { lost: this.goalTrack.lost.slice(), took: this.goalTrack.took.slice(), teas: this.goalTrack.teas.slice() }; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
       g.mods = this.mods ? this.mods.map((m) => (m ? { ...m } : null)) : null; g.powers = this.powers ? this.powers.map((m) => ({ ...m })) : null; g.modUse = this.modUse.map((u) => ({ ...u }));
@@ -637,7 +697,7 @@
   // 이어하기: 같은 옵션(시드 포함)으로 새로 만들고 저장된 수를 차례로 다시 둔다(엔진은 시드로 결정된다)
   function replay(opts, moves) { const g = new DaimyoGame(opts); for (const m of moves) g.play(m); return g; }
 
-  const api = { TEA_COST, TEA_PTS, replay, FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { GOALS, GOAL_PTS, GOAL_NEED, INLAND, TEA_COST, TEA_PTS, replay, FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

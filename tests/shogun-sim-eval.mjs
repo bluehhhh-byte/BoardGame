@@ -696,8 +696,38 @@ for (let s = 1; s <= 300; s++) {
   check('AI가 다회를 씀(6판에 1번 이상)', teas >= 1, teas);
 }
 
+// 29. 비밀 목표(opts.goals): 해마다 1장, 그해 결산에 이루면 +3
+{
+  const off = new DaimyoGame({ seed: 3, players: 4 });
+  check('목표 기본값 꺼짐', !off.goalsOn && off.goals.every((x) => x === null));
+  const g = new DaimyoGame({ seed: 3, players: 4, goals: true, tea: true });
+  const ids = new Set(E.GOALS.map((x) => x.id));
+  check('목표: 첫해 봄에 모든 가문이 1장씩', g.goals.every((x) => x && ids.has(x.id)) && g.goals.every((x) => x.id !== 'region' || Number.isInteger(x.region)));
+  check('목표: 진척 계산(have/need)', g.seats.every((p) => { const q = g.goalProgress(p); return q && q.need >= 1 && q.have >= 0; }));
+  const c = g.clone(); c.goalTrack.took[0] = 9;
+  check('복제에 목표 유지(진척은 따로)', JSON.stringify(c.goals) === JSON.stringify(g.goals) && g.goalTrack.took[0] === 0);
+  const off2 = new DaimyoGame({ seed: 3, players: 4, tea: true, goals: false });
+  check('목표 꺼진 판에도 tea 등 다른 규칙은 같은 난수', off2.owner.join() === g.owner.join());
+  // 결산: 이룬 가문만 +3, 이벤트에 공개, 다음 해 새로 뽑음
+  const AI = require('../shogun/js/ai.js');
+  let seen = 0, okAdd = true, redraw = true, met = 0, tot = 0;
+  for (let s = 1; s <= 8; s++) {
+    const h = new DaimyoGame({ seed: s, players: 4, goals: true, tea: true, raids: true, powers: true }); let k = 0;
+    while (!h.isOver && k++ < 700) {
+      const pre = h.clone(); const ev = h.play(AI.choose(h)); const sc = ev.find((e) => e.type === 'score');
+      if (!sc) continue; seen++;
+      sc.goals.forEach((x, p) => { tot++; if (x.ok) met++; const base = sc.gain[p] - (x.ok ? E.GOAL_PTS : 0); if (base < 0) okAdd = false; });
+      if (!h.isOver && h.round % 3 === 1 && !h.goals.every((x) => x)) redraw = false;
+    }
+  }
+  check('결산 이벤트에 모든 가문 목표·성패 공개', seen >= 8);
+  check('이룬 가문만 +3(결산 점수에 포함)', okAdd);
+  check('다음 해 봄에 새 목표', redraw);
+  check('AI 목표 달성률 20~70%', met / tot >= 0.2 && met / tot <= 0.7, `${met}/${tot}`);
+}
+
 // 3인·5인·거점 고르기 무작위 대국: 불변식·재생 결정론
-const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }, { players: 4, layout: 'border', raids: true }, { players: 6, layout: 'shuffle', raids: true }, { players: 5, layout: 'border', raids: true, powers: true, tea: true }];
+const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }, { players: 4, layout: 'border', raids: true }, { players: 6, layout: 'shuffle', raids: true }, { players: 5, layout: 'border', raids: true, powers: true, tea: true }, { players: 4, layout: 'shuffle', raids: true, powers: true, tea: true, goals: true }, { players: 6, layout: 'border', raids: true, powers: true, tea: true, goals: true }];
 const vWins = variants.map((v) => Array(v.players).fill(0));
 variants.forEach((v, vi) => {
   for (let s = 1; s <= 60; s++) {
@@ -716,7 +746,7 @@ variants.forEach((v, vi) => {
   }
 });
 console.log(`• 규칙 픽스처     : ${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
-variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.raids ? ' 외침' : ''}${v.powers ? ' 능력' : ''}${v.tea ? ' 다회' : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
+variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.raids ? ' 외침' : ''}${v.powers ? ' 능력' : ''}${v.tea ? ' 다회' : ''}${v.goals ? ' 목표' : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
 console.log(`• 무작위 300판 : 승리(공동 포함) ${wins.join(' / ')}`);
 const ok = !fail && !bad;
 console.log(`SHOGUN EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures, 300+300 games)`);
