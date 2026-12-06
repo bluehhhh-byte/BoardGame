@@ -696,7 +696,7 @@ for (let s = 1; s <= 300; s++) {
   check('AI가 다회를 씀(6판에 1번 이상)', teas >= 1, teas);
 }
 
-// 29. 비밀 목표(opts.goals): 해마다 1장, 그해 결산에 이루면 +3
+// 29. 비밀 목표(opts.goals): 해마다 1장, 그해 결산에 이루면 +GOAL_PTS(4)
 {
   const off = new DaimyoGame({ seed: 3, players: 4 });
   check('목표 기본값 꺼짐', !off.goalsOn && off.goals.every((x) => x === null));
@@ -708,7 +708,7 @@ for (let s = 1; s <= 300; s++) {
   check('복제에 목표 유지(진척은 따로)', JSON.stringify(c.goals) === JSON.stringify(g.goals) && g.goalTrack.took[0] === 0);
   const off2 = new DaimyoGame({ seed: 3, players: 4, tea: true, goals: false });
   check('목표 꺼진 판에도 tea 등 다른 규칙은 같은 난수', off2.owner.join() === g.owner.join());
-  // 결산: 이룬 가문만 +3, 이벤트에 공개, 다음 해 새로 뽑음
+  // 결산: 이룬 가문만 +GOAL_PTS, 이벤트에 공개, 다음 해 새로 뽑음
   const AI = require('../shogun/js/ai.js');
   let seen = 0, okAdd = true, redraw = true, met = 0, tot = 0;
   for (let s = 1; s <= 8; s++) {
@@ -723,7 +723,7 @@ for (let s = 1; s <= 300; s++) {
   check('결산 이벤트에 모든 가문 목표·성패 공개', seen >= 8);
   const only = new DaimyoGame({ seed: 3, players: 4, goals: [0] });
   check('goals 배열이면 그 자리만 목표(원정: 플레이어만)', only.goals[0] && only.goals.slice(1).every((x) => x === null) && only.clone().goalSeats.join() === '0');
-  check('이룬 가문만 +3(결산 점수에 포함)', okAdd);
+  check('이룬 가문만 +GOAL_PTS(결산 점수에 포함)', okAdd);
   check('다음 해 봄에 새 목표', redraw);
   check('AI 목표 달성률 20~70%', met / tot >= 0.2 && met / tot <= 0.7, `${met}/${tot}`);
 }

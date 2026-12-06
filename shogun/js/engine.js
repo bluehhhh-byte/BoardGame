@@ -20,7 +20,7 @@
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
   // 비밀 목표(해마다 1장, 결산 때 이루면 +GOAL_PTS)
-  const GOAL_PTS = 3;
+  const GOAL_PTS = 4;
   const GOAL_NEED = { kyoto: 1, castle: 4, gold: 4, coast: 4, inland: 2, wins: 1, tea: 1 };
   const GOALS = [
     { id: 'kyoto', icon: '⛩', name: '상경길', text: '결산 때 교토(야마시로)나 그 이웃 구니를 가짐' },
