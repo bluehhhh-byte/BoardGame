@@ -783,9 +783,11 @@
     const cube = (c) => `<i class="cube c${c}"></i>`;
     await follow(fitTo([e.prov, ...E.NB[e.prov]], 150, 16), 300, [e.prov]);
     lastProv = [e.prov]; render(); flashProv(e.prov); sfx('battle');
-    sayLine(p, `${CL[p]} · 농민 봉기!`, `${PN(e.prov)}에서 ${e.cause === 'winter' ? '굶주린 백성이' : '거듭된 징세에 백성이'} 들고일어났다! 봉기군 <b>${e.rebels}</b>`);
-    $('tw-title').innerHTML = `${PN(e.prov)} 봉기`;
-    $('tw-att').innerHTML = `<b style="color:#cfc6b4">봉기군</b><div class="cubes">${cube(G).repeat(e.rebels)}</div><span>${e.cause === 'winter' ? '군량 부족' : '재징세'} ${e.rebels}</span>`;
+    const RAID = { wako: ['🏴‍☠️ 왜구 습격!', '바다 건너 왜구가 상륙했다!', '왜구', '습격'], ikki: ['🔥 잇키 진격!', '이웃 중립 땅의 잇키 무리가 쳐들어왔다!', '잇키군', '진격'] }[e.cause];
+    if (RAID) sayLine(p, `${CL[p]} · ${RAID[0]}`, `${PN(e.prov)}에 ${RAID[1]} ${RAID[2]} <b>${e.rebels}</b> · 막으면 금 +1`);
+    else sayLine(p, `${CL[p]} · 농민 봉기!`, `${PN(e.prov)}에서 ${e.cause === 'winter' ? '굶주린 백성이' : '거듭된 징세에 백성이'} 들고일어났다! 봉기군 <b>${e.rebels}</b>`);
+    $('tw-title').innerHTML = `${PN(e.prov)} ${RAID ? RAID[3] : '봉기'}`;
+    $('tw-att').innerHTML = `<b style="color:#cfc6b4">${RAID ? RAID[2] : '봉기군'}</b><div class="cubes">${cube(G).repeat(e.rebels)}</div><span>${RAID ? '외침' : e.cause === 'winter' ? '군량 부족' : '재징세'} ${e.rebels}</span>`;
     $('tw-def').innerHTML = `<b class="c${p}" style="color:var(--c)">${CL[p]}${e.drawn.bonus ? ' 🏯' : ''}</b><div class="cubes">${cube(p).repeat(e.m)}</div><span>수비 ${e.m}${e.drawn.bonus ? ' · 성 +2' : ''}</span>`;
     const inside = (w) => { $('tw-inside').innerHTML = w.map((c) => cube(c)).join(''); };
     inside(s.well); $('tw-tray').innerHTML = ''; $('tw-result').innerHTML = `탑 속에 이미 <b>${s.well.length}</b>개`;
@@ -1029,7 +1031,7 @@
     const { n, mode, clan } = setupState, hist = E.HISTORIC[n].clans;
     const others = hist.filter((c) => c !== clan);
     if (others.length === n) others.pop(); // 고른 가문이 역사 배치 밖(거점 고르기)이면 마지막 가문을 뺀다
-    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist' };
+    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist', raids: true };
   }
   // 관전 길이(2·5·10년)는 AI끼리 관전할 때만 쓴다. 직접 두는 판은 늘 2년.
   function renderSetup() {

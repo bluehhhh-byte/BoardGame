@@ -13,6 +13,9 @@
   ];
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
+  // 외침
+  const RAID_P = 0.65, RAID_BASE = 2, RAID_LEAD = 3, RAID_GOLD = 1;
+  const INLAND_NAMES = ['야마시로', '야마토', '오미', '미노', '시나노', '가이', '고즈케'];
   const BORDER_SPREAD = { 3: 1, 4: 1, 5: 2, 6: 2 }; // 맞붙은 배치: 가문 사이 둘레 차이 허용치(인원이 많으면 지도가 좁아 조금 넓게)
   const BORDER_TROOPS = 3; // 맞붙은 배치의 시작 병력(구니마다)
   const KINDS = ['tax', 'recruit', 'march', 'build'];
@@ -25,6 +28,7 @@
   const id = (name) => { const i = PROV.findIndex((p) => p.name === name); if (i < 0) throw new Error('구니 없음: ' + name); return i; };
   const HOME = [['오와리', '미노', '미카와'], ['에치고', '엣추', '가가'], ['아키', '나가토', '이와미'], ['사쓰마', '휴가', '히고']].map((l) => l.map(id));
   const CAPITAL = id('야마시로');
+  const INLAND = INLAND_NAMES.map(id); // 바다에 닿지 않은 구니(왜구가 못 옴)
   // 시작 병력(HOME 순서). 좌석 균형: 규슈에 갇힌 시마즈는 정예 4·사쓰마 성, 길목이 넓은 오다는 미노 2.
   const START_TROOPS = [[3, 2, 3], [3, 3, 3], [3, 3, 3], [4, 4, 4]];
   const START_CASTLES = [id('사쓰마')];
@@ -128,6 +132,7 @@
       this.scores = Array(n).fill(0); this.isOver = false; this.winners = [];
       this.lastOrder = null;
       this.useEvents = opts.events !== false;
+      this.raidsOn = !!opts.raids; // 외침(왜구 습격·잇키 진격). 기본은 꺼짐(예전 판과 같음)
       this._drawTiebreak();
       this.turn = this.tiebreak.slice(); // 지난 계절 차례(첫 계절은 제비뽑기) — 공매 동률 깨기
       this.eventDeck = [];
@@ -353,6 +358,7 @@
         for (const p of order) for (const o of plans[p]) if (o.kind === kind) this._act(p, o, ev);
       }
       this._kyoto(ev);
+      if (this.raidsOn) this._raid(ev);
       if (this.round % 3 === 0) { this._winter(ev); this._score(ev); this._flush(ev); this.unrest.fill(0); }
       if (this.round === this.rounds) {
         this.isOver = true; this.phase = 'over';
@@ -490,6 +496,29 @@
       return hold;
     }
 
+    // 외침: 둘째 계절부터 계절 끝마다 RAID_P 확률로 바깥 세력이 가문 구니 하나를 친다(안개 탑, 봉기와 같은 방식).
+    //  왜구 = 바다에 닿은 구니, 잇키 진격 = 낭인 2명 이상인 중립 구니에 맞닿은 구니. 세기 = 2 + 해(1년째 3, 2년째 4…).
+    //  점수 선두 가문의 구니를 RAID_LEAD배 자주 노린다. 막으면 금 +1, 지면 그 구니는 중립(외침 무리가 눌러앉음).
+    _raid(ev) {
+      if (this.round < 2 || this._rand() >= RAID_P) return;
+      const best = Math.max(...this.scores), cand = [];
+      PROV.forEach((_, i) => {
+        const o = this.owner[i]; if (o === null) return;
+        const w = this.scores[o] === best && best > 0 ? RAID_LEAD : 1;
+        if (!INLAND.includes(i)) cand.push({ i, kind: 'wako', w });
+        const src = NB[i].filter((j) => this.owner[j] === null && j !== CAPITAL && this.troops[j] >= 2);
+        if (src.length) cand.push({ i, kind: 'ikki', from: src[0], w });
+      });
+      if (!cand.length) return;
+      let x = this._rand() * cand.reduce((a, c) => a + c.w, 0), pick = cand[cand.length - 1];
+      for (const c of cand) { x -= c.w; if (x < 0) { pick = c; break; } }
+      const p = this.owner[pick.i], lead = this.scores[p] === best && best > 0, year = Math.ceil(this.round / 3);
+      if (pick.kind === 'ikki') this.troops[pick.from] = Math.max(1, this.troops[pick.from] - 1);
+      const hold = this._uprising(pick.i, RAID_BASE + year, pick.kind, ev);
+      if (hold) this.gold[p] += RAID_GOLD;
+      ev.push({ type: 'raid', kind: pick.kind, prov: pick.i, from: pick.from, player: p, lead, hold, gold: hold ? RAID_GOLD : 0 });
+    }
+
     // 상경: 계절 끝에 야마시로를 가진 가문은 금·승점 +1
     _kyoto(ev) {
       const o = this.owner[CAPITAL];
@@ -576,7 +605,7 @@
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
       g.famePts = this.famePts.slice(); g.famePow = this.famePow; g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
       g.lastOrder = this.lastOrder ? this.lastOrder.slice() : null;
-      g.useEvents = this.useEvents; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
+      g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
       g.mods = this.mods ? this.mods.map((m) => (m ? { ...m } : null)) : null; g.modUse = this.modUse.map((u) => ({ ...u }));

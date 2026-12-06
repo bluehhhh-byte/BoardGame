@@ -628,8 +628,39 @@ for (let s = 1; s <= 300; s++) {
   check('없는 배치 이름은 거부', bad2);
 }
 
+// 26. 외침: 왜구 습격·잇키 진격(opts.raids). 기본은 꺼짐.
+{
+  const r0 = new DaimyoGame({ seed: 8, players: 4 });
+  check('외침 기본값 꺼짐', r0.raidsOn === false && r0.clone().raidsOn === false);
+  let raids = 0, early = 0, kinds = new Set(), leadHits = 0, hits = 0, games = 0, goldOk = true, inlandWako = false;
+  const INL = ['야마시로', '야마토', '오미', '미노', '시나노', '가이', '고즈케'].map((n) => PROV.findIndex((p) => p.name === n));
+  for (let s = 1; s <= 60; s++) {
+    const g = new DaimyoGame({ seed: s * 13, players: 4, raids: true }), rng = mul(s + 777);
+    check.silent = true;
+    while (!g.isOver) {
+      const m = randomPlan(g, rng);
+      if (m.type === 'plan') { let mc = 0; m.orders = m.orders.filter((o) => o.kind !== 'march' || (g.canMarch(o.prov, o.to) && ++mc <= g.marchLimit())); }
+      const round = g.round, ev = g.play(m);
+      for (const e of ev) if (e.type === 'raid') {
+        raids++; kinds.add(e.kind); hits++; if (e.lead) leadHits++; if (round < 2) early++;
+        if (e.kind === 'wako' && INL.includes(e.prov)) inlandWako = true;
+        const up = ev.find((u) => u.type === 'uprising' && u.prov === e.prov && u.cause === e.kind);
+        if (!up || up.hold !== e.hold || up.rebels > 2 + Math.ceil(round / 3)) goldOk = false;
+      }
+    }
+    games++;
+  }
+  check('외침: 한 판 평균 2~4번', raids / games >= 2 && raids / games <= 4, (raids / games).toFixed(2));
+  check('외침: 첫 계절엔 없음', early === 0);
+  check('외침: 왜구·잇키 둘 다 나옴, 왜구는 내륙에 안 옴', kinds.has('wako') && kinds.has('ikki') && !inlandWako);
+  check('외침: 안개 탑 봉기로 처리(세기 2+해)', goldOk);
+  check('외침: 선두를 자주 노림(4인 무작위 몫 약 0.25보다 높게)', leadHits / hits > 0.3, (leadHits / hits).toFixed(2));
+  const c = new DaimyoGame({ seed: 1, raids: true, layout: 'border' }).clone();
+  check('복제에 외침·배치 설정 유지', c.raidsOn === true && c.layout === 'border');
+}
+
 // 3인·5인·거점 고르기 무작위 대국: 불변식·재생 결정론
-const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }];
+const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }, { players: 4, layout: 'border', raids: true }, { players: 6, layout: 'shuffle', raids: true }];
 const vWins = variants.map((v) => Array(v.players).fill(0));
 variants.forEach((v, vi) => {
   for (let s = 1; s <= 60; s++) {
@@ -648,7 +679,7 @@ variants.forEach((v, vi) => {
   }
 });
 console.log(`• 규칙 픽스처     : ${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
-variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
+variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.raids ? ' 외침' : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
 console.log(`• 무작위 300판 : 승리(공동 포함) ${wins.join(' / ')}`);
 const ok = !fail && !bad;
 console.log(`SHOGUN EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures, 300+300 games)`);
