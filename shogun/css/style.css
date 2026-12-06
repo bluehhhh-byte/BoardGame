@@ -575,3 +575,26 @@ a.wide.hub-back { display: flex; align-items: center; justify-content: center; t
 .rb-tr > i { font-style: normal; font-size: 15px; line-height: 1; } .rb-tr small { font-size: 8.5px; color: var(--gold-hi); vertical-align: super; }
 .rb-goal { white-space: nowrap; font-size: 10.5px; color: var(--ink-dim); }
 @media (min-width: 900px) and (min-height: 560px) { .run-bar { grid-column: 2; grid-row: 4; align-self: end; margin-top: 38px; } }
+
+/* ---------- 원정 갈림길(전장 고르기) ---------- */
+.route-card { width: min(520px, 100%); text-align: center; }
+.route-cards { display: grid; gap: 8px; margin: 10px 0; }
+.rt { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 14px; text-align: left; color: var(--ink);
+  background: linear-gradient(160deg, #2e2219, #17110c); box-shadow: 0 4px 12px #0008; animation: pickin .35s both; transition: transform .15s, box-shadow .15s; }
+.rt:nth-child(2) { animation-delay: .08s; } .rt:nth-child(3) { animation-delay: .16s; }
+.rt:hover, .rt:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--rk), 0 8px 18px #000; }
+.rt.rk0 { --rk: #5fae6b; } .rt.rk1 { --rk: #d9a43a; } .rt.rk2 { --rk: #d9532b; }
+.rt { border-left: 4px solid var(--rk); }
+.rt-ic { flex: 0 0 auto; font-size: 30px; line-height: 1.1; }
+.rt-main { display: grid; gap: 2px; min-width: 0; }
+.rt-main > b { font: 700 15px "Gowun Batang", serif; color: var(--gold-hi); }
+.rt-risk { justify-self: start; padding: 0 6px; border-radius: 8px; background: var(--rk); color: #160f0a; font: 800 10px/16px system-ui; font-style: normal; }
+.rt-main > b + .rt-risk { margin-top: -1px; }
+.rt-tx { font-size: 12px; color: var(--ink); }
+.rt-base { font-size: 11px; color: var(--ink-dim); }
+.rt-base b { color: var(--gold-hi); font: inherit; font-weight: 800; }
+.rt-rw { font-size: 11.5px; color: #f3d27a; }
+.run-stages { list-style: none; padding-left: 0; }
+.run-stages .rs-note { color: var(--gold-hi); }
+.bt-list .bt { margin: 4px 0; font-size: 12px; line-height: 1.45; }
+.bt-list .bt.lock { opacity: .5; }

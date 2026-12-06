@@ -76,6 +76,38 @@
     { n: 6, tiers: [5, 5, 5, 5, 5], rank: 1, name: '대장전', worst: true, focus: 2 },
   ];
 
+  // ---------- 전장(갈림길) ----------
+  // 단계마다 전장 카드 몇 장 중 하나를 골라 간다. 단계의 뼈대(인원·적 강도·통과 문턱)는 STAGES, 전장은 그 위에 비틀기 규칙과 보상을 얹는다.
+  // all = 모든 가문 보정, foes = 적 가문 보정, mine = 나만, neutral = 중립 낭인 +N, events = 사건 더미에 더 넣을 사건(같은 사건이 자주 나옴),
+  // tierUp = 적 하나 강도 +1, focus = 선두 견제 더하기, years = 판 길이, gold = 내 시작 금, base = 단계 뼈대 덮어쓰기(결전).
+  // reward: xp = 이번 판 경험치 배율, pick = 통과하면 가보 선택 +N, merit = 통과하면 공훈 +N, gold = 시작 금 +N. risk 0 안전 · 1 보통 · 2 위험.
+  // unlock: best = 최고 통과 단계 수, clears = 완수 횟수. 없으면 처음부터 열림.
+  const PLAIN = { id: 'plain', icon: '⚔️', name: '정면 승부', text: '특별한 규칙 없음', risk: 0, reward: {} };
+  const BATTLES = [
+    { id: 'market', icon: '💰', name: '상인 도시', text: '모든 가문 징세 금 +1', stages: [1, 2, 3], all: { tax: 1 }, reward: { gold: 2 }, risk: 0 },
+    { id: 'sea', icon: '⛵', name: '바닷길', text: '모든 가문 바다 건너 공격 +1', stages: [1, 2, 3, 4], all: { atkSea: 1 }, reward: { gold: 1 }, risk: 0 },
+    { id: 'castle', icon: '🏯', name: '성곽의 시대', text: '모든 가문 축성 금 −1 · 성 방어 +1', stages: [2, 3, 4], all: { build: 1, defCastle: 1 }, reward: { xp: 1.2 }, risk: 0, unlock: { best: 1 } },
+    { id: 'ronin', icon: '🗡️', name: '낭인 소탕', text: '중립 구니마다 낭인 +1', stages: [1, 2], neutral: 1, reward: { xp: 1.3 }, risk: 1 },
+    { id: 'ikki', icon: '🔥', name: '잇키의 해', text: '모든 가문 봉기군 +1 · 진압하면 금 +2', stages: [1, 2, 3], all: { rebels: -1, quellGold: 2 }, events: ['ikki', 'ikki'], reward: { xp: 1.3 }, risk: 1 },
+    { id: 'rain', icon: '🌧️', name: '장마철', text: '장마(진군 1장)가 자주 와요', stages: [2, 3, 4], events: ['rain', 'rain', 'rain', 'rain'], reward: { xp: 1.3 }, risk: 1 },
+    { id: 'famine', icon: '🌾', name: '흉년', text: '흉년이 자주 오고 겨울 군량 +1', stages: [2, 3, 4], events: ['famine', 'famine', 'famine'], all: { upkeep: -1 }, reward: { pick: 1 }, risk: 1 },
+    { id: 'mist', icon: '🌫️', name: '짙은 안개', text: '짙은 안개(순서판 1장만 공개)가 자주 와요', stages: [2, 3, 4], events: ['mist', 'mist', 'mist', 'mist'], reward: { pick: 1 }, risk: 1, unlock: { best: 1 } },
+    { id: 'kyoto', icon: '⛩️', name: '교토 쟁탈', text: '교토 주인 승점 +1 · 금 +1 (모든 가문)', stages: [3, 4], all: { kyotoPts: 1, kyotoGold: 1 }, reward: { merit: 1 }, risk: 1, unlock: { best: 2 } },
+    { id: 'alone', icon: '🏚️', name: '고립무원', text: '내 시작 금 −2', stages: [1, 2, 3], gold: -2, reward: { pick: 1 }, risk: 1, unlock: { best: 1 } },
+    { id: 'blitz', icon: '⏱️', name: '속전속결', text: '1년(3계절)만에 결판', stages: [1, 2, 3], years: 1, reward: { merit: 1 }, risk: 1, unlock: { best: 2 } },
+    { id: 'rival', icon: '👹', name: '강적 출현', text: '적 하나가 한 단계 더 영리함', stages: [1, 2, 3, 4], tierUp: 1, reward: { xp: 1.5 }, risk: 2 },
+    { id: 'rich', icon: '💎', name: '부유한 적', text: '적 가문 계절마다 금 +1', stages: [1, 2, 3, 4], foes: { seasonGold: 1 }, reward: { merit: 2 }, risk: 2 },
+    { id: 'wall', icon: '🛡️', name: '철벽', text: '적 가문 방어 전투 +1', stages: [2, 3, 4], foes: { def: 1 }, reward: { pick: 1, merit: 1 }, risk: 2 },
+    { id: 'elite', icon: '🎌', name: '정예군', text: '적 가문 징병 +1명', stages: [2, 3, 4], foes: { recruit: 1 }, reward: { xp: 1.5 }, risk: 2, unlock: { best: 1 } },
+    { id: 'traitor', icon: '🐍', name: '배신자', text: '적들이 선두를 더 집요하게 견제', stages: [3, 4], focus: 1.5, reward: { pick: 1 }, risk: 2, unlock: { best: 2 } },
+    // 결전(5단계)
+    { id: 'castleboss', icon: '🏯', name: '쇼군의 성', text: '5가문 · 적 전원 천하의 책사 · 한 가문이 방어+1·징병+1·금+1', stages: [5], base: { n: 5, tiers: [5, 5, 5, 5], worst: false, focus: 2 }, boss: { def: 1, recruit: 1, seasonGold: 1 }, reward: { merit: 2 }, risk: 2, unlock: { best: 4 } },
+    { id: 'siege', icon: '🌀', name: '천하 포위', text: '적들이 선두를 끝까지 물고 늘어짐(불리한 자리는 아님)', stages: [5], base: { worst: false }, focus: 2, reward: { merit: 2 }, risk: 2, unlock: { best: 4 } },
+    { id: 'mistboss', icon: '🌫️', name: '안개 속 결전', text: '짙은 안개가 자주 오고, 적 둘은 명장', stages: [5], base: { tiers: [5, 5, 5, 4, 4] }, events: ['mist', 'mist', 'mist', 'mist'], reward: { merit: 1 }, risk: 2, unlock: { clears: 1 } },
+  ];
+  const BATTLE_BY = Object.fromEntries(BATTLES.concat([PLAIN]).map((b) => [b.id, b]));
+  const ROUTE_N = 3;
+
   const mulberry = (st) => { let s = st >>> 0; return () => { let a = (s = (s + 0x6D2B79F5) | 0); let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const addMods = (into, m) => { for (const k in m) into[k] = (into[k] || 0) + m[k]; return into; };
   // 상태 안 난수: run.rng 정수를 한 번씩 굴린다(저장·불러오기 뒤에도 이어짐)
@@ -119,6 +151,52 @@
     return m;
   }
 
+  // ---------- 전장 고르기 ----------
+  function battleOpen(meta, b) {
+    if (!b.unlock) return true;
+    if (b.unlock.best !== undefined) return ((meta && meta.best) || 0) >= b.unlock.best;
+    if (b.unlock.clears !== undefined) return ((meta && meta.clears) || 0) >= b.unlock.clears;
+    return true;
+  }
+  const unlockText = (b) => (!b.unlock ? '' : b.unlock.best !== undefined ? `${b.unlock.best}단계까지 통과하면 열림` : `원정 ${b.unlock.clears}번 완수하면 열림`);
+  // 이번 단계의 갈림길 카드(저장해 두어 다시 열어도 같은 카드). 정면 승부 + 무작위 전장, 위험한 카드만 나오지 않게 한 장은 위험 0~1.
+  function drawRoute(run, meta) {
+    if (run.route && run.route.stage === run.stage) return run.route.ids;
+    const cand = BATTLES.filter((b) => b.stages.includes(run.stage) && battleOpen(meta, b)).map((b) => b.id);
+    const ids = [];
+    if (run.stage === STAGES.length) {
+      ids.push('plain');
+      while (ids.length < ROUTE_N && cand.length) ids.push(cand.splice(Math.floor(roll(run) * cand.length), 1)[0]);
+    } else {
+      const all = ['plain'].concat(cand);
+      while (ids.length < ROUTE_N && all.length) ids.push(all.splice(Math.floor(roll(run) * all.length), 1)[0]);
+      if (!ids.some((id) => BATTLE_BY[id].risk <= 1)) ids[ids.length - 1] = 'plain';
+      ids.sort((a, b) => BATTLE_BY[a].risk - BATTLE_BY[b].risk);
+    }
+    run.route = { stage: run.stage, ids }; run.battle = null;
+    return ids;
+  }
+  function chooseBattle(run, id) {
+    if (!run.route || run.route.stage !== run.stage || !run.route.ids.includes(id)) throw new Error('갈림길에 없는 전장');
+    run.battle = id;
+  }
+  const curBattle = (run) => (run.battle && run.route && run.route.stage === run.stage && BATTLE_BY[run.battle]) || PLAIN;
+  // 전장이 얹힌 이번 단계 뼈대(인원·적 강도·문턱·견제·불리한 자리)
+  function stageBase(run, b) {
+    const st = { ...STAGES[run.stage - 1], ...(b.base || {}) };
+    let tiers = st.tiers.slice(0, st.n - 1);
+    if (b.tierUp) { const k = tiers.indexOf(Math.min(...tiers)); tiers[k] = Math.min(5, tiers[k] + b.tierUp); }
+    return { ...st, tiers, focus: (st.focus || 0) + (b.focus || 0) };
+  }
+  const rewardText = (r) => [r.xp ? `경험치 ×${r.xp}` : '', r.gold ? `시작 금 +${r.gold}` : '', r.pick ? `통과하면 가보 선택 +${r.pick}` : '', r.merit ? `통과하면 공훈 +${r.merit}` : ''].filter(Boolean).join(' · ') || '보상 없음';
+  // 플레이어 보정 = 가보(상한 적용) + 전장 규칙(모두·나)
+  function playerMods(run, setup) {
+    const m = modsFor(run);
+    if (setup && setup.mine) addMods(m, setup.mine);
+    for (const k in m) if (!m[k]) delete m[k];
+    return m;
+  }
+
   // 자리 보상 배율: 역사 배치의 2년 명망 보정(불리한 자리일수록 큼) 0~2 → ×1.0~×1.5
   function seatOf(n, clan, slots, seat) {
     const hist = E.HISTORIC[n];
@@ -129,7 +207,7 @@
 
   // 이번 단계 대국 설정. 플레이어는 좌석 0.
   function stageSetup(run, meta) {
-    const st = STAGES[run.stage - 1], n = st.n, hist = E.HISTORIC[n], r = mulberry((run.seed + run.stage * 7919) >>> 0);
+    const b = curBattle(run), st = stageBase(run, b), n = st.n, hist = E.HISTORIC[n], r = mulberry((run.seed + run.stage * 7919) >>> 0);
     let others = hist.clans.filter((c) => c !== run.clan);
     // 플레이어 가문이 이 인원의 역사 가문이 아니면 역사 가문 하나가 빠진다(그 자리를 플레이어가 받음)
     while (others.length > n - 1) others.splice(Math.floor(r() * others.length), 1);
@@ -153,9 +231,18 @@
       slot = k >= 0 ? k : hist.clans.map((_, j) => j).find((j) => !clans.includes(hist.clans[j]));
     }
     const seed = (run.seed * 31 + run.stage * 104729) >>> 0;
-    const opts = { seed, players: n, clans, years: 2, fame: false, mods: { 0: modsFor(run) } };
+    const mine = addMods(addMods({}, b.all || {}), b.mine || {});
+    const mods = { 0: null };
+    for (let p = 1; p < n; p++) { const fm = addMods(addMods({}, b.all || {}), b.foes || {}); if (b.boss && p === 1) addMods(fm, b.boss); mods[p] = Object.keys(fm).length ? fm : null; }
+    const setup0 = { mine };
+    mods[0] = playerMods(run, setup0);
+    const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods };
     if (slots) opts.slots = slots;
-    return { stage: run.stage, name: st.name, n, opts, tiers: [null].concat(st.tiers), rank: st.rank, focus: st.focus || 0, mul: seatMul(n, slot), slot, startGold: upLv(meta, 'gold') };
+    if (b.neutral) opts.neutralPlus = b.neutral;
+    if (b.events) opts.eventPool = E.EVENTS.map((e) => e.id).concat(b.events);
+    const rw = b.reward || {};
+    return { stage: run.stage, name: b.id === 'plain' ? st.name : b.name, battle: b.id, n, opts, mine, tiers: [null].concat(st.tiers), rank: st.rank, focus: st.focus || 0,
+      mul: seatMul(n, slot), slot, startGold: upLv(meta, 'gold') + (rw.gold || 0) + (b.gold || 0), xpBonus: rw.xp || 1, reward: rw, years: b.years || 2 };
   }
 
   // ---------- 경험치 ----------
@@ -171,7 +258,7 @@
     return x;
   }
   const XP_RATE = 0.7; // 가보가 너무 빨리 쌓이면 원정이 쉬워진다(1.0이면 봇 클리어 75%)
-  function xpMul(run, setup, meta) { return XP_RATE * setup.mul * (1 + 0.1 * upLv(meta, 'xp')); }
+  function xpMul(run, setup, meta) { return XP_RATE * setup.mul * (setup.xpBonus || 1) * (1 + 0.1 * upLv(meta, 'xp')); }
   // 경험치를 더하고 새로 오른 레벨 수를 돌려준다(그만큼 가보를 고른다)
   function addXp(run, x) {
     run.xp += x; let ups = 0;
@@ -240,8 +327,9 @@
   const rankOf = (game, me) => 1 + game.seats.filter((q) => q !== me && game.scores[q] > game.scores[me]).length;
   function finishStage(run, meta, game, setup) {
     const rank = rankOf(game, 0), pass = rank <= setup.rank;
-    run.results.push({ stage: run.stage, rank, pass, score: game.scores[0], mul: setup.mul });
-    run.rerolls = 0;
+    run.results.push({ stage: run.stage, rank, pass, score: game.scores[0], mul: setup.mul, battle: setup.battle || 'plain' });
+    run.rerolls = 0; run.route = null; run.battle = null;
+    if (pass && setup.reward) { run.picks += setup.reward.pick || 0; run.bonusMerit = (run.bonusMerit || 0) + (setup.reward.merit || 0); }
     if (!pass) run.over = true;
     else if (run.stage === STAGES.length) { run.over = true; run.cleared = true; }
     else run.stage++;
@@ -250,13 +338,13 @@
   // 원정을 마치고 공훈을 정산해 meta에 더한다
   function endRun(run, meta) {
     const passed = run.results.filter((r) => r.pass);
-    const merit = Math.round(passed.reduce((a, r) => a + 2 * r.mul, 0)) + (run.cleared ? 5 : 0);
+    const merit = Math.round(passed.reduce((a, r) => a + 2 * r.mul, 0)) + (run.cleared ? 5 : 0) + (run.bonusMerit || 0);
     meta.merit += merit; meta.runs++; if (run.cleared) meta.clears++;
     meta.best = Math.max(meta.best, passed.length);
     return merit;
   }
 
-  const api = { CAPS, TAGS, TREASURES, BY_ID, SETS, SET_TEXT, PAIRS, UPGRADES, STAGES, MAX_LV, MAX_KINDS, BASE_CLANS, EXTRA_CLANS,
+  const api = { BATTLES, PLAIN, BATTLE_BY, battleOpen, unlockText, drawRoute, chooseBattle, curBattle, stageBase, rewardText, playerMods, CAPS, TAGS, TREASURES, BY_ID, SETS, SET_TEXT, PAIRS, UPGRADES, STAGES, MAX_LV, MAX_KINDS, BASE_CLANS, EXTRA_CLANS,
     newMeta, clansOpen, upgradeCost, buyUpgrade, upLv, newRun, heldLv, tagCounts, activeSets, activePairs, modsFor, seatMul, seatOf, stageSetup,
     xpNeed, xpFromEvents, xpMul, addXp, pool, drawOffer, rerollCost, reroll, pick, skipPick, track, rankOf, finishStage, endRun };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

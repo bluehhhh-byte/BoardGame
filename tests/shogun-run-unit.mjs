@@ -160,6 +160,59 @@ check('열리지 않은 가문으로 원정 시작 불가', (() => { try { R.new
   console.log(`• 시험 원정: ${games}판, 가보 ${picks}번 고름, 결과 ${run.results.map((r) => r.rank + '등').join(' → ')}${run.cleared ? ' 클리어' : ''}`);
 }
 
+// 갈림길·전장
+{
+  const open = R.newMeta(); open.best = 4; open.clears = 1;
+  check('전장 19종 + 정면 승부, 결전 3종', R.BATTLES.length === 19 && R.BATTLES.filter((b) => b.stages.includes(5)).length === 3 && R.BATTLE_BY.plain);
+  check('전장마다 이름·설명·보상·위험도·단계', R.BATTLES.every((b) => b.name && b.text && b.reward && [0, 1, 2].includes(b.risk) && b.stages.length && b.stages.every((k) => k >= 1 && k <= 5)));
+  check('전장 사건은 엔진에 있는 사건만', R.BATTLES.every((b) => !b.events || b.events.every((x) => E.EVENTS.some((e) => e.id === x))));
+  const fresh = R.newMeta();
+  check('처음엔 잠긴 전장이 있음(단계를 넘을수록 열림)', R.BATTLES.some((b) => !R.battleOpen(fresh, b)) && R.BATTLES.every((b) => R.battleOpen(open, b)));
+  // 길은 원정마다 다르고, 같은 원정에서는 다시 불러도 같음
+  const routes = new Set();
+  for (let i = 0; i < 12; i++) { const run = R.newRun(open, 0, 500 + i * 31); routes.add(R.drawRoute(run, open).join()); }
+  check('원정마다 갈림길이 달라짐(12번 중 5가지 이상)', routes.size >= 5, routes.size);
+  const run = R.newRun(open, 0, 4242), a = R.drawRoute(run, open).join(), b = R.drawRoute(run, open).join();
+  check('같은 단계 갈림길은 다시 불러도 같음·3장·위험 0~1 한 장 이상', a === b && run.route.ids.length === 3 && run.route.ids.some((x) => R.BATTLE_BY[x].risk <= 1));
+  check('갈림길에는 그 단계 전장만', run.route.ids.every((x) => x === 'plain' || R.BATTLE_BY[x].stages.includes(1)));
+  let threw = false; try { R.chooseBattle(run, 'castleboss'); } catch (e) { threw = true; }
+  check('갈림길에 없는 전장은 못 고름', threw);
+  const lock = R.newRun(fresh, 0, 99); let leak = false;
+  for (let k = 1; k <= 5; k++) { lock.stage = k; lock.route = null; if (R.drawRoute(lock, fresh).some((x) => x !== 'plain' && !R.battleOpen(fresh, R.BATTLE_BY[x]))) leak = true; }
+  check('잠긴 전장은 갈림길에 안 나옴', !leak);
+  // 전장 적용
+  const setFor = (stage, bid) => { const r = R.newRun(open, 0, 777); r.stage = stage; r.route = { stage, ids: [bid] }; r.battle = bid; return [r, R.stageSetup(r, open)]; };
+  let [r1, s1] = setFor(1, 'rich');
+  check('부유한 적: 적만 계절 금 +1', s1.opts.mods[1].seasonGold === 1 && s1.opts.mods[2].seasonGold === 1 && !s1.opts.mods[0].seasonGold && s1.name === '부유한 적');
+  [r1, s1] = setFor(1, 'market');
+  check('상인 도시: 모든 가문 징세 +1·시작 금 +2', s1.opts.mods[0].tax === 1 && s1.opts.mods[1].tax === 1 && s1.startGold === R.upLv(open, 'gold') + 2);
+  r1.held.push({ id: 'spear', lv: 1 });
+  check('플레이어 보정 = 가보 + 전장 규칙', R.playerMods(r1, s1).tax === 1 && R.playerMods(r1, s1).atkFirst === 1);
+  [r1, s1] = setFor(1, 'ronin');
+  { const g0 = new E.DaimyoGame(R.stageSetup(Object.assign(R.newRun(open, 0, 777), {}), open).opts), g1 = new E.DaimyoGame(s1.opts);
+    check('낭인 소탕: 중립 구니 낭인 +1', E.PROV.every((_, i) => g1.owner[i] !== null || g1.troops[i] === g0.troops[i] + 1)); }
+  [r1, s1] = setFor(2, 'rain');
+  { let rain = 0, all = 0; for (let k = 0; k < 40; k++) { const g = new E.DaimyoGame({ ...s1.opts, seed: k }); rain += g.eventDeck.filter((x) => x === 'rain').length; all += g.eventDeck.length; }
+    check('장마철: 장마가 평소(1/10)보다 자주', rain / all > 0.25, (rain / all).toFixed(2)); }
+  [r1, s1] = setFor(2, 'blitz');
+  check('속전속결: 1년(3계절)', new E.DaimyoGame(s1.opts).rounds === 3);
+  [r1, s1] = setFor(1, 'rival');
+  check('강적 출현: 적 하나 강도 +1', s1.tiers.slice(1).join() === '2,1' || s1.tiers.slice(1).join() === '1,2');
+  [r1, s1] = setFor(5, 'castleboss');
+  check('쇼군의 성: 5가문·한 가문만 방어+1', s1.n === 5 && s1.opts.mods[1].def === 1 && !(s1.opts.mods[2] && s1.opts.mods[2].def) && !s1.opts.slots);
+  [r1, s1] = setFor(5, 'plain');
+  check('대장전: 6가문·불리한 자리', s1.n === 6 && !!s1.opts.slots);
+  // 보상
+  [r1, s1] = setFor(2, 'wall');
+  const fake2 = (sc) => ({ seats: sc.map((_, k) => k), scores: sc });
+  const p0 = r1.picks; R.finishStage(r1, open, fake2([20, 10, 5, 1]), s1);
+  check('철벽 통과: 가보 선택 +1·공훈 +1·갈림길 초기화', r1.picks === p0 + 1 && r1.bonusMerit === 1 && r1.route === null && r1.battle === null && r1.stage === 3);
+  r1.over = true; const before = open.merit; const got = R.endRun(r1, open);
+  check('공훈 정산에 전장 보상 포함', got >= 1 + 2 && open.merit === before + got);
+  [r1, s1] = setFor(2, 'rival');
+  check('경험치 배율 보상', R.xpMul(r1, s1, open) > R.xpMul(r1, { ...s1, xpBonus: 1 }, open));
+}
+
 const ok = fail === 0;
 console.log(`SHOGUN RUN: ${ok ? 'PASS' : 'FAIL'} (${pass}/${pass + fail})`);
 process.exit(ok ? 0 : 1);

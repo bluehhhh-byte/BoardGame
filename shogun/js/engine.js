@@ -111,6 +111,8 @@
         // 빈 땅 수비: 가문이 없는 지방의 중립 구니에 낭인을 더 둔다(혼자 넓게 뻗는 가문 견제)
         if (hist.garrison) PROV.forEach((pv, i) => { if (this.owner[i] === null && hist.garrison[pv.region]) this.troops[i] = hist.garrison[pv.region]; });
       }
+      // 원정 전장 「낭인 소탕」: 중립 구니마다 낭인 +N
+      if (opts.neutralPlus) PROV.forEach((_, i) => { if (this.owner[i] === null) this.troops[i] += opts.neutralPlus; });
       this.well = Array(TOWER_BASE).fill(GRAY);
       this.round = 1; this.current = 0; this.plans = Array(n).fill(null);
       this.scores = Array(n).fill(0); this.isOver = false; this.winners = [];
@@ -120,7 +122,9 @@
       this.turn = this.tiebreak.slice(); // 지난 계절 차례(첫 계절은 제비뽑기) — 공매 동률 깨기
       this.eventDeck = [];
       // 사건 더미: 10장을 섞어 계절마다 1장. 긴 판은 다 쓰면 다시 섞어 잇는다(2년 판은 예전과 같은 순서).
-      if (this.useEvents) while (this.eventDeck.length < this.rounds) this.eventDeck.push(...this._shuffle(EVENTS.map((e) => e.id)));
+      // 원정 전장(장마철·흉년 등): eventPool이 있으면 그 더미(같은 사건 여러 장 가능)에서 뽑는다
+      const evPool = Array.isArray(opts.eventPool) && opts.eventPool.length && opts.eventPool.every((x) => EVENTS.some((e) => e.id === x)) ? opts.eventPool : null;
+      if (this.useEvents) while (this.eventDeck.length < this.rounds) this.eventDeck.push(...this._shuffle((evPool || EVENTS.map((e) => e.id)).slice()));
       this.eventDeck = this.eventDeck.slice(0, this.useEvents ? this.rounds : 0);
       this.seasonLog = [];
       this.bids = Array(n).fill(null); this.edictOf = Array(n).fill(null); this.pickQueue = [];

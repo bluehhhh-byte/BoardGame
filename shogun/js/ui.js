@@ -1001,7 +1001,7 @@
     bidResolve = null; pickResolve = null; $('court').hidden = true;
     hist = []; seasonStart = 0; $('say').hidden = true; $('detail-modal').hidden = true; $('feed').innerHTML = ''; $('lg-title').textContent = '세력 저울';
     document.querySelectorAll('#ledger .bal').forEach((b) => { b.innerHTML = ''; });
-    RUN.on = false; RUN.chooser = null; RUN.reopen = false; $('run-bar').hidden = true; ['pick-modal', 'stage-modal', 'hold-modal'].forEach((id) => { $(id).hidden = true; });
+    RUN.on = false; RUN.chooser = null; RUN.reopen = false; $('run-bar').hidden = true; ['pick-modal', 'stage-modal', 'hold-modal', 'route-modal'].forEach((id) => { $(id).hidden = true; });
     token++; busy = false; sel = null; selCard = null; march = null; draft = []; view = null; shown = null; track = { kinds: null, open: 0, live: false };
     lastProv = []; practice = false; spectate = false; speed = userSpeed; paused = false; stepping = false; phaseLabel = '계획';
     $('tower').hidden = true; $('flip').hidden = true; $('toast').hidden = true; $('banner').hidden = true; $('score-modal').hidden = true;
@@ -1182,7 +1182,7 @@
     };
   }
   function goldDelta(d) { game.gold[ME] += d; RUN.log.push({ gold: d }); }
-  function setMods() { game.mods[ME] = RN.modsFor(RUN.run); RUN.log.push({ mods: { ...game.mods[ME] } }); }
+  function setMods() { game.mods[ME] = RN.playerMods(RUN.run, RUN.setup); RUN.log.push({ mods: { ...game.mods[ME] } }); }
   function replayLog(opts, log) {
     const g = new E.DaimyoGame(opts);
     for (const e of log) { if (e.gold !== undefined && !e.type) g.gold[ME] += e.gold; else if (e.mods && !e.type) g.mods[ME] = { ...e.mods }; else g.play(e); }
@@ -1195,7 +1195,34 @@
   }
 
   // 단계 시작(이어하기면 기록을 다시 둔다)
+  const RISK = ['안전', '보통', '위험'];
+  const goalText = (rank) => (rank === 1 ? '1등' : rank + '등 안');
+  // 갈림길: 이번 단계 전장 카드 중 하나를 고른다(고른 뒤에 판이 시작)
+  function showRoute() {
+    const r = RUN.run, ids = RN.drawRoute(r, RUN.meta);
+    lsSet(RUN_KEY, { v: 1, run: r, setup: null, log: [], sev: null });
+    ['start-modal', 'end-modal', 'run-modal', 'stage-modal', 'pick-modal'].forEach((id) => { $(id).hidden = true; });
+    const last = r.stage === RN.STAGES.length;
+    $('route-kicker').textContent = `원정 ${r.stage}/5 · ${E.CLAN_POOL[r.clan].name} 가문 · 레벨 ${r.level}`;
+    $('route-title').textContent = last ? '⚔️ 결전 — 마지막 전장을 고르세요' : `갈림길 — ${r.stage}단계 전장을 고르세요`;
+    $('route-lead').innerHTML = last ? '어느 결전이든 1등이어야 천하통일이에요.' : '위험한 전장일수록 보상이 커요. 고르면 바로 출진해요.';
+    $('route-cards').innerHTML = ids.map((id) => {
+      const b = RN.BATTLE_BY[id], st = RN.stageBase(r, b), plain = id === 'plain', risk = plain && last ? 2 : b.risk;
+      return `<button type="button" class="rt rk${risk}" data-id="${id}"><span class="rt-ic">${b.icon}</span><span class="rt-main">` +
+        `<b>${plain ? st.name : b.name}</b><em class="rt-risk">${RISK[risk]}</em><small class="rt-tx">${b.text}</small>` +
+        `<small class="rt-base">${st.n}가문 · 적 ${tierName(Math.max(...st.tiers))}${st.focus ? ' · 선두 견제' : ''}${st.worst ? ' · 불리한 자리' : ''}${b.years === 1 ? ' · 1년' : ''} · <b>${goalText(st.rank)}</b>이면 통과</small>` +
+        `<small class="rt-rw">🎁 ${RN.rewardText(b.reward || {})}</small></span></button>`;
+    }).join('');
+    $('route-cards').querySelectorAll('.rt').forEach((btn) => btn.addEventListener('click', () => {
+      if ($('route-modal').hidden) return;
+      RN.chooseBattle(RUN.run, btn.dataset.id); sfx('confirm'); $('route-modal').hidden = true; startStage(null);
+    }));
+    $('route-modal').hidden = false;
+  }
+  $('route-menu').addEventListener('click', () => { $('route-modal').hidden = true; RUN.on = false; openRunMenu('go'); });
+
   function startStage(saved) {
+    if (!saved && !RUN.run.battle) { showRoute(); return; }
     reset();
     RUN.on = true; aiWeights = null; spectate = false; $('end-reopen').hidden = true;
     if (saved) { RUN.run = saved.run; RUN.setup = saved.setup; RUN.log = saved.log.slice(); RUN.sev = saved.sev; game = replayLog(RUN.setup.opts, RUN.log); }
@@ -1211,9 +1238,10 @@
     ['start-modal', 'end-modal', 'run-modal', 'stage-modal', 'pick-modal'].forEach((id) => { $(id).hidden = true; });
     pushTick('시작'); drawLedger(); render();
     Object.assign(cam, homeCam()); applyCam();
-    const st = RN.STAGES[RUN.run.stage - 1];
-    if (!saved) banner(`⚔️ 원정 ${RUN.run.stage}/5 — ${st.name}<br><small>${RUN.setup.n}가문 · 적 ${tierName(st.tiers[st.tiers.length - 1])} · ${st.rank === 1 ? '1등' : st.rank + '등 안'}이면 통과${RUN.setup.mul > 1 ? ` · 불리한 자리 보상 ×${RUN.setup.mul}` : ''}</small>`, 3200);
-    seasonFlow(RUN.sev);
+    const su = RUN.setup, b = RN.BATTLE_BY[su.battle || 'plain'] || RN.PLAIN;
+    if (!saved) banner(`${b.icon} 원정 ${RUN.run.stage}/5 — ${su.name}<br><small>${b.id === 'plain' ? '' : b.text + '<br>'}${su.n}가문 · 적 ${tierName(Math.max(...su.tiers.slice(1)))} · ${goalText(su.rank)}이면 통과${su.mul > 1 ? ` · 불리한 자리 보상 ×${su.mul}` : ''}</small>`, 3400);
+    // 지난 전장 보상(가보 선택)이 남아 있으면 먼저 고르고 시작
+    if (!saved && RUN.run.picks > 0) { const my = token; (async () => { RUN.rewardPick = true; await runLevelUps(); RUN.rewardPick = false; if (my === token) seasonFlow(RUN.sev); })(); } else seasonFlow(RUN.sev);
   }
 
   // 레벨업: 고를 가보가 남아 있으면 카드 3장(또는 4장)을 차례로 보여 준다
@@ -1242,7 +1270,7 @@
   }
   function renderPick() {
     const r = RUN.run, heir = r.heirPending && !r.picks;
-    $('pick-title').textContent = heir ? '🎁 가전 보물 — 하나를 가지고 출진' : `⬆️ 레벨 ${r.level}! 가보를 고르세요`;
+    $('pick-title').textContent = heir ? '🎁 가전 보물 — 하나를 가지고 출진' : RUN.rewardPick ? '🎁 전장 보상 — 가보를 고르세요' : `⬆️ 레벨 ${r.level}! 가보를 고르세요`;
     const tc = RN.tagCounts(r);
     $('pick-lead').innerHTML = `가보 ${r.held.length}/${RN.MAX_KINDS}종${r.held.length >= RN.MAX_KINDS ? ' · 가득 차서 가진 가보만 강화' : ''}${r.picks > 1 ? ` · 남은 선택 ${r.picks}` : ''}`;
     $('pick-cards').innerHTML = r.offer.map((id) => {
@@ -1269,16 +1297,16 @@
     const r = RUN.run, res = RN.finishStage(r, RUN.meta, game, RUN.setup);
     let merit = 0;
     if (res.over) { merit = RN.endRun(r, RUN.meta); saveMeta(); lsSet(RUN_KEY, null); } else { saveMeta(); }
-    const st = RN.STAGES[r.results[r.results.length - 1].stage - 1];
-    $('stage-kicker').textContent = `원정 ${r.results.length}/5 · ${st.name} · ${res.rank}등`;
+    $('stage-kicker').textContent = `원정 ${r.results.length}/5 · ${RUN.setup.name} · ${res.rank}등`;
     $('stage-title').textContent = res.cleared ? '🏯 천하통일 — 원정 완수!' : res.pass ? `⚑ ${r.results.length}단계 통과!` : '원정 실패';
     const gotXp = r.xpGain || 0;
     const sc = SEATS.slice().sort((a, b) => game.scores[b] - game.scores[a]).map((p, k) => `<div class="sr c${p}${p === ME ? ' me' : ''}"><span>${k + 1}</span><img src="assets/${FACE[p]}.webp" alt=""><b>${CL[p]}${p === ME ? '(나)' : ''}</b><em>${game.scores[p]}점</em></div>`).join('');
     const un = r.unlocked.length ? `<p class="st-un">📖 이번 원정에서 해제: ${r.unlocked.map((id) => `${RN.BY_ID[id].icon} ${RN.BY_ID[id].name}`).join(' · ')}</p>` : '';
     const held = r.held.length ? `<p class="st-held">${r.held.map((h) => `${RN.BY_ID[h.id].icon}<small>${h.lv}</small>`).join(' ')}</p>` : '';
-    const tail = res.over ? `<p class="st-merit">공훈 <b>+${merit}</b> (모은 공훈 ${RUN.meta.merit}) · 강화 탭에서 영구 강화를 살 수 있어요</p>` : `<p class="st-next">다음: <b>${RN.STAGES[r.stage - 1].name}</b> — ${RN.STAGES[r.stage - 1].n}가문 · 적 ${tierName(RN.STAGES[r.stage - 1].tiers.slice(-1)[0])} · ${RN.STAGES[r.stage - 1].rank === 1 ? '1등' : RN.STAGES[r.stage - 1].rank + '등 안'}</p>`;
+    const rw = res.pass && RUN.setup.reward ? [RUN.setup.reward.pick ? `가보 선택 +${RUN.setup.reward.pick}` : '', RUN.setup.reward.merit ? `공훈 +${RUN.setup.reward.merit}` : ''].filter(Boolean).join(' · ') : '';
+    const tail = (rw ? `<p class="st-un">🎁 전장 보상: ${rw}</p>` : '') + (res.over ? `<p class="st-merit">공훈 <b>+${merit}</b> (모은 공훈 ${RUN.meta.merit}) · 강화 탭에서 영구 강화를 살 수 있어요</p>` : `<p class="st-next">다음: <b>${r.stage}단계 갈림길</b> — ${RN.STAGES[r.stage - 1].n}가문 · 적 ${tierName(RN.STAGES[r.stage - 1].tiers.slice(-1)[0])}</p>`);
     $('stage-body').innerHTML = `<div class="st-rank">${sc}</div><p class="st-xp">이번 판 경험치 +${gotXp} · 레벨 ${r.level}</p>${held}${un}${tail}`;
-    $('stage-next').textContent = res.over ? '원정 메뉴로' : '다음 전장으로 ⚔️';
+    $('stage-next').textContent = res.over ? '원정 메뉴로' : '갈림길로 ⚔️';
     $('stage-modal').hidden = false; sfx(res.pass ? 'score' : 'reveal');
     RUN.after = res.over ? 'menu' : 'next';
     if (!res.over) lsSet(RUN_KEY, { v: 1, run: r, setup: null, log: [], sev: null });
@@ -1292,8 +1320,8 @@
     const b = $('run-bar'); if (!b) return;
     b.hidden = !RUN.on || !RUN.run;
     if (b.hidden) return;
-    const r = RUN.run, need = RN.xpNeed(r.level), st = RN.STAGES[r.stage - 1];
-    b.innerHTML = `<span class="rb-st">⚔️ ${r.stage}/5</span><span class="rb-lv">Lv${r.level}<i><i style="width:${Math.min(100, (100 * r.xp) / need)}%"></i></i></span>` +
+    const r = RUN.run, need = RN.xpNeed(r.level), st = RUN.setup || RN.STAGES[r.stage - 1], bt = RN.BATTLE_BY[(RUN.setup && RUN.setup.battle) || 'plain'] || RN.PLAIN;
+    b.innerHTML = `<span class="rb-st" title="${RUN.setup ? RUN.setup.name : ''}">${bt.icon} ${r.stage}/5</span><span class="rb-lv">Lv${r.level}<i><i style="width:${Math.min(100, (100 * r.xp) / need)}%"></i></i></span>` +
       `<span class="rb-tr">${r.held.length ? r.held.map((h) => `<i title="${RN.BY_ID[h.id].name}">${RN.BY_ID[h.id].icon}<small>${h.lv}</small></i>`).join('') : '<small>가보 없음</small>'}</span><span class="rb-goal">${st.rank === 1 ? '1등' : st.rank + '등 안'}</span>`;
   }
   $('run-bar').addEventListener('click', () => {
@@ -1322,7 +1350,8 @@
     document.querySelectorAll('#run-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === runTab));
     let h = '';
     if (runTab === 'go') {
-      const stages = RN.STAGES.map((st, k) => `<li><b>${k + 1}. ${st.name}</b> ${st.n}가문 · 적 ${tierName(st.tiers[st.tiers.length - 1])}${st.tiers.some((t) => t !== st.tiers[0]) ? ' 섞임' : ''}${st.focus ? ' · 선두 견제' : ''}${st.worst ? ' · 불리한 자리' : ''} · <em>${st.rank === 1 ? '1등' : st.rank + '등 안'}</em></li>`).join('');
+      const stages = RN.STAGES.map((st, k) => `<li><b>${k + 1 === RN.STAGES.length ? '결전' : k + 1 + '단계'}</b> ${st.n}가문 · 적 ${tierName(st.tiers[st.tiers.length - 1])}${st.tiers.some((t) => t !== st.tiers[0]) ? ' 섞임' : ''}${st.focus ? ' · 선두 견제' : ''} · <em>${goalText(st.rank)}</em></li>`).join('') +
+        `<li class="rs-note">단계마다 갈림길에서 전장을 골라요 · 열린 전장 ${RN.BATTLES.filter((b) => RN.battleOpen(m, b)).length + 1}/${RN.BATTLES.length + 1}</li>`;
       if (saved && saved.run) {
         const r = saved.run;
         h = `<div class="run-cont"><img src="assets/${E.CLAN_POOL[r.clan].face}.webp" alt=""><div><b>${E.CLAN_POOL[r.clan].name} 가문 원정 중</b><br>${r.stage}단계 ${RN.STAGES[r.stage - 1].name} · 레벨 ${r.level} · 가보 ${r.held.map((x) => RN.BY_ID[x.id].icon).join('') || '없음'}</div></div>` +
@@ -1333,7 +1362,7 @@
           `<div class="clan-pick run-clans">${E.CLAN_POOL.map((c, k) => `<button type="button" data-c="${k}" style="--cc:${CLAN_COLOR[k]}" class="${runClan === k ? 'on' : ''}"${open.includes(k) ? '' : ' disabled title="강화 탭에서 열기"'}><img src="assets/${c.face}.webp" alt="">${open.includes(k) ? c.name : '🔒'}</button>`).join('')}</div>` +
           `<button class="hot wide" id="run-new" type="button">⚔️ ${E.CLAN_POOL[runClan].name} 가문으로 원정 시작</button>`;
       }
-      h += `<ol class="run-stages">${stages}</ol>`;
+      h += `<ul class="run-stages">${stages}</ul>`;
     } else if (runTab === 'up') {
       h = RN.UPGRADES.map((u) => {
         const lv = RN.upLv(m, u.id), c = RN.upgradeCost(m, u.id);
@@ -1348,6 +1377,7 @@
         const prog = st && t.unlock ? ` (${Math.min(st[t.unlock.key] || 0, t.unlock.need)}/${t.unlock.need})` : '';
         return `<div class="cx lock"><div class="tc" style="--tg:${TAGC[t.tag]}"><div class="tc-top"><span class="tc-ic">🔒</span><span class="tc-tag">${RN.TAGS[t.tag].kanji}</span></div><b class="tc-nm">${t.name}</b><p class="tc-tx">해제: ${t.unlock.text}${prog}</p></div></div>`;
       }).join('')}</div><h3>짝</h3>${RN.PAIRS.map((p) => `<p class="pair${m.codex.includes(p.a) && m.codex.includes(p.b) ? '' : ' lock'}">「${p.name}」 ${RN.BY_ID[p.a].icon} ${RN.BY_ID[p.a].name} + ${RN.BY_ID[p.b].icon} ${RN.BY_ID[p.b].name} — ${p.text}</p>`).join('')}` +
+        `<h3>전장</h3><div class="bt-list">${RN.BATTLES.map((b) => { const op = RN.battleOpen(m, b); return `<p class="bt${op ? '' : ' lock'}">${op ? b.icon : '🔒'} <b>${b.name}</b> <small>${b.stages.length === 1 && b.stages[0] === RN.STAGES.length ? '결전' : b.stages.join('·') + '단계'} · ${RISK[b.risk]}</small><br><small>${op ? `${b.text} — 🎁 ${RN.rewardText(b.reward || {})}` : RN.unlockText(b)}</small></p>`; }).join('')}</div>` +
         `<h3>묶음 (같은 글자 가보 2종·3종)</h3>${Object.keys(RN.TAGS).map((g) => `<p>${RN.TAGS[g].kanji} ${RN.TAGS[g].name}: 2종 ${RN.SET_TEXT[g][0]} · 3종 ${RN.SET_TEXT[g][1]}</p>`).join('')}`;
     }
     $('run-body').innerHTML = h;
