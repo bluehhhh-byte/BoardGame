@@ -168,3 +168,18 @@ body{word-break:keep-all}
 .board-wrap[data-turn=black] .cell.crown{box-shadow:inset 0 0 0 2px #0d0a08,0 0 0 1px #d8ccb2}
 .cell.target{outline-width:3px!important}
 .card small{font-size:13px!important;letter-spacing:.12em}
+/* 모든 카드에 먹색 + 상대 손패 공개 */
+.card{background-image:radial-gradient(120% 60% at 50% 115%,color-mix(in srgb,var(--ink-c) 22%,transparent),transparent 70%),radial-gradient(120% 90% at 30% 20%,#fbf3e2,#eadbbd 70%,#d9c59d)!important}
+.card:not(.bleed):before{content:'';position:absolute;left:14%;right:14%;bottom:9px;height:3px;border-radius:2px;background:var(--ink-c);opacity:.55;filter:url(#inkWarp)}
+.card:not(.bleed) small{margin-bottom:6px}
+.rival-hand-row{display:flex;align-items:center;gap:8px;margin:6px 2px 0}
+.rh-label{font-size:10.5px;color:#a99a80;white-space:nowrap}
+.rival-hand{display:flex;gap:4px;flex-wrap:nowrap}
+.rival-hand[data-ink=red]{--ink-c:#a8291f}.rival-hand[data-ink=black]{--ink-c:#120f0c}
+.mini-card{position:relative;width:30px;height:36px;border-radius:4px;border:1px solid #b9a27a;background:radial-gradient(120% 60% at 50% 115%,color-mix(in srgb,var(--ink-c) 22%,transparent),transparent 70%),linear-gradient(160deg,#f6eedb,#dccaa6);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;color:var(--ink-c);box-shadow:0 2px 0 #0006}
+.mini-card i{font:700 15px/1 var(--serif);font-style:normal}
+.mini-card b{font:700 9px var(--serif);margin-top:2px}
+.mini-card.bleed:after{content:'';position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--ink-c)}
+.rival-hand em{font-size:11px;color:#8f877a}
+.board-wrap{width:min(100%,calc(100dvh - 440px))!important}
+@media (max-width:420px){.board-wrap{width:min(100%,calc(100dvh - 370px))!important}}
