@@ -183,3 +183,18 @@ body{word-break:keep-all}
 .rival-hand em{font-size:11px;color:#8f877a}
 .board-wrap{width:min(100%,calc(100dvh - 440px))!important}
 @media (max-width:420px){.board-wrap{width:min(100%,calc(100dvh - 370px))!important}}
+.hand-label{display:flex;align-items:center;gap:8px}
+.hand-label #handHint{margin-left:auto}
+.game-icons{display:flex;gap:5px}
+.icon-btn{width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #6b5638;background:#211d17;color:#d9c79f;font:700 12px/24px var(--serif);cursor:pointer}
+.icon-btn:hover{border-color:#e0c27b;color:#fff}
+.game-buttons{display:none}
+.game-screen{margin-top:4px!important}
+.hud{padding:6px 8px!important}
+.rival-hand-row{margin-top:5px!important}
+.game-message{margin:4px 2px!important}
+.hand-row{padding-top:6px!important}
+.actions{margin-top:6px!important}
+.board-wrap{width:min(100%,calc(100dvh - 420px))!important}
+@media (max-width:420px){.board-wrap{width:min(100%,calc(100dvh - 350px))!important}.hand-label #handHint{font-size:10px}.card{height:64px!important}.actions .primary-button,.actions .secondary-button{min-height:38px!important}}
+@media (min-width:421px){.board-wrap{width:min(100%,calc(100vh - 470px),calc(100dvh - 470px))!important}}
