@@ -674,8 +674,30 @@ for (let s = 1; s <= 300; s++) {
   check('오다 「낙시낙좌」 징세 금 +1', on.taxGain(oda, prov) === off.taxGain(off.clans.indexOf(0), prov) + 1);
 }
 
+// 28. 다회(opts.tea): 성 있는 구니에 축성 카드 = 금 3 → 승점 +1(교토 +2)
+{
+  const setup = (tea) => {
+    const g = new DaimyoGame({ seed: 4, players: 4, tea });
+    const p = 0, prov = PROV.findIndex((_, i) => g.owner[i] === p);
+    g.castle[prov] = true; g.gold[p] = 5; g.phase = 'plan'; g.current = 0; g.kindOrder = ['build', 'tax', 'recruit', 'march']; g.edictOf = g.seats.map((q) => q);
+    return [g, p, prov];
+  };
+  const playAll = (g, orders) => { let ev = []; for (const q of g.seats) ev = g.play({ type: 'plan', orders: q === 0 ? orders : [] }); return ev; };
+  let [g, p, prov] = setup(true); const s0 = g.scores[p];
+  let ev = playAll(g, [{ prov, kind: 'build' }]);
+  const t = ev.find((e) => e.type === 'tea');
+  check('다회: 금 −3·승점 +1·이벤트', t && t.pts === 1 && g.scores[p] - s0 >= 1 && ev.some((e) => e.type === 'tea' && e.cost === 3));
+  [g, p, prov] = setup(false); ev = playAll(g, [{ prov, kind: 'build' }]);
+  check('다회 꺼진 판: 성 있는 구니 축성은 무산(예전과 같음)', ev.some((e) => e.type === 'cancel' && e.kind === 'build') && !ev.some((e) => e.type === 'tea'));
+  [g, p, prov] = setup(true); g.gold[p] = 2; ev = playAll(g, [{ prov, kind: 'build' }]);
+  check('다회: 금 3 미만이면 무산', ev.some((e) => e.type === 'cancel' && e.kind === 'build') && !ev.some((e) => e.type === 'tea'));
+  // AI가 다회를 실제로 고른다
+  let teas = 0; for (let s = 1; s <= 6; s++) { const g2 = new DaimyoGame({ seed: s, players: 4, tea: true }); let k = 0; while (!g2.isOver && k++ < 600) for (const e of g2.play(require('../shogun/js/ai.js').choose(g2))) if (e.type === 'tea') teas++; }
+  check('AI가 다회를 씀(6판에 1번 이상)', teas >= 1, teas);
+}
+
 // 3인·5인·거점 고르기 무작위 대국: 불변식·재생 결정론
-const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }, { players: 4, layout: 'border', raids: true }, { players: 6, layout: 'shuffle', raids: true }, { players: 5, layout: 'border', raids: true, powers: true }];
+const variants = [{ players: 3 }, { players: 5 }, { players: 6 }, { players: 4, draft: true }, { players: 5, draft: true }, { players: 3, draft: true }, { players: 6, draft: true }, { players: 4, years: 10 }, { players: 4, layout: 'shuffle' }, { players: 6, layout: 'border' }, { players: 3, layout: 'border' }, { players: 4, layout: 'border', raids: true }, { players: 6, layout: 'shuffle', raids: true }, { players: 5, layout: 'border', raids: true, powers: true, tea: true }];
 const vWins = variants.map((v) => Array(v.players).fill(0));
 variants.forEach((v, vi) => {
   for (let s = 1; s <= 60; s++) {
@@ -694,7 +716,7 @@ variants.forEach((v, vi) => {
   }
 });
 console.log(`• 규칙 픽스처     : ${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
-variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.raids ? ' 외침' : ''}${v.powers ? ' 능력' : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
+variants.forEach((v, vi) => console.log(`• 무작위 60판 ${v.players}인${v.layout ? ' ' + v.layout : ''}${v.raids ? ' 외침' : ''}${v.powers ? ' 능력' : ''}${v.tea ? ' 다회' : ''}${v.draft ? ' 거점 고르기' : ''}${v.years ? ` ${v.years}년` : ''}: 승리 ${vWins[vi].join(' / ')}`));
 console.log(`• 무작위 300판 : 승리(공동 포함) ${wins.join(' / ')}`);
 const ok = !fail && !bad;
 console.log(`SHOGUN EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures, 300+300 games)`);

@@ -295,7 +295,7 @@
       let used, blocked = false; if (k === 'march') { blocked = mSeen >= game.marchLimit(); used = blocked || countKind('march') > mSeen; mSeen++; } else used = countKind(k) >= 1;
       const on = selCard === k || (march && k === 'march') || (sel !== null && orderAt(sel) && orderAt(sel).kind === k);
       const pick = can && sel !== null && !march && !used;
-      const desc = k === 'tax' ? `금 +${game.taxGain(ME, -1)}` : k === 'recruit' ? `병력 +${game.recruitSize(ME)}` : k === 'build' ? `금${game.buildCost(ME)} → 성` : blocked ? '장마로 못 씀' : '2칸까지';
+      const desc = k === 'tax' ? `금 +${game.taxGain(ME, -1)}` : k === 'recruit' ? `병력 +${game.recruitSize(ME)}` : k === 'build' ? (game.teaOn && sel !== null && game.castle[sel] && game.owner[sel] === ME ? `금${E.TEA_COST} → 🍵+${E.TEA_PTS + (sel === E.CAPITAL ? 1 : 0)}점` : `금${game.buildCost(ME)} → 성`) : blocked ? '장마로 못 씀' : '2칸까지';
       return `<button type="button" class="hc${used ? ' used' : ''}${blocked ? ' blocked' : ''}${on ? ' sel' : ''}${pick ? ' pick' : ''}" data-k="${k}" data-n="${n}" style="background-image:url('assets/card-${k}.webp')" aria-label="${KIND[k]} 카드">` +
         `<small>${desc}</small><span>${KIND[k]}</span></button>`;
     }).join('');
@@ -718,6 +718,11 @@
         pushTick(''); drawLedger(); await wait(800); if (my !== token) return;
         continue;
       }
+      if (e.type === 'raid') {
+        if (e.hold && e.gold) { view.gold[e.player] += e.gold; fx(e.prov, `🛡 외침 격퇴 +${e.gold}금`, 'big'); feedEv(e.player, '🛡', `외침 격퇴 +${e.gold}금`); render(); await wait(500); if (my !== token) return; }
+        else if (!e.hold) feedEv(e.player, e.kind === 'wako' ? '🏴‍☠️' : '🔥', `${PN(e.prov)} 외침에 잃음`);
+        continue;
+      }
       if (e.type === 'upkeep' || e.type === 'uprising') {
         if (e.type === 'upkeep' && e.player === SEATS[0]) { phaseLabel = '겨울 군량'; render(); banner('❄️ 겨울 — 구니 2곳마다 금 1을 군량으로', 1500); say('<b>겨울 군량</b> — 모자라면 구니가 들고일어나요'); await tweenCam(allCam(), 400); await wait(900); if (my !== token) return; }
         await showAct(e); if (my !== token) return;
@@ -740,7 +745,7 @@
     boundary();
     const s = view, nm = CL[g.player], p = g.player;
     const tick = () => { pushTick(''); drawLedger(); };
-    if (['tax', 'recruit', 'build', 'cancel'].includes(g.type)) await follow(fitTo([g.prov, ...E.NB[g.prov]], 170, 14), 300, [g.prov]);
+    if (['tax', 'recruit', 'build', 'tea', 'cancel'].includes(g.type)) await follow(fitTo([g.prov, ...E.NB[g.prov]], 170, 14), 300, [g.prov]);
     if (g.type === 'tax') {
       s.gold[p] += g.gain; if (s.unrest) s.unrest[g.prov] = g.unrest || 1; lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, `+${g.gain}금 💰${g.trade ? ' 🤝교역' : ''}`, 'big'); sfx('tax');
       sayLine(p, `${nm} · 징세`, `${PN(g.prov)}의 세곡을 거두어라! <b>금 +${g.gain}</b>${g.trade ? ' · 국경 교역 +1 포함' : ''}`); feedEv(p, g.trade ? '🤝' : '💰', `징세 +${g.gain}${g.trade ? '(교역)' : ''}`); tick(); await wait(700); return;
@@ -753,8 +758,12 @@
       s.castle[g.prov] = true; s.gold[p] -= (g.cost || E.BUILD_COST); lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, '🏯 축성!', 'big'); sfx('build');
       sayLine(p, `${nm} · 축성`, `${PN(g.prov)}에 성을 쌓아라! <b>금 −${g.cost || E.BUILD_COST}</b>`); feedEv(p, '🏯', '축성'); tick(); await wait(900); return;
     }
+    if (g.type === 'tea') {
+      s.gold[p] -= g.cost; s.scores = g.scores.slice(); lastProv = [g.prov]; render(); flashProv(g.prov); fx(g.prov, `🍵 다회 +${g.pts}점`, 'big'); sfx('score');
+      sayLine(p, `${nm} · 다회`, `${PN(g.prov)} 성에서 다회를 열어 이름을 떨쳤다! <b>금 −${g.cost} · 승점 +${g.pts}</b>`); feedEv(p, '🍵', `다회 +${g.pts}점`); tick(); await wait(900); return;
+    }
     if (g.type === 'cancel') {
-      const why = g.kind === 'build' ? '금이 모자라거나 이미 성' : g.kind === 'march' ? (g.via !== undefined && s.owner[g.via] !== p ? `거쳐 갈 ${J(PN(g.via), '을/를')} 잃음` : '구니를 잃었거나 병력 1') : g.kind === 'recruit' ? '남은 병력 없음' : '구니를 잃음';
+      const why = g.kind === 'build' ? (s.castle[g.prov] ? `다회에 쓸 금 ${E.TEA_COST}이 모자람` : '금이 모자라거나 이미 성') : g.kind === 'march' ? (g.via !== undefined && s.owner[g.via] !== p ? `거쳐 갈 ${J(PN(g.via), '을/를')} 잃음` : '구니를 잃었거나 병력 1') : g.kind === 'recruit' ? '남은 병력 없음' : '구니를 잃음';
       lastProv = [g.prov]; render(); fx(g.prov, '✕ 무산', 'cancel big');
       sayLine(p, `${nm} · ${KIND[g.kind]} 무산`, `${PN(g.prov)}… ${why}`); feedEv(p, '✕', `${KIND[g.kind]} 무산`); await wait(800); return;
     }
@@ -1032,7 +1041,7 @@
     const { n, mode, clan } = setupState, hist = E.HISTORIC[n].clans;
     const others = hist.filter((c) => c !== clan);
     if (others.length === n) others.pop(); // 고른 가문이 역사 배치 밖(거점 고르기)이면 마지막 가문을 뺀다
-    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist', raids: true, powers: true };
+    return { players: n, clans: [clan, ...others], draft: mode === 'draft', layout: mode === 'shuffle' || mode === 'border' ? mode : 'hist', raids: true, powers: true, tea: true };
   }
   // 관전 길이(2·5·10년)는 AI끼리 관전할 때만 쓴다. 직접 두는 판은 늘 2년.
   function renderSetup() {

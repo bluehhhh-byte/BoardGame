@@ -19,6 +19,8 @@
   ];
   const CLANS = ['오다', '우에스기', '모리', '시마즈']; // 4인 역사 배치의 기본 좌석 이름(호환용)
   const NAMES = CLANS;
+  // 다회
+  const TEA_COST = 3, TEA_PTS = 1;
   // 외침
   const RAID_P = 0.65, RAID_BASE = 2, RAID_LEAD = 3, RAID_GOLD = 1;
   const INLAND_NAMES = ['야마시로', '야마토', '오미', '미노', '시나노', '가이', '고즈케'];
@@ -139,6 +141,7 @@
       this.scores = Array(n).fill(0); this.isOver = false; this.winners = [];
       this.lastOrder = null;
       this.useEvents = opts.events !== false;
+      this.teaOn = !!opts.tea; // 다회(성 있는 구니에 축성 = 금 → 승점)
       this.raidsOn = !!opts.raids; // 외침(왜구 습격·잇키 진격). 기본은 꺼짐(예전 판과 같음)
       this._drawTiebreak();
       this.turn = this.tiebreak.slice(); // 지난 계절 차례(첫 계절은 제비뽑기) — 공매 동률 깨기
@@ -404,6 +407,13 @@
         else { this._battle(p, o.prov, o.to, n, ev, via); if (via !== undefined) ev[ev.length - 1].via = via; }
       } else if (o.kind === 'build') {
         const cost = this.buildCost(p);
+        // 다회: 성이 이미 있는 구니에 축성 카드 = 금 TEA_COST를 내고 승점 +TEA_PTS(교토면 +1 더). opts.tea가 켜진 판에서만.
+        if (this.teaOn && this.owner[o.prov] === p && this.castle[o.prov]) {
+          if (this.gold[p] < TEA_COST) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'build' }); return; }
+          const pts = TEA_PTS + (o.prov === CAPITAL ? 1 : 0);
+          this.gold[p] -= TEA_COST; this.scores[p] += pts;
+          ev.push({ type: 'tea', player: p, prov: o.prov, cost: TEA_COST, pts, scores: this.scores.slice() }); return;
+        }
         if (this.owner[o.prov] !== p || this.castle[o.prov] || this.gold[p] < cost) { ev.push({ type: 'cancel', player: p, prov: o.prov, kind: 'build' }); return; }
         this.gold[p] -= cost; this.castle[o.prov] = true; ev.push({ type: 'build', player: p, prov: o.prov, cost });
       }
@@ -615,7 +625,7 @@
       g.plans = this.plans.map((pl) => (pl ? pl.map((o) => ({ ...o })) : null));
       g.famePts = this.famePts.slice(); g.famePow = this.famePow; g.scores = this.scores.slice(); g.isOver = this.isOver; g.winners = this.winners.slice(); g.tiebreak = this.tiebreak.slice();
       g.lastOrder = this.lastOrder ? this.lastOrder.slice() : null;
-      g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
+      g.useEvents = this.useEvents; g.raidsOn = this.raidsOn; g.teaOn = this.teaOn; g.layout = this.layout; g.turn = this.turn.slice(); g.eventDeck = this.eventDeck.slice(); g.seasonLog = [];
       g.event = this.event; g.bids = this.bids.slice(); g.edictOf = this.edictOf.slice(); g.pickQueue = this.pickQueue.slice();
       g._rngState = this._rngState;
       g.mods = this.mods ? this.mods.map((m) => (m ? { ...m } : null)) : null; g.powers = this.powers ? this.powers.map((m) => ({ ...m })) : null; g.modUse = this.modUse.map((u) => ({ ...u }));
@@ -627,7 +637,7 @@
   // 이어하기: 같은 옵션(시드 포함)으로 새로 만들고 저장된 수를 차례로 다시 둔다(엔진은 시드로 결정된다)
   function replay(opts, moves) { const g = new DaimyoGame(opts); for (const m of moves) g.play(m); return g; }
 
-  const api = { replay, FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { TEA_COST, TEA_PTS, replay, FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

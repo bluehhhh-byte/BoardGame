@@ -20,7 +20,7 @@
     ? require('./engine.js')
     : root.DaimyoEngine;
 
-  const { PROV, NB, REGIONS, ROUNDS, GRAY, KYOTO_PTS = 0, KYOTO_GOLD = 0, TRADE_GOLD = 0, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS, REBELS, UPKEEP_PER } = DaimyoEngine;
+  const { PROV, NB, REGIONS, ROUNDS, GRAY, KYOTO_PTS = 0, KYOTO_GOLD = 0, TRADE_GOLD = 0, BUILD_COST, EDICTS, CAPITAL, isSea, KINDS, REBELS, UPKEEP_PER, TEA_COST = 3, TEA_PTS = 1 } = DaimyoEngine;
   const NPROV = PROV.length;
   const NREG = REGIONS.length;
   const MAX_ORDERS = 5;
@@ -708,7 +708,7 @@
       cleanProvCount: 0,
       hasCleanCastleTax: false,
       baseRegCnt, baseRegPts, curGain, estTotal, oppWeights, leaderFactor, provTie,
-      isScoring, isFinal, roundsToScore, scoringMult,
+      isScoring, isFinal, roundsToScore, scoringMult, teaOn: !!game.teaOn,
       adjEnemies, adjNeutrals, adjFriends, isFrontier, hasEnemyAdj,
       distToFront, enemyDirectAtk, enemyChainAtk,
       baseThreat: new Float64Array(NPROV),
@@ -1114,6 +1114,10 @@
         const riskPen = th * (1.1 + 2.4 * (1 - pBbm));
         const sc = safeBonus + frontierVal + emergencyCastle - riskPen + provTie[p];
         buildRank.push({ prov: p, sc });
+      } else if (ctx.teaOn && gold[me] >= TEA_COST - 2) {
+        // 다회 후보: 성 있는 구니에서 금 → 승점(교토면 +1). 위험한 구니는 먼저 잃을 수 있어 깎는다.
+        const pts = TEA_PTS + (p === CAPITAL ? 1 : 0);
+        buildRank.push({ prov: p, sc: pts * (isFinal ? 2.4 : 1.6) * (gold[me] >= TEA_COST ? 1 : 0.4) - th * 1.2 + provTie[p] });
       }
 
       // 징병 후보 점수 (공개 순서판 기준 recruit < march 확률 pRbm 반영 + 결산 겨울 부족 시 약한/불만 구니 보강)
@@ -1565,7 +1569,15 @@
       }
     }
 
-    const expGoldEnd = myGold + taxGain * taxSuccessProb - myBuildCost * buildProb;
+    let expGoldEnd = myGold + taxGain * taxSuccessProb - myBuildCost * buildProb;
+    // 다회: 성 있는 구니에 축성 카드 = 금 TEA_COST → 승점(교토 +1). 금이 모자라면 징세가 먼저 와야 함.
+    let teaVp = 0;
+    if (ctx.teaOn && buildOrder && castle[buildOrder.prov]) {
+      const pts = TEA_PTS + (buildOrder.prov === CAPITAL ? 1 : 0);
+      let pr = myGold >= TEA_COST ? 1 : (taxOrder && myGold + taxGain >= TEA_COST ? orderProbs.pTaxBeforeBuild * taxHoldProb : 0);
+      pr *= Math.max(0.05, 1 - baseThreat[buildOrder.prov] * 0.5);
+      teaVp = pts * pr; expGoldEnd -= TEA_COST * pr;
+    }
 
     // 3. 전투 결과 조합 기대 점수 (O(1) 증분)
     const expBuildVp = buildProv >= 0 ? buildProb : 0;
@@ -1858,12 +1870,14 @@
     // 9. 종합 점수 결합
     const totalProjected = new Array(n);
     for (let q = 0; q < n; q++) totalProjected[q] = scores[q] + expGain[q] * scoringMult;
+    totalProjected[me] += teaVp;
     const leaderFocus = 0.55 + 0.10 * W.leaderTargetW;
     const scoreAdv = relAdv(totalProjected, n, me, leaderFocus);
 
     return (
       scoreAdv * W.scoreW
       + expFinalWinValue * (1.2 + 0.5 * W.scoreW)
+      + (isFinal ? teaVp * 1.5 : 0)
       + expRegionBonusDiff * 0.35 * W.regionW * (isScoring ? 1.45 : 0.90)
       + expandScore
       + castleScore

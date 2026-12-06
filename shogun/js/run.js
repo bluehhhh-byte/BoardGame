@@ -243,7 +243,7 @@
     for (let p = 1; p < n; p++) { const fm = addMods(addMods({}, b.all || {}), b.foes || {}); if (b.boss && p === 1) addMods(fm, b.boss); mods[p] = Object.keys(fm).length ? fm : null; }
     const setup0 = { mine };
     mods[0] = playerMods(run, setup0);
-    const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods, raids: true, powers: true };
+    const opts = { seed, players: n, clans, years: b.years || 2, fame: false, mods, raids: true, powers: true, tea: true };
     if (slots) opts.slots = slots;
     if (layout === 'border') opts.layout = 'border';
     if (b.neutral) opts.neutralPlus = b.neutral;
@@ -262,6 +262,8 @@
       if (e.type === 'battle' && e.player === me && e.win) x += 2 + (e.defender === null ? 1 : 2);
       else if (e.type === 'uprising' && e.player === me && e.hold) x += 1;
       else if (e.type === 'score') x += e.gain[me];
+      else if (e.type === 'tea' && e.player === me) x += e.pts;
+      else if (e.type === 'raid' && e.player === me && e.hold) x += 1;
     }
     return x;
   }
