@@ -11,7 +11,7 @@ const wilson=(k,n)=>{const z=1.96,p=k/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqr
 let win=0,draw=0;const t0=Date.now();
 for(let i=0;i<games;i++){
   const seat=i%2, mods=[[],[]]; if(key!=='none') mods[seat]=[key];
-  const g=new RunGame({seed:60000+Math.floor(i/2),mods}); const rng=mulberry(i+1);
+  const g=new RunGame({seed:60000+Math.floor(i/2),mods,mode:'v2'}); const rng=mulberry(i+1);
   while(!g.isOver) g.play(AI.choose(g,{depth,samples:2,rng}));
   if(g.winner===seat)win++; else if(g.winner===null)draw++;
 }

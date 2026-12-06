@@ -6,9 +6,9 @@ const AI = require('../../beonjim/js/ai.js');
 export const STAGES = [
   { foe: { persona: 'cheongyeon' }, foeMods: [], me: [] },
   { foe: { depth: 2, samples: 2 }, foeMods: ['spareBrush'], me: ['komi10'] },
-  { foe: { persona: 'mukho' }, foeMods: ['heart'], me: ['komi10', 'refill'] },
-  { foe: { persona: 'mukho' }, foeMods: ['heart', 'refill', 'twinBleed'], me: ['komi10', 'refill', 'twinBleed'] },
-  { foe: { persona: 'baekha' }, foeMods: ['farBleed', 'heroBleed', 'refill'], me: ['komi10', 'refill', 'twinBleed', 'hardInk'] },
+  { foe: { persona: 'mukho' }, foeMods: ['heart', 'twinBleed'], me: ['komi10', 'farBleed'] },
+  { foe: { persona: 'mukho' }, foeMods: ['heart', 'twinBleed', 'hardInk'], me: ['komi10', 'farBleed', 'twinBleed'] },
+  { foe: { persona: 'baekha' }, foeMods: ['twinBleed', 'heroBleed', 'refill'], me: ['komi10', 'farBleed', 'twinBleed', 'hardInk'] },
 ];
 const [S = '1', G = '200', ME] = process.argv.slice(2);
 const st = STAGES[+S - 1], games = +G, me = ME === 'bare' ? [] : st.me;
@@ -17,7 +17,7 @@ const wilson=(k,n)=>{const z=1.96,p=k/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqr
 let win=0;const t0=Date.now();
 for(let i=0;i<games;i++){
   const seat=i%2, mods=[[],[]]; mods[seat]=me; mods[1-seat]=st.foeMods;
-  const g=new RunGame({seed:70000+Math.floor(i/2),mods}); const rng=mulberry(i+3);
+  const g=new RunGame({seed:70000+Math.floor(i/2),mods,mode:'v2'}); const rng=mulberry(i+3);
   while(!g.isOver){ const mine=g.current===seat; g.play(AI.choose(g, mine?{depth:3,samples:2,rng}:{...st.foe,rng})); }
   if(g.winner===seat)win++; else if(g.winner===null)win+=.5;
 }

@@ -97,12 +97,14 @@
       const v = opts.variants || {};
       this.variants = { terrain: !!v.terrain, market: !!v.market };
       // 번짐 규칙: mode 'mid' = 값 I·II 상하좌우, 'strong' = 값 I 주변 8칸 + 값 II 상하좌우. komi = 선(0번) 덤
-      this.rule = { mode: opts.mode === 'strong' ? 'strong' : 'mid', komi: opts.komi == null ? KOMI : opts.komi };
+      // 'v2' = I 8방향 · II 상하좌우 · III 진행 방향 앞 1칸, 덧칠도 그 카드대로 번짐
+      const mode = ['strong', 'v2'].includes(opts.mode) ? opts.mode : 'mid';
+      this.rule = { mode, komi: opts.komi == null ? KOMI : opts.komi, heroBleed: opts.heroBleed == null ? mode === 'v2' : !!opts.heroBleed };
       this.infections = 0;
       this.castles = []; this.lakes = [];
       if (this.variants.terrain) this._makeTerrain();
       this.market = this.variants.market ? [this.deck.pop(), this.deck.pop()] : [];
-      this.heroes = [HEROES, HEROES];
+      const H = opts.heroes == null ? HEROES : opts.heroes; this.heroes = [H, H];
       this.tokensLeft = TOKENS;
       this.current = 0;
       this.isOver = false;
@@ -208,11 +210,12 @@
           this.heroes[p]--;
           this.board[t.r][t.c] = p;
           ev.push({ type: 'hero', player: p, card, r: t.r, c: t.c });
+          if (this.rule.heroBleed) { const hf = this.infect(p, t, card.n, card.dir); if (hf.length) ev.push({ type: 'bleed', player: p, cells: hf, hero: true }); }
         } else {
           this.board[t.r][t.c] = p;
           this.tokensLeft--;
           ev.push({ type: 'place', player: p, card, r: t.r, c: t.c });
-          const flips = this.infect(p, t, card.n);
+          const flips = this.infect(p, t, card.n, card.dir);
           if (flips.length) ev.push({ type: 'bleed', player: p, cells: flips });
         }
         this.crown = { r: t.r, c: t.c };
@@ -247,24 +250,30 @@
     }
 
     /** 번짐 방향(값별). 없으면 빈 배열 */
-    bleedDirs(n) {
+    bleedDirs(n, dir) {
+      if (this.rule.mode === 'v2') {
+        if (n === 1) return N8;
+        if (n === 2) return N4;
+        if (n === 3) return dir == null ? [] : [DIRS[dir]];
+        return [];
+      }
       if (n === 1) return this.rule.mode === 'strong' ? N8 : N4;
       if (n === 2) return N4;
       return [];
     }
 
     /** 칸 t에 p가 값 n 획으로 찍었을 때 물들 상대 먹 칸 목록(판은 바꾸지 않음) */
-    bleedPreview(p, t, n) {
+    bleedPreview(p, t, n, dir) {
       const out = [];
-      for (const [dr, dc] of this.bleedDirs(n)) {
+      for (const [dr, dc] of this.bleedDirs(n, dir)) {
         const r = t.r + dr, c = t.c + dc;
         if (r >= 0 && r < SIZE && c >= 0 && c < SIZE && this.board[r][c] === 1 - p) out.push({ r, c });
       }
       return out;
     }
 
-    infect(p, t, n) {
-      const cells = this.bleedPreview(p, t, n);
+    infect(p, t, n, dir) {
+      const cells = this.bleedPreview(p, t, n, dir);
       for (const k of cells) this.board[k.r][k.c] = p;
       this.infections += cells.length;
       return cells;

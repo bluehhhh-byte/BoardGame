@@ -198,3 +198,19 @@ body{word-break:keep-all}
 .board-wrap{width:min(100%,calc(100dvh - 420px))!important}
 @media (max-width:420px){.board-wrap{width:min(100%,calc(100dvh - 350px))!important}.hand-label #handHint{font-size:10px}.card{height:64px!important}.actions .primary-button,.actions .secondary-button{min-height:38px!important}}
 @media (min-width:421px){.board-wrap{width:min(100%,calc(100vh - 470px),calc(100dvh - 470px))!important}}
+/* v2 규칙: 번짐 세기 선택 없음, 카드마다 3×3 번짐 그림 */
+.mode-block{display:none!important}
+.card.bleed:before,.card.bleed:after,.card:not(.bleed):before{content:none!important;display:none!important}
+.card{gap:1px!important;padding-top:3px}
+.card small{margin-bottom:0!important}
+.bglyph{display:grid;grid-template-columns:repeat(3,5px);gap:1.5px;margin-top:3px}
+.bglyph i{width:5px;height:5px;border-radius:1px;background:color-mix(in srgb,var(--ink-c) 14%,transparent);border:0}
+.bglyph i.on{background:var(--ink-c);border-radius:50%;box-shadow:0 0 2px var(--ink-c)}
+.bglyph i.mid{background:transparent;outline:1px solid color-mix(in srgb,var(--ink-c) 60%,transparent);outline-offset:-1px}
+.mini-card .bglyph{grid-template-columns:repeat(3,3px);gap:1px;margin-top:1px}
+.mini-card .bglyph i{width:3px;height:3px}
+.mini-card{height:42px!important;width:32px!important}
+.mini-card.bleed:after{content:none!important}
+.card{height:74px!important;justify-content:flex-start!important;padding-top:6px!important}
+.card .arrow{font-size:24px!important}
+@media (max-width:420px){.card{height:70px!important}.card .arrow{font-size:22px!important}.board-wrap{width:min(100%,calc(100dvh - 360px))!important}}

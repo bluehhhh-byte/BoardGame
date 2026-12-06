@@ -131,5 +131,25 @@ ok(aiWins >= 57, `AI 대 무작위 ${aiWins}/60`);
   ok(g.heroes[0] === 5 && g.hands[0].length === 6 && g.board.flat().filter((x) => x === 0).length === 4, '여분의 붓·넓은 소매·먹씨 시작 상태');
 }
 
+// 6. v2 규칙(정식 화면 기본): I 8방향 · II 상하좌우 · III 앞 1칸 · 덧칠도 번짐
+{
+  const g = new E.BeonjimGame({ seed: 1, mode: 'v2' }); empty(g);
+  g.crown = { r: 4, c: 4 }; g.current = 0; g.board[3][6] = 1; g.board[5][5] = 1;
+  g.hands[0] = [card(2, 1)]; g.play({ type: 'play', cardId: g.hands[0][0].id });
+  ok(g.board[3][6] === 0 && g.board[5][5] === 0, 'v2 I 획: 대각선·상하 모두 물듦');
+}
+{
+  const g = new E.BeonjimGame({ seed: 1, mode: 'v2' }); empty(g);
+  g.crown = { r: 4, c: 4 }; g.current = 0; g.board[4][8] = 1; g.board[3][7] = 1; g.board[5][7] = 1;
+  g.hands[0] = [card(2, 3)]; g.play({ type: 'play', cardId: g.hands[0][0].id });
+  ok(g.board[4][8] === 0 && g.board[3][7] === 1 && g.board[5][7] === 1, 'v2 III 획: 진행 방향 앞 1칸만 물듦');
+}
+{
+  const g = new E.BeonjimGame({ seed: 1, mode: 'v2' }); empty(g);
+  g.crown = { r: 4, c: 4 }; g.current = 0; g.board[4][6] = 1; g.board[3][6] = 1; g.board[4][7] = 1; g.board[3][7] = 1;
+  g.hands[0] = [card(2, 2)]; g.play({ type: 'hero', cardId: g.hands[0][0].id });
+  ok(g.board[4][6] === 0 && g.board[3][6] === 0 && g.board[4][7] === 0 && g.board[3][7] === 1 && g.heroes[0] === 3, 'v2 덧칠: 빼앗은 칸에서 II 번짐(상하좌우)');
+}
+
 console.log(`\nBEONJIM EVAL: ${fail === 0 ? 'PASS' : 'FAIL'} (${pass}/${pass + fail})`);
 process.exit(fail ? 1 : 0);
