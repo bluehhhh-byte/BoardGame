@@ -1038,7 +1038,7 @@
     $('sg-years-note').textContent = setupState.years > 2 ? `${setupState.years}년 관전엔 지리상 불리한 가문에 결산마다 명망 점수가 붙어요(해가 갈수록 커짐). 2년 판은 마지막 결산에 한 번.` : '';
     document.querySelectorAll('#seg-years button').forEach((b) => b.classList.toggle('on', +b.dataset.y === setupState.years));
     $('watch-btn').textContent = `👁 AI끼리 관전하기 (${setupState.years}년)`;
-    $('start-btn').textContent = `⚔ 출진 (${E.CLAN_POOL[setupState.clan].name} 가문)`;
+    $('start-btn').textContent = `⚔ 자유 대전 시작 (${E.CLAN_POOL[setupState.clan].name} 가문)`;
   }
   $('seg-n').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setupState.n = +b.dataset.n; renderSetup(); } });
   $('seg-mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setupState.mode = b.dataset.mode; renderSetup(); } });
@@ -1123,7 +1123,7 @@
   $('start-btn').addEventListener('click', () => start(false));
   $('watch-btn').addEventListener('click', () => start(true));
   $('again-btn').addEventListener('click', () => { $('end-modal').hidden = true; $('end-reopen').hidden = true; $('start-modal').hidden = false; });
-  $('new-btn').addEventListener('click', () => { $('start-modal').hidden = false; });
+  $('new-btn').addEventListener('click', () => { if (RN && TI) openRunMenu('go'); else $('start-modal').hidden = false; });
   $('rules-btn').addEventListener('click', () => { $('rules-modal').hidden = false; });
   $('rules-close').addEventListener('click', () => { $('rules-modal').hidden = true; });
   $('tower-chip').addEventListener('click', () => {
@@ -1358,20 +1358,21 @@
   $('run-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { runTab = b.dataset.t; renderRunMenu(); } });
   $('run-open').addEventListener('click', () => openRunMenu('go'));
   $('run-close').addEventListener('click', () => { $('run-modal').hidden = true; $('start-modal').hidden = false; });
-  if (!RN || !TI) $('run-open').hidden = true;
+  if (!RN || !TI) { $('run-open').hidden = true; $('start-modal').hidden = false; }
 
   buildBoard();
   game = new E.DaimyoGame({ seed: 1 }); syncClans(game);
   track = { kinds: null, open: 0, live: false };
   render();
   requestAnimationFrame(() => { Object.assign(cam, homeCam()); applyCam(); });
+  if (RN && TI && new URLSearchParams(window.location.search).get('tutorial') !== '1') openRunMenu('go'); // 혼자 하는 게임: 원정이 정문
 
   function startPractice(g, opts = {}) {
     reset();
     practice = opts.auto ? 'auto' : true;
     aiWeights = null;
     game = g; syncClans(g);
-    $('start-modal').hidden = true; $('end-modal').hidden = true; $('rules-modal').hidden = true;
+    $('start-modal').hidden = true; $('end-modal').hidden = true; $('rules-modal').hidden = true; $('run-modal').hidden = true;
     pushTick('시작'); drawLedger();
     render();
     Object.assign(cam, opts.cam ? fitTo(opts.cam, 150, 16) : homeCam()); applyCam();
@@ -1387,6 +1388,6 @@
     setAIOverride: (fn) => { aiOverride = fn || null; },
     setTapFilter: (fn) => { tapFilter = fn || null; },
     focus: (ids) => tweenCam(fitTo(ids, 150, 16), 350),
-    showStart: () => { $('start-modal').hidden = false; },
+    showStart: () => { if (RN && TI) openRunMenu('go'); else $('start-modal').hidden = false; },
   };
 }());

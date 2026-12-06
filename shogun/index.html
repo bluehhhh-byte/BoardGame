@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/tutorial.css">
   <link rel="stylesheet" href="../css/strategy-lab.css">
-  <link rel="stylesheet" href="css/style.css?v=20261205-sg32">
+  <link rel="stylesheet" href="css/style.css?v=20261206-sg34">
 </head>
 <body>
 <main class="app" id="app">
@@ -22,7 +22,7 @@
     <button class="ibtn" id="sfx-btn" type="button" aria-label="효과음" aria-pressed="true">♩</button>
     <button class="ibtn" id="chart-btn" type="button" aria-label="천하 시세 자세히">📈</button>
     <button class="ibtn txt" id="rules-btn" type="button" aria-label="룰북 열기">룰북</button>
-    <button class="ibtn" id="new-btn" type="button" aria-label="새 게임">↻</button>
+    <button class="ibtn" id="new-btn" type="button" aria-label="처음 화면">↻</button>
   </header>
 
   <section id="clans" class="clans" aria-label="다이묘들"></section>
@@ -108,11 +108,11 @@
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
+<div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title" hidden>
   <div class="card-modal">
     <img class="hero" src="../assets/shogun/hub-card.webp" alt="전국시대 일본 지도 위의 큐브와 안개 탑" onerror="this.remove()">
-    <h2 id="start-title">쇼군</h2>
-    <p class="lead">3~6가문이 2년 동안 천하를 다퉈요. 금으로 <b>칙령</b>을 사고, 구니에 <b>군령</b>을 몰래 놓고, <b>안개 탑</b>에서 싸웁니다.</p>
+    <h2 id="start-title">자유 대전</h2>
+    <p class="lead">3~6가문이 2년 동안 천하를 다퉈요. 금으로 <b>칙령</b>을 사고, 구니에 <b>군령</b>을 몰래 놓고, <b>안개 탑</b>에서 싸웁니다. 원정 기록과 상관없는 한 판이에요.</p>
     <div class="setup-grid" id="setup-grid">
       <div class="sg-row"><span class="sg-lb">인원</span><div class="seg" id="seg-n" role="radiogroup" aria-label="인원">
         <button type="button" data-n="3">3인</button><button type="button" data-n="4" class="on">4인</button><button type="button" data-n="5">5인</button><button type="button" data-n="6">6인</button></div></div>
@@ -125,8 +125,8 @@
       <p class="sg-note" id="sg-years-note"></p>
     </div>
     <div id="setup-extra"></div>
-    <button class="hot wide" id="start-btn" type="button">⚔ 출진</button>
-    <button class="wide run-open" id="run-open" type="button">⚔️ 원정 <small>가보를 모아 다섯 전장을 넘는 1인 도전</small></button>
+    <button class="hot wide" id="start-btn" type="button">⚔ 자유 대전 시작</button>
+    <button class="wide run-open" id="run-open" type="button">⚔️ 원정으로 돌아가기</button>
     <button class="ghost wide" id="watch-btn" type="button">👁 AI끼리 관전하기</button>
     <button class="ghost wide tutorial-launch" type="button">🎓 튜토리얼 (2분)</button>
     <a class="ghost wide hub-back" href="../">🏠 보드게임 목록으로</a>
@@ -144,11 +144,13 @@
 <!-- 원정 모드 -->
 <div class="modal" id="run-modal" role="dialog" aria-modal="true" aria-labelledby="run-title" hidden>
   <div class="card-modal run-card">
-    <h2 id="run-title">⚔️ 원정</h2>
+    <img class="hero" src="../assets/shogun/hub-card.webp" alt="전국시대 일본 지도 위의 큐브와 안개 탑" onerror="this.remove()">
+    <h2 id="run-title">쇼군 · 원정</h2>
     <p class="lead" id="run-lead"></p>
-    <div class="tabs" id="run-tabs"><button type="button" data-t="go" class="on">출진</button><button type="button" data-t="up">강화</button><button type="button" data-t="codex">도감</button></div>
+    <div class="tabs" id="run-tabs"><button type="button" data-t="go" class="on">원정</button><button type="button" data-t="up">강화</button><button type="button" data-t="codex">도감</button></div>
     <div id="run-body" class="run-body"></div>
-    <button class="ghost wide" id="run-close" type="button">처음 화면으로</button>
+    <button class="ghost wide" id="run-close" type="button">🎲 자유 대전 · 관전 · 튜토리얼</button>
+    <a class="ghost wide hub-back" href="../">🏠 보드게임 목록으로</a>
   </div>
 </div>
 <div class="modal" id="pick-modal" role="dialog" aria-modal="true" aria-labelledby="pick-title" hidden>
@@ -233,18 +235,18 @@
   </div>
 </div>
 
-<script src="js/map-data.js?v=20261205-sg32"></script>
-<script src="js/engine.js?v=20261205-sg32"></script>
-<script src="js/ai.js?v=20261205-sg32"></script>
-<script src="js/ai-tiers.js?v=20261205-sg32"></script>
-<script src="js/run.js?v=20261205-sg32"></script>
-<script src="js/audio-core.js?v=20261205-sg32"></script>
-<script src="js/audio.js?v=20261205-sg32"></script>
-<script src="../js/strategy-lab-ui.js?v=20261205-sg32"></script>
-<script src="js/bench.js?v=20261205-sg32"></script>
-<script src="js/ui.js?v=20261205-sg32"></script>
-<script src="../js/tutorial.js?v=20261205-sg32"></script>
-<script src="js/tutorial-shogun.js?v=20261205-sg32"></script>
+<script src="js/map-data.js?v=20261206-sg34"></script>
+<script src="js/engine.js?v=20261206-sg34"></script>
+<script src="js/ai.js?v=20261206-sg34"></script>
+<script src="js/ai-tiers.js?v=20261206-sg34"></script>
+<script src="js/run.js?v=20261206-sg34"></script>
+<script src="js/audio-core.js?v=20261206-sg34"></script>
+<script src="js/audio.js?v=20261206-sg34"></script>
+<script src="../js/strategy-lab-ui.js?v=20261206-sg34"></script>
+<script src="js/bench.js?v=20261206-sg34"></script>
+<script src="js/ui.js?v=20261206-sg34"></script>
+<script src="../js/tutorial.js?v=20261206-sg34"></script>
+<script src="js/tutorial-shogun.js?v=20261206-sg34"></script>
 <script src="../js/rules-data.js?v=20261205b"></script>
 <script src="../js/rulebook.js?v=20261205" data-game="shogun"></script>
 </body>
