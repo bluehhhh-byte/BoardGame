@@ -640,11 +640,13 @@ for (let s = 1; s <= 300; s++) {
     while (!g.isOver) {
       const m = randomPlan(g, rng);
       if (m.type === 'plan') { let mc = 0; m.orders = m.orders.filter((o) => o.kind !== 'march' || (g.canMarch(o.prov, o.to) && ++mc <= g.marchLimit())); }
-      const round = g.round, ev = g.play(m);
+      const round = g.round, ev = g.play(m); let after = -1;
       for (const e of ev) if (e.type === 'raid') {
         raids++; kinds.add(e.kind); hits++; if (e.lead) leadHits++; if (round < 2) early++;
         if (e.kind === 'wako' && INL.includes(e.prov)) inlandWako = true;
-        const up = ev.find((u) => u.type === 'uprising' && u.prov === e.prov && u.cause === e.kind);
+        // 선두 견제로 한 계절에 두 번 올 수 있으니 앞에서부터 차례로 짝짓는다
+        const ui = ev.findIndex((u, k) => k > after && u.type === 'uprising' && u.prov === e.prov && u.cause === e.kind); after = ui;
+        const up = ui >= 0 ? ev[ui] : null;
         if (!up || up.hold !== e.hold || up.rebels > 2 + Math.ceil(round / 3)) goldOk = false;
       }
     }

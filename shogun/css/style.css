@@ -605,3 +605,7 @@ a.wide.hub-back { display: flex; align-items: center; justify-content: center; t
 .run-stages .rs-note { color: var(--gold-hi); }
 .bt-list .bt { margin: 4px 0; font-size: 12px; line-height: 1.45; }
 .bt-list .bt.lock { opacity: .5; }
+.tip-card { max-width: 360px; }
+.tip-card .tip-kicker { display: block; text-align: center; color: var(--gold); font-size: 11px; letter-spacing: .08em; }
+.tip-card h2 { text-align: center; margin: 2px 0 8px; }
+.tip-card p { margin: 0 0 8px; line-height: 1.55; font-size: 13px; }

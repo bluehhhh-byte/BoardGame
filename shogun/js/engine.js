@@ -36,7 +36,9 @@
   // 다회
   const TEA_COST = 3, TEA_PTS = 1;
   // 외침
-  const RAID_P = 0.65, RAID_BASE = 2, RAID_LEAD = 3, RAID_GOLD = 1;
+  const RAID_P = 0.45, RAID_BASE = 2, RAID_LEAD = 3, RAID_GOLD = 1;
+  const RAID_LEAD_STR = 0; // 선두 구니를 치는 외침의 추가 병력
+  const RAID_GAP = 3; // 1등이 2등보다 이만큼 앞서면 선두를 노린 외침이 한 번 더(0이면 없음)
   const INLAND_NAMES = ['야마시로', '야마토', '오미', '미노', '시나노', '가이', '고즈케'];
   const BORDER_SPREAD = { 3: 1, 4: 1, 5: 2, 6: 2 }; // 맞붙은 배치: 가문 사이 둘레 차이 허용치(인원이 많으면 지도가 좁아 조금 넓게)
   const BORDER_TROOPS = 3; // 맞붙은 배치의 시작 병력(구니마다)
@@ -538,10 +540,18 @@
     //  왜구 = 바다에 닿은 구니, 잇키 진격 = 낭인 2명 이상인 중립 구니에 맞닿은 구니. 세기 = 2 + 해(1년째 3, 2년째 4…).
     //  점수 선두 가문의 구니를 RAID_LEAD배 자주 노린다. 막으면 금 +1, 지면 그 구니는 중립(외침 무리가 눌러앉음).
     _raid(ev) {
-      if (this.round < 2 || this._rand() >= RAID_P) return;
+      if (this.round >= 2 && this._rand() < RAID_P) this._raidOne(ev, false);
+      // 선두 견제: 1등이 2등보다 RAID_GAP점 이상 앞서면 그 가문을 노린 외침이 한 번 더 온다(2년째부터)
+      if (RAID_GAP && this.round >= 4) {
+        const sc = this.seats.map((q) => this.scores[q]).sort((a, b) => b - a);
+        if (sc[0] - sc[1] >= RAID_GAP) this._raidOne(ev, true);
+      }
+    }
+    _raidOne(ev, onlyLead) {
       const best = Math.max(...this.scores), cand = [];
       PROV.forEach((_, i) => {
         const o = this.owner[i]; if (o === null) return;
+        if (onlyLead && this.scores[o] !== best) return;
         const w = this.scores[o] === best && best > 0 ? RAID_LEAD : 1;
         if (!INLAND.includes(i)) cand.push({ i, kind: 'wako', w });
         const src = NB[i].filter((j) => this.owner[j] === null && j !== CAPITAL && this.troops[j] >= 2);
@@ -552,9 +562,9 @@
       for (const c of cand) { x -= c.w; if (x < 0) { pick = c; break; } }
       const p = this.owner[pick.i], lead = this.scores[p] === best && best > 0, year = Math.ceil(this.round / 3);
       if (pick.kind === 'ikki') this.troops[pick.from] = Math.max(1, this.troops[pick.from] - 1);
-      const hold = this._uprising(pick.i, RAID_BASE + year, pick.kind, ev);
+      const hold = this._uprising(pick.i, RAID_BASE + year + (lead ? RAID_LEAD_STR : 0), pick.kind, ev);
       if (hold) this.gold[p] += RAID_GOLD;
-      ev.push({ type: 'raid', kind: pick.kind, prov: pick.i, from: pick.from, player: p, lead, hold, gold: hold ? RAID_GOLD : 0 });
+      ev.push({ type: 'raid', kind: pick.kind, prov: pick.i, from: pick.from, player: p, lead, hunt: onlyLead, hold, gold: hold ? RAID_GOLD : 0 });
     }
 
     // ---------- 비밀 목표 ----------
@@ -698,7 +708,7 @@
   // 이어하기: 같은 옵션(시드 포함)으로 새로 만들고 저장된 수를 차례로 다시 둔다(엔진은 시드로 결정된다)
   function replay(opts, moves) { const g = new DaimyoGame(opts); for (const m of moves) g.play(m); return g; }
 
-  const api = { GOALS, GOAL_PTS, GOAL_NEED, INLAND, TEA_COST, TEA_PTS, replay, FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
+  const api = { RAID_GAP, GOALS, GOAL_PTS, GOAL_NEED, INLAND, TEA_COST, TEA_PTS, replay, FAME_YEARS, KYOTO_GOLD, KYOTO_PTS, TRADE_GOLD, MAX_YEARS, REBELS, UPKEEP_PER, OPEN_KINDS, CLAN_POOL, HISTORIC, DRAFT_PICKS, EDICTS, EVENTS, isSea, START_TROOPS, START_CASTLES, DaimyoGame, PROV, ROADS, NB, REGIONS, NAMES, CLANS, KINDS, ROUNDS, SUPPLY, GRAY, HOME, CAPITAL, BUILD_COST, TOWER_BASE, MAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DaimyoEngine = api;
 }(typeof self !== 'undefined' ? self : this));

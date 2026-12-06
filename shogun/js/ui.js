@@ -663,7 +663,12 @@
     if (RUN.on) { runSave(sev); await runLevelUps(); if (my !== token) return; }
     busy = true; phaseLabel = '칙령 공매'; draft = []; render();
     if (sev) await showEvent(sev); if (my !== token) return;
-    if (game.goalsOn && !spectate && game.round % 3 === 1 && game.goals[ME]) { render(); await goalCard(game.goals[ME]); if (my !== token) return; }
+    if (game.round === 1 && !spectate) {
+      if (game.powers) await tipOnce('power'); if (my !== token) return;
+      if (game.layout === 'border') await tipOnce('border'); if (my !== token) return;
+    }
+    if (game.goalsOn && !spectate && game.round % 3 === 1 && game.goals[ME]) { render(); await tipOnce('goal'); if (my !== token) return; await goalCard(game.goals[ME]); if (my !== token) return; }
+    if (game.teaOn && !spectate && game.castle.some((c, i) => c && game.owner[i] === ME)) { await tipOnce('tea'); if (my !== token) return; }
     await auction(); if (my !== token) return;
     busy = false; phaseLabel = '계획'; render();
     if (spectate) { busy = true; render(); await aiPlans(my); return; }
@@ -795,6 +800,7 @@
   async function showUprising(e) {
     const my = token, s = view, p = e.player, G = E.GRAY;
     const cube = (c) => `<i class="cube c${c}"></i>`;
+    if ((e.cause === 'wako' || e.cause === 'ikki') && !tipSeen('raid')) { await tipOnce('raid'); if (my !== token) return; }
     await follow(fitTo([e.prov, ...E.NB[e.prov]], 150, 16), 300, [e.prov]);
     lastProv = [e.prov]; render(); flashProv(e.prov); sfx('battle');
     const RAID = { wako: ['🏴‍☠️ 왜구 습격!', '바다 건너 왜구가 상륙했다!', '왜구', '습격'], ikki: ['🔥 잇키 진격!', '이웃 중립 땅의 잇키 무리가 쳐들어왔다!', '잇키군', '진격'] }[e.cause];
@@ -1167,6 +1173,23 @@
     const names = wc.map((_, c) => (c === E.GRAY ? '낭인' : CL[c] || ''));
     toast(`안개 탑 속 큐브 ${s.well.length}개: ` + wc.map((n, c) => (n ? `${names[c]} ${n}` : '')).filter(Boolean).join(' · ') + '<br><small>전투 때 섞여 나올 수 있어요. 결산 때 비워져요.</small>', 2600);
   });
+  // ---------- 처음 보는 규칙: 한 번만 뜨는 설명 ----------
+  const TIP_KEY = 'shogun-tips-v1';
+  const TIPS = {
+    power: () => { const pw = E.CLAN_POOL[game.clans[ME]].power; return ['⚜ 가문 고유 능력', `<p>가문마다 타고난 능력이 하나씩 있어요. 내 가문 <b>${CL[ME]}</b>의 능력은 <b>「${pw.name}」</b> — ${pw.text}.</p><p>다른 가문도 저마다 능력이 있고, AI도 그걸 계산에 넣어 둬요.</p>`]; },
+    border: () => ['⚔ 맞붙은 배치', '<p>이번 판은 가문끼리 <b>국경을 맞대고</b> 시작해요. 첫해부터 바로 이웃 가문과 부딪히게 돼요.</p><p>중립 땅을 천천히 먹기보다, 이웃이 약한 곳을 먼저 노리거나 지켜야 해요.</p>'],
+    goal: () => ['🎯 비밀 목표', `<p>해마다 봄에 <b>목표 카드 1장</b>을 몰래 받아요. 그해 결산 때 이루면 <b>+${E.GOAL_PTS}점</b>이에요.</p><p>내 목표와 진척은 지도 <b>왼쪽 아래</b>에 보여요. 다른 가문의 목표는 결산 때 공개돼요.</p><p>땅을 넓히지 않고도 점수를 버는 길이에요.</p>`],
+    tea: () => ['🍵 다회', `<p>이미 <b>성이 있는 내 구니</b>에 <b>축성 카드</b>를 놓으면 성을 또 짓는 대신 <b>다회</b>가 열려요.</p><p>금 ${E.TEA_COST}을 내고 <b>승점 +${E.TEA_PTS}</b>(교토 성이면 +${E.TEA_PTS + 1}). 금이 모자라면 무산돼요.</p>`],
+    raid: () => ['🏴‍☠️ 외침', `<p>2계절째부터 바깥 세력이 가문의 구니를 쳐요. <b>왜구</b>는 바다에 닿은 구니를, <b>잇키</b>는 병력이 많은 중립 구니 옆을 노려요.</p><p>해가 갈수록 세지고, <b>1등을 더 자주</b> 노려요. 1등이 2등보다 ${E.RAID_GAP}점 이상 앞서면 1등을 노린 외침이 한 번 더 와요.</p><p>막아 내면 <b>금 +1</b>. 바닷가와 중립 옆 구니에 병력을 남겨 두세요.</p>`],
+  };
+  function tipSeen(id) { const s = lsGet(TIP_KEY) || {}; return !!s[id]; }
+  function tipOnce(id) {
+    if (spectate || practice || tipSeen(id) || !TIPS[id]) return Promise.resolve(false);
+    const s = lsGet(TIP_KEY) || {}; s[id] = 1; lsSet(TIP_KEY, s);
+    const [t, b] = TIPS[id]();
+    $('tip-title').textContent = t; $('tip-body').innerHTML = b; $('tip-modal').hidden = false; sfx('reveal');
+    return new Promise((res) => { const done = () => { $('tip-modal').hidden = true; $('tip-ok').removeEventListener('click', done); res(true); }; $('tip-ok').addEventListener('click', done); });
+  }
   function goalCard(g) {
     sfx('reveal');
     return toast(`<div class="goal-card"><small>${yearOf(game.round)}년 비밀 목표</small><b>${goalIcon(g)} ${goalName(g)}</b><span>${goalDesc(g)}</span><em>이루면 그해 결산에 +${E.GOAL_PTS}점 · 다른 가문은 몰라요</em></div>`, 2600);

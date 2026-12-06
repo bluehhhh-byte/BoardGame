@@ -1,6 +1,6 @@
 // #24 쇼군 — 인게임 튜토리얼 (공용 엔진: ../js/tutorial.js)
 // 행동 순서와 탑 결과를 정해 둔 연습 판(3계절)을 실제 엔진/화면으로 진행한다.
-//   ① 지도·가문·지방 ② 카드 놓기 ③ 진군 ④ 행동 순서 펼치기 ⑤ 안개 탑 ⑥ 축성 ⑦ 결산
+//   ① 지도·가문·지방 ② 카드 놓기 ③ 진군 ④ 행동 순서 펼치기 ⑤ 안개 탑 ⑥ 축성 ⑦ 결산 + 진짜 판에서 더해지는 규칙(능력·목표·다회·외침)
 (function () {
   'use strict';
   if (typeof document === 'undefined' || !window.BGTutorial || !window.DaimyoEngine || !window.DaimyoUI) return;
@@ -193,6 +193,16 @@
       hint: '<strong>계획 확정</strong> → <strong>계속</strong>',
       onEnter: () => setLock(['#confirm-btn']),
       waitFor: () => game().round === 4 && (idle() || !!UI.isAsking()),
+    },
+    {
+      title: '진짜 판에서 더해지는 것들',
+      text: () => '<p>연습 판은 기본 규칙만 썼어요. 진짜 판에선 네 가지가 더해져요. 처음 나올 때 한 번씩 설명이 떠요.</p>' +
+        '<ul style="margin:0;padding-left:18px">' +
+        '<li><strong>⚜ 가문 능력</strong>: 가문마다 타고난 능력 하나(징세 +1, 수성 +2 같은)</li>' +
+        `<li><strong>🎯 비밀 목표</strong>: 해마다 몰래 받는 목표 카드. 그해 결산 때 이루면 <strong>+${E.GOAL_PTS}점</strong></li>` +
+        `<li><strong>🍵 다회</strong>: 성 있는 구니에 축성 카드 → 금 ${E.TEA_COST}으로 <strong>승점 +${E.TEA_PTS}</strong></li>` +
+        '<li><strong>🏴‍☠️ 외침</strong>: 왜구·잇키가 가문 구니를 쳐요. <strong>1등을 더 자주</strong> 노려요</li></ul>' +
+        '<p style="margin-top:6px">땅만 넓히기보다 목표·다회로 점수를 벌고, 앞서 나가면 외침을 조심하세요.</p>',
     },
     {
       title: '이제 진짜 천하로!',
