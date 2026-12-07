@@ -18,7 +18,8 @@ const toPlan = (g) => { g.bid(0); if (g.phase === 'pick') g.pickEdict(g.offer.fi
   check('기본 6곳', g.n === 6 && g.terrain.length === 6 && g.lv.every((l) => l === 0));
   check('지형 네 가지가 다 나옴', new Set(g.terrain).size === 4);
   check('국경 = 서·동 끝 열', g.sides[0].length >= 1 && g.sides[1].length >= 1 && !g.sides[0].some((i) => g.sides[1].includes(i)));
-  check('1계절 시작 상태', g.season === 1 && g.phase === 'edict' && g.offer.length === 3 && g.artisans.length === 2);
+  check('1계절 시작 상태', g.season === 1 && g.phase === 'edict' && g.offer.length === 3 && g.artisans.length === D.ARTISANS);
+  check('약 강도 없음', throws(() => new DomainGame({ diff: 1 })));
   check('순서판 = 4종 + 침공', g.kindOrder.length === 5 && g.kindOrder.includes('raid'));
   for (const sz of [5, 7]) { const h = new DomainGame({ seed: 2, size: sz }); check(`${sz}곳 판`, h.n === sz && h.nb.every((l) => l.length >= 1)); }
   check('6곳 밖 크기 거부', throws(() => new DomainGame({ size: 8 })));
@@ -115,7 +116,7 @@ const toPlan = (g) => { g.bid(0); if (g.phase === 'pick') g.pickEdict(g.offer.fi
 // ---------- ② 불변식·재현 ----------
 let bad = 0;
 for (let s = 1; s <= 40; s++) {
-  const opts = { seed: s, diff: 1 + (s % 3), size: 5 + (s % 3) };
+  const opts = { seed: s, diff: 2 + (s % 2), size: 5 + (s % 3) };
   const a = playGame(opts, { fastEdict: true, samples: 4 }), b = playGame(opts, { fastEdict: true, samples: 4 });
   const ok = a.phase === 'done' && a.season === 6 && a.lv.every((l) => l >= 0 && l <= 3) && a.troops.every((t) => t >= 0 && t <= 8) && a.gold >= 0;
   if (!ok) { bad++; console.log('  불변식 실패', s); }
@@ -136,7 +137,7 @@ const stat = (opts, ai, n = N) => {
     });
     const fb = g.history.flat().find((o) => o.kind === 'build'); if (fb) firstBuild[fb.line] = (firstBuild[fb.line] || 0) + 1;
     sigs.add(g.line.map((L, i) => (L ? L[0] + g.lv[i] : '-')).sort().join(''));
-    g.log.forEach((ev) => ev.forEach((e) => { if (e.type === 'build' && e.cost <= COST[e.lv - 1]) artMatch++; }));
+    g.log.forEach((ev) => ev.forEach((e) => { if (e.type === 'build' && e.craft) artMatch++; }));
   }
   const avg = sc.reduce((a, b) => a + b, 0) / n;
   const ent = (o) => { const t = Object.values(o).reduce((a, b) => a + b, 0); return t ? -Object.values(o).reduce((a, c) => a + (c / t) * Math.log2(c / t), 0) : 0; };
@@ -153,7 +154,7 @@ for (const st of ['best', 'deep', 'wide']) { styles[st] = stat({ diff: 2 }, { st
 console.log(`   → 좁게 깊게 − 넓게 얕게 클리어율 차이 ${Math.round((styles.deep.clear - styles.wide.clear) * 100)}%p, 평균 ${(styles.deep.avg - styles.wide.avg).toFixed(1)}점`);
 console.log('② 압박 강도별(자유 봇, 6곳)');
 const diffs = {};
-for (const d of [1, 2, 3]) { diffs[d] = d === 2 ? styles.best : stat({ diff: d }, {}); console.log(`   ${D.DIFFS[d].name.padEnd(3)} 클리어 ${pct(diffs[d].clear)} · 평균 ${diffs[d].avg.toFixed(1)}점 · 침공 ${diffs[d].raids.toFixed(1)}회 중 뚫림 ${diffs[d].lost.toFixed(1)}회`); }
+for (const d of [2, 3]) { diffs[d] = d === 2 ? styles.best : stat({ diff: d }, {}); console.log(`   ${D.DIFFS[d].name.padEnd(3)} 클리어 ${pct(diffs[d].clear)} · 평균 ${diffs[d].avg.toFixed(1)}점 · 침공 ${diffs[d].raids.toFixed(1)}회 중 뚫림 ${diffs[d].lost.toFixed(1)}회`); }
 console.log('   판 크기(보통)');
 for (const sz of [5, 6, 7]) { const r = sz === 6 ? styles.best : stat({ diff: 2, size: sz }, {}); console.log(`   ${sz}곳 클리어 ${pct(r.clear)} · 평균 ${r.avg.toFixed(1)}점`); }
 const b = styles.best;

@@ -135,7 +135,7 @@
     for (const j of g.nb[i]) h += btn(`➡ ${esc(g.names[j])}로 이동`, `병력 ${g.troops[i]}명 모두`, { kind: 'march', prov: i, to: j }, can('march') && g.troops[i] > 0);
     if (g.lv[i] < 3) for (const L of g.canLines(i)) {
       const c = g.buildCost(i, L), art = g.artisans.includes(L);
-      h += btn(`${D.LINES[L].icon} ${D.LINES[L].steps[g.lv[i]]} 짓기`, `${D.LINES[L].name} ${g.lv[i] + 1}단계 · 금 ${c}${art ? ' (장인)' : ` (장인 없음 +${D.NO_ARTISAN})`} · ${D.LINES[L].text}`, { kind: 'build', prov: i, line: L }, can('build'), 'full');
+      h += btn(`${D.LINES[L].icon} ${D.LINES[L].steps[g.lv[i]]} 짓기`, `${D.LINES[L].name} ${g.lv[i] + 1}단계 · 금 ${c}${art ? ` (장인 · 명품 +${D.CRAFT_PTS}점)` : ` (장인 없음 +${D.NO_ARTISAN})`} · ${D.LINES[L].text}`, { kind: 'build', prov: i, line: L }, can('build'), 'full');
     }
     if (cur) h += `<button type="button" class="full warn" data-act='"clear"'>군령 거두기<small>${orderText(cur)}</small></button>`;
     h += `<button type="button" class="full" data-act='"close"'>닫기</button></div>`;
@@ -162,7 +162,7 @@
       case 'tax': return [`${n(e.prov)} 징세 — 금 +${e.gold}`, ''];
       case 'recruit': return [`${n(e.prov)} 징병 — 병력 +${e.n}`, ''];
       case 'march': return [`${n(e.prov)} → ${n(e.to)} 병력 ${e.n}명 이동`, ''];
-      case 'build': return [`${n(e.prov)} ${D.LINES[e.line].icon}${D.LINES[e.line].steps[e.lv - 1]} 완성 (금 ${e.cost})`, 'good'];
+      case 'build': return [`${n(e.prov)} ${D.LINES[e.line].icon}${D.LINES[e.line].steps[e.lv - 1]} 완성 (금 ${e.cost})${e.craft ? ' · 장인 명품 +1점' : ''}`, 'good'];
       case 'cancel': return [`${n(e.prov)} 개발 취소 — 금이 모자람(필요 ${e.need})`, 'bad'];
       case 'raid': {
         const who = e.wako ? '왜구' : g.clanName(e.clan);
@@ -210,6 +210,7 @@
       `<tr><td>구니 개발 단계 (1/3/7점)</td><td>${s.dev}</td></tr>` +
       `<tr><td>줄기 가짓수 ${s.kinds}가지</td><td>${s.variety}</td></tr>` +
       `<tr><td>모든 구니 개발</td><td>${s.allDev}</td></tr>` +
+      `<tr><td>명품(장인 패로 지은 개발)</td><td>${s.craft}</td></tr>` +
       `<tr><td>철벽·선봉 (뚫린 침공 ${g.lost}번, 막아 냄 ${g.repels}번)</td><td>${s.repel}</td></tr>` +
       `<tr><td>남은 금 ${g.gold}</td><td>${s.gold}</td></tr>` +
       `<tr class="tot"><td>합계 / 목표 ${g.target}</td><td>${s.total}</td></tr></table>` +

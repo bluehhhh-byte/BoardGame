@@ -1,7 +1,7 @@
 /* #24 쇼군 — 영지 모드(시험판) 엔진. 일반 판·원정(engine.js)과 완전히 따로 돈다. UMD: 전역 DomainEngine
  *
  * 한 줄 요약: 내 영지 N곳(기본 6)을 개발해 점수를 낸다. 땅은 아무도 뺏지 않는다.
- *  - 계절마다: 사건 1장 · 장인 패 2장(이번 계절 싸게 지을 수 있는 개발 줄기) · 적 가문의 침공 예고(세기·노리는 후보 2곳)
+ *  - 계절마다: 사건 1장 · 장인 패 3장(이번 계절 싸게 지을 수 있는 개발 줄기) · 적 가문의 침공 예고(세기·노리는 후보 2곳)
  *  - 칙령 입찰: 금을 걸어 칙령 3장 중 먼저 고른다. 적 가문도 입찰해 「선봉령·모병령」을 가져가면 침공이 세진다(선점).
  *  - 군령: 구니마다 1장(징세·징병·이동·개발), 최대 4장. 순서판은 군령 4종을 무작위로 섞고 앞 2칸만 공개, 침공은 늘 맨 끝.
  *  - 침공: 안개 탑 전투. 지면 구니는 그대로 내 것이지만 그 구니의 개발 한 단계가 무너지고 금 2를 약탈당한다.
@@ -27,8 +27,9 @@
   };
   const LINE_IDS = Object.keys(LINES);
   const COST = [2, 3, 4]; // 0→1, 1→2, 2→3 단계 개발 금
-  const NO_ARTISAN = 1; // 장인 패 없이 지으면 금 +1
-  const ARTISANS = 2; // 계절마다 펼치는 장인 패 수
+  const NO_ARTISAN = 2; // 장인 패 없이 지으면 금 +2
+  const CRAFT_PTS = 1; // 장인 패로 지은 개발은 「명품」 +1점(무너져도 남음)
+  const ARTISANS = 3; // 계절마다 펼치는 장인 패 수
   const MARKET_GOLD = [0, 1, 1, 2];
   const FARM_GOLD = 2; // 농 줄기 구니를 징세하면 금 +2×단계
   const LV_PTS = [0, 1, 3, 7]; // 구니 한 곳의 개발 단계 점수(좁게 깊게)
@@ -47,11 +48,10 @@
   const UPKEEP_PER = 4; // 해 끝 군량: 병력 4명마다 금 1(올림)
   // 압박 강도: base = 첫 침공 세기, waves[계절] = 그 계절 침공하는 적 가문 수, target = 클리어 점수
   const DIFFS = {
-    1: { name: '약', base: 2, waves: [0, 1, 1, 1, 1, 1] },
     2: { name: '보통', base: 2, waves: [0, 1, 2, 1, 2, 2] },
     3: { name: '강', base: 2, waves: [1, 2, 2, 2, 2, 2] },
   };
-  const TARGET = 25;
+  const TARGET = 36;
   const EDICTS = [
     { id: 'vanguard', name: '선봉령', text: '내 것: 이번 계절 막아 낸 침공마다 +1점 · 적 것: 침공 +1', raid: 1 },
     { id: 'levy', name: '모병령', text: '내 것: 징병 +2명 · 적 것: 침공 +1', raid: 1, recruit: 2 },
@@ -98,7 +98,7 @@
       this.n = opts.size === undefined ? 6 : opts.size;
       if (![5, 6, 7].includes(this.n)) throw new Error('영지는 5~7곳');
       this.diff = opts.diff === undefined ? 2 : opts.diff;
-      if (!DIFFS[this.diff]) throw new Error('압박 강도는 1~3');
+      if (!DIFFS[this.diff]) throw new Error('압박 강도는 2(보통)·3(강)');
       this.target = opts.target === undefined ? TARGET : opts.target;
       const sh = shape(this.n);
       this.pos = sh.pos; this.nb = sh.nb; this.sides = [sh.west, sh.east];
@@ -118,7 +118,7 @@
       this.troops = this.pos.map((_, i) => (this.border.includes(i) ? START_BORDER : 1));
       this.gold = START_GOLD;
       this.well = Array(GRAY).fill('g');
-      this.repels = 0; this.lost = 0; this.plundered = 0;
+      this.repels = 0; this.lost = 0; this.plundered = 0; this.craft = 0;
       this.events = this._shuffle(EVENTS.map((e) => e.id)).slice(0, SEASONS);
       this.season = 0; this.phase = 'edict'; this.log = [];
       this.history = []; // 계절마다 [{kind, prov, line}] — 단조로움 측정용
@@ -181,8 +181,8 @@
       const variety = VARIETY[kinds];
       const allDev = this.lv.every((l) => l > 0) ? ALL_DEV : 0;
       const repel = (this.repelPts || 0) + (this.lost < WALL.length ? WALL[this.lost] : 0);
-      const gold = Math.floor(this.gold / GOLD_PER_PT);
-      return { dev, variety, kinds, allDev, repel, gold, total: dev + variety + allDev + repel + gold };
+      const gold = Math.floor(this.gold / GOLD_PER_PT), craft = this.craft || 0;
+      return { dev, variety, kinds, allDev, repel, craft, gold, total: dev + variety + allDev + repel + craft + gold };
     }
     // 이 구니가 세기 S 침공을 막을 확률(지금 탑 상태 기준, 다변량 초기하)
     holdOdds(i, S, troops) {
@@ -321,8 +321,9 @@
             const L = o.line || this.line[i], c = this.buildCost(i, L);
             if (c === null || this.gold < c) { ev.push({ type: 'cancel', prov: i, kind, need: c }); continue; }
             this.gold -= c; this.line[i] = L; this.lv[i]++;
-            const ai = this.artisans.indexOf(L); if (ai >= 0) this.artisans.splice(ai, 1);
-            ev.push({ type: 'build', prov: i, line: L, lv: this.lv[i], cost: c });
+            const ai = this.artisans.indexOf(L), craft = ai >= 0;
+            if (craft) { this.artisans.splice(ai, 1); this.craft += CRAFT_PTS; }
+            ev.push({ type: 'build', prov: i, line: L, lv: this.lv[i], cost: c, craft });
           }
         }
       }
@@ -490,7 +491,7 @@
   }
 
   const api = {
-    DomainGame, TERRAIN, LINES, LINE_IDS, COST, LV_PTS, VARIETY, ALL_DEV, REPEL_PTS, MARKET_GOLD, NO_ARTISAN, ARTISANS,
+    DomainGame, TERRAIN, LINES, LINE_IDS, COST, LV_PTS, VARIETY, ALL_DEV, REPEL_PTS, MARKET_GOLD, NO_ARTISAN, ARTISANS, CRAFT_PTS,
     SEASONS, MAX_ORDERS, LIMIT, KINDS, KIND_NAME, DIFFS, TARGET, EDICTS, EVENTS, CLANS, GOLD_PER_PT,
     choosePlan, chooseBid, chooseEdict, quickEdict, playGame, stateValue, shape,
   };
