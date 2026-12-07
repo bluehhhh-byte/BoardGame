@@ -125,3 +125,18 @@ button:disabled { cursor: default; opacity: .45; }
 .intro-card .three { margin: 8px 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
 .rules-list { padding-left: 18px; font-size: 12.5px; line-height: 1.6; }
 @media (max-width: 360px) { .dm { padding: 4px 6px 6px; } .dm-menu button { font-size: 12px; } .dm-hud b { font-size: 13px; } }
+
+/* 따라 하기(첫 계절 손잡기): 지도 위 말풍선 + 가리키는 곳 빛내기 */
+.dm-coach { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 30; padding: 9px 11px; border-radius: 10px;
+  background: #15110ef2; border: 1.5px solid var(--gold); box-shadow: 0 6px 18px #000a; color: var(--ink); font-size: 12.5px; line-height: 1.5; }
+.dm-coach p { margin: 0 0 6px; }
+.dm-coach b { color: var(--gold-hi); }
+.coach-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.coach-row button { min-height: 32px; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-dim); font: inherit; cursor: pointer; }
+.coach-row .coach-next { background: var(--gold); color: #1b140c; border-color: var(--gold); font-weight: 700; }
+.coach-step { color: var(--ink-dim); font-size: 11px; }
+.tut-glow { position: relative; z-index: 5; outline: 2px solid var(--gold-hi); outline-offset: 2px; animation: tut-pulse 1.4s ease-in-out infinite; }
+#dm-map.tut-glow { outline-offset: -2px; animation: none; }
+@keyframes tut-pulse { 0%, 100% { box-shadow: 0 0 0 0 #f2d68a00; } 50% { box-shadow: 0 0 0 6px #f2d68a55; } }
+@media (prefers-reduced-motion: reduce) { .tut-glow { animation: none; } }
+.dev-option.art { outline: 1.5px solid var(--craft); }

@@ -34,13 +34,13 @@
   const ARTISANS = 3; // 계절마다 펼치는 장인 패 수
   const MARKET_GOLD = [0, 1, 1, 2];
   const FARM_GOLD = 2; // 농 줄기 구니를 징세하면 금 +2×단계
-  const LV_PTS = [0, 1, 3, 8]; // 구니 한 곳의 개발 단계 점수(좁게 깊게)
+  const LV_PTS = [0, 1, 4, 8]; // 구니 한 곳의 개발 단계 점수(좁게 깊게)
   const VARIETY = [0, 0, 2, 4, 7]; // 1단계 이상인 줄기 가짓수 점수(넓게 얕게)
   const ALL_DEV = 6; // 모든 구니가 1단계 이상
   const REPEL_PTS = 0; // 침공 하나 막을 때마다(선봉령이면 +1 더)
   const WALL = [3, 1]; // 철벽: 한 판 동안 뚫린 침공이 0번이면 +3, 1번이면 +1
   const GOLD_PER_PT = 3; // 결산 때 남은 금 3마다 1점
-  const SEASONS = 6, START_GOLD = 5, MAX_ORDERS = 4, GRAY = 2, TROOP_CAP = 8;
+  const SEASONS = 9, START_GOLD = 5, MAX_ORDERS = 4, GRAY = 2, TROOP_CAP = 8;
   const LIMIT = { tax: 2, recruit: 1, march: 1, build: 2 };
   const KINDS = ['tax', 'recruit', 'march', 'build', 'raid'];
   const KIND_NAME = { tax: '징세', recruit: '징병', march: '이동', build: '개발', raid: '침공' };
@@ -50,18 +50,11 @@
   const UPKEEP_PER = 4; // 해 끝 군량: 병력 4명마다 금 1(올림)
   // 압박 강도: base = 첫 침공 세기, waves[계절] = 그 계절 침공하는 적 가문 수, target = 클리어 점수
   const DIFFS = {
-    2: { name: '보통', base: 2, waves: [0, 1, 2, 1, 2, 2] },
-    3: { name: '강', base: 2, waves: [1, 2, 2, 2, 2, 2] },
+    2: { name: '보통', base: 2, ramp: 0, waves: [0, 1, 1, 2, 1, 2, 2, 2, 2] },
+    3: { name: '강', base: 2, ramp: 1, waves: [0, 1, 2, 2, 2, 2, 2, 2, 2] },
   };
-  const TARGET = 38;
-  const EDICTS = [
-    { id: 'vanguard', name: '선봉령', text: '내 것: 이번 계절 막아 낸 침공마다 +1점 · 적 것: 침공 +1', raid: 1 },
-    { id: 'levy', name: '모병령', text: '내 것: 징병 +2명 · 적 것: 침공 +1', raid: 1, recruit: 2 },
-    { id: 'commerce', name: '상인 보호령', text: '징세 금 +1 · 즉시 금 +1', tax: 1, gold: 1 },
-    { id: 'carpenter', name: '개발 지원령', text: '개발 금 −1', build: 1 },
-    { id: 'guard', name: '수비령', text: '모든 구니 방어 +1', def: 1 },
-    { id: 'rice', name: '병량령', text: '즉시 금 +2', gold: 2 },
-  ];
+  const TARGET = 56; // 3년 9계절 기준
+  const TROOP_SEASON = 2; // 징병·이동은 이 계절부터(1계절은 개발·징세만 익히기). 침공도 이때부터
   const EVENTS = [
     { id: 'harvest', name: '풍년', text: '징세 금 +1' },
     { id: 'famine', name: '흉년', text: '징세 금 −1 (최소 1)' },
@@ -140,8 +133,11 @@
       this.well = Array(GRAY).fill('g');
       this.repels = 0; this.lost = 0; this.plundered = 0; this.craft = 0;
       this.crafted = Array(this.n).fill(0); // 구니별 명품 낙관(무너져도 남음)
-      this.events = this._shuffle(EVENTS.map((e) => e.id)).slice(0, SEASONS);
-      this.season = 0; this.phase = 'edict'; this.log = [];
+      // 사건: 9계절에 9가지가 한 번씩. 1계절은 병력·침공과 상관없는 사건만(익히기 계절)
+      this.events = this._shuffle(EVENTS.map((e) => e.id));
+      const calm = ['harvest', 'merchant', 'guild', 'famine'], k0 = this.events.findIndex((id) => calm.includes(id));
+      [this.events[0], this.events[k0]] = [this.events[k0], this.events[0]];
+      this.season = 0; this.phase = 'plan'; this.log = [];
       this.history = []; // 계절마다 [{kind, prov, line}] — 단조로움 측정용
       this.raidHistory = []; // 계절마다 침공 후보 [[구니...], ...] — 대비 반응률 측정용
       this._startSeason();
@@ -164,9 +160,8 @@
     get seasonName() { return ['봄', '여름', '가을'][(this.season - 1) % 3]; }
     clanName(c) { return CLANS[c].name; }
     clanFace(c) { return CLANS[c].face; }
-    edictOf(who) { const e = this.edictTaken.find((x) => x.who === who); return e ? EDICTS.find((d) => d.id === e.id) : null; }
-    myEdict() { return this.edictOf('me'); }
-    limit(kind) { return kind === 'march' && this.event && this.event.id === 'rain' ? 0 : LIMIT[kind]; }
+    unlocked(kind) { return !(kind === 'recruit' || kind === 'march') || this.season >= TROOP_SEASON; }
+    limit(kind) { if (!this.unlocked(kind)) return 0; return kind === 'march' && this.event && this.event.id === 'rain' ? 0 : LIMIT[kind]; }
     canLines(i) { return this.line[i] ? [this.line[i]] : TERRAIN[this.terrain[i]].lines; }
     buildCost(i, line) {
       if (this.lv[i] >= 3) return null;
@@ -174,25 +169,21 @@
       if (!L || !this.canLines(i).includes(L)) return null;
       let c = COST[this.lv[i]];
       if (!this.artisans.includes(L)) c += NO_ARTISAN;
-      const e = this.myEdict(); if (e && e.build) c -= e.build;
       if (this.event && this.event.id === 'guild') c -= 1;
       return Math.max(1, c);
     }
     taxGold(i) {
       let g = TAX_BASE + (this.line[i] === 'farm' ? FARM_GOLD * this.lv[i] : 0);
-      const e = this.myEdict(); if (e && e.tax) g += e.tax;
       if (this.event) { if (this.event.id === 'harvest') g += 1; if (this.event.id === 'famine') g = Math.max(1, g - 1); }
       return g;
     }
     recruitN(i) {
       let k = RECRUIT_BASE + (this.line[i] === 'barracks' ? this.lv[i] : 0);
-      const e = this.myEdict(); if (e && e.recruit) k += e.recruit;
       if (this.event && this.event.id === 'ronin') k += 1;
       return k;
     }
     defBonus(i) {
       let b = HOME_DEF + (this.line[i] === 'fort' ? this.lv[i] : 0) + (this.line[i] === 'barracks' && this.lv[i] >= 3 ? 1 : 0);
-      const e = this.myEdict(); if (e && e.def) b += e.def;
       return b;
     }
     income() { let g = 0; for (let i = 0; i < this.n; i++) if (this.line[i] === 'market') g += MARKET_GOLD[this.lv[i]]; return g; }
@@ -223,7 +214,7 @@
     // ---------- 계절 시작 ----------
     _startSeason() {
       this.season++;
-      this.edictTaken = []; this._looted = false;
+      this._looted = false;
       const ev = this.event;
       this.artisans = Array.from({ length: ARTISANS }, () => LINE_IDS[this._int(LINE_IDS.length)]);
       // 순서판
@@ -234,7 +225,7 @@
       if (ev && ev.id === 'plague') this.troops = this.troops.map((t) => (t >= 4 ? t - 1 : t));
       // 침공 예고: waves명의 적 가문이 제 쪽 국경 후보 2곳 중 한 곳을 몰래 고른다
       const D = DIFFS[this.diff], waves = D.waves[this.season - 1];
-      const strength = D.base + Math.floor((this.season - 1) / 2);
+      const strength = D.base + Math.floor((this.season - 1 + D.ramp) / 3); // 3계절마다 +1(강은 한 계절 먼저)
       const who = waves >= 2 ? [0, 1] : waves === 1 ? [this._int(2)] : [];
       this.raids = who.map((r) => {
         const side = this.sides[r];
@@ -247,11 +238,8 @@
         const seaP = this.terrain.map((t, i) => i).filter((i) => this.terrain[i] === 'sea');
         if (seaP.length) { const t = seaP[this._int(seaP.length)]; this.raids.push({ rival: -1, clan: -1, cand: [t], target: t, S: 2 + Math.floor(this.season / 2), base: 2 + Math.floor(this.season / 2), wako: true }); }
       }
-      // 칙령 3장
-      this.offer = this._shuffle(EDICTS.map((e) => e.id)).slice(0, 3);
-      this.edictTaken = [];
       this.orders = [];
-      this.phase = 'edict';
+      this.phase = 'plan';
     }
     // 적 가문이 노리는 곳: 개발이 높고 지키기 약한 곳(조금 흔들림)
     _raidTarget(cand) {
@@ -259,49 +247,6 @@
       for (const i of cand) { const v = (LV_PTS[this.lv[i]] + 1) / (this.troops[i] + this.defBonus(i) + 1) + this._rand() * 0.6; if (v > bv) { bv = v; best = i; } }
       return best;
     }
-    // 적 가문 입찰: 선봉령·모병령이 나오면 금을 건다(강도가 셀수록 많이)
-    _rivalBid(r) {
-      const want = this.offer.some((id) => id === 'vanguard' || id === 'levy');
-      return want ? this._int(this.diff + 1) : 0;
-    }
-
-    // ---------- 칙령 ----------
-    // 내 입찰(금). 걸고 나면 높은 순서대로 고르고(같으면 내가 먼저), 내 차례에 phase = 'pick'
-    bid(n) {
-      if (this.phase !== 'edict') throw new Error('입찰 단계가 아님');
-      n = Math.max(0, Math.min(this.gold, n | 0));
-      this.gold -= n;
-      const bids = [{ who: 'me', v: n, tie: 1 }, { who: 0, v: this._rivalBid(0), tie: this._rand() }, { who: 1, v: this._rivalBid(1), tie: this._rand() }];
-      bids.sort((a, b) => b.v - a.v || b.tie - a.tie);
-      this.bids = bids.map((b) => ({ who: b.who, v: b.v }));
-      this._pickQueue = bids.map((b) => b.who);
-      this._rivalPicks();
-      return this.bids;
-    }
-    _rivalPicks() {
-      while (this._pickQueue.length && this._pickQueue[0] !== 'me') {
-        const r = this._pickQueue.shift();
-        const left = this.offer.filter((id) => !this.edictTaken.some((t) => t.id === id));
-        const pref = ['vanguard', 'levy', 'guard', 'commerce', 'carpenter', 'rice'];
-        const id = pref.find((p) => left.includes(p));
-        this.edictTaken.push({ who: r, id });
-        // 적 칙령은 그 가문의 침공을 세게 한다
-        const e = EDICTS.find((d) => d.id === id);
-        for (const rd of this.raids) if (rd.rival === r && e.raid) rd.S += e.raid;
-      }
-      this.phase = this._pickQueue.length ? 'pick' : 'plan';
-    }
-    pickEdict(id) {
-      if (this.phase !== 'pick') throw new Error('고를 차례가 아님');
-      const left = this.offer.filter((x) => !this.edictTaken.some((t) => t.id === x));
-      if (!left.includes(id)) throw new Error('없는 칙령');
-      this.edictTaken.push({ who: 'me', id });
-      this._pickQueue.shift();
-      const e = EDICTS.find((d) => d.id === id);
-      if (e.gold) this.gold += e.gold;
-      this._rivalPicks();
-    }
-
     // ---------- 군령 ----------
     // orders = [{kind, prov, to?, line?}] — 구니마다 1장, 최대 4장, 종류별 한도
     validate(orders) {
@@ -329,12 +274,11 @@
     resolve() {
       if (this.phase !== 'resolve') throw new Error('펼칠 단계가 아님');
       const ev = [];
-      const meE = this.myEdict();
       this.history.push(this.orders.map((o) => ({ kind: o.kind, prov: o.prov, to: o.to, line: o.kind === 'build' ? (o.line || this.line[o.prov]) : null, terrain: this.terrain[o.prov] })));
       this.raidHistory.push(this.raids.map((r) => r.cand.slice()));
       for (const kind of this.kindOrder) {
         ev.push({ type: 'slot', kind });
-        if (kind === 'raid') { for (const rd of this.raids) this._raid(rd, ev, meE); continue; }
+        if (kind === 'raid') { for (const rd of this.raids) this._raid(rd, ev); continue; }
         for (const o of this.orders.filter((x) => x.kind === kind)) {
           const i = o.prov;
           if (kind === 'tax') { const g = this.taxGold(i); this.gold += g; ev.push({ type: 'tax', prov: i, gold: g }); }
@@ -365,7 +309,7 @@
       else this._startSeason();
       return ev;
     }
-    _raid(rd, ev, meE) {
+    _raid(rd, ev) {
       const i = rd.target, m = this.troops[i], S = rd.S, b = this.defBonus(i), odds = this.holdOdds(i, S);
       const before = this.well.length;
       for (let k = 0; k < m; k++) this.well.push('me');
@@ -378,7 +322,7 @@
       if (hold) {
         this.troops[i] = Math.min(Dt, D - A);
         if (LOOT && !this._looted) { this.gold += LOOT; this._looted = true; loot = LOOT; }
-        this.repels++; const pts = REPEL_PTS + (meE && meE.id === 'vanguard' ? 1 : 0); this.repelPts = (this.repelPts || 0) + pts;
+        this.repels++; const pts = REPEL_PTS; this.repelPts = (this.repelPts || 0) + pts;
       } else {
         this.lost++;
         if (this.lv[i] > 0) { this.lv[i]--; fell = this.line[i]; }
@@ -393,7 +337,7 @@
         season: this.season, year: this.year, seasonName: this.seasonName, phase: this.phase, gold: this.gold,
         event: this.event, artisans: this.artisans.slice(), kindOrder: this.kindOrder.slice(), openKinds: this.openKinds,
         raids: this.raids.map((r) => ({ rival: r.rival, clan: r.clan, cand: r.cand.slice(), S: r.S, wako: !!r.wako })),
-        offer: this.offer.slice(), edictTaken: this.edictTaken.slice(), score: this.score(),
+        score: this.score(),
       };
     }
   }
@@ -419,7 +363,7 @@
     return lv.every((l) => l <= 2);
   }
   function stateValue(g) {
-    const left = 6 - g.season + (g.phase === 'done' ? 0 : 1); // 남은 계절(지금 계절 포함 전)
+    const left = SEASONS - g.season + (g.phase === 'done' ? 0 : 1); // 남은 계절(지금 계절 포함 전)
     const sc = g.score();
     let v = sc.total - sc.gold;
     const gv = left > 0 ? 0.5 : 1 / 3;
@@ -481,44 +425,20 @@
     }
     return plan;
   }
-  function chooseBid(g) {
-    const hot = g.offer.includes('vanguard') || g.offer.includes('levy');
-    const raidSoon = g.raids.length > 0;
-    return hot && raidSoon && g.gold >= 4 ? 1 : 0;
-  }
-  function chooseEdict(g) {
-    const left = g.offer.filter((x) => !g.edictTaken.some((t) => t.id === x));
-    let best = left[0], bv = -Infinity;
-    for (const id of left) {
-      const s = g.clone(); s.pickEdict(id);
-      if (s.phase !== 'plan') { /* 적이 뒤에 고름 */ }
-      const p = choosePlan(s, { samples: 4 });
-      const v = evalPlan(s, p, 4, 12345);
-      if (v > bv) { bv = v; best = id; }
-    }
-    return best;
-  }
   // 한 판 통째로(측정용)
   function playGame(opts = {}, ai = {}) {
     const g = new DomainGame(opts);
     while (g.phase !== 'done') {
-      g.bid(ai.bid ? ai.bid(g) : chooseBid(g));
-      if (g.phase === 'pick') g.pickEdict(ai.fastEdict ? quickEdict(g) : chooseEdict(g));
       g.plan(choosePlan(g, ai));
       g.resolve();
     }
     return g;
   }
-  function quickEdict(g) {
-    const left = g.offer.filter((x) => !g.edictTaken.some((t) => t.id === x));
-    const pref = g.raids.length ? ['guard', 'carpenter', 'commerce', 'rice', 'levy', 'vanguard'] : ['carpenter', 'commerce', 'rice', 'guard', 'levy', 'vanguard'];
-    return pref.find((p) => left.includes(p));
-  }
 
   const api = {
     DomainGame, TERRAIN, LINES, LINE_IDS, COST, LV_PTS, VARIETY, ALL_DEV, REPEL_PTS, MARKET_GOLD, NO_ARTISAN, ARTISANS, CRAFT_PTS,
-    SEASONS, MAX_ORDERS, LIMIT, KINDS, KIND_NAME, DIFFS, TARGET, EDICTS, EVENTS, CLANS, GOLD_PER_PT,
-    choosePlan, evalPlan, chooseBid, chooseEdict, quickEdict, playGame, stateValue, shape, MAP,
+    SEASONS, MAX_ORDERS, LIMIT, KINDS, KIND_NAME, DIFFS, TARGET, TROOP_SEASON, EVENTS, CLANS, GOLD_PER_PT,
+    choosePlan, evalPlan, playGame, stateValue, shape, MAP,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DomainEngine = api;

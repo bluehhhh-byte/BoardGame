@@ -7,7 +7,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const KN = D.KIND_NAME, LN = D.LINES;
   const IMG = '../assets/shogun/domain/';
-  let g = null, draft = [], sel = null, bid = 0, opts = { diff: 2, size: 6 }, started = false;
+  let g = null, draft = [], sel = null, opts = { diff: 2, size: 6 }, started = false, tut = 0; // tut: 따라 하기 단계(0 = 꺼짐)
   let grew = new Set(), fell = new Set(), castleImg = false, vb = null;
 
   // 코덱스 성 그림이 있으면 쓰고, 없으면 CSS로 그린 성
@@ -25,35 +25,36 @@
   $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(); });
 
   // ---------- 시작 안내 ----------
-  const THREE = `<ol class="three"><li>내 영지 <b>6곳</b>을 <b>6계절(2년)</b> 동안 키워요. 땅을 넓히는 게 아니라 <b>성을 높이 쌓는</b> 게임이에요.</li>` +
+  const THREE = `<ol class="three"><li>내 영지 <b>6곳</b>을 <b>3년(9계절)</b> 동안 키워요. 땅을 넓히는 게 아니라 <b>성을 높이 쌓는</b> 게임이에요.</li>` +
     `<li>계절마다 묻는 건 하나: <b>"이번 계절에 어느 구니를, 어느 줄기로 키울까?"</b></li>` +
     `<li>바깥 가문이 침공해 와요. 막지 못하면 성이 한 층 무너져요. 판이 끝날 때 <b>목표 점수</b>를 넘기면 클리어.</li></ol>`;
   function intro() {
     openSheet(`<div class="intro-card"><h2 id="sheet-title">영지 모드 — 키우는 게임</h2>${THREE}` +
       `<p class="dim">압박</p><div class="seg" id="seg-diff"><button type="button" data-v="2" class="${opts.diff === 2 ? 'on' : ''}">보통</button><button type="button" data-v="3" class="${opts.diff === 3 ? 'on' : ''}">강</button></div>` +
       `<p class="dim">영지 크기</p><div class="seg" id="seg-size">${[5, 6, 7].map((n) => `<button type="button" data-v="${n}" class="${opts.size === n ? 'on' : ''}">${n}곳</button>`).join('')}</div>` +
-      `<button type="button" class="wide hot" id="start-btn">🏯 영지 다스리기 시작</button>` +
+      `<button type="button" class="wide hot" id="tut-btn">🏯 따라 하며 시작 (처음이면 추천)</button>` +
+      `<button type="button" class="wide" id="start-btn">바로 시작</button>` +
       `<a class="wide" href="./">쇼군으로 돌아가기</a></div>`, { lock: true });
     const seg = (id, key) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; opts[key] = +b.dataset.v; $(id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); if (key === 'size') { g = newGame(); drawBoard(); } });
     seg('seg-diff', 'diff'); seg('seg-size', 'size');
-    $('start-btn').onclick = start;
+    $('start-btn').onclick = () => start(false); $('tut-btn').onclick = () => start(true);
   }
   const newGame = () => new D.DomainGame({ seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, diff: opts.diff, size: opts.size });
-  function start() {
-    g = newGame(); draft = []; sel = null; bid = 0; grew = new Set(); fell = new Set(); started = true;
+  function start(withTut) {
+    g = newGame(); draft = []; sel = null; grew = new Set(); fell = new Set(); started = true; tut = withTut ? 1 : 0;
     try { localStorage.setItem('shogun-domain-intro', '1'); } catch (e) { /* 저장 안 됨 */ }
     ['question', 'omens', 'menu'].forEach((id) => { $(id).hidden = false; });
     $('sheet').dataset.lock = ''; $('sheet').classList.remove('open');
-    drawBoard(); render(); edictSheet();
+    drawBoard(); render();
   }
   function rules() {
     openSheet(`<h2>규칙 보기</h2>${THREE}<ul class="rules-list">` +
-      `<li><b>계절 순서</b>: 칙령 입찰 → 군령 놓기(구니마다 1장, 4장까지) → 「계절 마치기」로 펼치기. 순서판은 무작위이고 앞 2칸만 보여요. 침공은 늘 맨 끝.</li>` +
+      `<li><b>계절 순서</b>: 군령 놓기(구니마다 1장, 4장까지) → 「계절 마치기」로 펼치기. 순서판은 무작위이고 앞 2칸만 보여요. 침공은 늘 맨 끝.</li>` +
+      `<li><b>처음 1계절</b>은 개발·징세만. <b>${D.TROOP_SEASON}계절부터</b> 징병·이동이 열리고 침공이 와요.</li>` +
       `<li><b>개발</b>: 구니마다 줄기 하나를 3단계까지(금 2/3/4). 지형마다 고를 수 있는 줄기 2가지. 🌾농 = 그 구니 징세 금 +2×단계 · 🪖병 = 징병 +단계 · 💰상 = 계절 끝 금 · 🏯성 = 방어 +단계.</li>` +
       `<li><b>장인 패</b>: 계절마다 3장. 장인 패 줄기로 지으면 <b>명품 +${D.CRAFT_PTS}점</b>, 패에 없는 줄기는 금 +${D.NO_ARTISAN}.</li>` +
-      `<li><b>칙령</b>: 금을 걸어 먼저 고름. 적이 선봉령·모병령을 가져가면 침공이 세져요.</li>` +
       `<li><b>침공</b>: 안개 탑 전투(병력 + 방어). 뚫리면 그 구니 성이 한 층 무너지고 금 2를 빼앗겨요(구니는 안 뺏김). 막으면 전리품 금 +1(계절마다 한 번).</li>` +
-      `<li><b>결산</b>: 단계 점수 1/3/8 + 줄기 가짓수 2/4/7 + 모든 구니 개발 +6 + 명품 + 철벽(뚫림 0번 +3, 1번 +1) + 남은 금 3마다 1. 목표 <b>${g ? g.target : D.TARGET}</b>점.</li></ul>`);
+      `<li><b>결산</b>: 단계 점수 1/4/8 + 줄기 가짓수 2/4/7 + 모든 구니 개발 +6 + 명품 + 철벽(뚫림 0번 +3, 1번 +1) + 남은 금 3마다 1. 목표 <b>${g ? g.target : D.TARGET}</b>점.</li></ul>`);
   }
   $('btn-rules').onclick = rules;
 
@@ -143,8 +144,8 @@
     $('btn-orders-sub').textContent = `${draft.length}/${D.MAX_ORDERS}장`;
     const art = v.artisans.map((L) => LN[L].icon + LN[L].name).join('·') || '없음';
     const hint = g.phase === 'done' ? '판이 끝났어요. 결산을 보세요.'
-      : g.phase === 'plan' ? `장인 패 줄기(${art})는 금이 싸고 명품 +${D.CRAFT_PTS}점. 구니를 눌러 개발하거나, 침공 후보에 병력을 두세요.`
-        : '먼저 칙령을 고르세요. 금을 많이 건 쪽이 먼저 골라요.';
+      : !g.unlocked('recruit') ? `첫 계절은 개발·징세만. 장인 패 줄기(${art})로 지으면 금이 싸고 명품 +${D.CRAFT_PTS}점.`
+        : `장인 패 줄기(${art})는 금이 싸고 명품 +${D.CRAFT_PTS}점. 구니를 눌러 개발하거나, ⚔ 침공 후보에 병력을 두세요.`;
     $('question').innerHTML = `<strong class="q-core">이번 계절에 어느 구니를, 어느 줄기로 키울 것인가.</strong><small class="q-hint">${hint}</small>`;
     const ev = v.event;
     let om = ev ? `<div class="omen event"><span>📜</span><div><b>${esc(ev.name)}</b> <small>${esc(ev.text)}</small></div></div>` : '';
@@ -157,32 +158,35 @@
     $('btn-end').disabled = g.phase !== 'plan';
     ['btn-build', 'btn-tax', 'btn-orders'].forEach((id) => { $(id).disabled = g.phase !== 'plan'; });
     drawMarks();
+    coach();
   }
 
-  // ---------- 칙령 ----------
-  function edictHtml(id, picking) {
-    const e = D.EDICTS.find((x) => x.id === id), t = g.edictTaken.find((x) => x.id === id);
-    const who = t ? (t.who === 'me' ? '내 것' : g.clanName(g.rivals[t.who]) + ' 가져감') : '';
-    const can = picking && !t;
-    return `<button type="button" class="edict${t ? ' taken' : ''}" data-id="${id}"${can ? '' : ' disabled'}><b>${e.name}</b><span>${esc(e.text)}</span>${who ? `<span class="who">${who}</span>` : ''}</button>`;
+
+  // ---------- 따라 하기(첫 계절 손잡기) ----------
+  // 단계: 1 지도 → 2 장인 패 → 3 징세 놓기 → 4 개발 놓기 → 5 계절 마치기 → 6 (결산 뒤) 병력·침공 안내
+  const TUT = {
+    1: { at: '#dm-map', next: true, t: () => `이게 내 영지 <b>${g.n}곳</b>이에요. 구니마다 성 그림이 <b>개발 단계</b>(0~3층)예요. 3년(9계절) 동안 성을 키워 <b>${g.target}점</b>을 넘기면 클리어.` },
+    2: { at: '.omen.artisan', next: true, t: () => `🔨 <b>장인 패</b>: 이번 계절 이 줄기로 지으면 금이 ${D.NO_ARTISAN} 싸고 <b>명품 +${D.CRAFT_PTS}점</b>(성이 무너져도 남아요).` },
+    3: { at: '#btn-tax', t: () => `먼저 금을 걷어요. 아래 <b>「징세」</b>를 누르고 구니 하나를 고르세요. 🌾농 구니는 나중에 금을 더 많이 내요.` },
+    4: { at: '#btn-build', t: () => `이제 키울 차례. <b>「개발」</b>을 누르고 <b>장인 패 줄기</b>(테두리가 빛나는 칸)로 성을 한 층 올려 보세요.` },
+    5: { at: '#btn-end', t: () => `군령은 계절마다 4장까지. 다 놓았으면 <b>「계절 마치기」</b> — 놓은 군령이 순서판대로 펼쳐져요.` },
+    6: { at: '.omen.raid', done: true, t: () => `<b>${D.TROOP_SEASON}계절부터 징병·이동</b>이 열리고 <b>침공</b>이 와요. 빨간 예고 칸과 지도의 ⚔ 구니를 눌러 병력을 두면 <b>막을 확률</b>이 올라가요. 뚫리면 성이 한 층 무너져요.` },
+  };
+  function coach() {
+    document.querySelectorAll('.tut-glow').forEach((e) => e.classList.remove('tut-glow'));
+    let box = $('coach');
+    if (tut === 3 && draft.some((o) => o.kind === 'tax')) tut = 4;
+    if (tut === 4 && draft.some((o) => o.kind === 'build')) tut = 5;
+    const st = TUT[tut];
+    if (!st || !g || g.phase === 'done') { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'coach'; box.className = 'dm-coach'; box.setAttribute('role', 'status'); $('dm-map').appendChild(box); }
+    box.innerHTML = `<p>${st.t()}</p><div class="coach-row"><button type="button" class="coach-skip">건너뛰기</button>` +
+      (st.next ? '<button type="button" class="coach-next hot">다음</button>' : st.done ? '<button type="button" class="coach-next hot">알겠어요</button>' : `<span class="coach-step">${tut}/5</span>`) + '</div>';
+    box.querySelector('.coach-skip').onclick = () => { tut = 0; coach(); };
+    const nx = box.querySelector('.coach-next'); if (nx) nx.onclick = () => { tut = st.done ? 0 : tut + 1; coach(); };
+    const tg = document.querySelector(st.at); if (tg) tg.classList.add('tut-glow');
   }
-  function edictSheet() {
-    if (g.phase === 'edict') {
-      bid = Math.min(bid, g.gold);
-      openSheet(`<div class="edict-panel"><h2>${g.year}년 ${g.seasonName} — 칙령 입찰</h2><p class="dim">금을 많이 건 쪽부터 한 장씩 골라요(같으면 내가 먼저). 적 가문은 <b>선봉령·모병령</b>을 노려요. 가져가면 그 가문 침공이 세져요.</p>` +
-        g.offer.map((id) => edictHtml(id)).join('') +
-        `<div class="bidrow"><button type="button" id="bm" aria-label="금 줄이기">−</button><b>${bid}</b><button type="button" id="bp" aria-label="금 늘리기">+</button><button type="button" class="wide hot" id="bok">금 ${bid} 걸기</button></div></div>`, { lock: true });
-      $('bm').onclick = () => { bid = Math.max(0, bid - 1); edictSheet(); };
-      $('bp').onclick = () => { bid = Math.min(g.gold, bid + 1); edictSheet(); };
-      $('bok').onclick = () => { g.bid(bid); bid = 0; render(); edictSheet(); };
-      return;
-    }
-    if (g.phase === 'pick') {
-      const order = g.bids.map((b) => (b.who === 'me' ? `나(${b.v})` : `${g.clanName(g.rivals[b.who])}(${b.v})`)).join(' → ');
-      openSheet(`<div class="edict-panel"><h2>칙령 고르기</h2><p class="dim">입찰 순서: ${order}</p>${g.offer.map((id) => edictHtml(id, true)).join('')}</div>`, { lock: true });
-      document.querySelectorAll('.edict:not([disabled])').forEach((b) => { b.onclick = () => { g.pickEdict(b.dataset.id); $('sheet').dataset.lock = ''; $('sheet').classList.remove('open'); render(); }; });
-    }
-  }
+  function coachAfterSeason() { if (tut === 6) coach(); }
 
   // ---------- 군령 ----------
   const used = (kind, except) => draft.filter((o) => o.kind === kind && o.prov !== except).length;
@@ -223,8 +227,9 @@
       `<p class="dim">${g.line[i] ? `${LN[g.line[i]].icon}${LN[g.line[i]].name} ${g.lv[i]}단계` : '아직 빈 터'}${g.crafted[i] ? ` · ★명품 ${g.crafted[i]}` : ''} · 병력 ${g.troops[i]} · 방어 +${g.defBonus(i)}${threatS(i) ? ` · <b>⚔ 침공 후보(${threatS(i)}명), 지금 막을 확률 ${Math.round(g.holdOdds(i, threatS(i)) * 100)}%</b>` : ''}${cur ? `<br>놓은 군령: <b>${orderText(cur)}</b>` : ''}</p>` +
       `<p><b>개발</b> — 어느 줄기로 키울까?</p>${devOptions(i)}<p><b>다른 군령</b></p>`;
     h += `<button type="button" class="act" data-act='${JSON.stringify({ kind: 'tax', prov: i })}'${canPut('tax', i) ? '' : ' disabled'}><b>💰 징세</b><span class="cost">금 +${g.taxGold(i)}</span></button>`;
-    h += `<button type="button" class="act" data-act='${JSON.stringify({ kind: 'recruit', prov: i })}'${canPut('recruit', i) ? '' : ' disabled'}><b>🪖 징병</b><span class="cost">병력 +${g.recruitN(i)}${oddsAfter(i, (c2) => { c2.troops[i] += g.recruitN(i); })}</span></button>`;
-    for (const j of g.nb[i]) h += `<button type="button" class="act" data-act='${JSON.stringify({ kind: 'march', prov: i, to: j })}'${canPut('march', i) && g.troops[i] > 0 ? '' : ' disabled'}><b>➡ ${esc(g.names[j])}로 이동</b><span>병력 ${g.troops[i]}명 모두${oddsAfter(j, (c2) => { c2.troops[j] += g.troops[i]; })}</span></button>`;
+    if (!g.unlocked('recruit')) h += `<p class="dim">🔒 징병·이동은 ${D.TROOP_SEASON}계절부터 열려요(침공도 그때부터).</p>`;
+    else h += `<button type="button" class="act" data-act='${JSON.stringify({ kind: 'recruit', prov: i })}'${canPut('recruit', i) ? '' : ' disabled'}><b>🪖 징병</b><span class="cost">병력 +${g.recruitN(i)}${oddsAfter(i, (c2) => { c2.troops[i] += g.recruitN(i); })}</span></button>`;
+    if (g.unlocked('march')) for (const j of g.nb[i]) h += `<button type="button" class="act" data-act='${JSON.stringify({ kind: 'march', prov: i, to: j })}'${canPut('march', i) && g.troops[i] > 0 ? '' : ' disabled'}><b>➡ ${esc(g.names[j])}로 이동</b><span>병력 ${g.troops[i]}명 모두${oddsAfter(j, (c2) => { c2.troops[j] += g.troops[i]; })}</span></button>`;
     if (cur) h += `<button type="button" class="wide" id="clear-ord">이 구니 군령 거두기</button>`;
     openSheet(h + '</div>');
     bindActs();
@@ -277,6 +282,7 @@
   }
   function endSeason() {
     const name = `${g.year}년 ${g.seasonName}`, before = g.score().total;
+    if (tut && tut < 6) tut = 6; // 첫 계절을 마치면 마지막 안내만 남김
     g.plan(draft.map((o) => ({ ...o })));
     const ev = g.resolve();
     draft = []; sel = null;
@@ -291,14 +297,14 @@
     const lines = ev.map(evLine).filter(Boolean);
     openSheet(`<div class="season-report"><h2>${name} 결산</h2><p class="sum">${sum}</p><details><summary class="dim">펼친 순서 자세히</summary><ul class="report">${lines.map(([t, c]) => `<li class="${c}">${t}</li>`).join('')}</ul></details>` +
       `<button type="button" class="wide hot" id="next">${g.phase === 'done' ? '판 결산 보기' : '다음 계절로'}</button></div>`, { lock: true });
-    $('next').onclick = () => { $('sheet').dataset.lock = ''; $('sheet').classList.remove('open'); grew = new Set(); fell = new Set(); render(); if (g.phase === 'done') finalSheet(); else edictSheet(); };
+    $('next').onclick = () => { $('sheet').dataset.lock = ''; $('sheet').classList.remove('open'); grew = new Set(); fell = new Set(); render(); if (g.phase === 'done') finalSheet(); else coachAfterSeason(); };
   }
   function finalSheet() {
     const s = g.result;
     openSheet(`<div class="final-report"><div class="verdict">${s.clear ? '🏯 영지 번영 — 클리어!' : '목표에 못 미쳤어요'}</div><table class="sc-tab">` +
-      `<tr><td>구니 개발 단계 (1/3/8점)</td><td>${s.dev}</td></tr><tr><td>줄기 가짓수 ${s.kinds}가지</td><td>${s.variety}</td></tr>` +
+      `<tr><td>구니 개발 단계 (1/4/8점)</td><td>${s.dev}</td></tr><tr><td>줄기 가짓수 ${s.kinds}가지</td><td>${s.variety}</td></tr>` +
       `<tr><td>모든 구니 개발</td><td>${s.allDev}</td></tr><tr><td>명품(장인 패로 지은 개발)</td><td>${s.craft}</td></tr>` +
-      `<tr><td>철벽·선봉 (뚫림 ${g.lost}번, 막음 ${g.repels}번)</td><td>${s.repel}</td></tr><tr><td>남은 금 ${g.gold}</td><td>${s.gold}</td></tr>` +
+      `<tr><td>철벽 (뚫림 ${g.lost}번, 막음 ${g.repels}번)</td><td>${s.repel}</td></tr><tr><td>남은 금 ${g.gold}</td><td>${s.gold}</td></tr>` +
       `<tr><td><b>합계 / 목표 ${g.target}</b></td><td>${s.total}</td></tr></table>` +
       `<div class="row2"><button type="button" class="wide hot" id="again">다시 하기</button><a class="wide" href="./">쇼군으로</a></div></div>`, { lock: true });
     $('again').onclick = () => { started = false; ['question', 'omens', 'menu'].forEach((id) => { $(id).hidden = true; }); g = newGame(); drawBoard(); intro(); };
