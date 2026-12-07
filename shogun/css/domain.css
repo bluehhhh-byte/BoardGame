@@ -1201,3 +1201,24 @@ a:focus-visible {
   .dm-menu button { min-height: 40px; }
   .dm-menu button small { display: none; }
 }
+
+/* =========================================================
+ * 10. 폰 시트 위치 바로잡기 (domain-map.css의 inset:0이 남아 시트가 위에 붙던 문제)
+ *     화면 아래에 붙이고, 필요한 만큼만 높이를 쓰며, 시트 안 카드가 따로 스크롤하지 않게
+ * ========================================================= */
+@media (max-width: 899px) {
+  .dm-sheet { position: fixed; top: auto; max-height: calc(100svh - 16px); }
+  .dm-sheet .sheet-card { max-height: none; overflow: visible; transform: none; border: 0; padding: 0; background: none; }
+}
+.intro-card { gap: 7px; }
+.intro-card h2 { margin-bottom: 2px; }
+.intro-card li { padding: 6px 9px; font-size: 12.5px; line-height: 1.42; }
+.intro-card .opt-row { display: grid; grid-template-columns: 2.6em 1fr; align-items: center; gap: 8px; }
+.intro-card .opt-row .seg { margin: 0; }
+.intro-card .opt-row .seg button { min-height: 38px; padding: 4px 6px; }
+.intro-card .wide { min-height: 44px; }
+@media (max-height: 600px) {
+  .intro-card { gap: 5px; }
+  .intro-card li { padding: 4px 8px; font-size: 12px; line-height: 1.38; }
+  .intro-card .wide { min-height: 40px; }
+}

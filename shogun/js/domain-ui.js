@@ -30,8 +30,8 @@
     `<li>바깥 가문이 침공해 와요. 막지 못하면 성이 한 층 무너져요. 판이 끝날 때 <b>목표 점수</b>를 넘기면 클리어.</li></ol>`;
   function intro() {
     openSheet(`<div class="intro-card"><h2 id="sheet-title">영지 모드 — 키우는 게임</h2>${THREE}` +
-      `<p class="dim">압박</p><div class="seg" id="seg-diff"><button type="button" data-v="2" class="${opts.diff === 2 ? 'on' : ''}">보통</button><button type="button" data-v="3" class="${opts.diff === 3 ? 'on' : ''}">강</button></div>` +
-      `<p class="dim">영지 크기</p><div class="seg" id="seg-size">${[5, 6, 7].map((n) => `<button type="button" data-v="${n}" class="${opts.size === n ? 'on' : ''}">${n}곳</button>`).join('')}</div>` +
+      `<div class="opt-row"><span class="dim">압박</span><div class="seg" id="seg-diff"><button type="button" data-v="2" class="${opts.diff === 2 ? 'on' : ''}">보통</button><button type="button" data-v="3" class="${opts.diff === 3 ? 'on' : ''}">강</button></div></div>` +
+      `<div class="opt-row"><span class="dim">영지</span><div class="seg" id="seg-size">${[5, 6, 7].map((n) => `<button type="button" data-v="${n}" class="${opts.size === n ? 'on' : ''}">${n}곳</button>`).join('')}</div></div>` +
       `<button type="button" class="wide hot" id="tut-btn">🏯 따라 하며 시작 (처음이면 추천)</button>` +
       `<button type="button" class="wide" id="start-btn">바로 시작</button>` +
       `<a class="wide" href="./">쇼군으로 돌아가기</a></div>`, { lock: true });
