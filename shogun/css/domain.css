@@ -1,124 +1,1200 @@
-/* 쇼군 영지 모드(시험판) — 쇼군 본판과 같은 옻칠·금박 색 */
+/* 쇼군 · 영지 모드 v2 — 패널·상단바·질문·징조·메뉴·시트 스타일
+ * 정본: docs/intent/shogun-domain.md · 지도 내부 배치는 shogun/css/domain-map.css 담당
+ * 원정 모드(shogun/css/style.css)의 옻칠·금박·한지 결을 그대로 계승한다.
+ */
 :root {
-  --ink: #f3e9d2; --ink-dim: #bfb299; --gold: #d8b25a; --gold-hi: #f2d68a;
-  --lac: #15110e; --lac-2: #221b16; --lac-3: #2f261f; --line: #d8b25a55;
-  --red: #d9532b; --red-soft: #d9532b33; --ok: #6fbf73;
+  /* 원정 공통 팔레트 */
+  --ink: #f3e9d2;
+  --ink-dim: #bfb299;
+  --gold: #d8b25a;
+  --gold-hi: #f2d68a;
+  --lac: #15110e;
+  --lac-2: #221b16;
+  --lac-3: #2f261f;
+  --line: #d8b25a55;
+  --line-strong: #d8b25aaa;
+  --sea: #10283a;
+  --paper: #e8dcbf;
+
+  /* 영지 모드 의미 색 */
+  --red: #d9532b;
+  --red-hi: #ffb899;
+  --red-bg: #3b160f;
+  --ok: #6fbf73;
+  --ok-hi: #b9f0bc;
+  --ok-bg: #172b18;
+  --craft: #f5c969;
+  --craft-bg: #3a2b10;
+
+  /* 개발 줄기 4종 식별 색 (아이콘·이름과 함께 이중 표기) */
+  --st-farm: #7bc46b;
+  --st-barracks: #e0765a;
+  --st-market: #f0c259;
+  --st-fort: #7bb4e6;
+
+  /* 치수 */
+  --dm-radius: 12px;
+  --dm-gap: 6px;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
-body { word-break: keep-all; overflow-wrap: break-word; font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; color: var(--ink);
-  background: #0b0907 url('../assets/bg.webp') center/cover fixed; }
-button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button:disabled { cursor: default; opacity: .45; }
-[hidden] { display: none !important; }
 
-.dm { width: min(100%, 460px); margin: 0 auto; padding: 8px 12px 24px; min-height: 100svh; background: linear-gradient(180deg, #0e0b09ee, #17120fe6 40%, #0e0b09f4); }
-.dm-hdr { display: flex; align-items: center; gap: 8px; height: 40px; }
-.dm-hdr h1 { flex: 1; margin: 0; text-align: center; font: 700 18px "Gowun Batang", serif; color: var(--gold-hi); letter-spacing: .06em; }
-.dm-hdr small { font: 500 11px system-ui; color: var(--ink-dim); letter-spacing: 0; }
-.dm-ib { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--lac-2); color: var(--gold-hi); text-decoration: none; font-weight: 800; }
+*, *::before, *::after {
+  box-sizing: border-box;
+}
 
-.dm-card { border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, var(--lac-3), var(--lac)); padding: 14px; margin-top: 8px; }
-.dm-card h2 { margin: 0 0 8px; font: 700 17px "Gowun Batang", serif; color: var(--gold-hi); }
-.lead { font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
-.lead b, .rules b { color: var(--gold-hi); }
-.dm-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-.dm-row > span { flex: 0 0 40px; font-weight: 800; color: var(--gold-hi); font-size: 14px; }
-.seg { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.seg button { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--lac-2); font-weight: 800; }
-.seg button.on { background: linear-gradient(#f2d68a, #c99a3e); color: #2a1e10; border-color: var(--gold); }
-.wide { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 46px; margin-top: 10px; border-radius: 12px; font-weight: 900; font-size: 15px; border: 1px solid var(--line); background: var(--lac-2); }
-.hot { background: linear-gradient(#e0773a, #a8431c); border-color: #f0a060; color: #fff4e0; }
-.rules { margin-top: 12px; font-size: 13px; line-height: 1.6; }
-.rules summary { cursor: pointer; font-weight: 800; color: var(--gold-hi); }
-.rules ol { padding-left: 18px; margin: 6px 0 0; } .rules li { margin-bottom: 6px; }
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
 
-/* 상태 줄 */
-.dm-stat { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr) minmax(0, 1fr); gap: 6px; margin-top: 6px; }
-.dm-stat > div { border: 1px solid var(--line); border-radius: 10px; background: var(--lac-2); padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
-.dm-stat b { font-size: 15px; color: var(--gold-hi); }
-.dm-stat small { font-size: 11px; color: var(--ink-dim); }
-.dm-stat .gold { flex-direction: row; align-items: center; gap: 4px; font-size: 15px; }
-.dm-stat .score { flex-direction: row; align-items: baseline; gap: 4px; flex-wrap: wrap; font-size: 12px; }
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  color: var(--ink);
+  background: #0b0907 url('../assets/bg.webp') center/cover fixed;
+  font-variant-numeric: tabular-nums;
+}
 
-.dm-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 6px; }
-.ev { border: 1px solid var(--line); border-radius: 10px; background: var(--lac-2); padding: 6px 8px; font-size: 12px; line-height: 1.35; }
-.ev b { color: var(--gold-hi); font-size: 13px; }
-.art { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--lac-2); padding: 4px 8px; font-size: 11px; color: var(--ink-dim); }
-.art i { font-style: normal; display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 4px; border-radius: 8px; background: #f2d68a22; border: 1px solid var(--gold); color: var(--gold-hi); font-size: 12px; font-weight: 800; }
-.art i.used { opacity: .35; text-decoration: line-through; }
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 
-.threats { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.threat { display: flex; align-items: center; gap: 8px; border: 1px solid #d9532b88; border-radius: 10px; background: linear-gradient(90deg, #3a1610, var(--lac-2)); padding: 4px 8px; font-size: 12.5px; }
-.threat img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--red); background: #000; }
-.threat b { color: #ffb08a; }
-.threat .s { margin-left: auto; font-weight: 900; color: #ffd0b8; white-space: nowrap; }
-.threat.none { border-color: var(--line); background: var(--lac-2); color: var(--ink-dim); }
+button:disabled {
+  cursor: default;
+  opacity: 0.42;
+  filter: grayscale(0.45);
+}
 
-.track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
-.track .sl { position: relative; height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--lac-2); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
-.track .sl small { position: absolute; top: 1px; left: 4px; font-size: 9px; color: var(--ink-dim); font-weight: 600; }
-.track .sl.hid { background: repeating-linear-gradient(45deg, #2a221c, #2a221c 6px, #241d18 6px, #241d18 12px); color: var(--ink-dim); }
-.track .sl.raid { border-color: #d9532b; color: #ffb08a; background: #3a1610; }
-.track .sl.now { box-shadow: 0 0 0 2px var(--gold-hi); }
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
 
-/* 영지 지도 */
-.map { display: grid; gap: 6px; margin-top: 8px; }
-.prov { position: relative; min-height: 112px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 6px 5px; background: linear-gradient(170deg, #3a2f22, var(--lac)); text-align: left; display: flex; flex-direction: column; gap: 2px; }
-.prov.sel { box-shadow: 0 0 0 2px var(--gold-hi); }
-.prov.threat-on { border-color: var(--red); background: linear-gradient(170deg, #4a1d14, var(--lac)); }
-.prov.hit { animation: hit .5s ease 2; }
-@keyframes hit { 50% { background: #8a2a14; } }
-.prov .nm { font: 700 13px "Gowun Batang", serif; color: var(--gold-hi); display: flex; justify-content: space-between; gap: 2px; }
-.prov .nm em { font-style: normal; font-size: 11px; color: var(--ink-dim); font-family: system-ui; }
-.prov .bd { font-size: 10px; color: #ffb08a; }
-.prov .ln { font-size: 11px; min-height: 16px; line-height: 1.3; }
-.prov .pips { display: flex; gap: 3px; }
-.prov .pips i { width: 14px; height: 6px; border-radius: 3px; background: #ffffff1c; }
-.prov .pips i.on { background: var(--gold); }
-.prov .ft { margin-top: auto; display: flex; gap: 6px; font-size: 11.5px; }
-.prov .ord { position: absolute; right: 5px; bottom: 5px; padding: 2px 6px; border-radius: 7px; background: var(--gold); color: #2a1e10; font-size: 11px; font-weight: 900; }
-.prov .tg { position: absolute; left: 50%; top: -7px; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; background: var(--red); color: #fff; font-size: 10px; font-weight: 800; white-space: nowrap; }
+[hidden] {
+  display: none !important;
+}
 
-/* 아래 판 */
-.panel { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--lac-2); padding: 10px; }
-.panel h3 { margin: 0 0 6px; font-size: 14px; color: var(--gold-hi); }
-.panel p { margin: 4px 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-dim); }
-.edicts { display: grid; gap: 6px; }
-.edict { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--lac-3); padding: 8px 10px; font-size: 12.5px; }
-.edict b { color: var(--gold-hi); font-size: 13.5px; }
-.edict .who { font-size: 11px; color: #ffb08a; }
-.edict.pickable { border-color: var(--gold); }
-.edict.taken { opacity: .55; }
-.bidrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.bidrow button { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--lac-3); font-size: 18px; font-weight: 900; }
-.bidrow b { min-width: 36px; text-align: center; font-size: 18px; color: var(--gold-hi); }
-.bidrow .hot { flex: 1; font-size: 15px; }
-.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-.acts button { min-height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--lac-3); font-size: 13px; font-weight: 800; padding: 4px 6px; line-height: 1.25; }
-.acts button small { display: block; font-weight: 500; font-size: 11px; color: var(--ink-dim); }
-.acts button.full { grid-column: 1 / -1; }
-.acts button.warn { border-color: #d9532b; }
-.rowbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-.rowbtns .wide { margin-top: 0; }
-.log { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
-.log li { padding: 4px 6px; border-radius: 7px; background: var(--lac-3); animation: pop .25s ease; }
-.log li.bad { background: #3a1610; color: #ffc4ad; }
-.log li.good { background: #1d2f1a; color: #c9f0c0; }
-.log li.slot { background: none; color: var(--gold-hi); font-weight: 800; padding: 2px 2px 0; }
-@keyframes pop { from { opacity: 0; transform: translateY(4px); } }
-.sc-tab { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
-.sc-tab td { padding: 5px 4px; border-bottom: 1px solid #ffffff14; }
-.sc-tab td:last-child { text-align: right; font-weight: 800; color: var(--gold-hi); }
-.sc-tab tr.tot td { font-size: 15px; border-bottom: none; }
-.verdict { font: 700 20px "Gowun Batang", serif; text-align: center; margin: 4px 0 8px; }
-.verdict.win { color: var(--gold-hi); } .verdict.lose { color: #ffb08a; }
+/* =========================================================
+ * 1. 전체 셸 (.dm / .dm-app 공용) — 320px~460px 모바일 한 화면
+ * ========================================================= */
+.dm,
+.dm-app {
+  width: min(100vw, 460px);
+  height: 100svh;
+  max-height: 960px;
+  margin: 0 auto;
+  padding: max(6px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dm-gap);
+  overflow: hidden;
+  background: linear-gradient(180deg, #0e0b09ee, #17120fe2 45%, #0e0b09f5);
+}
 
-.modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: #000b; }
-.modal .dm-card { width: min(440px, 100%); max-height: 86svh; overflow: auto; }
-#help-body { font-size: 13px; line-height: 1.6; }
-#help-body b { color: var(--gold-hi); }
+.dm *,
+.dm-app * {
+  min-width: 0;
+}
 
-.dm, .dm * { min-width: 0; }
-.dm-stat > div, .prov, .ev { overflow: hidden; }
-@media (max-width: 360px) { .dm { padding: 6px 8px 20px; } .prov { padding: 5px 4px; } .prov .nm { font-size: 12px; } .prov .nm em { font-size: 10px; } .track .sl { font-size: 11px; } }
+.dm-ib {
+  flex: 0 0 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--lac-2);
+  color: var(--gold-hi);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+/* =========================================================
+ * 2. 상단바 (.dm-hud) — 계절 · 점수/목표 · 금 · 남은 군령
+ * ========================================================= */
+.dm-hud {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--dm-radius);
+  background:
+    linear-gradient(180deg, #2d231be8, #16110ef5),
+    url('../assets/domain/panel-texture.webp') center/cover;
+  box-shadow: 0 4px 14px #0008, inset 0 1px 0 #f2d68a22;
+}
+
+.dm-hud > * {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.dm-hud > .dm-ib {
+  display: grid;
+  place-items: center;
+}
+
+.hud-season {
+  margin-right: auto;
+  font: 700 14px/1.2 "Gowun Batang", serif;
+  color: var(--gold-hi);
+  letter-spacing: 0.02em;
+}
+
+.hud-season small,
+.hud-season span {
+  font: 600 11px/1 system-ui, sans-serif;
+  color: var(--ink-dim);
+  letter-spacing: 0;
+}
+
+.hud-score {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f2d68a1a;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.hud-score b,
+.hud-score strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}
+
+.hud-goal {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.hud-goal b,
+.hud-goal strong {
+  color: var(--ink);
+}
+
+.hud-gold,
+.hud-orders {
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: var(--lac);
+  border: 1px solid #d8b25a38;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.hud-gold b,
+.hud-gold strong {
+  color: var(--gold-hi);
+  font-size: 13px;
+}
+
+.hud-orders b,
+.hud-orders strong {
+  color: var(--gold-hi);
+  font-size: 13px;
+}
+
+/* =========================================================
+ * 3. 핵심 질문 줄 (.dm-question) — 매 계절 묻는 한 문장 상시 노출
+ * ========================================================= */
+.dm-question {
+  flex: 0 0 auto;
+  position: relative;
+  padding: 6px 10px 6px 12px;
+  border-radius: 10px;
+  border: 1px solid #d8b25a48;
+  background: linear-gradient(90deg, #2c2117e6, #19130ee0 75%, #15110ed9);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dm-question::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+}
+
+.dm-question b,
+.dm-question strong,
+.dm-question .q-core {
+  font: 700 12.5px/1.3 "Gowun Batang", serif;
+  color: var(--gold-hi);
+  letter-spacing: -0.01em;
+}
+
+.dm-question small,
+.dm-question span,
+.dm-question .q-hint {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ink-dim);
+}
+
+/* =========================================================
+ * 4. 사건 · 장인 · 침공 띠 (.dm-omens)
+ * ========================================================= */
+.dm-omens {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 5px;
+}
+
+.omen {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--lac-2);
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.omen b,
+.omen strong {
+  color: var(--gold-hi);
+  font-weight: 800;
+}
+
+.omen small {
+  color: var(--ink-dim);
+  font-size: 10.5px;
+}
+
+.omen.event {
+  background: linear-gradient(135deg, #271f17, var(--lac-2));
+}
+
+.omen.artisan {
+  background: linear-gradient(135deg, #2c2313, var(--lac-2));
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.omen.artisan .chip,
+.omen.artisan i {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid var(--gold);
+  background: #f2d68a1f;
+  color: var(--gold-hi);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.omen.artisan .used {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
+.omen.raid {
+  grid-column: 1 / -1;
+  border-color: #d9532baa;
+  background: linear-gradient(90deg, var(--red-bg), #231410 72%, var(--lac-2));
+  color: #ffe2d4;
+  justify-content: space-between;
+}
+
+.omen.raid b,
+.omen.raid strong {
+  color: var(--red-hi);
+}
+
+.omen.raid.safe,
+.omen.raid.none {
+  border-color: var(--line);
+  background: var(--lac-2);
+  color: var(--ink-dim);
+}
+
+/* =========================================================
+ * 5. 지도 컨테이너 (#dm-map) — 높이·외곽만 지정 (내부는 domain-map.css)
+ * ========================================================= */
+#dm-map {
+  flex: 1 1 auto;
+  min-height: 220px;
+  position: relative;
+  border-radius: var(--dm-radius);
+  border: 1px solid var(--line);
+  background: var(--sea);
+  overflow: hidden;
+  box-shadow: inset 0 0 36px #000c, 0 4px 16px #0007;
+}
+
+/* =========================================================
+ * 6. 아래 메뉴 (.dm-menu) — 5버튼 (320px 무넘침 3+2 배치)
+ * ========================================================= */
+.dm-menu {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.dm-menu button {
+  min-height: 44px;
+  padding: 5px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--lac-3), var(--lac-2));
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  box-shadow: 0 2px 6px #0008, inset 0 1px 0 #ffffff10;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.dm-menu button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.dm-menu button small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  line-height: 1;
+}
+
+.dm-menu button.active,
+.dm-menu button[aria-pressed="true"] {
+  border-color: var(--gold-hi);
+  background: linear-gradient(180deg, #43321e, #241b13);
+  color: var(--gold-hi);
+  box-shadow: 0 0 0 1px var(--gold) inset, 0 3px 10px #000a;
+}
+
+/* 윗줄 3개(개발·징세·군령), 아랫줄 2개(계절 마치기 넓게 + 규칙 보기) */
+#btn-build,
+#btn-tax,
+#btn-orders {
+  grid-column: span 2;
+}
+
+#btn-end {
+  grid-column: span 4;
+  border-color: #f0b070;
+  background: linear-gradient(180deg, #d8743f, #9c3a22);
+  color: #fff6e6;
+  box-shadow: 0 3px 12px #0009, inset 0 1px 0 #ffdcb555;
+}
+
+#btn-end small {
+  color: #ffe3c7;
+}
+
+#btn-rules {
+  grid-column: span 2;
+  background: var(--lac-2);
+  color: var(--ink-dim);
+}
+
+/* =========================================================
+ * 7. 아래에서 올라오는 시트 (.dm-sheet / .open)
+ * ========================================================= */
+.dm-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  background: #05040399;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.dm-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dm-sheet {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  z-index: 30;
+  max-height: 72svh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 14px;
+  border-radius: 16px 16px 12px 12px;
+  border: 1px solid var(--gold);
+  background:
+    linear-gradient(175deg, #2b221af7, #15100df9 68%, #100c0af9),
+    url('../assets/domain/panel-texture.webp') center/cover;
+  box-shadow: 0 -12px 36px #000c, 0 0 0 1px #f2d68a22 inset;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateY(108%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.26s cubic-bezier(0.22, 0.85, 0.3, 1), opacity 0.2s ease;
+}
+
+.dm-sheet::before {
+  content: "";
+  display: block;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 4px;
+  margin: -2px auto 10px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.dm-sheet.open {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dm-sheet-head,
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dm-sheet h2,
+.dm-sheet h3 {
+  margin: 0;
+  font: 700 16px/1.3 "Gowun Batang", serif;
+  color: var(--gold-hi);
+}
+
+.dm-sheet p {
+  margin: 4px 0 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.dm-sheet p b,
+.dm-sheet p strong {
+  color: var(--ink);
+}
+
+.dm-close {
+  flex: 0 0 auto;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--lac-3);
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* 공통 시트 액션 버튼 */
+.dm-btn,
+.wide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--lac-3);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.dm-btn.hot,
+.wide.hot,
+.hot {
+  border-color: #f0b070;
+  background: linear-gradient(180deg, #d8743f, #9c3a22);
+  color: #fff6e6;
+}
+
+.dm-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dm-btn-row .dm-btn,
+.dm-btn-row .wide {
+  margin-top: 0;
+}
+
+/* ---------------------------------------------------------
+ * 7-1. 구니 개발 패널 (.dev-panel / .dev-option)
+ * --------------------------------------------------------- */
+.dev-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dev-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.dev-meta .tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--lac);
+  border: 1px solid #d8b25a38;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.dev-meta .tag.threat {
+  border-color: #d9532b99;
+  background: var(--red-bg);
+  color: var(--red-hi);
+}
+
+.dev-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+.dev-option {
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: linear-gradient(165deg, #2d241c, #1a1410);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+.dev-option:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: linear-gradient(165deg, #382c21, #201812);
+}
+
+.dev-option.selected,
+.dev-option.is-artisan {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 1px #f2d68a33 inset;
+}
+
+.dev-option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dev-option .dev-title,
+.dev-option b {
+  font: 700 14px/1.25 "Gowun Batang", serif;
+  color: var(--gold-hi);
+}
+
+.dev-option .dev-cost {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lac);
+  border: 1px solid var(--gold);
+  color: var(--gold-hi);
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.dev-option .dev-cost.extra {
+  border-color: #d9532b99;
+  color: var(--red-hi);
+}
+
+.dev-option .dev-artisan {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--craft-bg);
+  border: 1px solid var(--craft);
+  color: var(--craft);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.dev-option .dev-artisan.none {
+  background: #2b1d17;
+  border-color: #d9532b66;
+  color: var(--ink-dim);
+}
+
+.dev-option .dev-effect,
+.dev-option small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------
+ * 7-2. 칙령 입찰 패널 (.edict-panel)
+ * --------------------------------------------------------- */
+.edict-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edict-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.edict-card {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: linear-gradient(175deg, #35291d, #1c1611);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.edict-card b {
+  font: 700 14px/1.2 "Gowun Batang", serif;
+  color: var(--gold-hi);
+}
+
+.edict-card span {
+  font-size: 12px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.edict-card .edict-warn {
+  font-size: 11px;
+  color: var(--red-hi);
+  font-weight: 700;
+}
+
+.edict-card.pickable {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 1px #f2d68a38 inset;
+}
+
+.edict-card.taken {
+  opacity: 0.5;
+}
+
+.edict-bid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.edict-bid .step {
+  flex: 0 0 42px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--lac-3);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.edict-bid .amt {
+  min-width: 36px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}
+
+/* ---------------------------------------------------------
+ * 7-3. 이번 계절 군령 목록 (.order-list)
+ * --------------------------------------------------------- */
+.order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.order-track-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.order-slot {
+  padding: 5px 2px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--lac);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.order-slot.hid {
+  color: var(--ink-dim);
+  background: repeating-linear-gradient(45deg, #241d17, #241d17 5px, #1c1612 5px, #1c1612 10px);
+}
+
+.order-slot.raid {
+  border-color: var(--red);
+  background: var(--red-bg);
+  color: var(--red-hi);
+}
+
+.order-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.order-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #d8b25a33;
+  background: var(--lac-3);
+  font-size: 12.5px;
+}
+
+.order-list li b {
+  color: var(--gold-hi);
+}
+
+/* ---------------------------------------------------------
+ * 7-4. 계절 결산 (.season-report — .grew / .fell)
+ * --------------------------------------------------------- */
+.season-report {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.season-report .grew,
+.season-report .fell,
+.season-report .note {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.season-report .grew {
+  border: 1px solid #6fbf7388;
+  background: linear-gradient(90deg, var(--ok-bg), #151e15);
+  color: var(--ok-hi);
+}
+
+.season-report .grew b,
+.season-report .grew strong {
+  color: var(--gold-hi);
+}
+
+.season-report .fell {
+  border: 1px solid #d9532b99;
+  background: linear-gradient(90deg, var(--red-bg), #23120e);
+  color: #ffd0bc;
+}
+
+.season-report .fell b,
+.season-report .fell strong {
+  color: var(--red-hi);
+}
+
+.season-report .note {
+  border: 1px solid var(--line);
+  background: var(--lac-2);
+  color: var(--ink-dim);
+}
+
+/* ---------------------------------------------------------
+ * 7-5. 판 끝 결산 점수표 (.final-report)
+ * --------------------------------------------------------- */
+.final-report {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.final-verdict {
+  padding: 10px 8px;
+  border-radius: 11px;
+  text-align: center;
+  border: 1px solid var(--gold);
+  background: radial-gradient(120% 100% at 50% 0%, #443118, #19120c 75%);
+}
+
+.final-verdict h2 {
+  font-size: 20px;
+  color: var(--gold-hi);
+}
+
+.final-verdict.lose {
+  border-color: #d9532b88;
+  background: radial-gradient(120% 100% at 50% 0%, #3d1912, #18100d 75%);
+}
+
+.final-verdict.lose h2 {
+  color: var(--red-hi);
+}
+
+.final-progress {
+  height: 10px;
+  border-radius: 999px;
+  background: #ffffff14;
+  overflow: hidden;
+  border: 1px solid #d8b25a33;
+}
+
+.final-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-hi));
+}
+
+.final-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.final-report td {
+  padding: 6px 4px;
+  border-bottom: 1px solid #ffffff14;
+}
+
+.final-report td:last-child {
+  text-align: right;
+  font-weight: 800;
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+
+.final-report tr.total td {
+  padding-top: 9px;
+  border-bottom: none;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.final-report tr.total td:last-child {
+  font-size: 18px;
+  color: var(--gold-hi);
+}
+
+/* ---------------------------------------------------------
+ * 7-6. 첫 진입 안내 (.intro-card — 목적 3줄)
+ * --------------------------------------------------------- */
+.intro-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.intro-card ol,
+.intro-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.intro-card li {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #d8b25a38;
+  background: var(--lac-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.intro-card li b {
+  color: var(--gold-hi);
+}
+
+.intro-card .intro-question {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, #342615, #1e160f);
+  font: 700 13.5px/1.4 "Gowun Batang", serif;
+  color: var(--gold-hi);
+  text-align: center;
+}
+
+/* =========================================================
+ * 8. 320px 초소형 폰 방어 규칙
+ * ========================================================= */
+@media (max-width: 390px) {
+  .dm-hud {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 4px 5px;
+  }
+
+  .dm-hud > .dm-ib {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hud-season {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    margin-right: 0;
+  }
+
+  .hud-score {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .hud-goal {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .hud-gold {
+    grid-column: 4;
+    grid-row: 2;
+  }
+
+  .hud-orders {
+    grid-column: 5;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 360px) {
+  .dm,
+  .dm-app {
+    padding-left: 6px;
+    padding-right: 6px;
+    gap: 5px;
+  }
+
+  .dm-hud {
+    padding: 5px 6px;
+    gap: 3px 4px;
+  }
+
+  .hud-season {
+    font-size: 13px;
+  }
+
+  .hud-score,
+  .hud-gold,
+  .hud-orders {
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+
+  .dm-question {
+    padding: 5px 8px 5px 10px;
+  }
+
+  .dm-question b,
+  .dm-question strong,
+  .dm-question .q-core {
+    font-size: 12px;
+  }
+
+  .omen {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+
+  .dm-menu button {
+    font-size: 12px;
+    min-height: 42px;
+  }
+
+  .dm-sheet {
+    left: 4px;
+    right: 4px;
+    padding: 10px 10px 12px;
+  }
+}
+
+/* =========================================================
+ * 9. 데스크톱 관제형 2열 배치 (900px 이상)
+ *    왼쪽: 큰 영지 지도(#dm-map) / 오른쪽: 질문·징조·시트·메뉴
+ * ========================================================= */
+@media (min-width: 900px) and (min-height: 560px) {
+  .dm,
+  .dm-app {
+    width: min(100vw, 1380px);
+    max-height: none;
+    height: 100svh;
+    padding: 10px 14px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 8px;
+  }
+
+  .dm-hud {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-wrap: nowrap;
+    padding: 8px 14px;
+    gap: 10px;
+  }
+
+  .hud-season {
+    font-size: 16px;
+  }
+
+  #dm-map {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .dm-question {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 9px 12px 9px 14px;
+  }
+
+  .dm-question b,
+  .dm-question strong,
+  .dm-question .q-core {
+    font-size: 14px;
+  }
+
+  .dm-omens {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .dm-menu {
+    grid-column: 2;
+    grid-row: 5;
+    align-self: end;
+  }
+
+  /* 데스크톱에서는 지도를 가리지 않고 오른쪽 열 빈 공간(row 4)에 정확히 도킹 */
+  .dm-backdrop {
+    display: none;
+  }
+
+  .dm-sheet {
+    grid-column: 2;
+    grid-row: 4;
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    max-height: 100%;
+    align-self: end;
+    border-radius: 14px;
+    transform: translateY(14px);
+  }
+
+  .dm-sheet:not(.open) {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-sheet,
+  .dm-backdrop,
+  .dm-menu button,
+  .dev-option {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================================
+ * 병합 보정(클로드): 키 작은 폰(아이폰 SE 사파리 ≈ 548px)에서도 「계절 마치기」까지 한 화면에
+ * ========================================================= */
+@media (max-height: 700px) {
+  #dm-map { min-height: 170px; }
+  .dm-question .q-hint { display: none; }
+  .dm-omens { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .omen { padding: 3px 5px; font-size: 10.5px; }
+  .omen.event small { display: none; }
+  .omen.raid { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 0; }
+  .omen.raid strong { font-size: 10px; }
+  .dm-menu button { min-height: 40px; }
+  .dm-menu button small { display: none; }
+}

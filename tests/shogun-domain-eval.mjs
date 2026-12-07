@@ -24,6 +24,13 @@ const toPlan = (g) => { g.bid(0); if (g.phase === 'pick') g.pickEdict(g.offer.fi
   for (const sz of [5, 7]) { const h = new DomainGame({ seed: 2, size: sz }); check(`${sz}곳 판`, h.n === sz && h.nb.every((l) => l.length >= 1)); }
   check('6곳 밖 크기 거부', throws(() => new DomainGame({ size: 8 })));
   check('이웃은 서로 대칭', g.nb.every((l, i) => l.every((j) => g.nb[j].includes(i))));
+  // 원정과 같은 지도 위의 영지: 실제 구니 번호, 이름 일치, 길로 이어짐, 적 진지는 영지 밖 이웃
+  check('영지 = 실제 지도 구니', g.provs.length === g.n && new Set(g.provs).size === g.n && g.provs.every((m, i) => D.MAP.TERR[m].name === g.names[i]));
+  const seen = new Set([0]), st = [0]; while (st.length) { const i = st.pop(); for (const j of g.nb[i]) if (!seen.has(j)) { seen.add(j); st.push(j); } }
+  check('영지가 길로 이어짐', seen.size === g.n);
+  check('이웃 = 지도 길', g.nb.every((l, i) => l.every((j) => D.MAP.ROADS.some((r) => r.includes(g.provs[i]) && r.includes(g.provs[j])))));
+  check('적 진지는 영지 밖, 국경에 닿음', g.camp.every((m, r) => !g.provs.includes(m) && g.sides[r].some((i) => D.MAP.ROADS.some((q) => q.includes(m) && q.includes(g.provs[i])))));
+  check('판마다 다른 영지', new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => new DomainGame({ seed: s }).provs.slice().sort().join())).size >= 5);
 }
 {
   // 개발 비용·장인 패·단계 상한
@@ -124,9 +131,28 @@ for (let s = 1; s <= 40; s++) {
 }
 
 // ---------- ③ 측정 ----------
+const ent0 = (o) => { const t = Object.values(o).reduce((a, b) => a + b, 0); return t ? -Object.values(o).reduce((a, c) => a + (c / t) * Math.log2(c / t), 0) : 0; };
+// 유효 선택지 수: 계절마다 개발 후보(구니·줄기) 하나만 놓았을 때의 기대 가치가 최선과 1점 안인 후보 수
+const choiceCount = (games) => {
+  const per = Array.from({ length: 6 }, () => []);
+  for (let s = 1; s <= games; s++) {
+    const g = new DomainGame({ seed: 9000 + s, diff: 2 });
+    while (g.phase !== 'done') {
+      g.bid(D.chooseBid(g)); if (g.phase === 'pick') g.pickEdict(D.quickEdict(g));
+      const acts = [];
+      for (let i = 0; i < g.n; i++) if (g.lv[i] < 3) for (const L of g.canLines(i)) acts.push({ kind: 'build', prov: i, line: L });
+      const vals = acts.map((a) => D.evalPlan(g, [a], 6, 777));
+      const best = Math.max(...vals);
+      per[g.season - 1].push(vals.filter((v) => v >= best - 1).length);
+      g.plan(D.choosePlan(g, { samples: 6 })); g.resolve();
+    }
+  }
+  return per.map((a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length));
+};
 const stat = (opts, ai, n = N) => {
   const sc = []; let lost = 0, raids = 0, clear = 0;
   const lineBySeason = Array.from({ length: 6 }, () => ({})), sigs = new Set(), kindPat = []; let artMatch = 0, builds = 0, firstBuild = {};
+  let reactS = 0, raidS = 0, tense = 0, raidN = 0, lv3 = 0, craftP = 0;
   for (let s = 1; s <= n; s++) {
     const g = playGame({ seed: 5000 + s, ...opts }, { fastEdict: true, ...ai });
     sc.push(g.result.total); if (g.result.clear) clear++;
@@ -137,11 +163,20 @@ const stat = (opts, ai, n = N) => {
     });
     const fb = g.history.flat().find((o) => o.kind === 'build'); if (fb) firstBuild[fb.line] = (firstBuild[fb.line] || 0) + 1;
     sigs.add(g.line.map((L, i) => (L ? L[0] + g.lv[i] : '-')).sort().join(''));
+    // 재미 지표(제미나이 제안 짝): 대비 반응률 · 긴장 승률 구간 · 3단계 구니 · 명품 구니
+    g.raidHistory.forEach((rs, si) => {
+      const cand = new Set(rs.flat()); if (!cand.size) return;
+      raidS++;
+      if (g.history[si].some((o) => (o.kind === 'recruit' && cand.has(o.prov)) || (o.kind === 'march' && cand.has(o.to)) || (o.kind === 'build' && o.line === 'fort' && cand.has(o.prov)))) reactS++;
+    });
+    g.log.forEach((ev) => ev.forEach((e) => { if (e.type === 'raid') { raidN++; if (e.odds >= 0.55 && e.odds <= 0.85) tense++; } }));
+    lv3 += g.lv.filter((l) => l === 3).length; craftP += g.crafted.filter((c) => c > 0).length;
     g.log.forEach((ev) => ev.forEach((e) => { if (e.type === 'build' && e.craft) artMatch++; }));
   }
   const avg = sc.reduce((a, b) => a + b, 0) / n;
-  const ent = (o) => { const t = Object.values(o).reduce((a, b) => a + b, 0); return t ? -Object.values(o).reduce((a, c) => a + (c / t) * Math.log2(c / t), 0) : 0; };
-  return { avg, clear: clear / n, raids: raids / n, lost: lost / n, seasonEnt: lineBySeason.map(ent), sigs: sigs.size / n, kindPats: new Set(kindPat).size, firstBuild, artShare: artMatch / Math.max(1, builds) };
+  const fun = { react: reactS / Math.max(1, raidS), tense: tense / Math.max(1, raidN), lv3: lv3 / n, craftP: craftP / n };
+  return { avg, clear: clear / n, raids: raids / n, lost: lost / n, seasonEnt: lineBySeason.map(ent0), sigs: sigs.size / n, kindPats: new Set(kindPat).size, firstBuild, artShare: artMatch / Math.max(1, builds), ...fun };
+
 };
 const pct = (x) => Math.round(x * 100) + '%';
 const t0 = Date.now();
@@ -162,7 +197,12 @@ console.log('③ 단조로움 지표(자유 봇, 보통)');
 console.log(`   계절별 개발 줄기 엔트로피(최대 2.0): ${b.seasonEnt.map((x) => x.toFixed(2)).join(' / ')}`);
 console.log(`   판 끝 영지 모양이 서로 다른 비율: ${pct(b.sigs)} · 계절 군령 조합 가짓수: ${b.kindPats}`);
 console.log(`   첫 개발 줄기 분포: ${Object.entries(b.firstBuild).map(([k, v]) => D.LINES[k].name + ' ' + pct(v / N)).join(' · ')}`);
-console.log(`   장인 패에 맞춘 개발 비율: ${pct(b.artShare)}  (${((Date.now() - t0) / 1000).toFixed(0)}초)`);
+console.log(`   장인 패에 맞춘 개발 비율: ${pct(b.artShare)}`);
+console.log('④ 재미 지표(제미나이 제안과 짝, 자유 봇·보통)');
+console.log(`   계절별 유효 개발 선택지 수(최선과 1점 안): ${choiceCount(Math.max(8, Math.round(N / 5))).map((x) => x.toFixed(1)).join(' / ')}  (목표 1계절 ≥2.5, 2~6계절 ≥3.5)`);
+console.log(`   대비 반응률: ${pct(b.react)} (목표 55~80%) · 긴장 승률(막을 확률 55~85%) 침공 비율: ${pct(b.tense)} (목표 ≥45%)`);
+console.log(`   판 끝 3단계 구니: ${b.lv3.toFixed(1)}곳 (목표 1.2~2.4) · 명품 낙관 구니: ${b.craftP.toFixed(1)}곳 (목표 ≥2.5)`);
+console.log(`   강도 역전 방지(강 평균 < 보통 평균): ${diffs[3].avg < diffs[2].avg ? 'PASS' : 'FAIL'}  (${((Date.now() - t0) / 1000).toFixed(0)}초)`);
 const ok = !fail && !bad;
 console.log(`SHOGUN DOMAIN EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures)`);
 process.exit(ok ? 0 : 1);

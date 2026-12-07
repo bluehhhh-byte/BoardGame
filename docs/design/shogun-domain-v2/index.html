@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쇼군 · 영지 모드 v2 화면 목업</title>
+  <meta name="theme-color" content="#15110e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../shogun/css/domain.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="has-mock-bar">
+  <!-- 목업 전용 상태 전환 바 (실제 게임 마크업에는 포함하지 않음) -->
+  <nav class="mock-bar" aria-label="목업 화면 상태 전환">
+    <span class="mock-tag">목업 v2</span>
+    <button type="button" data-state="1" class="on">① 계절·침공 예고</button>
+    <button type="button" data-state="2">② 구니 개발 패널</button>
+    <button type="button" data-state="3">③ 계절 결산</button>
+    <button type="button" data-state="4">④ 판 끝 결산</button>
+    <button type="button" data-state="5">⑤ 첫 안내·칙령·군령</button>
+  </nav>
+
+  <!-- 실제 게임 마크업 계약 (.dm / .dm-hud / .dm-question / .dm-omens / #dm-map / .dm-menu / .dm-sheet) -->
+  <main class="dm" id="app">
+    <header class="dm-hud" aria-label="영지 상태">
+      <a class="dm-ib" href="#back" aria-label="쇼군으로 돌아가기" onclick="return false">←</a>
+      <div class="hud-season" id="hud-season">1년 가을 <small>계절 3/6</small></div>
+      <div class="hud-score">점수 <b id="hud-score">16</b></div>
+      <div class="hud-goal">/ 목표 <b>36</b></div>
+      <div class="hud-gold">💰 <b id="hud-gold">6</b></div>
+      <div class="hud-orders">군령 <b id="hud-orders">2/4</b></div>
+    </header>
+
+    <section class="dm-question" aria-label="이번 계절 핵심 질문">
+      <strong class="q-core">이번 계절에 어느 구니를, 어느 줄기로 키울 것인가.</strong>
+      <small class="q-hint" id="q-hint">침공 후보 2곳을 먼저 살피고, 구니를 눌러 개발이나 수비 군령을 놓으세요.</small>
+    </section>
+
+    <section class="dm-omens" aria-label="이번 계절 사건·장인·침공">
+      <div class="omen event">
+        <span>📜</span>
+        <div><b>목수 조합</b> <small>개발 금 −1</small></div>
+      </div>
+      <div class="omen artisan">
+        <span>🔨</span>
+        <i>🌾농</i><i>🏯성</i><i>💰상</i>
+      </div>
+      <div class="omen raid" id="omen-raid">
+        <div>⚔ <b>오다 3명</b> 침공 예고 · 오와리 또는 미노</div>
+        <strong>막을 확률 64%</strong>
+      </div>
+    </section>
+
+    <!-- 지도 컨테이너 (#dm-map) — 내부는 코덱스 자산과 클로드 domain-map.css 로 교체될 자리표시자 -->
+    <section id="dm-map" aria-label="내 영지 6곳 지도">
+      <div class="mock-map-stage">
+        <svg class="mock-map-svg" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M25,110 C110,45 270,35 420,55 C520,70 575,130 565,240 C555,335 460,375 310,360 C175,350 70,340 35,250 Z"
+                fill="#3a3126" stroke="#d8b25a55" stroke-width="2" />
+          <path d="M120,130 L300,120 L470,135 M120,275 L300,265 L470,275 M120,130 L120,275 M300,120 L300,265 M470,135 L470,275"
+                fill="none" stroke="#f2d68a33" stroke-width="2" stroke-dasharray="5 5" />
+        </svg>
+        <div class="mock-asset-note">지도 SVG + castle-0~3.png (256×320) · base.png (64×64) 자리표시자</div>
+
+        <div class="mock-nodes" id="mock-nodes">
+          <!-- 0: 오와리 (3단계 천수각 · 명품 · 서쪽 국경 · 침공 노림) -->
+          <button type="button" class="mock-node threat" data-prov="0">
+            <span class="nd-raid">⚔ 노림</span>
+            <span class="nd-craft">★명품</span>
+            <span class="nd-order">징세</span>
+            <div class="castle-ph lv3" aria-label="성 3단계 자리표시자">
+              <span class="ph-code">castle-3</span>
+              <div class="tower-tiers">
+                <div class="tier tier-3"></div>
+                <div class="tier tier-2"></div>
+                <div class="tier tier-1"></div>
+              </div>
+            </div>
+            <div class="nd-name">오와리 <small>🌾</small></div>
+            <div class="nd-line">🌾곳간 · 3단계</div>
+            <div class="nd-pips"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+            <div class="nd-stats"><span>🪖3</span><span>🛡1</span></div>
+          </button>
+
+          <!-- 1: 미노 (1단계 망루 · 안쪽 → 침공 후보 · 상태② 선택 거점) -->
+          <button type="button" class="mock-node threat" data-prov="1">
+            <span class="nd-raid">⚔ 노림</span>
+            <div class="castle-ph lv1" aria-label="성 1단계 자리표시자">
+              <span class="ph-code">castle-1</span>
+              <div class="tower-tiers">
+                <div class="tier tier-1"></div>
+              </div>
+            </div>
+            <div class="nd-name">미노 <small>⛰</small></div>
+            <div class="nd-line">🏯망루 · 1단계</div>
+            <div class="nd-pips"><i class="on"></i><i></i><i></i></div>
+            <div class="nd-stats"><span>🪖3</span><span>🛡2</span></div>
+          </button>
+
+          <!-- 2: 미카와 (2단계 병영 · 동쪽 국경) -->
+          <button type="button" class="mock-node" data-prov="2">
+            <span class="nd-order">징병</span>
+            <div class="castle-ph lv2" aria-label="성 2단계 자리표시자">
+              <span class="ph-code">castle-2</span>
+              <div class="tower-tiers">
+                <div class="tier tier-2"></div>
+                <div class="tier tier-1"></div>
+              </div>
+            </div>
+            <div class="nd-name">미카와 <small>⛰</small></div>
+            <div class="nd-line">🪖병영 · 2단계</div>
+            <div class="nd-pips"><i class="on"></i><i class="on"></i><i></i></div>
+            <div class="nd-stats"><span>🪖4</span><span>🛡1</span></div>
+          </button>
+
+          <!-- 3: 이세 (1단계 시장 · 서쪽 국경 · 상태③ 붕괴 표시) -->
+          <button type="button" class="mock-node" data-prov="3">
+            <div class="castle-ph lv1" aria-label="성 1단계 자리표시자">
+              <span class="ph-code">castle-1</span>
+              <div class="tower-tiers">
+                <div class="tier tier-1"></div>
+              </div>
+            </div>
+            <div class="nd-name">이세 <small>🌊</small></div>
+            <div class="nd-line">💰시장 · 1단계</div>
+            <div class="nd-pips"><i class="on"></i><i></i><i></i></div>
+            <div class="nd-stats"><span>🪖2</span><span>🛡1</span></div>
+          </button>
+
+          <!-- 4: 오미 (2단계 창고 · 안쪽 · 명품) -->
+          <button type="button" class="mock-node" data-prov="4">
+            <span class="nd-craft">★명품</span>
+            <div class="castle-ph lv2" aria-label="성 2단계 자리표시자">
+              <span class="ph-code">castle-2</span>
+              <div class="tower-tiers">
+                <div class="tier tier-2"></div>
+                <div class="tier tier-1"></div>
+              </div>
+            </div>
+            <div class="nd-name">오미 <small>🏘</small></div>
+            <div class="nd-line">🌾창고 · 2단계</div>
+            <div class="nd-pips"><i class="on"></i><i class="on"></i><i></i></div>
+            <div class="nd-stats"><span>🪖1</span><span>🛡1</span></div>
+          </button>
+
+          <!-- 5: 시나노 (0단계 빈 땅 · 동쪽 국경) -->
+          <button type="button" class="mock-node" data-prov="5">
+            <div class="castle-ph lv0" aria-label="성 0단계 자리표시자">
+              <span class="ph-code">castle-0</span>
+              <div class="tower-tiers">
+                <div class="tier tier-0"></div>
+              </div>
+            </div>
+            <div class="nd-name">시나노 <small>🌾</small></div>
+            <div class="nd-line">빈 땅 · 🌾/🏯</div>
+            <div class="nd-pips"><i></i><i></i><i></i></div>
+            <div class="nd-stats"><span>🪖3</span><span>🛡1</span></div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 아래 메뉴 (.dm-menu) — 5버튼 계약 -->
+    <nav class="dm-menu" aria-label="영지 명령 메뉴">
+      <button type="button" id="btn-build">개발<small>성·시설</small></button>
+      <button type="button" id="btn-tax">징세<small>금 얻기</small></button>
+      <button type="button" id="btn-orders">군령<small>2/4 배치</small></button>
+      <button type="button" id="btn-end">계절 마치기<small>군령 펼치기</small></button>
+      <button type="button" id="btn-rules">규칙 보기<small>목적·점수</small></button>
+    </nav>
+
+    <!-- 아래에서 올라오는 시트 (.dm-sheet) -->
+    <div class="dm-backdrop" id="dm-backdrop"></div>
+    <section class="dm-sheet" id="dm-sheet" aria-live="polite"></section>
+  </main>
+
+  <script>
+    (function () {
+      const sheet = document.getElementById('dm-sheet');
+      const backdrop = document.getElementById('dm-backdrop');
+      const qHint = document.getElementById('q-hint');
+      const hudSeason = document.getElementById('hud-season');
+      const hudScore = document.getElementById('hud-score');
+      const hudGold = document.getElementById('hud-gold');
+      const hudOrders = document.getElementById('hud-orders');
+      const nodes = [...document.querySelectorAll('.mock-node')];
+      const barBtns = [...document.querySelectorAll('.mock-bar button')];
+      const menuBtns = [...document.querySelectorAll('.dm-menu button')];
+
+      const templates = {
+        dev: `
+          <div class="dev-panel">
+            <div class="dm-sheet-head">
+              <h3>미노 개발 — 줄기 고르기</h3>
+              <button type="button" class="dm-close" data-close aria-label="닫기">✕</button>
+            </div>
+            <div class="dev-meta">
+              <span class="tag">⛰ 산</span>
+              <span class="tag">현재 🏯 망루 1단계</span>
+              <span class="tag">🪖3 · 🛡+2</span>
+              <span class="tag threat">⚔ 침공 노림 · 막을 확률 64%</span>
+            </div>
+            <div class="dev-options">
+              <button type="button" class="dev-option is-artisan">
+                <div class="dev-option-top">
+                  <b class="dev-title">🏯 성채 짓기 (성 2단계)</b>
+                  <span class="dev-cost">금 2</span>
+                </div>
+                <span class="dev-artisan">★ 장인 패 일치 · 명품 +1점 · 목수 할인 −1</span>
+                <small class="dev-effect">방어 +1 → +2 상승 (막을 확률 <b>64% → 86%</b>) · 단계 점수 1 → 3점</small>
+              </button>
+              <button type="button" class="dev-option">
+                <div class="dev-option-top">
+                  <b class="dev-title">🪖 훈련장 짓기 (시나노·병 1단계 예시)</b>
+                  <span class="dev-cost extra">금 3 (+2)</span>
+                </div>
+                <span class="dev-artisan none">장인 패 없음 · 추가 금 +2</span>
+                <small class="dev-effect">징병 +1명 · 새 줄기 개척 시 다양성 점수 +2점</small>
+              </button>
+            </div>
+            <div class="dm-btn-row">
+              <button type="button" class="dm-btn hot" data-goto="3">🏯 성채 개발 놓기</button>
+              <button type="button" class="dm-btn" data-close>지도 보기</button>
+            </div>
+          </div>
+        `,
+        seasonReport: `
+          <div class="season-report">
+            <div class="dm-sheet-head">
+              <h3>1년 가을 결산 (계절 3/6)</h3>
+              <button type="button" class="dm-close" data-close aria-label="닫기">✕</button>
+            </div>
+            <div class="grew">
+              <span>🏯</span>
+              <div><b>자란 것</b> — 미노 <b>성채(2단계)</b> 완성 (+2점 · <b>★명품 +1점</b>). 오다 3명 침공을 방어 +2로 막아 냈습니다!</div>
+            </div>
+            <div class="fell">
+              <span>🔥</span>
+              <div><b>무너진 것</b> — 왜구 2명이 이세를 뚫어 <b>💰시장 1단계가 무너지고</b> 금 2를 빼앗겼습니다.</div>
+            </div>
+            <div class="note">
+              <span>💰</span>
+              <div>오와리 징세 +8금 · 해 끝 군량 −2금 정산 완료. 현재 <b>21점 / 목표 36점</b></div>
+            </div>
+            <button type="button" class="dm-btn hot" data-goto="1">2년 봄 시작하기 →</button>
+          </div>
+        `,
+        finalReport: `
+          <div class="final-report">
+            <div class="dm-sheet-head">
+              <h3>2년 결산 — 판 끝</h3>
+              <button type="button" class="dm-close" data-close aria-label="닫기">✕</button>
+            </div>
+            <div class="final-verdict">
+              <h2>🏯 영지 번영 — 클리어!</h2>
+              <p>6계절 동안 영지 6곳을 키워 목표 36점을 넘겼습니다.</p>
+            </div>
+            <div class="final-progress" aria-label="목표 달성률 100%"><i style="width:100%"></i></div>
+            <table>
+              <tr><td>구니 개발 단계 (1 / 3 / 7점)</td><td>18점</td></tr>
+              <tr><td>줄기 가짓수 (🌾🪖💰🏯 4가지)</td><td>7점</td></tr>
+              <tr><td>모든 구니 1단계 이상 개간</td><td>6점</td></tr>
+              <tr><td>★ 장인 명품 (5회 완성)</td><td>5점</td></tr>
+              <tr><td>철벽·선봉 (뚫림 1회 · 격퇴 6회)</td><td>2점</td></tr>
+              <tr><td>남은 금 (9금 ÷ 3)</td><td>3점</td></tr>
+              <tr class="total"><td>합계 / 목표 36점</td><td>41점</td></tr>
+            </table>
+            <div class="dm-btn-row">
+              <button type="button" class="dm-btn hot" data-goto="1">다시 다스리기</button>
+              <button type="button" class="dm-btn" data-goto="5">첫 안내 보기</button>
+            </div>
+          </div>
+        `,
+        introAndMore: `
+          <div class="intro-card">
+            <div class="dm-sheet-head">
+              <h3>영지 모드 — 3줄 안내</h3>
+              <button type="button" class="dm-close" data-close aria-label="닫기">✕</button>
+            </div>
+            <ol>
+              <li><b>키우는 게임</b>: 땅을 넓히는 원정과 달리, 이미 가진 <b>영지 6곳</b>을 6계절 동안 키웁니다.</li>
+              <li><b>침공을 버티고 36점 달성</b>: 지면 땅은 남지만 개발 한 단계가 무너집니다. 막아 내며 성을 쌓으세요.</li>
+              <li class="intro-question">“이번 계절에 어느 구니를, 어느 줄기로 키울 것인가.”</li>
+            </ol>
+            <div class="dm-btn-row">
+              <button type="button" class="dm-btn" id="tab-edict">📜 칙령 입찰 보기</button>
+              <button type="button" class="dm-btn" id="tab-orders">📋 군령 목록 보기</button>
+            </div>
+            <button type="button" class="dm-btn hot" data-goto="1">🌾 영지 다스리기 시작</button>
+          </div>
+        `,
+        edict: `
+          <div class="edict-panel">
+            <div class="dm-sheet-head">
+              <h3>칙령 입찰 (금 6 보유)</h3>
+              <button type="button" class="dm-close" data-close aria-label="닫기">✕</button>
+            </div>
+            <p>금을 많이 건 쪽부터 1장씩 고릅니다. 적이 <b>선봉령·모병령</b>을 가져가면 이번 침공이 세집니다.</p>
+            <div class="edict-cards">
+              <button type="button" class="edict-card pickable">
+                <b>선봉령</b>
+                <span>내 것: 막아 낸 침공마다 +1점</span>
+                <span class="edict-warn">적 것: 그 가문 침공 세기 +1</span>
+              </button>
+              <button type="button" class="edict-card">
+                <b>개발 지원령</b>
+                <span>이번 계절 모든 개발 비용 금 −1</span>
+              </button>
+              <button type="button" class="edict-card taken" disabled>
+                <b>수비령 (우에스기 가져감)</b>
+                <span>모든 구니 방어 +1</span>
+              </button>
+            </div>
+            <div class="edict-bid">
+              <button type="button" class="step" aria-label="금 줄이기">−</button>
+              <span class="amt">2</span>
+              <button type="button" class="step" aria-label="금 늘리기">+</button>
+              <button type="button" class="dm-btn hot" style="margin-top:0" data-goto="1">금 2 걸기</button>
+            </div>
+          </div>
+        `,
+        orders: `
+          <div class="order-list">
+            <div class="dm-sheet-head">
+              <h3>이번 계절 군령 (2 / 4)</h3>
+              <button type="button" class="dm-close" data-close aria-label="닫기">✕</button>
+            </div>
+            <div class="order-track-bar" aria-label="순서판">
+              <div class="order-slot">1 징세</div>
+              <div class="order-slot">2 개발</div>
+              <div class="order-slot hid">3 ?</div>
+              <div class="order-slot hid">4 ?</div>
+              <div class="order-slot raid">5 침공</div>
+            </div>
+            <ul>
+              <li><span><b>오와리</b> 💰 징세 (+8금)</span><small>1번째 실행</small></li>
+              <li><span><b>미카와</b> 🪖 징병 (+4명)</span><small>순서 비공개</small></li>
+            </ul>
+            <div class="dm-btn-row">
+              <button type="button" class="dm-btn hot" data-goto="3">▶ 계절 마치기</button>
+              <button type="button" class="dm-btn" data-close>계속 배치</button>
+            </div>
+          </div>
+        `
+      };
+
+      function setState(n) {
+        barBtns.forEach((b) => b.classList.toggle('on', b.dataset.state === String(n)));
+        menuBtns.forEach((b) => b.classList.remove('active'));
+        nodes.forEach((el) => el.classList.remove('sel', 'fell-hit'));
+
+        if (n === 1) {
+          hudSeason.innerHTML = '1년 가을 <small>계절 3/6</small>';
+          hudScore.textContent = '16';
+          hudGold.textContent = '6';
+          hudOrders.textContent = '2/4';
+          qHint.textContent = '침공 후보 2곳을 먼저 살피고, 구니를 눌러 개발이나 수비 군령을 놓으세요.';
+          closeSheet();
+        } else if (n === 2) {
+          hudSeason.innerHTML = '1년 가을 <small>계절 3/6</small>';
+          hudScore.textContent = '16';
+          hudGold.textContent = '6';
+          hudOrders.textContent = '2/4';
+          qHint.textContent = '미노의 줄기를 고르세요 — 🏯성 장인 패가 있어 싸고 명품 +1점이 붙습니다.';
+          nodes[1].classList.add('sel');
+          document.getElementById('btn-build').classList.add('active');
+          openSheet(templates.dev);
+        } else if (n === 3) {
+          hudSeason.innerHTML = '1년 가을 <small>결산</small>';
+          hudScore.textContent = '21';
+          hudGold.textContent = '10';
+          hudOrders.textContent = '0/4';
+          qHint.textContent = '이번 계절 자란 것과 무너진 것을 확인하고 다음 계절로 넘어가세요.';
+          nodes[3].classList.add('fell-hit');
+          openSheet(templates.seasonReport);
+        } else if (n === 4) {
+          hudSeason.innerHTML = '2년 가을 <small>판 끝</small>';
+          hudScore.textContent = '41';
+          hudGold.textContent = '9';
+          hudOrders.textContent = '완료';
+          qHint.textContent = '6계절 영지 경영을 마쳤습니다. 점수표에서 성장 결과를 확인하세요.';
+          openSheet(templates.finalReport);
+        } else if (n === 5) {
+          hudSeason.innerHTML = '1년 봄 <small>계절 1/6</small>';
+          hudScore.textContent = '0';
+          hudGold.textContent = '5';
+          hudOrders.textContent = '0/4';
+          qHint.textContent = '목적 3줄을 읽고 첫 영지 다스리기를 시작하세요.';
+          document.getElementById('btn-rules').classList.add('active');
+          openSheet(templates.introAndMore);
+        }
+      }
+
+      function openSheet(html) {
+        sheet.innerHTML = html;
+        sheet.classList.add('open');
+        backdrop.classList.add('open');
+        sheet.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeSheet));
+        sheet.querySelectorAll('[data-goto]').forEach((b) => (b.onclick = () => setState(+b.dataset.goto)));
+        const te = sheet.querySelector('#tab-edict');
+        if (te) te.onclick = () => openSheet(templates.edict);
+        const to = sheet.querySelector('#tab-orders');
+        if (to) to.onclick = () => openSheet(templates.orders);
+      }
+
+      function closeSheet() {
+        sheet.classList.remove('open');
+        backdrop.classList.remove('open');
+        menuBtns.forEach((b) => b.classList.remove('active'));
+      }
+
+      backdrop.onclick = closeSheet;
+      barBtns.forEach((b) => (b.onclick = () => setState(+b.dataset.state)));
+      nodes.forEach((el) => (el.onclick = () => setState(2)));
+      document.getElementById('btn-build').onclick = () => setState(2);
+      document.getElementById('btn-tax').onclick = () => openSheet(templates.orders);
+      document.getElementById('btn-orders').onclick = () => openSheet(templates.orders);
+      document.getElementById('btn-end').onclick = () => setState(3);
+      document.getElementById('btn-rules').onclick = () => setState(5);
+
+      const params = new URLSearchParams(location.search);
+      if (params.get('clean') === '1') document.body.classList.add('clean-shot');
+      const initState = +(params.get('state') || 1);
+      setState(initState >= 1 && initState <= 5 ? initState : 1);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,357 @@
+/* 영지 모드 v2 목업 전용 스타일
+ * 실제 패널·상단바·메뉴·시트 스타일은 ../../../shogun/css/domain.css 를 그대로 불러와 검증한다.
+ * 이 파일에는 ① 목업 상태 전환 바 ② 지도·성 자리표시자(코덱스 자산 교체 전) 만 둔다.
+ */
+
+body {
+  background: #0b0907 url('../../../shogun/assets/bg.webp') center/cover fixed;
+}
+
+/* 목업 상태 전환 바 (실제 게임에는 넣지 않음) */
+.mock-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: #0b0907ee;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mock-bar::-webkit-scrollbar { display: none; }
+.mock-bar .mock-tag {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gold);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #d8b25a1c;
+  white-space: nowrap;
+}
+.mock-bar button {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid #d8b25a44;
+  background: var(--lac-2);
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mock-bar button.on {
+  border-color: var(--gold-hi);
+  background: linear-gradient(180deg, #4b3821, #271d13);
+  color: var(--gold-hi);
+}
+
+body.has-mock-bar .dm {
+  padding-top: 40px;
+}
+body.clean-shot .mock-bar {
+  display: none;
+}
+body.clean-shot .dm {
+  padding-top: max(6px, env(safe-area-inset-top));
+}
+
+/* =========================================================
+ * 지도 자리표시자 (#dm-map 내부 — 실제 게임에서는 domain-map.css + 코덱스 자산)
+ * ========================================================= */
+.mock-map-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  background:
+    radial-gradient(110% 90% at 50% 45%, #1c4257 0%, #10283a 65%, #091724 100%);
+  overflow: hidden;
+}
+
+.mock-map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mock-asset-note {
+  position: absolute;
+  left: 6px;
+  bottom: 4px;
+  z-index: 4;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #0e0b09cc;
+  border: 1px dashed #d8b25a55;
+  font-size: 9px;
+  color: var(--ink-dim);
+  pointer-events: none;
+  max-width: calc(100% - 12px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 6개 거점 배치 (지도 위 2줄 — 서·동 끝이 국경) */
+.mock-nodes {
+  position: absolute;
+  inset: 14px 6px 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  z-index: 5;
+}
+
+.mock-node {
+  position: relative;
+  border: 1px solid #d8b25a4d;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1b1510b8, #120e0be3);
+  padding: 4px 4px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  text-align: center;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mock-node:hover {
+  border-color: var(--gold-hi);
+}
+
+.mock-node.threat {
+  border-color: #d9532bcc;
+  box-shadow: inset 0 0 14px #d9532b44;
+}
+
+.mock-node.sel {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 2px var(--gold-hi), 0 0 18px #f2d68a66;
+  background: linear-gradient(180deg, #352718dc, #19120ceb);
+}
+
+.mock-node.fell-hit {
+  border-color: #ff6b4a;
+  background: linear-gradient(180deg, #4b1a12dc, #1e0d0ae8);
+}
+
+/* 침공 배지 / 군령 배지 */
+.nd-raid {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff6ee;
+  font-size: 9px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px #0009;
+}
+
+.nd-order {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--gold);
+  color: #24180b;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.nd-craft {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--craft-bg);
+  border: 1px solid var(--craft);
+  color: var(--craft);
+  font-size: 8.5px;
+  font-weight: 900;
+}
+
+/* 성 이미지 자리표시자 (castle-0~3.png · 256×320 바닥 가운데 기준) */
+.castle-ph {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+}
+
+/* 거점 받침 base.png (64×64) 자리표시자 */
+.castle-ph::after {
+  content: "";
+  width: 58%;
+  max-width: 68px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #d8b25a66, #1a140f99 75%);
+  border: 1px dashed #d8b25a55;
+}
+
+/* 단계별 높이 차이(0→1→2→3)를 실루엣 층으로 시각화 */
+.tower-tiers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  margin-bottom: -2px;
+  z-index: 1;
+}
+
+.tower-tiers .tier {
+  border-radius: 2px 2px 0 0;
+  border: 1px solid var(--gold);
+  background: linear-gradient(180deg, #5c4832, #2b2017);
+  position: relative;
+}
+
+.castle-ph.lv0 .tier-0 {
+  width: 28px;
+  height: 9px;
+  border-style: dashed;
+  border-color: #d8b25a66;
+  background: #221b1688;
+}
+
+.castle-ph.lv1 .tier-1 {
+  width: 30px;
+  height: 15px;
+}
+
+.castle-ph.lv2 .tier-2 {
+  width: 24px;
+  height: 12px;
+  background: linear-gradient(180deg, #755b3e, #392a1d);
+}
+.castle-ph.lv2 .tier-1 {
+  width: 36px;
+  height: 14px;
+}
+
+.castle-ph.lv3 .tier-3 {
+  width: 18px;
+  height: 11px;
+  border-color: var(--gold-hi);
+  background: linear-gradient(180deg, #f2d68a, #b98934);
+  box-shadow: 0 0 10px #f2d68a66;
+}
+.castle-ph.lv3 .tier-2 {
+  width: 28px;
+  height: 12px;
+  border-color: var(--gold-hi);
+  background: linear-gradient(180deg, #7d6140, #3b2c1e);
+}
+.castle-ph.lv3 .tier-1 {
+  width: 40px;
+  height: 14px;
+}
+
+.ph-code {
+  font-size: 8.5px;
+  color: var(--ink-dim);
+  opacity: 0.8;
+  margin-bottom: 1px;
+}
+
+/* 거점 이름 · 줄기 · 단계 · 병력 */
+.nd-name {
+  font: 700 11.5px/1.1 "Gowun Batang", serif;
+  color: var(--gold-hi);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.nd-line {
+  font-size: 10px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.nd-pips {
+  display: flex;
+  gap: 2px;
+}
+
+.nd-pips i {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff20;
+}
+
+.nd-pips i.on {
+  background: var(--gold-hi);
+}
+
+.nd-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .mock-nodes {
+    inset: 12px 4px 22px;
+    gap: 4px;
+  }
+  .nd-name { font-size: 10.5px; }
+  .nd-line, .nd-stats { font-size: 9px; }
+  .ph-code { display: none; }
+}
+
+@media (min-width: 900px) and (min-height: 560px) {
+  body.has-mock-bar .dm {
+    padding-top: 44px;
+  }
+  .mock-nodes {
+    inset: 34px 24px 20px;
+    gap: 14px;
+  }
+  .mock-node {
+    padding: 10px 8px;
+    border-radius: 14px;
+  }
+  .castle-ph {
+    min-height: 92px;
+  }
+  .castle-ph.lv1 .tier-1 { width: 46px; height: 24px; }
+  .castle-ph.lv2 .tier-2 { width: 38px; height: 20px; }
+  .castle-ph.lv2 .tier-1 { width: 56px; height: 24px; }
+  .castle-ph.lv3 .tier-3 { width: 28px; height: 18px; }
+  .castle-ph.lv3 .tier-2 { width: 44px; height: 20px; }
+  .castle-ph.lv3 .tier-1 { width: 62px; height: 24px; }
+  .nd-name { font-size: 15px; }
+  .nd-line { font-size: 12px; }
+  .nd-stats { font-size: 12px; gap: 8px; }
+  .nd-pips i { width: 18px; height: 6px; }
+  .nd-raid { font-size: 11px; padding: 2px 8px; }
+}

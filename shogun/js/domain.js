@@ -28,11 +28,13 @@
   const LINE_IDS = Object.keys(LINES);
   const COST = [2, 3, 4]; // 0→1, 1→2, 2→3 단계 개발 금
   const NO_ARTISAN = 2; // 장인 패 없이 지으면 금 +2
+  const OPEN_GUARD = 0; // (제미나이 1-1) 첫 계절 장인 성·병 개발 → 병력 +1. 실험 결과 첫 개발 분포가 그대로(성·병 0%)라 끔
+  const LOOT = 1; // (제미나이 2-1) 침공을 막으면 전리품 금 +1(계절당 한 번)
   const CRAFT_PTS = 1; // 장인 패로 지은 개발은 「명품」 +1점(무너져도 남음)
   const ARTISANS = 3; // 계절마다 펼치는 장인 패 수
   const MARKET_GOLD = [0, 1, 1, 2];
   const FARM_GOLD = 2; // 농 줄기 구니를 징세하면 금 +2×단계
-  const LV_PTS = [0, 1, 3, 7]; // 구니 한 곳의 개발 단계 점수(좁게 깊게)
+  const LV_PTS = [0, 1, 3, 8]; // 구니 한 곳의 개발 단계 점수(좁게 깊게)
   const VARIETY = [0, 0, 2, 4, 7]; // 1단계 이상인 줄기 가짓수 점수(넓게 얕게)
   const ALL_DEV = 6; // 모든 구니가 1단계 이상
   const REPEL_PTS = 0; // 침공 하나 막을 때마다(선봉령이면 +1 더)
@@ -51,7 +53,7 @@
     2: { name: '보통', base: 2, waves: [0, 1, 2, 1, 2, 2] },
     3: { name: '강', base: 2, waves: [1, 2, 2, 2, 2, 2] },
   };
-  const TARGET = 36;
+  const TARGET = 38;
   const EDICTS = [
     { id: 'vanguard', name: '선봉령', text: '내 것: 이번 계절 막아 낸 침공마다 +1점 · 적 것: 침공 +1', raid: 1 },
     { id: 'levy', name: '모병령', text: '내 것: 징병 +2명 · 적 것: 침공 +1', raid: 1, recruit: 2 },
@@ -75,21 +77,39 @@
     { name: '오다', face: 'oda' }, { name: '우에스기', face: 'uesugi' }, { name: '모리', face: 'mori' },
     { name: '시마즈', face: 'shimazu' }, { name: '다케다', face: 'takeda' }, { name: '도쿠가와', face: 'tokugawa' },
   ];
-  const PROV_NAMES = ['오와리', '미노', '미카와', '이세', '오미', '시나노', '가이', '스루가', '엣추', '가가', '에치젠', '와카사', '단바', '하리마', '빗추', '이즈모'];
+  // 원정과 같은 지도(map-data.js). 영지 = 지도에서 서로 길로 이어진 구니 N곳.
+  const MAP = (typeof module !== 'undefined' && module.exports) ? require('./map-data.js') : root.DaimyoMap;
+  const MNB = MAP.TERR.map((_, i) => MAP.ROADS.filter((r) => r.includes(i)).map((r) => (r[0] === i ? r[1] : r[0])));
 
-  // 판 모양: 2줄, 열 수 = ceil(N/2). 서쪽 끝 열과 동쪽 끝 열이 국경(적이 온다), 가운데는 안쪽.
-  function shape(n) {
-    const cols = Math.ceil(n / 2), pos = [];
-    for (let i = 0; i < n; i++) pos.push(i < cols ? { r: 0, c: i } : { r: 1, c: i - cols });
-    const nb = pos.map((a, i) => pos.map((b, j) => j).filter((j) => {
-      if (j === i) return false;
-      const b = pos[j], dr = Math.abs(a.r - b.r), dc = b.c - a.c;
-      return (dr === 0 && Math.abs(dc) === 1) || (dr === 1 && (dc === 0 || (a.r === 0 ? dc === -1 : dc === 1)));
-    }));
-    const lastC = (r) => Math.max(...pos.filter((p) => p.r === r).map((p) => p.c));
-    const west = pos.map((p, i) => i).filter((i) => pos[i].c === 0);
-    const east = pos.map((p, i) => i).filter((i) => pos[i].c === lastC(pos[i].r) && pos[i].c > 0);
-    return { pos, nb, west, east, cols };
+  // 판 모양: 씨앗 구니에서 이웃을 붙여 가며 N곳(이미 붙은 구니와 길이 많이 닿는 쪽 먼저 → 뭉친 영지).
+  // 국경 = 영지 밖 구니와 닿은 영지 구니. 영지 무게중심 x보다 서쪽이면 서쪽 적, 동쪽이면 동쪽 적이 노린다.
+  function shape(n, rand) {
+    for (let tries = 0; tries < 50; tries++) {
+      const seed = Math.floor(rand() * MAP.TERR.length);
+      const set = [seed];
+      while (set.length < n) {
+        const cand = [...new Set(set.flatMap((i) => MNB[i]))].filter((j) => !set.includes(j));
+        if (!cand.length) break;
+        let best = [], bv = -1;
+        for (const j of cand) { const v = MNB[j].filter((k) => set.includes(k)).length; if (v > bv) { bv = v; best = [j]; } else if (v === bv) best.push(j); }
+        set.push(best[Math.floor(rand() * best.length)]);
+      }
+      if (set.length < n) continue;
+      const nb = set.map((m) => MNB[m].map((k) => set.indexOf(k)).filter((k) => k >= 0));
+      const outside = set.map((m) => MNB[m].filter((k) => !set.includes(k)));
+      const cx = set.reduce((a, m) => a + MAP.TERR[m].x, 0) / n;
+      const border = set.map((_, i) => i).filter((i) => outside[i].length);
+      let west = border.filter((i) => MAP.TERR[set[i]].x < cx), east = border.filter((i) => MAP.TERR[set[i]].x >= cx);
+      if (!west.length || !east.length) { // 한쪽이 비면 국경을 x 순서로 반씩
+        const srt = border.slice().sort((a, b) => MAP.TERR[set[a]].x - MAP.TERR[set[b]].x), h = Math.ceil(srt.length / 2);
+        west = srt.slice(0, h); east = srt.slice(h);
+      }
+      if (!west.length || !east.length) continue;
+      // 적 가문 진지: 그쪽 국경 구니에 닿은 바깥 구니 중 가장 서쪽/동쪽
+      const camp = (side, dir) => { const o = [...new Set(side.flatMap((i) => outside[i]))]; return o.sort((a, b) => dir * (MAP.TERR[a].x - MAP.TERR[b].x))[0]; };
+      return { provs: set, nb, west, east, border, camp: [camp(west, 1), camp(east, -1)] };
+    }
+    throw new Error('영지를 만들 수 없음');
   }
 
   class DomainGame {
@@ -100,14 +120,14 @@
       this.diff = opts.diff === undefined ? 2 : opts.diff;
       if (!DIFFS[this.diff]) throw new Error('압박 강도는 2(보통)·3(강)');
       this.target = opts.target === undefined ? TARGET : opts.target;
-      const sh = shape(this.n);
-      this.pos = sh.pos; this.nb = sh.nb; this.sides = [sh.west, sh.east];
-      this.border = [...new Set([...sh.west, ...sh.east])];
+      const sh = shape(this.n, () => this._rand());
+      this.provs = sh.provs; this.nb = sh.nb; this.sides = [sh.west, sh.east]; this.camp = sh.camp;
+      this.border = sh.border;
       // 지형: 네 가지가 한 번씩은 나오게 섞고 나머지는 무작위
       const ter = TERRAIN_IDS.slice();
       while (ter.length < this.n) ter.push(TERRAIN_IDS[this._int(TERRAIN_IDS.length)]);
       this.terrain = this._shuffle(ter).slice(0, this.n);
-      this.names = this._shuffle(PROV_NAMES).slice(0, this.n);
+      this.names = this.provs.map((m) => MAP.TERR[m].name);
       // 가문: 나 1 + 적 둘(서·동)
       const cl = this._shuffle([0, 1, 2, 3, 4, 5]);
       this.me = opts.clan === undefined ? cl[0] : opts.clan;
@@ -115,13 +135,15 @@
       this.rivals = [rest[0], rest[1]];
       this.line = Array(this.n).fill(null);
       this.lv = Array(this.n).fill(0);
-      this.troops = this.pos.map((_, i) => (this.border.includes(i) ? START_BORDER : 1));
+      this.troops = this.provs.map((_, i) => (this.border.includes(i) ? START_BORDER : 1));
       this.gold = START_GOLD;
       this.well = Array(GRAY).fill('g');
       this.repels = 0; this.lost = 0; this.plundered = 0; this.craft = 0;
+      this.crafted = Array(this.n).fill(0); // 구니별 명품 낙관(무너져도 남음)
       this.events = this._shuffle(EVENTS.map((e) => e.id)).slice(0, SEASONS);
       this.season = 0; this.phase = 'edict'; this.log = [];
       this.history = []; // 계절마다 [{kind, prov, line}] — 단조로움 측정용
+      this.raidHistory = []; // 계절마다 침공 후보 [[구니...], ...] — 대비 반응률 측정용
       this._startSeason();
     }
 
@@ -201,7 +223,7 @@
     // ---------- 계절 시작 ----------
     _startSeason() {
       this.season++;
-      this.edictTaken = [];
+      this.edictTaken = []; this._looted = false;
       const ev = this.event;
       this.artisans = Array.from({ length: ARTISANS }, () => LINE_IDS[this._int(LINE_IDS.length)]);
       // 순서판
@@ -308,7 +330,8 @@
       if (this.phase !== 'resolve') throw new Error('펼칠 단계가 아님');
       const ev = [];
       const meE = this.myEdict();
-      this.history.push(this.orders.map((o) => ({ kind: o.kind, prov: o.prov, line: o.kind === 'build' ? (o.line || this.line[o.prov]) : null, terrain: this.terrain[o.prov] })));
+      this.history.push(this.orders.map((o) => ({ kind: o.kind, prov: o.prov, to: o.to, line: o.kind === 'build' ? (o.line || this.line[o.prov]) : null, terrain: this.terrain[o.prov] })));
+      this.raidHistory.push(this.raids.map((r) => r.cand.slice()));
       for (const kind of this.kindOrder) {
         ev.push({ type: 'slot', kind });
         if (kind === 'raid') { for (const rd of this.raids) this._raid(rd, ev, meE); continue; }
@@ -322,7 +345,8 @@
             if (c === null || this.gold < c) { ev.push({ type: 'cancel', prov: i, kind, need: c }); continue; }
             this.gold -= c; this.line[i] = L; this.lv[i]++;
             const ai = this.artisans.indexOf(L), craft = ai >= 0;
-            if (craft) { this.artisans.splice(ai, 1); this.craft += CRAFT_PTS; }
+            if (craft) { this.artisans.splice(ai, 1); this.craft += CRAFT_PTS; this.crafted[i]++; }
+            if (craft && this.season === 1 && OPEN_GUARD && (L === 'fort' || L === 'barracks')) this.troops[i] = Math.min(TROOP_CAP, this.troops[i] + OPEN_GUARD);
             ev.push({ type: 'build', prov: i, line: L, lv: this.lv[i], cost: c, craft });
           }
         }
@@ -342,7 +366,7 @@
       return ev;
     }
     _raid(rd, ev, meE) {
-      const i = rd.target, m = this.troops[i], S = rd.S, b = this.defBonus(i);
+      const i = rd.target, m = this.troops[i], S = rd.S, b = this.defBonus(i), odds = this.holdOdds(i, S);
       const before = this.well.length;
       for (let k = 0; k < m; k++) this.well.push('me');
       for (let k = 0; k < S; k++) this.well.push('r');
@@ -350,16 +374,17 @@
       const w = this._shuffle(this.well), drawn = w.slice(0, m + S); this.well = w.slice(m + S);
       const A = drawn.filter((c) => c === 'r').length, Dt = drawn.filter((c) => c === 'me').length, D = Dt + b;
       const hold = !(A > D);
-      let fell = null, plunder = 0;
+      let fell = null, plunder = 0, loot = 0;
       if (hold) {
         this.troops[i] = Math.min(Dt, D - A);
+        if (LOOT && !this._looted) { this.gold += LOOT; this._looted = true; loot = LOOT; }
         this.repels++; const pts = REPEL_PTS + (meE && meE.id === 'vanguard' ? 1 : 0); this.repelPts = (this.repelPts || 0) + pts;
       } else {
         this.lost++;
         if (this.lv[i] > 0) { this.lv[i]--; fell = this.line[i]; }
         plunder = Math.min(PLUNDER, this.gold); this.gold -= plunder; this.plundered += plunder;
       }
-      ev.push({ type: 'raid', rival: rd.rival, clan: rd.clan, wako: !!rd.wako, prov: i, S, m, bonus: b, A, D: Dt, hold, survivors: this.troops[i], fell, lv: this.lv[i], plunder, towerBefore: before });
+      ev.push({ type: 'raid', odds, loot, rival: rd.rival, clan: rd.clan, wako: !!rd.wako, prov: i, S, m, bonus: b, A, D: Dt, hold, survivors: this.troops[i], fell, lv: this.lv[i], plunder, towerBefore: before });
     }
 
     // 지금 계절 정보(화면용)
@@ -493,7 +518,7 @@
   const api = {
     DomainGame, TERRAIN, LINES, LINE_IDS, COST, LV_PTS, VARIETY, ALL_DEV, REPEL_PTS, MARKET_GOLD, NO_ARTISAN, ARTISANS, CRAFT_PTS,
     SEASONS, MAX_ORDERS, LIMIT, KINDS, KIND_NAME, DIFFS, TARGET, EDICTS, EVENTS, CLANS, GOLD_PER_PT,
-    choosePlan, chooseBid, chooseEdict, quickEdict, playGame, stateValue, shape,
+    choosePlan, evalPlan, chooseBid, chooseEdict, quickEdict, playGame, stateValue, shape, MAP,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DomainEngine = api;

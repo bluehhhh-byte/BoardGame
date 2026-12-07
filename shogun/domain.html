@@ -5,64 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>쇼군 · 영지 모드</title>
   <meta name="theme-color" content="#15110e">
-  <link rel="stylesheet" href="css/domain.css?v=20261207-dm2">
+  <link rel="stylesheet" href="css/domain-map.css?v=20261207-dm3">
+  <link rel="stylesheet" href="css/domain.css?v=20261207-dm3">
 </head>
 <body>
 <main class="dm" id="app">
-  <header class="dm-hdr">
+  <header class="dm-hud" id="hud" aria-label="영지 상태">
     <a class="dm-ib" href="./" aria-label="쇼군으로 돌아가기">←</a>
-    <h1>영지 모드 <small>시험판</small></h1>
-    <button class="dm-ib" id="help-btn" type="button" aria-label="규칙">?</button>
+    <div class="hud-season"><span id="hud-season">1년 봄</span> <small id="hud-round">계절 1/6</small></div>
+    <div class="hud-score">점수 <b id="hud-score">0</b></div>
+    <div class="hud-goal">/ 목표 <b id="hud-goal">36</b></div>
+    <div class="hud-gold">💰 <b id="hud-gold">5</b></div>
+    <div class="hud-orders">군령 <b id="hud-orders">4/4</b></div>
   </header>
+  <section class="dm-question" id="question" hidden aria-label="이번 계절 핵심 질문"></section>
+  <section class="dm-omens" id="omens" hidden aria-label="이번 계절 사건·장인·침공"></section>
 
-  <!-- 시작 -->
-  <section id="start" class="dm-card">
-    <h2>내 영지를 키워 2년을 버티세요</h2>
-    <p class="lead">땅을 넓히는 판이 아니에요. 내 구니 6곳을 <b>개발</b>해 점수를 내고, 밖에서 밀려오는 적 가문의 <b>침공</b>을 막아요. 목표 점수를 넘기면 클리어예요.</p>
-    <div class="dm-row"><span>압박</span><div class="seg" id="seg-diff"><button type="button" data-v="2" class="on">보통</button><button type="button" data-v="3">강</button></div></div>
-    <div class="dm-row"><span>영지</span><div class="seg" id="seg-size"><button type="button" data-v="5">5곳</button><button type="button" data-v="6" class="on">6곳</button><button type="button" data-v="7">7곳</button></div></div>
-    <button class="hot wide" id="start-btn" type="button">🌾 영지 다스리기 시작</button>
-    <details class="rules" open>
-      <summary>규칙 한눈에</summary>
-      <ol>
-        <li>계절은 6번(2년). 계절마다 <b>사건</b> 1장, <b>장인 패</b> 3장, 적 가문의 <b>침공 예고</b>가 펼쳐져요.</li>
-        <li><b>칙령 입찰</b>: 금을 걸어 칙령 3장 중 먼저 고르세요. 적이 <b>선봉령·모병령</b>을 가져가면 침공이 세져요.</li>
-        <li><b>군령</b>: 구니마다 1장, 4장까지. 징세(금)·징병(병력)·이동·개발. 순서는 무작위이고 앞 2칸만 미리 보여요. 침공은 늘 맨 끝.</li>
-        <li><b>개발</b>: 구니마다 줄기 하나를 3단계까지(금 2/3/4). 지형마다 고를 수 있는 줄기가 두 가지. 장인 패로 지으면 「명품」 +1점, 장인 패에 없는 줄기는 금 +2.
-          <br>🌾농 = 그 구니 징세 금 +2×단계 · 🪖병 = 징병 +단계 · 💰상 = 계절마다 금 · 🏯성 = 방어 +단계</li>
-        <li><b>침공</b>: 안개 탑 전투. 지면 구니는 그대로지만 <b>개발 한 단계가 무너지고</b> 금 2를 빼앗겨요.</li>
-        <li><b>결산</b>: 구니 단계 점수(1/3/7) + 줄기 가짓수(2/4/7) + 모든 구니 개발 +6 + 명품(장인 패로 지은 개발마다 +1) + 철벽(한 번도 안 뚫림 +3, 한 번 +1) + 남은 금 3마다 1.</li>
-      </ol>
-    </details>
+  <section id="dm-map" class="dm-mapbox" aria-label="내 영지 지도">
+    <svg id="dm-board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="dm-marks" class="dm-marks"></div>
   </section>
 
-  <!-- 판 -->
-  <section id="board" hidden>
-    <div class="dm-stat">
-      <div><b id="st-season">1년 봄</b><small id="st-round">계절 1/6</small></div>
-      <div class="gold">💰 <b id="st-gold">5</b></div>
-      <div class="score">점수 <b id="st-score">0</b><small id="st-target">/ 목표 25</small></div>
-    </div>
-    <div class="dm-strip">
-      <div class="ev" id="ev-card"></div>
-      <div class="art" id="art"></div>
-    </div>
-    <div class="threats" id="threats"></div>
-    <div class="track" id="track" aria-label="이번 계절 군령 순서"></div>
-    <div class="map" id="map"></div>
-    <div class="panel" id="panel"></div>
-  </section>
+  <nav class="dm-menu" id="menu" hidden>
+    <button type="button" id="btn-build">개발<small>성 키우기</small></button>
+    <button type="button" id="btn-tax">징세<small>금 걷기</small></button>
+    <button type="button" id="btn-orders">군령<small id="btn-orders-sub">0/4장</small></button>
+    <button type="button" id="btn-end" class="hot">계절 마치기<small>군령 펼치기</small></button>
+    <button type="button" id="btn-rules">규칙 보기<small>목표·점수</small></button>
+  </nav>
 </main>
 
-<div class="modal" id="help" hidden>
-  <div class="dm-card">
-    <h2>영지 모드 규칙</h2>
-    <div id="help-body"></div>
-    <button class="hot wide" type="button" id="help-ok">알겠어요</button>
+<div class="dm-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-card">
+    <button type="button" class="sheet-x" id="sheet-x" aria-label="닫기">✕</button>
+    <div id="sheet-body"></div>
   </div>
 </div>
 
-<script src="js/domain.js?v=20261207-dm2"></script>
-<script src="js/domain-ui.js?v=20261207-dm2"></script>
+<script src="js/map-data.js?v=20261207-dm3"></script>
+<script src="js/domain.js?v=20261207-dm3"></script>
+<script src="js/domain-util.js?v=20261207-dm3"></script>
+<script src="js/domain-ui.js?v=20261207-dm3"></script>
 </body>
 </html>
