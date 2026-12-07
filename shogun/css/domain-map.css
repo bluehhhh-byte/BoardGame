@@ -34,6 +34,11 @@ button:disabled { cursor: default; opacity: .45; }
 .base { position: absolute; transform: translate(-50%, -88%); display: flex; flex-direction: column; align-items: center; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; }
 .base .castle { position: relative; width: 52px; height: 64px; display: flex; flex-direction: column-reverse; align-items: center; }
 .base .castle img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 2px 3px #000c); }
+.base .castle img.rise { transform-origin: 50% 100%; animation: castle-rise .7s cubic-bezier(.2,1.4,.4,1) both; }
+.base .castle img.ruin { animation: castle-ruin 1.8s ease-out both; }
+@keyframes castle-rise { from { transform: scaleY(.55); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes castle-ruin { 0% { opacity: 1; transform: translateY(-6px); } 15% { transform: none; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .base .castle img.rise, .base .castle img.ruin { animation: none; } .base .castle img.ruin { opacity: 0; } }
 /* 그림 파일이 없을 때 CSS로 그린 성: 돌 토대 + 단계만큼 층 */
 .base .stone { width: 40px; height: 9px; border-radius: 2px 2px 0 0; background: linear-gradient(#8c8170, #5a5244); box-shadow: 0 2px 3px #000a; }
 .base .tier { position: relative; height: 13px; margin-bottom: -1px; background: linear-gradient(#f4ecda, #d8ccb0); border-left: 2px solid #3a2a1e; border-right: 2px solid #3a2a1e; transform-origin: bottom; animation: rise .55s cubic-bezier(.3, 1.5, .5, 1) both; }

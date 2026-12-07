@@ -133,7 +133,7 @@ a:focus-visible {
   border-radius: var(--dm-radius);
   background:
     linear-gradient(180deg, #2d231be8, #16110ef5),
-    url('../assets/domain/panel-texture.webp') center/cover;
+    url('../../assets/shogun/domain/panel-texture.webp') center/cover;
   box-shadow: 0 4px 14px #0008, inset 0 1px 0 #f2d68a22;
 }
 
@@ -462,7 +462,7 @@ a:focus-visible {
   border: 1px solid var(--gold);
   background:
     linear-gradient(175deg, #2b221af7, #15100df9 68%, #100c0af9),
-    url('../assets/domain/panel-texture.webp') center/cover;
+    url('../../assets/shogun/domain/panel-texture.webp') center/cover;
   box-shadow: 0 -12px 36px #000c, 0 0 0 1px #f2d68a22 inset;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1190,11 +1190,14 @@ a:focus-visible {
 @media (max-height: 700px) {
   #dm-map { min-height: 170px; }
   .dm-question .q-hint { display: none; }
-  .dm-omens { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  .omen { padding: 3px 5px; font-size: 10.5px; }
+  .dm-omens { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+  .omen { padding: 3px 6px; font-size: 10.5px; min-height: 0; }
   .omen.event small { display: none; }
-  .omen.raid { grid-column: auto; flex-direction: column; align-items: flex-start; gap: 0; }
-  .omen.raid strong { font-size: 10px; }
+  .omen.artisan { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 3px; }
+  .omen.raid { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
+  .omen.raid > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .omen.raid .rk { display: none; }
+  .omen.raid strong { font-size: 10px; white-space: nowrap; flex: 0 0 auto; }
   .dm-menu button { min-height: 40px; }
   .dm-menu button small { display: none; }
 }

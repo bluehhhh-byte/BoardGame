@@ -79,7 +79,7 @@
   };
   function castleHTML(i) {
     const lv = g.lv[i];
-    if (castleImg) return `<span class="castle"><img src="${IMG}castle-${lv}.png" alt="">${fell.has(i) ? '<i class="dust"></i>' : ''}</span>`;
+    if (castleImg) return `<span class="castle"><img class="${grew.has(i) ? 'rise' : ''}" src="${IMG}castle-${lv}.png" alt="">${fell.has(i) ? `<img class="ruin" src="${IMG}castle-ruin.png" alt=""><i class="dust"></i>` : ''}</span>`;
     let t = '<i class="stone"></i>';
     for (let k = 1; k <= lv; k++) t += `<i class="tier t${k}${grew.has(i) && k === lv ? '' : ' old'}"></i>`;
     if (fell.has(i)) t += '<i class="rubble"></i><i class="dust"></i>';
@@ -151,7 +151,7 @@
     om += `<div class="omen artisan"><span>🔨</span>${v.artisans.length ? v.artisans.map((L) => `<i>${LN[L].icon}${LN[L].name}</i>`).join('') : '<i class="used">장인 없음</i>'}</div>`;
     om += v.raids.length ? v.raids.map((r) => {
       const odds = Math.round(Math.min(...r.cand.map((c) => g.holdOdds(c, r.S))) * 100);
-      return `<div class="omen raid"><div>⚔ <b>${r.wako ? '왜구' : g.clanName(r.clan)} ${r.S}명</b> 침공 예고 · ${r.cand.map((c) => esc(g.names[c])).join(' 또는 ')}</div><strong>막을 확률 ${odds}%~</strong></div>`;
+      return `<div class="omen raid"><div>⚔ <b>${r.wako ? '왜구' : g.clanName(r.clan)} ${r.S}명</b> <span class="rk">침공 예고 ·</span> ${r.cand.map((c) => esc(g.names[c])).join(' 또는 ')}</div><strong>막을 확률 ${odds}%~</strong></div>`;
     }).join('') : '<div class="omen raid none"><div>🕊 <b>평온</b> 이번 계절 침공 없음 — 키울 때예요</div></div>';
     $('omens').innerHTML = om;
     $('btn-end').disabled = g.phase !== 'plan';
