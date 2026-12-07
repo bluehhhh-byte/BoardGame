@@ -518,7 +518,7 @@ a.wide.hub-back { display: flex; align-items: center; justify-content: center; t
 .ibtn.speed { min-width: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
 /* ===== 원정 모드 ===== */
-#run-open { display: grid; gap: 1px; border: 1px solid #e0b25a; background: linear-gradient(#5a2a1a, #2a140d); color: #ffe7b3; font-weight: 900; }
+#run-open { display: grid; gap: 1px; align-content: center; justify-items: center; text-align: center; border: 1px solid #e0b25a; background: linear-gradient(#5a2a1a, #2a140d); color: #ffe7b3; font-weight: 900; }
 #run-open small { font-weight: 500; font-size: 10.5px; color: #e9cf9d; }
 .run-card { width: min(440px, 100%); }
 .run-card h3 { font-size: 13px; margin: 10px 0 4px; color: var(--gold-hi); }
