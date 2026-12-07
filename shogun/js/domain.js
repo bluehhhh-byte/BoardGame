@@ -20,9 +20,9 @@
   };
   const TERRAIN_IDS = Object.keys(TERRAIN);
   const LINES = {
-    farm: { name: '농', icon: '🌾', steps: ['논밭', '창고', '곳간'], text: '이 구니 징세 때 금 +2×단계' },
+    farm: { name: '농', icon: '🌾', steps: ['논밭', '창고', '곳간'], text: '계절마다 금 +1/+2/+3' },
     barracks: { name: '병', icon: '🪖', steps: ['훈련장', '병영', '무가 저택'], text: '징병 때 병력 +단계 · 3단계 방어 +1' },
-    market: { name: '상', icon: '💰', steps: ['시장', '상단', '항구'], text: '계절 끝마다 금 +1/+1/+2' },
+    market: { name: '상', icon: '💰', steps: ['시장', '상단', '항구'], text: '계절마다 금 +1/+1/+2' },
     fort: { name: '성', icon: '🏯', steps: ['망루', '성채', '천수각'], text: '이 구니 방어 +단계' },
   };
   const LINE_IDS = Object.keys(LINES);
@@ -33,7 +33,8 @@
   const CRAFT_PTS = 1; // 장인 패로 지은 개발은 「명품」 +1점(무너져도 남음)
   const ARTISANS = 3; // 계절마다 펼치는 장인 패 수
   const MARKET_GOLD = [0, 1, 1, 2];
-  const FARM_GOLD = 2; // 농 줄기 구니를 징세하면 금 +2×단계
+  const FARM_GOLD = 1; // 농 줄기: 계절마다 금 +1×단계
+  const BASE_INC = 3; // 영지 연공: 계절마다 자동으로 들어오는 금(징세 군령 없음)
   const LV_PTS = [0, 1, 4, 8]; // 구니 한 곳의 개발 단계 점수(좁게 깊게)
   const VARIETY = [0, 0, 2, 4, 7]; // 1단계 이상인 줄기 가짓수 점수(넓게 얕게)
   const ALL_DEV = 6; // 모든 구니가 1단계 이상
@@ -41,11 +42,10 @@
   const WALL = [3, 1]; // 철벽: 한 판 동안 뚫린 침공이 0번이면 +3, 1번이면 +1
   const GOLD_PER_PT = 3; // 결산 때 남은 금 3마다 1점
   const SEASONS = 9, START_GOLD = 5, MAX_ORDERS = 4, GRAY = 2, TROOP_CAP = 8;
-  const LIMIT = { tax: 2, recruit: 1, march: 1, build: 2 };
-  const KINDS = ['tax', 'recruit', 'march', 'build', 'raid'];
-  const KIND_NAME = { tax: '징세', recruit: '징병', march: '이동', build: '개발', raid: '침공' };
-  const OPEN_KINDS = 2;
-  const TAX_BASE = 2, RECRUIT_BASE = 2, HOME_DEF = 1, START_BORDER = 3; // 징세 기본 금 · 징병 기본 · 모든 구니 지세 방어 · 국경 시작 병력
+  const LIMIT = { recruit: 1, march: 1, build: 2 };
+  const KINDS = ['build', 'recruit', 'march', 'raid']; // 펼치는 순서(고정): 개발 → 징병 → 이동 → 침공
+  const KIND_NAME = { recruit: '징병', march: '이동', build: '개발', raid: '침공' };
+  const RECRUIT_BASE = 2, HOME_DEF = 1, START_BORDER = 3; // 징세 기본 금 · 징병 기본 · 모든 구니 지세 방어 · 국경 시작 병력
   const PLUNDER = 2; // 침공에 뚫리면 약탈당하는 금
   const UPKEEP_PER = 4; // 해 끝 군량: 병력 4명마다 금 1(올림)
   // 압박 강도: base = 첫 침공 세기, waves[계절] = 그 계절 침공하는 적 가문 수, target = 클리어 점수
@@ -53,22 +53,22 @@
     2: { name: '보통', base: 2, ramp: 0, waves: [0, 1, 1, 2, 1, 2, 2, 2, 2] },
     3: { name: '강', base: 2, ramp: 1, waves: [0, 1, 2, 2, 2, 2, 2, 2, 2] },
   };
-  const TARGET = 56; // 3년 9계절 기준
+  const TARGET = 60; // 3년 9계절 · 자동 수입 기준
   const TROOP_SEASON = 2; // 징병·이동은 이 계절부터(1계절은 개발·징세만 익히기). 침공도 이때부터
   const EVENTS = [
-    { id: 'harvest', name: '풍년', text: '징세 금 +1' },
-    { id: 'famine', name: '흉년', text: '징세 금 −1 (최소 1)' },
+    { id: 'harvest', name: '풍년', text: '이번 계절 수입 금 +2' },
+    { id: 'famine', name: '흉년', text: '이번 계절 수입 금 −2' },
     { id: 'rain', name: '장마', text: '이동 군령을 놓을 수 없음' },
     { id: 'merchant', name: '상인 행렬', text: '금 +1' },
     { id: 'plague', name: '역병', text: '병력 4명 이상인 구니마다 −1' },
     { id: 'ronin', name: '떠도는 무사', text: '징병 +1명' },
-    { id: 'mist', name: '짙은 안개', text: '안개 탑에 회색 큐브 +2 · 순서판 1칸만 공개' },
+    { id: 'mist', name: '짙은 안개', text: '안개 탑에 회색 큐브 +2 (전투 운이 커짐)' },
     { id: 'guild', name: '목수 조합', text: '개발 금 −1' },
     { id: 'wako', name: '왜구', text: '바다 구니 하나에 왜구가 쳐들어옴' },
   ];
   const CLANS = [
-    { name: '오다', face: 'oda' }, { name: '우에스기', face: 'uesugi' }, { name: '모리', face: 'mori' },
-    { name: '시마즈', face: 'shimazu' }, { name: '다케다', face: 'takeda' }, { name: '도쿠가와', face: 'tokugawa' },
+    { name: '오다', face: 'oda', color: '#5a5a5a' }, { name: '우에스기', face: 'uesugi', color: '#2e7f6f' }, { name: '모리', face: 'mori', color: '#b4452e' },
+    { name: '시마즈', face: 'shimazu', color: '#a8802e' }, { name: '다케다', face: 'takeda', color: '#7a4a7e' }, { name: '도쿠가와', face: 'tokugawa', color: '#2f5d8c' },
   ];
   // 원정과 같은 지도(map-data.js). 영지 = 지도에서 서로 길로 이어진 구니 N곳.
   const MAP = (typeof module !== 'undefined' && module.exports) ? require('./map-data.js') : root.DaimyoMap;
@@ -160,6 +160,7 @@
     get seasonName() { return ['봄', '여름', '가을'][(this.season - 1) % 3]; }
     clanName(c) { return CLANS[c].name; }
     clanFace(c) { return CLANS[c].face; }
+    clanColor(c) { return c < 0 ? '#3d6f8f' : CLANS[c].color; }
     unlocked(kind) { return !(kind === 'recruit' || kind === 'march') || this.season >= TROOP_SEASON; }
     limit(kind) { if (!this.unlocked(kind)) return 0; return kind === 'march' && this.event && this.event.id === 'rain' ? 0 : LIMIT[kind]; }
     canLines(i) { return this.line[i] ? [this.line[i]] : TERRAIN[this.terrain[i]].lines; }
@@ -172,11 +173,6 @@
       if (this.event && this.event.id === 'guild') c -= 1;
       return Math.max(1, c);
     }
-    taxGold(i) {
-      let g = TAX_BASE + (this.line[i] === 'farm' ? FARM_GOLD * this.lv[i] : 0);
-      if (this.event) { if (this.event.id === 'harvest') g += 1; if (this.event.id === 'famine') g = Math.max(1, g - 1); }
-      return g;
-    }
     recruitN(i) {
       let k = RECRUIT_BASE + (this.line[i] === 'barracks' ? this.lv[i] : 0);
       if (this.event && this.event.id === 'ronin') k += 1;
@@ -186,7 +182,16 @@
       let b = HOME_DEF + (this.line[i] === 'fort' ? this.lv[i] : 0) + (this.line[i] === 'barracks' && this.lv[i] >= 3 ? 1 : 0);
       return b;
     }
-    income() { let g = 0; for (let i = 0; i < this.n; i++) if (this.line[i] === 'market') g += MARKET_GOLD[this.lv[i]]; return g; }
+    // 구니 하나가 계절마다 내는 금(농·상 줄기)
+    provIncome(i) { return this.line[i] === 'farm' ? FARM_GOLD * this.lv[i] : this.line[i] === 'market' ? MARKET_GOLD[this.lv[i]] : 0; }
+    // 계절 수입 = 연공 + 농·상 줄기 + 사건
+    income() {
+      let g = BASE_INC; for (let i = 0; i < this.n; i++) g += this.provIncome(i);
+      if (this.event) { if (this.event.id === 'harvest') g += 2; if (this.event.id === 'famine') g -= 2; }
+      return Math.max(0, g);
+    }
+    // 세기 S 침공을 확률 p 이상으로 막으려면 이 구니에 병력 몇 명이 필요한가(TROOP_CAP 넘으면 null)
+    needTroops(i, S, p = 0.7) { for (let m = 0; m <= TROOP_CAP; m++) if (this.holdOdds(i, S, m) >= p) return m; return null; }
     upkeep() { return Math.ceil(this.troops.reduce((a, b) => a + b, 0) / UPKEEP_PER); }
     score() {
       const dev = this.lv.reduce((a, l) => a + LV_PTS[l], 0);
@@ -218,8 +223,6 @@
       const ev = this.event;
       this.artisans = Array.from({ length: ARTISANS }, () => LINE_IDS[this._int(LINE_IDS.length)]);
       // 순서판
-      this.kindOrder = this._shuffle(KINDS.filter((k) => k !== 'raid')).concat(['raid']);
-      this.openKinds = ev && ev.id === 'mist' ? 1 : OPEN_KINDS;
       if (ev && ev.id === 'mist') for (let k = 0; k < 2; k++) this.well.push('g');
       if (ev && ev.id === 'merchant') this.gold += 1;
       if (ev && ev.id === 'plague') this.troops = this.troops.map((t) => (t >= 4 ? t - 1 : t));
@@ -276,13 +279,12 @@
       const ev = [];
       this.history.push(this.orders.map((o) => ({ kind: o.kind, prov: o.prov, to: o.to, line: o.kind === 'build' ? (o.line || this.line[o.prov]) : null, terrain: this.terrain[o.prov] })));
       this.raidHistory.push(this.raids.map((r) => r.cand.slice()));
-      for (const kind of this.kindOrder) {
+      for (const kind of KINDS) {
         ev.push({ type: 'slot', kind });
         if (kind === 'raid') { for (const rd of this.raids) this._raid(rd, ev); continue; }
         for (const o of this.orders.filter((x) => x.kind === kind)) {
           const i = o.prov;
-          if (kind === 'tax') { const g = this.taxGold(i); this.gold += g; ev.push({ type: 'tax', prov: i, gold: g }); }
-          else if (kind === 'recruit') { const k = Math.min(this.recruitN(i), TROOP_CAP - this.troops[i]); this.troops[i] += k; ev.push({ type: 'recruit', prov: i, n: k }); }
+          if (kind === 'recruit') { const k = Math.min(this.recruitN(i), TROOP_CAP - this.troops[i]); this.troops[i] += k; ev.push({ type: 'recruit', prov: i, n: k }); }
           else if (kind === 'march') { const k = Math.min(this.troops[i], TROOP_CAP - this.troops[o.to]); this.troops[i] -= k; this.troops[o.to] += k; ev.push({ type: 'march', prov: i, to: o.to, n: k }); }
           else if (kind === 'build') {
             const L = o.line || this.line[i], c = this.buildCost(i, L);
@@ -335,7 +337,7 @@
     view() {
       return {
         season: this.season, year: this.year, seasonName: this.seasonName, phase: this.phase, gold: this.gold,
-        event: this.event, artisans: this.artisans.slice(), kindOrder: this.kindOrder.slice(), openKinds: this.openKinds,
+        event: this.event, artisans: this.artisans.slice(), 
         raids: this.raids.map((r) => ({ rival: r.rival, clan: r.clan, cand: r.cand.slice(), S: r.S, wako: !!r.wako })),
         score: this.score(),
       };
@@ -369,8 +371,7 @@
     const gv = left > 0 ? 0.5 : 1 / 3;
     v += g.gold * gv;
     // 앞으로의 수입
-    let farm = 0; for (let i = 0; i < g.n; i++) if (g.line[i] === 'farm') farm = Math.max(farm, g.lv[i]);
-    v += left * (g.income() + farm * FARM_GOLD * 0.6) * 0.35;
+    v += left * g.income() * 0.35;
     // 다음 계절 침공(이미 예고됨)으로 잃을 기대 점수: 대상은 후보 중 하나(모르니 평균), 다음 계절 군령으로 조금은 메울 수 있어 0.6배
     if (left > 0) for (const rd of g.raids) {
       let loss = 0;
@@ -384,7 +385,6 @@
   function candidateActions(g, style) {
     const out = [];
     for (let i = 0; i < g.n; i++) {
-      out.push({ kind: 'tax', prov: i });
       out.push({ kind: 'recruit', prov: i });
       if (g.troops[i] > 0) for (const j of g.nb[i]) out.push({ kind: 'march', prov: i, to: j });
       if (allowedBuild(g, i, style)) for (const L of g.canLines(i)) out.push({ kind: 'build', prov: i, line: L });
@@ -395,8 +395,6 @@
     const s = g.clone();
     s._rng = seed >>> 0;
     // 숨은 것 다시 뽑기: 공개 안 된 순서판 칸, 침공 대상
-    const open = s.kindOrder.slice(0, s.openKinds), hidden = s._shuffle(s.kindOrder.slice(s.openKinds, 4));
-    s.kindOrder = open.concat(hidden, ['raid']);
     for (const rd of s.raids) rd.target = rd.cand[s._int(rd.cand.length)];
     s.orders = orders; s.phase = 'resolve';
     s.events = s.events.slice(); // 다음 계절 사건은 그대로(모르는 셈 치고 가치 함수엔 안 씀)
@@ -436,7 +434,7 @@
   }
 
   const api = {
-    DomainGame, TERRAIN, LINES, LINE_IDS, COST, LV_PTS, VARIETY, ALL_DEV, REPEL_PTS, MARKET_GOLD, NO_ARTISAN, ARTISANS, CRAFT_PTS,
+    DomainGame, TERRAIN, LINES, LINE_IDS, COST, BASE_INC, FARM_GOLD, LV_PTS, VARIETY, ALL_DEV, REPEL_PTS, MARKET_GOLD, NO_ARTISAN, ARTISANS, CRAFT_PTS,
     SEASONS, MAX_ORDERS, LIMIT, KINDS, KIND_NAME, DIFFS, TARGET, TROOP_SEASON, EVENTS, CLANS, GOLD_PER_PT,
     choosePlan, evalPlan, playGame, stateValue, shape, MAP,
   };

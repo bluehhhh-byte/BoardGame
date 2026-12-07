@@ -20,7 +20,8 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   check('국경 = 서·동 끝 열', g.sides[0].length >= 1 && g.sides[1].length >= 1 && !g.sides[0].some((i) => g.sides[1].includes(i)));
   check('1계절 시작 상태(입찰 없이 바로 군령)', g.season === 1 && g.phase === 'plan' && g.artisans.length === D.ARTISANS && g.bid === undefined && g.offer === undefined);
   check('약 강도 없음', throws(() => new DomainGame({ diff: 1 })));
-  check('순서판 = 4종 + 침공', g.kindOrder.length === 5 && g.kindOrder.includes('raid'));
+  check('펼치는 순서 고정: 개발→징병→이동→침공', D.KINDS.join() === 'build,recruit,march,raid' && g.kindOrder === undefined);
+  check('징세 군령 없음', g.validate([{ kind: 'tax', prov: 0 }]) !== null);
   for (const sz of [5, 7]) { const h = new DomainGame({ seed: 2, size: sz }); check(`${sz}곳 판`, h.n === sz && h.nb.every((l) => l.length >= 1)); }
   check('6곳 밖 크기 거부', throws(() => new DomainGame({ size: 8 })));
   check('이웃은 서로 대칭', g.nb.every((l, i) => l.every((j) => g.nb[j].includes(i))));
@@ -41,24 +42,28 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   g.artisans = [];
   check('장인 없으면 +' + NO_ARTISAN, g.buildCost(i, L) === COST[0] + NO_ARTISAN);
   check('지형에 없는 줄기 거부', g.validate([{ kind: 'build', prov: i, line: LINE_IDS.find((x) => !g.canLines(i).includes(x)) }]) !== null);
-  check('구니마다 1장', g.validate([{ kind: 'tax', prov: 0 }, { kind: 'recruit', prov: 0 }]) !== null);
-  check('군령 4장까지', g.validate([0, 1, 2, 3, 4].map((p) => ({ kind: p < 2 ? 'tax' : p < 4 ? 'build' : 'recruit', prov: p, line: g.canLines(p)[0] }))) !== null);
+  check('구니마다 1장', g.validate([{ kind: 'build', prov: 0, line: g.canLines(0)[0] }, { kind: 'recruit', prov: 0 }]) !== null);
+  check('군령 4장까지', g.validate([0, 1, 2, 3, 4].map((p) => ({ kind: p < 3 ? 'build' : 'recruit', prov: p, line: g.canLines(p)[0] }))) !== null);
   check('이동은 이웃으로만', g.validate([{ kind: 'march', prov: 0, to: g.n - 1 }]) !== null || g.nb[0].includes(g.n - 1));
   // 개발 실행: 금이 모자라면 취소
-  g.gold = 1; g.artisans = [L, L]; g.raids = []; g.kindOrder = ['build', 'tax', 'recruit', 'march', 'raid'];
+  g.gold = 1; g.artisans = [L, L]; g.raids = [];
   g.plan([{ kind: 'build', prov: i, line: L }]);
   const ev = g.resolve();
   check('금 모자라면 개발 취소', ev.some((e) => e.type === 'cancel') && g.lv[i] === 0);
 }
 {
-  // 징세 → 개발 순서면 같은 계절에 지을 수 있다
+  // 자동 수입: 연공 + 농(+1×단계) + 상(1/1/2), 계절 끝에 들어옴
   const g = toPlan(new DomainGame({ seed: 4 }));
-  const L = g.canLines(1)[0];
-  g.gold = 0; g.artisans = [L]; g.raids = []; g.kindOrder = ['tax', 'build', 'recruit', 'march', 'raid'];
-  g.plan([{ kind: 'tax', prov: 0 }, { kind: 'build', prov: 1, line: L }]);
-  g.resolve();
-  check('징세 뒤 개발', g.lv[1] === 1 && g.line[1] === L);
-  check('장인 패 소모', true);
+  g.events[g.season - 1] = 'merchant';
+  g.line = g.line.map(() => null); g.lv = g.lv.map(() => 0);
+  g.line[0] = 'farm'; g.lv[0] = 2; g.line[1] = 'market'; g.lv[1] = 3;
+  check('수입 = 연공 + 농 + 상', g.income() === D.BASE_INC + 2 + 2, String(g.income()));
+  g.raids = []; g.gold = 0; g.plan([]);
+  const ev = g.resolve();
+  check('계절 끝 수입이 들어옴', ev.some((e) => e.type === 'income' && e.gold === D.BASE_INC + 4));
+  const h = toPlan(new DomainGame({ seed: 4 }));
+  const t = h.border[0], m = h.needTroops(t, 4);
+  check('필요 병력 = 70% 넘는 가장 적은 수', m !== null && h.holdOdds(t, 4, m) >= 0.7 && (m === 0 || h.holdOdds(t, 4, m - 1) < 0.7), String(m));
 }
 {
   // 침공: 지면 개발 한 단계가 무너지고 구니는 그대로
@@ -66,7 +71,7 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   const t = g.border[0];
   g.line[t] = g.canLines(t)[0]; g.lv[t] = 2; g.troops[t] = 0;
   g.raids = [{ rival: 0, clan: g.rivals[0], cand: [t], target: t, S: 6 }];
-  g.well = []; g.kindOrder = ['raid', 'tax', 'recruit', 'march', 'build'];
+  g.well = [];
   g._shuffle = (a) => a.slice(); // 탑 뽑기 고정: 적 큐브만 나옴
   g.plan([]);
   const ev = g.resolve();
@@ -79,7 +84,7 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   const g = toPlan(new DomainGame({ seed: 6 }));
   const t = g.border[0];
   g.troops[t] = 5; g.raids = [{ rival: 0, clan: g.rivals[0], cand: [t], target: t, S: 1 }];
-  g.well = []; g.kindOrder = ['raid', 'tax', 'recruit', 'march', 'build'];
+  g.well = [];
   g._shuffle = (a) => a.slice().sort((x, y) => (x === 'me' ? -1 : 1) - (y === 'me' ? -1 : 1));
   g.plan([]);
   g.resolve();
@@ -90,7 +95,7 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   const g = toPlan(new DomainGame({ seed: 7 }));
   const t = g.border[0];
   g.troops[t] = 0; g.gold = 5; g.raids = [{ rival: 0, clan: g.rivals[0], cand: [t], target: t, S: 4 }];
-  g.well = []; g.kindOrder = ['raid', 'tax', 'recruit', 'march', 'build'];
+  g.well = [];
   g._shuffle = (a) => a.slice();
   g.plan([]); g.resolve();
   check('0단계면 금 2 약탈', g.gold === 3 + g.income() && g.plundered === 2);
@@ -116,7 +121,7 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   check('1계절 사건은 병력·침공과 무관', calm);
   const g = new DomainGame({ seed: 9 });
   check('1계절 징병 거부', g.validate([{ kind: 'recruit', prov: 0 }]) !== null && g.limit('recruit') === 0 && !g.unlocked('march'));
-  check('1계절 개발·징세 허용', g.validate([{ kind: 'tax', prov: 0 }, { kind: 'build', prov: 1, line: g.canLines(1)[0] }]) === null);
+  check('1계절 개발 허용', g.validate([{ kind: 'build', prov: 1, line: g.canLines(1)[0] }]) === null);
   g.plan([]); g.resolve();
   check(TROOP_SEASON + '계절부터 징병·이동', g.season === TROOP_SEASON && g.validate([{ kind: 'recruit', prov: 0 }]) === null && g.unlocked('march'));
   const h = new DomainGame({ seed: 10 }); h.plan([]); h.resolve();
