@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>쇼군 · 영지 모드</title>
   <meta name="theme-color" content="#15110e">
-  <link rel="stylesheet" href="css/domain-map.css?v=20261208-v4b">
-  <link rel="stylesheet" href="css/domain.css?v=20261208-v4b">
-  <link rel="stylesheet" href="css/domain-v4.css?v=20261208-v4b">
+  <link rel="stylesheet" href="css/domain-map.css?v=20261208-v5a">
+  <link rel="stylesheet" href="css/domain.css?v=20261208-v5a">
+  <link rel="stylesheet" href="css/domain-v4.css?v=20261208-v5a">
 </head>
 <body>
 <main class="dm v4" id="app">
   <header class="dm-hud" id="hud" aria-label="영지 상태">
     <a class="dm-ib" href="./" aria-label="쇼군으로 돌아가기">←</a>
     <div class="hud-season"><span id="hud-season">1년 봄</span> <small id="hud-round">계절 1/9</small></div>
-    <div class="hud-score">점수 <b id="hud-score">0</b><small>/<span id="hud-goal">60</span></small></div>
+    <div class="hud-score" id="hud-score-box" title="위세 / 이번 계절 공물 문턱">위세 <b id="hud-score">0</b><small>/<span id="hud-goal">2</span></small></div>
     <div class="hud-gold" id="hud-gold-box">💰 <b id="hud-gold">5</b><small id="hud-inc">+3</small></div>
     <button type="button" class="hud-orders" id="hud-orders" aria-label="이번 계절 군령 보기"><small>군령</small><span id="hud-dots">○○○○</span></button>
   </header>
@@ -24,7 +24,7 @@
     <div class="st-more" id="st-more" hidden></div>
   </section>
 
-  <section id="dm-map" class="dm-mapbox" aria-label="내 영지 지도 — 구니를 눌러 행동">
+  <section id="dm-map" class="dm-mapbox" aria-label="내 영지 지도 — 내 구니를 눌러 행동">
     <svg id="dm-board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
     <div id="dm-marks" class="dm-marks"></div>
     <div id="dm-fx" class="dm-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
 
   <nav class="dm-menu two" id="menu" hidden>
     <button type="button" id="btn-end" class="hot">계절 마치기<small id="btn-end-sub">군령 0/4</small></button>
-    <button type="button" id="btn-rules">규칙·점수</button>
+    <button type="button" id="btn-rules">규칙·위세</button>
   </nav>
 </main>
 
@@ -43,9 +43,9 @@
   </div>
 </div>
 
-<script src="js/map-data.js?v=20261208-v4b"></script>
-<script src="js/domain.js?v=20261208-v4b"></script>
-<script src="js/domain-util.js?v=20261208-v4b"></script>
-<script src="js/domain-ui.js?v=20261208-v4b"></script>
+<script src="js/map-data.js?v=20261208-v5a"></script>
+<script src="js/domain.js?v=20261208-v5a"></script>
+<script src="js/domain-util.js?v=20261208-v5a"></script>
+<script src="js/domain-ui.js?v=20261208-v5a"></script>
 </body>
 </html>

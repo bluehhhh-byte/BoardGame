@@ -1,40 +1,38 @@
-// #24 쇼군 영지 모드(시험판) 검증 + 측정. 사용: node tests/shogun-domain-eval.mjs [판 수=60]
-//  ① 규칙 픽스처 ② 무작위 대국 불변식·재현 ③ 측정: 좁게 깊게 vs 넓게 얕게 · 압박 강도별 클리어율 · 판 크기 5/6/7 · 단조로움 지표
+// #24 쇼군 영지 모드(v5 · 영지 로그라이크) 검증 + 측정. 사용: node tests/shogun-domain-eval.mjs [판 수=60]
+//  ① 규칙 픽스처 ② 무작위 대국 불변식·재현 ③ 측정: 보상 고르는 실력(시너지 봇 vs 무작위 봇) · 빌드 다양성 · 도감 처음/다 열림 · 강도
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const D = require('../shogun/js/domain.js');
-const { DomainGame, LV_PTS, VARIETY, ALL_DEV, COST, NO_ARTISAN, TARGET, LINE_IDS, SEASONS, TROOP_SEASON, playGame } = D;
+const { DomainGame, LV_PTS, VARIETY, ALL_DEV, COST, NO_ARTISAN, LINE_IDS, SEASONS, TROOP_SEASON, START_OWNED, REGION, playGame } = D;
 const N = +process.argv[2] || 60;
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => { if (ok) pass++; else { fail++; console.log('  ✗ ' + name + (extra ? ' — ' + extra : '')); } };
 const throws = (fn) => { try { fn(); return false; } catch (e) { return true; } };
-// 병력 군령까지 열린 계절로(규칙 픽스처용)
 const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
+// 계절을 하나 넘기고 보상 단계로(문턱은 0으로)
+const toReward = (g) => { g.quotas = g.quotas.map(() => 0); g.raids = []; g.plan([]); g.resolve(); return g; };
 
 // ---------- ① 규칙 ----------
 {
   const g = new DomainGame({ seed: 1 });
-  check('기본 6곳', g.n === 6 && g.terrain.length === 6 && g.lv.every((l) => l === 0));
-  check('지형 네 가지가 다 나옴', new Set(g.terrain).size === 4);
-  check('국경 = 서·동 끝 열', g.sides[0].length >= 1 && g.sides[1].length >= 1 && !g.sides[0].some((i) => g.sides[1].includes(i)));
-  check('1계절 시작 상태(입찰 없이 바로 군령)', g.season === 1 && g.phase === 'plan' && g.artisans.length === D.ARTISANS && g.bid === undefined && g.offer === undefined);
+  check(`지역 ${REGION}곳 중 ${START_OWNED}곳으로 시작`, g.n === REGION && g.mine().length === START_OWNED && g.lv.every((l) => l === 0));
+  check('처음 땅은 지형 2가지 이상', new Set(g.mine().map((i) => g.terrain[i])).size >= 2);
+  check('1계절 시작 상태', g.season === 1 && g.phase === 'plan' && g.artisans.length === D.ARTISANS && g.quota === D.QUOTA[0]);
   check('약 강도 없음', throws(() => new DomainGame({ diff: 1 })));
-  check('펼치는 순서 고정: 개발→징병→이동→침공', D.KINDS.join() === 'build,recruit,march,raid' && g.kindOrder === undefined);
+  check('펼치는 순서 고정: 개발→징병→이동→침공', D.KINDS.join() === 'build,recruit,march,raid');
   check('징세 군령 없음', g.validate([{ kind: 'tax', prov: 0 }]) !== null);
-  for (const sz of [5, 7]) { const h = new DomainGame({ seed: 2, size: sz }); check(`${sz}곳 판`, h.n === sz && h.nb.every((l) => l.length >= 1)); }
-  check('6곳 밖 크기 거부', throws(() => new DomainGame({ size: 8 })));
   check('이웃은 서로 대칭', g.nb.every((l, i) => l.every((j) => g.nb[j].includes(i))));
-  // 원정과 같은 지도 위의 영지: 실제 구니 번호, 이름 일치, 길로 이어짐, 적 진지는 영지 밖 이웃
-  check('영지 = 실제 지도 구니', g.provs.length === g.n && new Set(g.provs).size === g.n && g.provs.every((m, i) => D.MAP.TERR[m].name === g.names[i]));
-  const seen = new Set([0]), st = [0]; while (st.length) { const i = st.pop(); for (const j of g.nb[i]) if (!seen.has(j)) { seen.add(j); st.push(j); } }
-  check('영지가 길로 이어짐', seen.size === g.n);
-  check('이웃 = 지도 길', g.nb.every((l, i) => l.every((j) => D.MAP.ROADS.some((r) => r.includes(g.provs[i]) && r.includes(g.provs[j])))));
-  check('적 진지는 영지 밖, 국경에 닿음', g.camp.every((m, r) => !g.provs.includes(m) && g.sides[r].some((i) => D.MAP.ROADS.some((q) => q.includes(m) && q.includes(g.provs[i])))));
+  check('지역 = 실제 지도 구니', g.provs.length === g.n && new Set(g.provs).size === g.n && g.provs.every((m, i) => D.MAP.TERR[m].name === g.names[i]));
+  const own = g.mine(), seen = new Set([own[0]]), stk = [own[0]];
+  while (stk.length) { const i = stk.pop(); for (const j of g.nb[i]) if (g.owned[j] && !seen.has(j)) { seen.add(j); stk.push(j); } }
+  check('처음 땅이 길로 이어짐', seen.size === own.length);
+  check('적 진지는 지역 밖', g.camp.every((m) => !g.provs.includes(m)));
+  const wild = g.provs.map((_, i) => i).find((i) => !g.owned[i]);
+  check('내 땅 아닌 구니엔 군령 거부', g.validate([{ kind: 'build', prov: wild, line: g.canLines(wild)[0] }]) !== null);
   check('판마다 다른 영지', new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => new DomainGame({ seed: s }).provs.slice().sort().join())).size >= 5);
 }
 {
-  // 개발 비용·장인 패·단계 상한
   const g = toPlan(new DomainGame({ seed: 3 }));
   const i = 0, L = g.canLines(i)[0];
   g.artisans = [L, L];
@@ -43,73 +41,126 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   check('장인 없으면 +' + NO_ARTISAN, g.buildCost(i, L) === COST[0] + NO_ARTISAN);
   check('지형에 없는 줄기 거부', g.validate([{ kind: 'build', prov: i, line: LINE_IDS.find((x) => !g.canLines(i).includes(x)) }]) !== null);
   check('구니마다 1장', g.validate([{ kind: 'build', prov: 0, line: g.canLines(0)[0] }, { kind: 'recruit', prov: 0 }]) !== null);
-  check('군령 4장까지', g.validate([0, 1, 2, 3, 4].map((p) => ({ kind: p < 3 ? 'build' : 'recruit', prov: p, line: g.canLines(p)[0] }))) !== null);
-  check('이동은 이웃으로만', g.validate([{ kind: 'march', prov: 0, to: g.n - 1 }]) !== null || g.nb[0].includes(g.n - 1));
-  // 개발 실행: 금이 모자라면 취소
   g.gold = 1; g.artisans = [L, L]; g.raids = [];
   g.plan([{ kind: 'build', prov: i, line: L }]);
   const ev = g.resolve();
   check('금 모자라면 개발 취소', ev.some((e) => e.type === 'cancel') && g.lv[i] === 0);
 }
 {
-  // 자동 수입: 연공 + 농(+1×단계) + 상(1/1/2), 계절 끝에 들어옴
   const g = toPlan(new DomainGame({ seed: 4 }));
   g.events[g.season - 1] = 'merchant';
-  g.line = g.line.map(() => null); g.lv = g.lv.map(() => 0);
   g.line[0] = 'farm'; g.lv[0] = 2; g.line[1] = 'market'; g.lv[1] = 3;
   check('수입 = 연공 + 농 + 상', g.income() === D.BASE_INC + 2 + 2, String(g.income()));
-  g.raids = []; g.gold = 0; g.plan([]);
-  const ev = g.resolve();
-  check('계절 끝 수입이 들어옴', ev.some((e) => e.type === 'income' && e.gold === D.BASE_INC + 4));
-  const h = toPlan(new DomainGame({ seed: 4 }));
-  const t = h.border[0], m = h.needTroops(t, 4);
-  check('필요 병력 = 70% 넘는 가장 적은 수', m !== null && h.holdOdds(t, 4, m) >= 0.7 && (m === 0 || h.holdOdds(t, 4, m - 1) < 0.7), String(m));
+  g.boons.harvest = 2; g.boons.guild = 1;
+  check('풍년제·상인 조합: 농·상 구니마다 수입 +레벨', g.income() === D.BASE_INC + (2 + 2) + (2 + 1), String(g.income()));
+  const t = 0, m = g.needTroops(t, 4);
+  check('필요 병력 = 70% 넘는 가장 적은 수', m !== null && g.holdOdds(t, 4, m) >= 0.7 && (m === 0 || g.holdOdds(t, 4, m - 1) < 0.7), String(m));
 }
 {
-  // 침공: 지면 개발 한 단계가 무너지고 구니는 그대로
-  const g = toPlan(new DomainGame({ seed: 5 }));
-  const t = g.border[0];
-  g.line[t] = g.canLines(t)[0]; g.lv[t] = 2; g.troops[t] = 0;
-  g.raids = [{ rival: 0, clan: g.rivals[0], cand: [t], target: t, S: 6 }];
-  g.well = [];
-  g._shuffle = (a) => a.slice(); // 탑 뽑기 고정: 적 큐브만 나옴
-  g.plan([]);
-  const ev = g.resolve();
-  const r = ev.find((e) => e.type === 'raid');
-  check('침공 패배 → 1단계 무너짐', r && !r.hold && g.lv[t] === 1 && r.fell === g.line[t]);
-  check('구니는 여전히 내 영지(줄기 유지)', g.line[t] !== null);
+  // 침공 패배: 한 층 무너짐 · 승병 대장이 있으면 안 무너짐
+  for (const monk of [false, true]) {
+    const g = toPlan(new DomainGame({ seed: 5 }));
+    g.quotas = g.quotas.map(() => 0);
+    const t = 0;
+    g.line[t] = g.canLines(t)[0]; g.lv[t] = 2; g.troops[t] = 0;
+    if (monk) g.retainers.push({ id: 'monk', lv: 1, prov: t });
+    g.raids = [{ rival: 0, clan: g.rivals[0], cand: [t], target: t, S: 6 }];
+    g.well = []; g._shuffle = (a) => a.slice();
+    g.plan([]); const ev = g.resolve(); const r = ev.find((e) => e.type === 'raid');
+    if (!monk) check('침공 패배 → 1층 무너짐', r && !r.hold && g.lv[t] === 1 && r.fell === g.line[t]);
+    else check('📿승병 대장: 뚫려도 안 무너짐', r && !r.hold && g.lv[t] === 2 && r.saved);
+  }
 }
 {
-  // 침공: 막으면 격퇴 점수
+  // 막으면 철벽 가문 위세 · 역습 금
   const g = toPlan(new DomainGame({ seed: 6 }));
-  const t = g.border[0];
+  g.quotas = g.quotas.map(() => 0);
+  const t = 0; g.boons.ironwall = 2; g.boons.counter = 1;
   g.troops[t] = 5; g.raids = [{ rival: 0, clan: g.rivals[0], cand: [t], target: t, S: 1 }];
-  g.well = [];
-  g._shuffle = (a) => a.slice().sort((x, y) => (x === 'me' ? -1 : 1) - (y === 'me' ? -1 : 1));
-  g.plan([]);
-  g.resolve();
-  check('격퇴 +점수', g.repels === 1 && g.score().repel >= 1);
+  g.well = []; g._shuffle = (a) => a.slice().sort((x, y) => (x === 'me' ? -1 : 1) - (y === 'me' ? -1 : 1));
+  const g0 = g.gold; g.plan([]); g.resolve();
+  check('철벽 가문: 막을 때마다 위세 +레벨', g.repels === 1 && g.score().repel === 2);
+  check('역습: 막으면 금 +2×레벨(+전리품 1)', g.gold === g0 + 1 + 2 + g.log[0].find((e) => e.type === 'income').gold);
 }
 {
-  // 0단계 구니는 금을 약탈당함
-  const g = toPlan(new DomainGame({ seed: 7 }));
-  const t = g.border[0];
-  g.troops[t] = 0; g.gold = 5; g.raids = [{ rival: 0, clan: g.rivals[0], cand: [t], target: t, S: 4 }];
-  g.well = [];
-  g._shuffle = (a) => a.slice();
-  g.plan([]); g.resolve();
-  check('0단계면 금 2 약탈', g.gold === 3 + g.income() && g.plundered === 2);
+  // 닌자·척후가 침공 세기를 줄임, 척후는 대상을 미리 보여 줌
+  const g = new DomainGame({ seed: 7 });
+  g.retainers.push({ id: 'ninja', lv: 2, prov: 0 });
+  check('닌자: 이 구니 침공 세기 −레벨(최소 1)', g.raidS({ S: 4 }, 0) === 2 && g.raidS({ S: 2 }, 0) === 1 && g.raidS({ S: 4 }, 1) === 4);
+  let ok = true;
+  for (let s = 1; s <= 20; s++) { const h = new DomainGame({ seed: s }); h.boons.scout = 2; h.season = 4; h._startSeason(); for (const r of h.raids) if (r.cand.length !== 1 || r.cand[0] !== r.target || (!r.wako && r.S !== D.DIFFS[2].base + 1 - 1)) ok = false; }
+  check('척후 Lv2: 대상 공개 + 세기 −1', ok);
 }
 {
-  // 점수식
+  // 위세식
   const g = new DomainGame({ seed: 8 });
-  g.line = ['farm', 'fort', 'market', 'barracks', 'farm', 'market']; g.lv = [3, 1, 1, 1, 2, 1]; g.gold = 7; g.repelPts = 2; g.lost = 2;
-  const s = g.score();
-  const dev = LV_PTS[3] + LV_PTS[1] * 4 + LV_PTS[2];
-  check('점수식', s.dev === dev && s.variety === VARIETY[4] && s.allDev === ALL_DEV && s.repel === 2 && s.gold === 2 && s.total === dev + VARIETY[4] + ALL_DEV + 4, JSON.stringify(s));
+  const O = g.mine();
+  g.line[O[0]] = 'farm'; g.lv[O[0]] = 3; g.line[O[1]] = 'fort'; g.lv[O[1]] = 1; g.line[O[2]] = 'market'; g.lv[O[2]] = 2; g.craft = 2; g.repelPts = 1;
+  const s = g.score(), dev = LV_PTS[3] + LV_PTS[1] + LV_PTS[2];
+  check('위세식', s.dev === dev && s.variety === VARIETY[3] && s.allDev === ALL_DEV && s.craft === 2 && s.total === dev + VARIETY[3] + ALL_DEV + 2 + 1, JSON.stringify(s));
+  g.boons.balance = 1; g.boons.master = 1; g.boons.roots = 1; g.retainers.push({ id: 'tea', lv: 2, prov: O[2] });
+  const s2 = g.score();
+  check('조화·명장·깊은 뿌리·다인', s2.variety === VARIETY[3] + 2 && s2.craft === 4 && s2.deep === 2 + 2 * 2, JSON.stringify(s2));
+  const h = new DomainGame({ seed: 8 }); h.owned[h.provs.findIndex((_, i) => !h.owned[i])] = true;
+  check('새 구니(0층)가 생기면 전 구니 보너스 사라짐', h.score().allDev === 0);
 }
 {
-  // 단계적 공개: 1계절은 개발·징세만, 침공 없음, 조용한 사건. 판은 3년 9계절
+  // 공물 문턱: 못 넘기면 판 끝, 넘기면 보상 단계
+  const g = new DomainGame({ seed: 9 });
+  g.raids = []; g.plan([]); const ev = g.resolve();
+  const q = ev.find((e) => e.type === 'quota');
+  check('1계절 군령 없이 끝내면 문턱 실패 → 판 끝', q && !q.ok && g.phase === 'done' && !g.result.clear && g.result.passed === 0);
+  const h = toReward(new DomainGame({ seed: 9 }));
+  check('문턱 넘기면 보상 단계 + 보상 3개', h.phase === 'reward' && h.offers.length === 3 && h.season === 1);
+  check('보상 3개는 카드·가신·땅 한 개씩(있으면)', h.offers.map((o) => o.type).join() === 'boon,ret,land');
+  check('보상 단계에서 군령 거부', throws(() => h.plan([])));
+  const k = h.offers.findIndex((o) => o.type === 'boon'), id = h.offers[k].id;
+  h.pick(k);
+  check('카드 고르면 Lv1 + 다음 계절', h.boons[id] === 1 && h.season === 2 && h.phase === 'plan');
+  toReward(h); h.offers = [{ type: 'boon', id }]; h.pick(0);
+  check('같은 카드 다시 고르면 레벨업', h.boons[id] === 2);
+}
+{
+  const g = toReward(new DomainGame({ seed: 10 }));
+  const k = g.offers.findIndex((o) => o.type === 'ret'), id = g.offers[k].id;
+  check('새 가신은 둘 구니가 필요', throws(() => g.pick(k)));
+  const p = g.mine()[1]; g.pick(k, p);
+  check('가신 배치', g.retAt(p) && g.retAt(p).id === id && g.retAt(p).lv === 1);
+  toReward(g); g.offers = [{ type: 'ret', id }]; g.pick(0);
+  check('같은 가신 다시 → 레벨업(자리 그대로)', g.retAt(p).lv === 2 && g.retainers.length === 1);
+  toReward(g); g.offers = [{ type: 'ret', id: id === 'ninja' ? 'castellan' : 'ninja' }]; g.pick(0, p);
+  check('가신 자리에 새 가신 → 바뀜', g.retainers.length === 1 && g.retAt(p).id !== id);
+}
+{
+  const g = toReward(new DomainGame({ seed: 11 }));
+  const k = g.offers.findIndex((o) => o.type === 'land'), pr = g.offers[k].prov;
+  check('땅 보상은 내 영지에 붙은 구니', !g.owned[pr] && g.nb[pr].some((j) => g.owned[j]));
+  g.pick(k);
+  check('새 구니를 얻음', g.owned[pr] && g.mine().length === START_OWNED + 1 && g.validate([{ kind: 'build', prov: pr, line: g.canLines(pr)[0] }]) === null);
+}
+{
+  const g = toReward(new DomainGame({ seed: 12 }));
+  g.gold = 3; g.reroll(); g.reroll();
+  check('새로찾기 비용 1, 2 … 오름', g.gold === 0 && g.rerollCost === 3 && g.offers.length === 3);
+  check('금 모자라면 새로찾기 거부', throws(() => g.reroll()));
+  const g2 = g.gold; g.pass();
+  check('넘기기 = 금 +2, 다음 계절', g.gold === g2 + 2 && g.phase === 'plan' && g.season === 2);
+  toReward(g); check('새로찾기 비용은 계절마다 1로', g.rerollCost === 1);
+}
+{
+  // 카드 종류 상한·풀(도감)
+  const g = toReward(new DomainGame({ seed: 13 }));
+  ['harvest', 'guild', 'stone', 'counter', 'drill', 'artisan'].forEach((id) => { g.boons[id] = 1; });
+  let ok = true; for (let k = 0; k < 30; k++) { g.gold = 99; g.reroll(); if (g.offers.some((o) => o.type === 'boon' && !g.boons[o.id])) ok = false; }
+  check(`카드는 ${D.MAX_BOONS}종류까지(그 뒤엔 가진 카드 레벨업만)`, ok);
+  const p0 = D.poolFor(0), h = toReward(new DomainGame({ seed: 14, pool: p0 }));
+  let inPool = true; for (let k = 0; k < 30; k++) { h.gold = 99; h.reroll(); if (h.offers.some((o) => (o.type === 'boon' && !p0.boons.includes(o.id)) || (o.type === 'ret' && !p0.rets.includes(o.id)))) inPool = false; }
+  check('처음 도감 풀 밖의 보상은 안 나옴', inPool);
+  const all = D.poolFor(D.UNLOCK_ORDER.length);
+  check('도감 다 열면 모든 카드·가신', all.boons.length === Object.keys(D.BOONS).length && all.rets.length === Object.keys(D.RETAINERS).length);
+  check('도감 해제 수: 오래 버틸수록·클리어 +1', D.unlockGain(0, false) === 1 && D.unlockGain(6, false) === 3 && D.unlockGain(9, true) === 5);
+}
+{
   check('9계절 = 3년', SEASONS === 9);
   let calm = true, noRaid = true;
   for (let s = 1; s <= 60; s++) for (const diff of [2, 3]) {
@@ -121,95 +172,54 @@ const toPlan = (g) => { g.season = TROOP_SEASON; return g; };
   check('1계절 사건은 병력·침공과 무관', calm);
   const g = new DomainGame({ seed: 9 });
   check('1계절 징병 거부', g.validate([{ kind: 'recruit', prov: 0 }]) !== null && g.limit('recruit') === 0 && !g.unlocked('march'));
-  check('1계절 개발 허용', g.validate([{ kind: 'build', prov: 1, line: g.canLines(1)[0] }]) === null);
-  g.plan([]); g.resolve();
-  check(TROOP_SEASON + '계절부터 징병·이동', g.season === TROOP_SEASON && g.validate([{ kind: 'recruit', prov: 0 }]) === null && g.unlocked('march'));
-  const h = new DomainGame({ seed: 10 }); h.plan([]); h.resolve();
-  check('군령 단계 밖 군령 거부', throws(() => h.resolve()));
+  g.boons.strategist = 2;
+  check('군사의 책략 Lv2: 개발 +1 · 군령 +1', g.limit('build') === D.LIMIT.build + 1 && g.maxOrders() === D.MAX_ORDERS + 1);
 }
 
 // ---------- ② 불변식·재현 ----------
 let bad = 0;
-for (let s = 1; s <= 40; s++) {
-  const opts = { seed: s, diff: 2 + (s % 2), size: 5 + (s % 3) };
-  const a = playGame(opts, { samples: 4 }), b = playGame(opts, { samples: 4 });
-  const ok = a.phase === 'done' && a.season === SEASONS && a.lv.every((l) => l >= 0 && l <= 3) && a.troops.every((t) => t >= 0 && t <= 8) && a.gold >= 0;
+for (let s = 1; s <= 30; s++) {
+  const opts = { seed: s, diff: 2 + (s % 2), pool: s % 3 ? undefined : D.poolFor(0) };
+  const ai = { samples: 3, pick: s % 2 ? 'smart' : 'random' };
+  const a = playGame(opts, ai), b = playGame(opts, ai);
+  const ok = a.phase === 'done' && a.season <= SEASONS && a.lv.every((l) => l >= 0 && l <= 3) && a.troops.every((t) => t >= 0 && t <= 8) && a.gold >= 0 &&
+    a.lv.every((l, i) => a.owned[i] || l === 0) && Object.values(a.boons).every((L) => L >= 1 && L <= 3) && Object.keys(a.boons).length <= D.MAX_BOONS &&
+    a.retainers.every((r) => a.owned[r.prov] && r.lv <= 3) && new Set(a.retainers.map((r) => r.prov)).size === a.retainers.length &&
+    (a.result.clear ? a.season === SEASONS : a.result.total < a.quotaAt(a.season));
   if (!ok) { bad++; console.log('  불변식 실패', s); }
   if (JSON.stringify(a.result) !== JSON.stringify(b.result) || a.lv.join() !== b.lv.join()) { bad++; console.log('  재현 불일치', s); }
 }
 
 // ---------- ③ 측정 ----------
-const ent0 = (o) => { const t = Object.values(o).reduce((a, b) => a + b, 0); return t ? -Object.values(o).reduce((a, c) => a + (c / t) * Math.log2(c / t), 0) : 0; };
-// 유효 선택지 수: 계절마다 개발 후보(구니·줄기) 하나만 놓았을 때의 기대 가치가 최선과 1점 안인 후보 수
-const choiceCount = (games) => {
-  const per = Array.from({ length: SEASONS }, () => []);
-  for (let s = 1; s <= games; s++) {
-    const g = new DomainGame({ seed: 9000 + s, diff: 2 });
-    while (g.phase !== 'done') {
-      const acts = [];
-      for (let i = 0; i < g.n; i++) if (g.lv[i] < 3) for (const L of g.canLines(i)) acts.push({ kind: 'build', prov: i, line: L });
-      const vals = acts.map((a) => D.evalPlan(g, [a], 6, 777));
-      const best = Math.max(...vals);
-      per[g.season - 1].push(vals.filter((v) => v >= best - 1).length);
-      g.plan(D.choosePlan(g, { samples: 6 })); g.resolve();
-    }
-  }
-  return per.map((a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length));
-};
 const stat = (opts, ai, n = N) => {
-  const sc = []; let lost = 0, raids = 0, clear = 0;
-  const lineBySeason = Array.from({ length: SEASONS }, () => ({})), sigs = new Set(), kindPat = []; let artMatch = 0, builds = 0, firstBuild = {};
-  let reactS = 0, raidS = 0, tense = 0, raidN = 0, lv3 = 0, craftP = 0;
+  let clear = 0, passed = 0; const builds = new Set(), died = Array(SEASONS + 1).fill(0); let lands = 0, kit = 0, picks = { boon: 0, ret: 0, land: 0 };
   for (let s = 1; s <= n; s++) {
-    const g = playGame({ seed: 5000 + s, ...opts }, { ...ai });
-    sc.push(g.result.total); if (g.result.clear) clear++;
-    lost += g.lost; raids += g.lost + g.repels;
-    g.history.forEach((h, si) => {
-      for (const o of h) if (o.kind === 'build') { lineBySeason[si][o.line] = (lineBySeason[si][o.line] || 0) + 1; builds++; }
-      kindPat.push(h.map((o) => o.kind).sort().join(','));
-    });
-    const fb = g.history.flat().find((o) => o.kind === 'build'); if (fb) firstBuild[fb.line] = (firstBuild[fb.line] || 0) + 1;
-    sigs.add(g.line.map((L, i) => (L ? L[0] + g.lv[i] : '-')).sort().join(''));
-    // 재미 지표(제미나이 제안 짝): 대비 반응률 · 긴장 승률 구간 · 3단계 구니 · 명품 구니
-    g.raidHistory.forEach((rs, si) => {
-      const cand = new Set(rs.flat()); if (!cand.size) return;
-      raidS++;
-      if (g.history[si].some((o) => (o.kind === 'recruit' && cand.has(o.prov)) || (o.kind === 'march' && cand.has(o.to)) || (o.kind === 'build' && o.line === 'fort' && cand.has(o.prov)))) reactS++;
-    });
-    g.log.forEach((ev) => ev.forEach((e) => { if (e.type === 'raid') { raidN++; if (e.odds >= 0.55 && e.odds <= 0.85) tense++; } }));
-    lv3 += g.lv.filter((l) => l === 3).length; craftP += g.crafted.filter((c) => c > 0).length;
-    g.log.forEach((ev) => ev.forEach((e) => { if (e.type === 'build' && e.craft) artMatch++; }));
+    const g = playGame({ seed: 5000 + s, ...opts }, { samples: 4, ...ai });
+    if (g.result.clear) clear++; passed += g.result.passed; died[g.result.passed]++;
+    lands += g.mine().length; kit += Object.keys(g.boons).length + g.retainers.length;
+    g.picks.forEach((p) => { picks[p.type]++; });
+    builds.add(Object.keys(g.boons).sort().join(',') + '|' + g.retainers.map((r) => r.id).sort().join(','));
   }
-  const avg = sc.reduce((a, b) => a + b, 0) / n;
-  const fun = { react: reactS / Math.max(1, raidS), tense: tense / Math.max(1, raidN), lv3: lv3 / n, craftP: craftP / n };
-  return { avg, clear: clear / n, raids: raids / n, lost: lost / n, seasonEnt: lineBySeason.map(ent0), sigs: sigs.size / n, kindPats: new Set(kindPat).size, firstBuild, artShare: artMatch / Math.max(1, builds), ...fun };
-
+  const np = picks.boon + picks.ret + picks.land || 1;
+  return { clear: clear / n, passed: passed / n, died, lands: lands / n, kit: kit / n, uniq: builds.size / n, picks: `카드 ${Math.round(picks.boon / np * 100)}% · 가신 ${Math.round(picks.ret / np * 100)}% · 땅 ${Math.round(picks.land / np * 100)}%` };
 };
 const pct = (x) => Math.round(x * 100) + '%';
 const t0 = Date.now();
 console.log(`• 규칙 픽스처     : ${pass}/${pass + fail} ${fail ? 'FAIL' : 'PASS'}`);
-console.log(`• 무작위 40판 불변식·재현: ${bad ? bad + '건 실패' : 'PASS'}`);
-console.log(`\n측정(판마다 ${N}판, 목표 ${TARGET}점, 봇 = 몬테카를로 탐욕)`);
-console.log('① 전략 비교(보통 강도, 6곳)');
-const styles = {};
-for (const st of ['best', 'deep', 'wide']) { styles[st] = stat({ diff: 2 }, { style: st }); console.log(`   ${{ best: '자유(섞기)', deep: '좁게 깊게(4곳까지)', wide: '넓게 얕게(3단계 없이)' }[st].padEnd(14)} 평균 ${styles[st].avg.toFixed(1)}점 · 클리어 ${pct(styles[st].clear)}`); }
-console.log(`   → 좁게 깊게 − 넓게 얕게 클리어율 차이 ${Math.round((styles.deep.clear - styles.wide.clear) * 100)}%p, 평균 ${(styles.deep.avg - styles.wide.avg).toFixed(1)}점`);
-console.log('② 압박 강도별(자유 봇, 6곳)');
-const diffs = {};
-for (const d of [2, 3]) { diffs[d] = d === 2 ? styles.best : stat({ diff: d }, {}); console.log(`   ${D.DIFFS[d].name.padEnd(3)} 클리어 ${pct(diffs[d].clear)} · 평균 ${diffs[d].avg.toFixed(1)}점 · 침공 ${diffs[d].raids.toFixed(1)}회 중 뚫림 ${diffs[d].lost.toFixed(1)}회`); }
-console.log('   판 크기(보통)');
-for (const sz of [5, 6, 7]) { const r = sz === 6 ? styles.best : stat({ diff: 2, size: sz }, {}); console.log(`   ${sz}곳 클리어 ${pct(r.clear)} · 평균 ${r.avg.toFixed(1)}점`); }
-const b = styles.best;
-console.log('③ 단조로움 지표(자유 봇, 보통)');
-console.log(`   계절별 개발 줄기 엔트로피(최대 2.0): ${b.seasonEnt.map((x) => x.toFixed(2)).join(' / ')}`);
-console.log(`   판 끝 영지 모양이 서로 다른 비율: ${pct(b.sigs)} · 계절 군령 조합 가짓수: ${b.kindPats}`);
-console.log(`   첫 개발 줄기 분포: ${Object.entries(b.firstBuild).map(([k, v]) => D.LINES[k].name + ' ' + pct(v / N)).join(' · ')}`);
-console.log(`   장인 패에 맞춘 개발 비율: ${pct(b.artShare)}`);
-console.log('④ 재미 지표(제미나이 제안과 짝, 자유 봇·보통)');
-console.log(`   계절별 유효 개발 선택지 수(최선과 1점 안): ${choiceCount(Math.max(8, Math.round(N / 5))).map((x) => x.toFixed(1)).join(' / ')}  (목표 1계절 ≥2.5, 2~9계절 ≥3.5)`);
-console.log(`   대비 반응률: ${pct(b.react)} (목표 55~80%) · 긴장 승률(막을 확률 55~85%) 침공 비율: ${pct(b.tense)} (목표 ≥45%)`);
-console.log(`   판 끝 3단계 구니: ${b.lv3.toFixed(1)}곳 (목표 1.2~2.4) · 명품 낙관 구니: ${b.craftP.toFixed(1)}곳 (목표 ≥2.5)`);
-console.log(`   강도 역전 방지(강 평균 < 보통 평균): ${diffs[3].avg < diffs[2].avg ? 'PASS' : 'FAIL'}  (${((Date.now() - t0) / 1000).toFixed(0)}초)`);
+console.log(`• 무작위 30판 불변식·재현: ${bad ? bad + '건 실패' : 'PASS'}`);
+console.log(`\n측정(판마다 ${N}판, 문턱 ${D.QUOTA.join('·')}, 군령 봇 = 몬테카를로 탐욕)`);
+const smart = stat({ diff: 2 }, { pick: 'smart' }), rnd = stat({ diff: 2 }, { pick: 'random' });
+const smart0 = stat({ diff: 2, pool: D.poolFor(0) }, { pick: 'smart' }), hard = stat({ diff: 3 }, { pick: 'smart' });
+const row = (name, r) => console.log(`   ${name.padEnd(20)} 클리어 ${pct(r.clear).padStart(4)} · 평균 ${r.passed.toFixed(1)}계절 버팀 · 판 끝 영지 ${r.lands.toFixed(1)}곳 · 카드+가신 ${r.kit.toFixed(1)}개 · 빌드 서로 다름 ${pct(r.uniq)}`);
+console.log('① 보상 고르는 실력이 결과를 가르나(보통, 도감 다 열림)');
+row('시너지 맞춰 고름', smart); row('아무거나 고름', rnd);
+console.log(`   → 차이 ${Math.round((smart.clear - rnd.clear) * 100)}%p (목표 ≥25%p)`);
+console.log('② 도감·강도');
+row('처음 도감(시너지 봇)', smart0); row('강(시너지 봇)', hard);
+console.log(`③ 보상 고른 비율(시너지 봇): ${smart.picks}`);
+console.log(`   버틴 계절 분포(시너지 봇, 0~9): ${smart.died.join(' ')}`);
+const metric = smart.clear - rnd.clear >= 0.25 && smart.uniq >= 0.8 && hard.clear < smart.clear + 0.05;
+console.log(`   측정 기준(실력 차 ≥25%p · 빌드 다양 ≥80% · 강 ≤ 보통): ${metric ? 'PASS' : 'FAIL'}  (${((Date.now() - t0) / 1000).toFixed(0)}초)`);
 const ok = !fail && !bad;
 console.log(`SHOGUN DOMAIN EVAL: ${ok ? 'PASS' : 'FAIL'} (fixtures ${pass}/${pass + fail}, invariants ${bad} failures)`);
 process.exit(ok ? 0 : 1);
