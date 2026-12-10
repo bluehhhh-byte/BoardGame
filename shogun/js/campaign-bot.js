@@ -34,6 +34,7 @@
     const c = g.combat, al = g.alive();
     if (!al.length) return 0;
     if (mode === 'random') return al[Math.floor(rng() * al.length)];
+    if (g.v8) return chooseTargetV8(g, g._botTarget || 'smart');
     const gen = c.foes[0];
     if (gen.alive && gen.hp + gen.block <= 12) return 0;
     let best = -1, bestV = -1;
@@ -45,6 +46,77 @@
       if (v > bestV) { bestV = v; best = i; }
     }
     return best >= 0 ? best : 0;
+  }
+
+  // v8 지휘가 있을 때 대상 고르기. strip: 부대부터(v7 방식) · rush: 장수만 · smart: 지휘 값까지 따져 '피 1당 없애는 위협'이 큰 쪽
+  let PLAN_D = 14, PLAN_LEFT = 2, PLAN_FLAWLESS = 4;
+  const CMD_VAL = { genBlock: 1 / 3, redCut: 1, genDmg: 0, genCubes: 0, genBottom: 1, peekCut: 0.5, genRally: 0.5, genHeal: 1 / 3, ward: 1, loot: 1.5 };
+  function cmdValue(g, f) {
+    const cm = C.COMMANDS[f.id]; if (!cm) return 0;
+    const gen = g.combat.foes[0];
+    const genCubes = gen.intent && gen.intent.cubes ? gen.intent.cubes : 2;
+    let v = 0;
+    for (const k of Object.keys(cm)) {
+      if (typeof cm[k] !== 'number') continue;
+      if (k === 'genDmg') v += cm[k] / 3 * genCubes;
+      else if (k === 'genCubes') v += cm[k] / 3 * Math.max(3, g.cubeDmg(0));
+      else v += cm[k] * (CMD_VAL[k] || 0);
+    }
+    return v;
+  }
+  function chooseTargetV8(g, policy) {
+    const c = g.combat, al = g.alive(), gen = c.foes[0];
+    if (policy === 'rush' || !gen.alive) return gen.alive ? 0 : al[0];
+    if (/^k\d$/.test(policy)) { // 실험용: 부대 k개를 (위협 비율 순으로) 먼저 잡고 장수
+      const killed = c.foes.slice(1).filter(f => !f.alive).length;
+      if (killed >= +policy[1]) return 0;
+      policy = 'strip';
+    }
+    const threatOf = i => { const f = c.foes[i]; return (f.intent && f.intent.cubes ? f.intent.cubes : 0) * g.cubeDmg(i); };
+    if (policy === 'strip') {
+      if (gen.hp + gen.block <= 12) return 0;
+      let best = -1, bestV = -1;
+      for (const i of al) { if (i === 0) continue; const f = c.foes[i]; const v = threatOf(i) / Math.max(1, f.hp + f.block); if (v > bestV) { bestV = v; best = i; } }
+      return best >= 0 ? best : 0;
+    }
+    // smart: 처치 순서 후보(부대 k개를 먼저 잡고 장수)마다 '받을 피해 합'을 어림해 가장 적은 순서의 첫 대상
+    if (gen.hp + gen.block <= 12) return 0;
+    const p = planKill(g);
+    return p.k > 0 ? p.order[0] : 0;
+  }
+  function planKill(g, D) {
+    const c = g.combat, al = g.alive(), gen = c.foes[0];
+    const units = al.filter(i => i !== 0);
+    D = (D || PLAN_D) + 3 * (c.status.str || 0);                   // 한 차례에 넣는 피해 어림
+    const extra = f => (f.status.rally || 0) + g.diff.dmg + C.V8.actDmg[g.act - 1] - (g.has('helmet') ? 1 : 0) - (f.status.weak ? 2 : 0);
+    const cmdsOf = alive => { const o = {}; alive.forEach(i => { const cm = C.COMMANDS[c.foes[i].id]; if (cm) for (const k in cm) if (typeof cm[k] === 'number') o[k] = (o[k] || 0) + cm[k] * (k === 'genBottom' || k === 'peekCut' || k === 'ward' || k === 'loot' ? 1 : C.V8.cmdMul); }); return o; };
+    const avgT = (i, cm) => {
+      const f = c.foes[i], mv = i === 0 ? C.GENERALS[f.id].moves : C.UNITS[f.id].moves;
+      let s = 0;
+      mv.forEach(m => { if (!m.cubes) return; const n = m.cubes + (i === 0 ? cm.genCubes || 0 : 0); s += n * (i === 0 ? Math.max(0, m.dmg + extra(f) + (cm.genDmg || 0)) : Math.max(1, m.dmg + extra(f) + C.V8.unitDmg)); });
+      return s / mv.length;
+    };
+    const cost = order => {
+      let alive = units.slice(), sum = 0;
+      for (const x of order) {
+        const cm = cmdsOf(alive), f = c.foes[x];
+        const T = avgT(0, cm) + alive.reduce((a, i) => a + avgT(i, cm), 0);
+        sum += T * (f.hp + f.block) / D;
+        alive = alive.filter(i => i !== x);
+      }
+      const cm = cmdsOf(alive);
+      const net = Math.max(3, D - (cm.redCut || 0) * 4 - (cm.genBlock || 0) - (cm.genHeal || 0));
+      const T = avgT(0, cm) + alive.reduce((a, i) => a + avgT(i, cm), 0);
+      // 남긴 부대: 잔당으로 다음 전투에 합류(보스전 제외), 완승 보상(카드 +1·금 50%)을 놓침
+      const later = c.kind === 'boss' ? 0 : alive.slice(0, C.V8.stragglerMax).reduce((a, i) => a + avgT(i, {}) * (c.foes[i].maxHp * C.V8.stragglerHp) / D + PLAN_LEFT, 0);
+      return sum + T * (gen.hp + gen.block) / net + (cm.loot ? 3 : 0) + later + (alive.length && c.kind !== 'boss' ? PLAN_FLAWLESS : 0);
+    };
+    const cmAll = cmdsOf(units);
+    const ratio = i => { const f = c.foes[i]; return (avgT(i, cmAll) + cmdValue(g, f)) / Math.max(1, f.hp + f.block); };
+    const order = units.slice().sort((a, b) => ratio(b) - ratio(a));
+    let k = 0, bestC = cost([]);
+    for (let j = 1; j <= order.length; j++) { const v = cost(order.slice(0, j)); if (v < bestC) { bestC = v; k = j; } }
+    return { order, k };
   }
 
   function chooseCombatCard(g) {
@@ -191,6 +263,7 @@
   function playRun(opts, cfg) {
     const mode = (cfg || {}).pick || 'smart';
     const g = new C.Run(opts);
+    if ((cfg || {}).target) g._botTarget = cfg.target;
     const rng = C.rng32(((opts && opts.seed) || 1) * 31 + 7);
     let n = 0;
     while (g.phase !== 'done' && n++ < 8000) step(g, mode, rng);
@@ -198,5 +271,5 @@
     return g.result;
   }
 
-  return { cardValue, threat, chooseTarget, chooseCombatCard, playCombatTurn, chooseNode, chooseReward, step, playRun };
+  return { cardValue, threat, chooseTarget, chooseTargetV8, planKill, setPlan: (d, l, f) => { PLAN_D = d; PLAN_LEFT = l; PLAN_FLAWLESS = f; }, cmdValue, chooseCombatCard, playCombatTurn, chooseNode, chooseReward, step, playRun };
 });

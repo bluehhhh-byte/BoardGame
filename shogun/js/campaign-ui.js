@@ -28,7 +28,7 @@
     img.style.visibility = '';
   };
   const fb = key => `onerror="CPFB(this,'${key}')"`;
-  let g = null, busy = false, sel = -1, diff = 'normal', sheetCloser = null, coachStep = 0;
+  let g = null, busy = false, sel = -1, diff = 'normal', rules = loadRules(), sheetCloser = null, coachStep = 0;
 
   // ───────── 도감(판 사이 해금) ─────────
   function loadCodex() {
@@ -239,7 +239,21 @@
     const img = `<img class="fc-img" src="assets/cp/${f.role === 'general' ? 'gen' : 'unit'}-${f.id}.webp" alt="" ${fb(f.id)}>`;
     return `<button type="button" class="${cls.join(' ')}" data-i="${i}" aria-label="${esc(f.name)}${i === c.target ? ' (대상)' : ''}">` +
       (f.alive ? intentHTML(f, i) : '<span class="fc-intent i-none">퇴각</span>') + img +
-      `<span class="fc-name">${esc(f.name)}${kind}</span><div class="bar">${barHTML(f.hp, f.maxHp, f.block)}</div><div class="sts">${stsHTML(f.status, true)}</div></button>`;
+      `<span class="fc-name">${esc(f.name)}${kind}</span><div class="bar">${barHTML(f.hp, f.maxHp, f.block)}</div><div class="sts">${stsHTML(f.status, true)}</div>${cmdHTML(f, i)}</button>`;
+  }
+  // v8 지휘: 장수 카드엔 지금 받는 지휘 전부, 부대 카드엔 그 부대가 주는 지휘 하나. 쓰러진·끊긴 부대는 줄 그음
+  function cmdHTML(f, i) {
+    if (!g.v8) return '';
+    const c = g.combat;
+    if (f.role === 'general') {
+      const list = c.foes.map((u, k) => ({ u, k })).filter(({ u, k }) => k > 0 && C.COMMANDS[u.id]);
+      if (!list.length) return '';
+      const groups = [];
+      list.forEach(({ u, k }) => { const off = !u.alive || c.cut.includes(k); const gr = groups.find(x => x.id === u.id && x.off === off); if (gr) gr.n++; else groups.push({ id: u.id, off, n: 1, name: u.name }); });
+      return `<div class="cmds">${groups.map(x => { const cm = C.COMMANDS[x.id]; return `<span class="cmd${x.off ? ' off' : ''}" title="${esc(x.name)}: ${esc(cm.text)}">${cm.icon} ${esc(cm.text)}${x.n > 1 ? ` ×${x.n}` : ''}</span>`; }).join('')}</div>`;
+    }
+    const cm = C.COMMANDS[f.id];
+    return cm ? `<div class="cmds"><span class="cmd unit${f.alive ? '' : ' off'}">${cm.icon} 지휘: ${esc(cm.name)}${f.straggler ? ' · 잔당' : ''}</span></div>` : '';
   }
   function towerHTML() {
     const t = g.towerCounts(), c = g.combat;
@@ -429,12 +443,16 @@
     const rows = [];
     if (r.gold && !r.goldTaken) rows.push(`<button type="button" class="sh-row" data-act="gold"><span class="ico">💰</span><span class="lab">금 ${r.gold}</span><span class="val">받기</span></button>`);
     if (r.relic && !r.relicTaken) rows.push(`<button type="button" class="sh-row" data-act="relic">${relicImg(r.relic).replace('<img', '<img class="ico"')}<span class="lab">가보 「${esc(C.RELICS[r.relic].name)}」<small> ${esc(C.RELICS[r.relic].text)}</small></span><span class="val">받기</span></button>`);
-    const title = r.kind === 'boss' ? '보스 격파!' : r.kind === 'elite' ? '정예 격파!' : r.kind === 'event' ? '희귀 카드 고르기' : '승리!';
+    const title = r.kind === 'boss' ? '보스 격파!' : r.kind === 'elite' ? '정예 격파!' : r.kind === 'event' ? '희귀 카드 고르기' : r.flawless ? '완승!' : '승리!';
+    const notes = [];
+    if (r.flawless && r.kind !== 'boss') notes.push('부대를 모두 잡았어요 — 금 50% 더, 카드 선택지 +1');
+    if (r.loot) notes.push('살아남은 산적이 약탈했어요 — 금 절반');
+    if (r.fled) notes.push(`살아남은 부대 ${r.fled}개가 도망쳤어요 — 다음 전투에 합류해요`);
     let cards = '';
     if (!r.cardDone && r.cards.length) {
       cards = `<p class="sh-sub">덱에 넣을 카드 1장을 고르세요</p><div class="card-row">${r.cards.map((c, i) => cardHTML(c.id, c.up, { i, size: 'big' })).join('')}</div>`;
     } else if (r.cardDone) cards = '<p class="sh-sub">카드 선택 끝</p>';
-    openSheet(`<h2 class="sh-title">${title}</h2>${rows.length ? `<div class="sh-list">${rows.join('')}</div>` : ''}${cards}` +
+    openSheet(`<h2 class="sh-title">${title}</h2>${notes.map(t => `<p class="sh-sub aftermath">${esc(t)}</p>`).join('')}${rows.length ? `<div class="sh-list">${rows.join('')}</div>` : ''}${cards}` +
       `<div class="sh-actions">${!r.cardDone && r.cards.length ? '<button type="button" class="btn ghost" data-act="skip">카드 안 받기</button>' : ''}<button type="button" class="btn hot" data-act="leave">${r.cardDone ? '계속' : '넘어가기'}</button></div>`);
   }
   function showBossRelic() {
@@ -486,6 +504,7 @@
     const pre = e.target.closest('[data-act]');
     if (pre && pre.dataset.act === 'start') { startRun(); return; }
     if (pre && pre.dataset.act === 'diff') { diff = pre.dataset.diff; showIntro(); return; }
+    if (pre && pre.dataset.act === 'rules') { rules = pre.dataset.rules; saveRules(rules); showIntro(); return; }
     if (pre && pre.dataset.act === 'again') { g = null; showIntro(); return; }
     if (!g || busy) return;
     const card = e.target.closest('.card');
@@ -539,12 +558,16 @@
     openSheet(`<div class="intro"><img class="intro-hero" src="assets/cp/hero.webp" alt="" ${fb('hero')}><h1>영지 원정</h1>` +
       `<p>빼앗긴 영지를 되찾으러 떠나요. 적 장수와 부대를 상대로 카드로 탑에 큐브를 넣어 싸워요. 탑은 넣은 만큼 쏟아내지만, 걸린 큐브는 나중에 떨어져요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
       `<div class="diff-row">${Object.keys(C.DIFFS).map(k => `<button type="button" class="opt" data-act="diff" data-diff="${k}" aria-pressed="${k === diff}">${C.DIFFS[k].name}</button>`).join('')}</div>` +
+      `<div class="diff-row rules-row">${[['v7', '기본 규칙'], ['v8', '지휘 규칙 (시험)']].map(([k, n]) => `<button type="button" class="opt" data-act="rules" data-rules="${k}" aria-pressed="${k === rules}">${n}</button>`).join('')}</div>` +
+      (rules === 'v8' ? '<p class="sh-sub">적 부대가 살아 있는 동안 장수가 세져요(지휘). 다 잡을 필요는 없지만, 남기면 다음 전투에 다시 나와요.</p>' : '') +
       `<p class="codex-line">도감 ${have}/${totalCollect()} · ${cx.runs}판 ${cx.wins}승${cx.best ? ` · 최고 ${cx.best}점` : ''}</p>` +
       `<div class="sh-actions"><button type="button" class="btn hot" data-act="start">출진</button></div></div>`);
   }
+  function loadRules() { try { return localStorage.getItem('shogun.cp.rules') === 'v8' ? 'v8' : 'v7'; } catch (e) { return 'v7'; } }
+  function saveRules(v) { try { localStorage.setItem('shogun.cp.rules', v); } catch (e) { /* 저장 못 해도 이번 판엔 적용 */ } }
   function startRun() {
     const cx = loadCodex();
-    g = new C.Run({ diff, pool: C.poolFor(cx.n) });
+    g = new C.Run({ diff, pool: C.poolFor(cx.n), mode: rules === 'v8' ? 'v8' : undefined });
     g._trail = [];
     sel = -1; coachStep = 0;
     closeSheet();

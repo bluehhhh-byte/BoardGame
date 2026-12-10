@@ -3119,3 +3119,38 @@ a:focus-visible {
   .card-row .card.big .c-name { font-size: 14px; }
   .card-row .card.big .c-text { font-size: 12.5px; padding: 6px 4px; }
 }
+
+/* v8 지휘 (.cmds) — 장수 카드: 받는 지휘 목록, 부대 카드: 주는 지휘 하나. 끊기면 줄 그음 */
+.foe-card .cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+  justify-content: center;
+  padding: 0 3px 4px;
+}
+.foe-card .cmd {
+  font-size: 10px;
+  line-height: 1.25;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #5a1d14cc;
+  border: 1px solid #ff866e66;
+  color: var(--ink-hi);
+  white-space: normal;
+  text-align: left;
+}
+.foe-card .cmd.unit {
+  background: #3b2a12cc;
+  border-color: var(--line-strong);
+  color: var(--gold-hi);
+}
+.foe-card .cmd.off {
+  text-decoration: line-through;
+  opacity: 0.5;
+  background: transparent;
+  border-style: dashed;
+}
+.sh-sub.aftermath {
+  color: var(--gold-hi);
+  margin: 2px 0;
+}

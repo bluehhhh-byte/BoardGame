@@ -40,6 +40,23 @@
     normal: { name: '보통', hp: 1, dmg: 0, actHeal: 1 },
     hard: { name: '강', hp: 1.15, dmg: 1, actHeal: 0.6 },
   };
+  // v8 옵션 모드(new Run({ mode: 'v8' })): 지휘·잔당·완승·막별 난도. 끄면 v7과 결과가 같다(tests/shogun-campaign-golden.mjs).
+  // 정본: docs/spec/shogun-campaign-v8.md §2·§5. 수치는 측정으로 맞춘다.
+  const V8 = { genHp: 0.7, actHp: [0.8, 0.9, 1.1], actDmg: [0, 1, 2], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1, bossHp: 0.75 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
+  // 지휘: 부대가 살아 있는 동안 장수에게 주는 힘. 같은 부대가 둘이면 두 번 쌓인다.
+  const COMMANDS = {
+    yari: { name: '창벽', icon: '🛡', genBlock: 12, text: '장수 차례마다 방어 +12' },
+    tate: { name: '방패', icon: '🪵', redCut: 3, text: '장수가 받는 붉은 큐브 피해 −3 (무거운 −6, 최소 1)' },
+    yumi: { name: '엄호 사격', icon: '🏹', genDmg: 3, text: '장수 검은 큐브 피해 +3' },
+    teppo: { name: '일제 사격', icon: '💥', genCubes: 3, text: '장수 공격에 검은 큐브 +3개' },
+    kiba: { name: '돌격', icon: '🐎', genBottom: 1, text: '장수 검은 큐브 1개가 맨 아래(꼭 떨어짐)' },
+    shinobi: { name: '그림자', icon: '🌫', peekCut: 1, text: '내 탑 아래 보이는 수 −1' },
+    taiko: { name: '진군 북', icon: '🥁', genRally: 3, text: '2차례마다 장수 사기 +3' },
+    sohei: { name: '독경', icon: '📿', genHeal: 9, text: '장수 차례 끝 HP +9' },
+    jutsu: { name: '결계', icon: '🔮', ward: 1, text: '장수에게 허점·위축이 걸리지 않음' },
+    sanzoku: { name: '약탈', icon: '💰', loot: 1, text: '살아서 끝나면 전투 금 −50%' },
+  };
+  const CMD_SCALE = { genBlock: 1, redCut: 1, genDmg: 1, genCubes: 1, genHeal: 1, genRally: 1 };
   // 큐브: r 붉은(공격) · R 무거운 붉은(매복, 2배) · b 푸른(방어) · k 검은(적, u = 부대 번호) · g 회색(흙먼지, 아무 일 없음)
   const CUBE_NAME = { r: '붉은', R: '무거운 붉은', b: '푸른', k: '검은', g: '회색' };
 
@@ -310,6 +327,8 @@
       this.diffKey = DIFFS[opts.diff] ? opts.diff : 'normal';
       this.diff = DIFFS[this.diffKey];
       this.pool = opts.pool || fullPool();
+      this.v8 = opts.mode === 'v8';
+      this.stragglers = []; // v8: 도망친 부대(같은 막 다음 일반·정예 전투에 합류)
       this.maxHp = START_HP; this.hp = START_HP; this.gold = START_GOLD;
       this.deck = [];
       ['slash', 'slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'guard', 'iai', 'peek'].forEach(id => this.deck.push({ id, up: false }));
@@ -416,7 +435,8 @@
     }
     // 탑 아래에서 지금 보이는 큐브(아래부터). 기본 2개 + 망루 + 이번 차례 들여다보기
     visibleBottom() {
-      const n = PEEK_BASE + (this.has('lookout') ? 2 : 0) + (this.combat ? this.combat.peek : 0);
+      let n = PEEK_BASE + (this.has('lookout') ? 2 : 0) + (this.combat ? this.combat.peek : 0);
+      if (this.v8) n = Math.max(1, n - (this.commands().peekCut || 0));
       return this.tower.slice(0, n);
     }
     _insert(cube, at) {
@@ -438,13 +458,18 @@
       const hpM = this.diff.hp * (this.act === 1 && kind === 'fight' && this.floor <= 1 ? 0.85 : 1);
       const foes = [];
       const mk = (role, id, def, hp) => ({ role, id, name: def.name, hp, maxHp: hp, block: 0, status: {}, moveIdx: 0, intent: null, alive: true });
-      foes.push(mk('general', genId, G, Math.round(G.hp * hpM)));
-      G.units.forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM))));
+      const actM = this.v8 ? V8.actHp[this.act - 1] : 1;
+      foes.push(mk('general', genId, G, Math.round(G.hp * hpM * (this.v8 ? V8.genHp * actM * (kind === 'boss' ? V8.bossHp : 1) : 1))));
+      G.units.forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM * actM * (this.v8 ? V8.unitHp : 1)))));
+      if (this.v8 && kind !== 'boss' && this.stragglers.length) {
+        this.stragglers.forEach(u => { const f = mk('unit', u, UNITS[u], Math.max(1, Math.round(UNITS[u].hp * hpM * actM * V8.stragglerHp))); f.straggler = true; foes.push(f); });
+        this.stragglers = [];
+      }
       // 부대마다 시작 행동을 어긋나게(같은 부대 둘이 똑같이 움직이지 않게)
       foes.forEach((f, i) => { const mv = f.role === 'general' ? G.moves : UNITS[f.id].moves; f.moveIdx = (i + ri(this.rng, 2)) % mv.length; });
       foes[0].moveIdx = 0;
       const draw = shuffle(this.rng, this.deck.map(c => ({ uid: this._uid++, id: c.id, up: c.up })));
-      this.combat = { kind, gen: genId, foes, target: Math.min(1, foes.length - 1), hand: [], draw, discard: [], exhaust: [], powers: [], block: 0, energy: 0, status: {}, turn: 0, played: 0, put: 0, shake: 0, peek: 0, dump: false, trickFree: false, won: false, hpLow: this.hp, lastDrop: [] };
+      this.combat = { kind, gen: genId, foes, target: Math.min(1, foes.length - 1), hand: [], draw, discard: [], exhaust: [], powers: [], block: 0, energy: 0, status: {}, turn: 0, played: 0, put: 0, shake: 0, peek: 0, dump: false, trickFree: false, won: false, hpLow: this.hp, lastDrop: [], cut: [] };
       this.phase = 'combat';
       this._emit({ type: 'combat', gen: genId, kind });
       const c = this.combat;
@@ -471,10 +496,22 @@
       const mv = f.role === 'general' ? GENERALS[f.id].moves : UNITS[f.id].moves;
       return mv[f.moveIdx % mv.length];
     }
+    // v8 지휘: 살아 있는(끊기지 않은) 부대가 장수에게 주는 힘의 합. v7에서는 빈 객체.
+    commands() {
+      const out = {}, c = this.combat;
+      if (!this.v8 || !c) return out;
+      c.foes.forEach((f, i) => {
+        if (i === 0 || !f.alive || c.cut.includes(i)) return;
+        const cm = COMMANDS[f.id]; if (!cm) return;
+        for (const k of Object.keys(cm)) if (typeof cm[k] === 'number') out[k] = (out[k] || 0) + (CMD_SCALE[k] ? Math.round(cm[k] * V8.cmdMul) : cm[k]);
+      });
+      return out;
+    }
     // 부대의 검은 큐브 1개 피해(사기·위축·난이도 반영). 화면·봇용
     cubeDmg(i) {
       const c = this.combat, f = c.foes[i]; if (!f || !f.intent) return 0;
       let d = (f.intent.dmg || 0) + (f.status.rally || 0) + this.diff.dmg;
+      if (this.v8) { d += V8.actDmg[this.act - 1]; if (i === 0) d += this.commands().genDmg || 0; else d = Math.max(1, d + V8.unitDmg); }
       if (f.status.weak) d -= 2;
       if (this.has('helmet')) d -= 1;
       return Math.max(0, d);
@@ -490,7 +527,12 @@
         if (!f.alive) { f.intent = null; return; }
         const mv = this._moveOf(f);
         f.intent = Object.assign({}, mv);
-        if (mv.cubes) for (let k = 0; k < mv.cubes; k++) this._insert({ c: 'k', u: i }, mv.at);
+        if (mv.cubes) {
+          const cm = i === 0 ? this.commands() : {};
+          const n = mv.cubes + (cm.genCubes || 0);
+          if (this.v8) f.intent.cubes = n;
+          for (let k = 0; k < n; k++) this._insert({ c: 'k', u: i }, k < (cm.genBottom || 0) ? 'bottom' : mv.at);
+        }
       });
       if (c.status.drum) for (let k = 0; k < c.status.drum; k++) this._insert({ c: 'r' });
       let n = HAND + (c.turn === 1 && this.has('teapot') ? 0 : 0);
@@ -592,7 +634,7 @@
       if (s.dmg != null) this._hitFoe(c.target, this.directDmg(s.dmg), s.id);
       if (s.dmgAll != null) c.foes.forEach((f, k) => { if (f.alive) this._hitFoe(k, s.dmgAll + (c.status.str || 0), s.id); });
       const tf = c.foes[c.target];
-      if (tf && tf.alive) {
+      if (tf && tf.alive && !(this.v8 && c.target === 0 && this.commands().ward)) {
         if (s.vuln) { tf.status.vuln = (tf.status.vuln || 0) + s.vuln; this._emit({ type: 'status', who: 'foe', i: c.target, id: 'vuln', n: s.vuln }); }
         if (s.weak) { tf.status.weak = (tf.status.weak || 0) + s.weak; this._emit({ type: 'status', who: 'foe', i: c.target, id: 'weak', n: s.weak }); }
       }
@@ -634,6 +676,7 @@
         if (!f || !f.alive) break;
         let d = this.redValue(cube.c === 'R');
         if (f.status.vuln) d = Math.floor(d * 1.5);
+        if (this.v8 && c.target === 0) { const cut = this.commands().redCut || 0; if (cut) d = Math.max(1, d - cut * (cube.c === 'R' ? 2 : 1)); }
         this._hitFoe(c.target, d, cube.c);
         if (!c.foes[0].alive) { this._winCombat(); return true; }
       }
@@ -653,11 +696,17 @@
       c.hpLow = Math.min(c.hpLow, this.hp);
       // 적의 큐브 밖 행동
       const gen = c.foes[0];
+      const cmd = this.commands();
       c.foes.forEach((f, i) => {
         if (!f.alive || !f.intent) return;
         const it = f.intent;
         f.block = 0;
         if (it.block) { f.block += it.block; this._emit({ type: 'block', who: 'foe', i, n: it.block }); }
+        if (i === 0 && this.v8) {
+          if (cmd.genBlock) { f.block += cmd.genBlock; this._emit({ type: 'block', who: 'foe', i, n: cmd.genBlock, src: 'command' }); }
+          if (cmd.genHeal) { const h = Math.min(cmd.genHeal, f.maxHp - f.hp); if (h) { f.hp += h; this._emit({ type: 'heal', who: 'foe', i, n: h, src: 'command' }); } }
+          if (cmd.genRally && c.turn % 2 === 0) { f.status.rally = (f.status.rally || 0) + cmd.genRally; this._emit({ type: 'status', who: 'foe', i, id: 'rally', n: cmd.genRally }); }
+        }
         if (it.guardGen && gen.alive) { gen.block += it.guardGen; this._emit({ type: 'block', who: 'foe', i: 0, n: it.guardGen }); }
         if (it.heal && gen.alive) { const h = Math.min(it.heal, gen.maxHp - gen.hp); gen.hp += h; this._emit({ type: 'heal', who: 'foe', i: 0, n: h }); }
         if (it.rally) c.foes.forEach((o, k) => { if (o.alive) { o.status.rally = (o.status.rally || 0) + it.rally; } });
@@ -688,9 +737,19 @@
       const had = this.deck.filter(x => x.id === 'doubt').length;
       for (let i = had; i < doubts; i++) this.deck.push({ id: 'doubt', up: false });
       if (this.has('charm')) this._heal(6);
+      // v8: 살아남은 부대는 잔당이 되어 다음 전투에 합류, 부대를 모두 잡았으면 완승, 산적이 살아 있으면 약탈
+      let v8r = null;
+      if (this.v8) {
+        const left = c.foes.slice(1).filter(f => f.alive);
+        const loot = left.some(f => COMMANDS[f.id] && COMMANDS[f.id].loot);
+        if (c.kind !== 'boss') this.stragglers = left.slice(0, V8.stragglerMax).map(f => f.id);
+        v8r = { flawless: left.length === 0, loot, fled: Math.min(left.length, c.kind === 'boss' ? 0 : V8.stragglerMax) };
+        if (v8r.flawless) this.stats.flawless = (this.stats.flawless || 0) + 1;
+        this._emit({ type: 'aftermath', flawless: v8r.flawless, loot, fled: v8r.fled });
+      }
       this.combat = null;
       if (c.kind === 'boss' && this.act >= ACTS) { this._finish(true); return; }
-      this._makeReward(c.kind);
+      this._makeReward(c.kind, v8r);
     }
 
     // ── 보상 ──
@@ -704,13 +763,15 @@
       }
       return out;
     }
-    _makeReward(kind) {
+    _makeReward(kind, v8r) {
       let gold = kind === 'boss' ? 95 + ri(this.rng, 10) : kind === 'elite' ? 30 + ri(this.rng, 11) : 12 + ri(this.rng, 9);
       if (this.has('coins')) gold = Math.floor(gold * 1.5);
+      if (v8r && v8r.flawless) gold = Math.floor(gold * V8.flawlessGold);
+      if (v8r && v8r.loot) gold = Math.floor(gold * V8.lootGold);
       if (this.has('pact')) gold = 0;
-      const n = this.has('fan') ? 2 : this.has('brush') ? 4 : 3;
+      const n = (this.has('fan') ? 2 : this.has('brush') ? 4 : 3) + (v8r && v8r.flawless ? V8.flawlessCards : 0);
       this.reward = {
-        kind, gold, goldTaken: gold === 0,
+        kind, gold, goldTaken: gold === 0, flawless: !!(v8r && v8r.flawless), loot: !!(v8r && v8r.loot), fled: v8r ? v8r.fled : 0,
         cards: this._cardOffer(n, kind !== 'fight', kind === 'boss' ? 'rare' : null), cardDone: false,
         relic: kind === 'elite' ? this._randRelic(['common', 'uncommon']) : null, relicTaken: false,
       };
@@ -756,6 +817,7 @@
     }
     _nextAct() {
       this.act += 1;
+      this.stragglers = [];
       const missing = this.maxHp - this.hp;
       this._heal(Math.ceil(missing * this.diff.actHeal));
       this._newAct();
@@ -884,7 +946,7 @@
   }
 
   return {
-    Run, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
+    Run, V8, COMMANDS, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
     START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL, RED_DMG, BLUE_BLOCK, TOWER_START, GRAY_KEEP, PEEK_BASE,
     STARTER_CARDS, STARTER_RELICS, UNLOCK_ORDER, poolFor, fullPool, unlockGain,
     cardStat, cardText, genMap, rng32, shuffle,
