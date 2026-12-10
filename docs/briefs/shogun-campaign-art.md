@@ -88,3 +88,10 @@
 - 1순위 32장은 반드시. 2순위까지 모두 하면 더 좋다. 파일 이름·크기 정확히.
 - 초록 바탕 대조표 `shogun/_src/cp/contact-sheet.png`.
 - `shogun/_src/cp/DONE.md`에 만든 목록, 크기·모서리 알파 검사표, 남은 문제.
+
+## 진행 기록 (2026-12-10)
+- 제미나이(나노 바나나): hero, act1~3, 1막 장수 6명까지 그리고 할당량(429)으로 중단.
+- 나머지 52장(2·3막 장수 12, 부대 10, 가보 20, 지도 칸 7, 카드 바탕 3)은 사용자 지시로 **로컬 모델**이 그림:
+  ComfyUI 0.48 + FLUX.2 klein 4B(distilled, fp8, Apache-2.0)에 기존 제미나이 초상 2장을 참고 그림(ReferenceLatent)으로 넣어 화풍을 맞추고,
+  BiRefNet(rembg `birefnet-general`)으로 배경을 오림. 장당 10~40초(RTX 5060 Ti 16GB).
+- 도구: `C:\Users\psych\tools\comfyui\gen_ref.py`(참고 그림 생성), `rmbg.py`(오리기·정사각 정렬), 작업 목록·프롬프트 `shogun/_src/flux/jobs.py`(커밋 안 함).
