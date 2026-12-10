@@ -3,49 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>쇼군 · 영지 모드</title>
+  <title>쇼군 · 영지 원정</title>
   <meta name="theme-color" content="#15110e">
-  <link rel="stylesheet" href="css/domain-map.css?v=20261208-v5a">
-  <link rel="stylesheet" href="css/domain.css?v=20261208-v5a">
-  <link rel="stylesheet" href="css/domain-v4.css?v=20261208-v5a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/campaign.css?v=20261210-v6c">
 </head>
-<body>
-<main class="dm v4" id="app">
-  <header class="dm-hud" id="hud" aria-label="영지 상태">
-    <a class="dm-ib" href="./" aria-label="쇼군으로 돌아가기">←</a>
-    <div class="hud-season"><span id="hud-season">1년 봄</span> <small id="hud-round">계절 1/9</small></div>
-    <div class="hud-score" id="hud-score-box" title="위세 / 이번 계절 공물 문턱">위세 <b id="hud-score">0</b><small>/<span id="hud-goal">2</span></small></div>
-    <div class="hud-gold" id="hud-gold-box">💰 <b id="hud-gold">5</b><small id="hud-inc">+3</small></div>
-    <button type="button" class="hud-orders" id="hud-orders" aria-label="이번 계절 군령 보기"><small>군령</small><span id="hud-dots">○○○○</span></button>
+<body data-act="1">
+<main class="cp" id="app" data-screen="intro">
+  <header class="cp-hud">
+    <a class="cp-ib" href="./" aria-label="쇼군으로">←</a>
+    <div class="hud-hp" id="hud-hp"><i>❤</i><b>70</b><small>/70</small></div>
+    <div class="hud-gold" id="hud-gold"><i>💰</i><b>99</b></div>
+    <div class="hud-floor" id="hud-floor"><b>1막</b><small>0/12층</small></div>
+    <button type="button" class="cp-ib hud-deck" id="btn-deck" aria-label="내 덱"><i>🂠</i><b>10</b></button>
   </header>
+  <div class="relic-bar" id="relic-bar"></div>
 
-  <section class="dm-status" id="status" hidden aria-label="현황판">
-    <button type="button" class="st-line" id="st-line" aria-expanded="false"></button>
-    <div class="st-more" id="st-more" hidden></div>
+  <section class="scr scr-map" id="scr-map" aria-label="원정 지도">
+    <div class="map-scroll" id="map-scroll">
+      <div class="map-inner" id="map-inner">
+        <svg class="map-lines" id="map-lines" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+    <p class="map-hint" id="map-hint"></p>
   </section>
 
-  <section id="dm-map" class="dm-mapbox" aria-label="내 영지 지도 — 내 구니를 눌러 행동">
-    <svg id="dm-board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
-    <div id="dm-marks" class="dm-marks"></div>
-    <div id="dm-fx" class="dm-fx" aria-hidden="true"></div>
+  <section class="scr scr-combat" id="scr-combat" hidden aria-label="전투">
+    <div class="foe" id="foe">
+      <div class="intent" id="intent"></div>
+      <img class="foe-img" alt="">
+      <div class="foe-name"></div>
+      <div class="bar foe-bar"></div>
+      <div class="sts" id="foe-sts"></div>
+    </div>
+    <div class="me" id="me">
+      <img class="me-img" alt="">
+      <div class="bar me-bar"></div>
+      <div class="sts" id="me-sts"></div>
+    </div>
+    <div class="cbar">
+      <div class="energy" id="energy"></div>
+      <button type="button" class="pile pile-draw" id="pile-draw"></button>
+      <button type="button" class="pile pile-disc" id="pile-disc"></button>
+      <button type="button" class="btn hot" id="btn-endturn">차례 끝</button>
+    </div>
+    <div class="hand" id="hand" data-n="0"></div>
+    <div class="fx" id="fx" aria-hidden="true"></div>
   </section>
-
-  <nav class="dm-menu two" id="menu" hidden>
-    <button type="button" id="btn-end" class="hot">계절 마치기<small id="btn-end-sub">군령 0/4</small></button>
-    <button type="button" id="btn-rules">규칙·위세</button>
-  </nav>
 </main>
 
-<div class="dm-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+<div class="cp-sheet" id="sheet" hidden role="dialog" aria-modal="true">
   <div class="sheet-card">
     <button type="button" class="sheet-x" id="sheet-x" aria-label="닫기">✕</button>
     <div id="sheet-body"></div>
   </div>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/map-data.js?v=20261208-v5a"></script>
-<script src="js/domain.js?v=20261208-v5a"></script>
-<script src="js/domain-util.js?v=20261208-v5a"></script>
-<script src="js/domain-ui.js?v=20261208-v5a"></script>
+<script src="js/campaign.js?v=20261210-v6c"></script>
+<script src="js/campaign-ui.js?v=20261210-v6c"></script>
 </body>
 </html>
