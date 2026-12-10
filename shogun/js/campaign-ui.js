@@ -28,7 +28,7 @@
     img.style.visibility = '';
   };
   const fb = key => `onerror="CPFB(this,'${key}')"`;
-  let g = null, busy = false, sel = -1, diff = 'normal', rules = loadRules(), sheetCloser = null, coachStep = 0;
+  let g = null, busy = false, sel = -1, diff = 'normal', rules = loadRules(), house = loadHouse(), sheetCloser = null, coachStep = 0;
 
   // ───────── 도감(판 사이 해금) ─────────
   function loadCodex() {
@@ -505,6 +505,7 @@
     if (pre && pre.dataset.act === 'start') { startRun(); return; }
     if (pre && pre.dataset.act === 'diff') { diff = pre.dataset.diff; showIntro(); return; }
     if (pre && pre.dataset.act === 'rules') { rules = pre.dataset.rules; saveRules(rules); showIntro(); return; }
+    if (pre && pre.dataset.act === 'house') { house = pre.dataset.house; saveHouse(house); showIntro(); return; }
     if (pre && pre.dataset.act === 'again') { g = null; showIntro(); return; }
     if (!g || busy) return;
     const card = e.target.closest('.card');
@@ -559,15 +560,23 @@
       `<p>빼앗긴 영지를 되찾으러 떠나요. 적 장수와 부대를 상대로 카드로 탑에 큐브를 넣어 싸워요. 탑은 넣은 만큼 쏟아내지만, 걸린 큐브는 나중에 떨어져요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
       `<div class="diff-row">${Object.keys(C.DIFFS).map(k => `<button type="button" class="opt" data-act="diff" data-diff="${k}" aria-pressed="${k === diff}">${C.DIFFS[k].name}</button>`).join('')}</div>` +
       `<div class="diff-row rules-row">${[['v7', '기본 규칙'], ['v8', '지휘 규칙 (시험)']].map(([k, n]) => `<button type="button" class="opt" data-act="rules" data-rules="${k}" aria-pressed="${k === rules}">${n}</button>`).join('')}</div>` +
-      (rules === 'v8' ? '<p class="sh-sub">적 부대가 살아 있는 동안 장수가 세져요(지휘). 다 잡을 필요는 없지만, 남기면 다음 전투에 다시 나와요.</p>' : '') +
+      (rules === 'v8' ? '<p class="sh-sub">적 부대가 살아 있는 동안 장수가 세져요(지휘). 다 잡을 필요는 없지만, 남기면 다음 전투에 다시 나와요.</p>' + houseHTML() : '') +
       `<p class="codex-line">도감 ${have}/${totalCollect()} · ${cx.runs}판 ${cx.wins}승${cx.best ? ` · 최고 ${cx.best}점` : ''}</p>` +
       `<div class="sh-actions"><button type="button" class="btn hot" data-act="start">출진</button></div></div>`);
   }
+  // v8 가문 고르기: 문장 + 이름, 고른 가문의 법칙·능력·시작 카드 4장
+  function houseHTML() {
+    const H = C.HOUSES[house];
+    return `<div class="house-row">${Object.keys(C.HOUSES).map(k => `<button type="button" class="house-opt" data-act="house" data-house="${k}" aria-pressed="${k === house}"><img src="assets/mon-${C.HOUSES[k].face}.webp" alt="" ${fb(k)}><span>${esc(C.HOUSES[k].name)}</span></button>`).join('')}</div>` +
+      `<div class="house-info"><b>${esc(H.name)}</b> — ${esc(H.line)}<br><span class="hk">법칙 · ${esc(H.law)}</span> ${esc(H.lawText)}<br><span class="hk">능력 · ${esc(H.power)}</span> ${esc(H.powerText)}<br><span class="hk">가문 카드</span> ${[...new Set(H.start)].map(id => esc(C.CARDS[id].name)).join(' · ')}</div>`;
+  }
+  function loadHouse() { try { const v = localStorage.getItem('shogun.cp.house'); return C.HOUSES[v] ? v : 'oda'; } catch (e) { return 'oda'; } }
+  function saveHouse(v) { try { localStorage.setItem('shogun.cp.house', v); } catch (e) { /* 이번 판엔 적용 */ } }
   function loadRules() { try { return localStorage.getItem('shogun.cp.rules') === 'v8' ? 'v8' : 'v7'; } catch (e) { return 'v7'; } }
   function saveRules(v) { try { localStorage.setItem('shogun.cp.rules', v); } catch (e) { /* 저장 못 해도 이번 판엔 적용 */ } }
   function startRun() {
     const cx = loadCodex();
-    g = new C.Run({ diff, pool: C.poolFor(cx.n), mode: rules === 'v8' ? 'v8' : undefined });
+    g = new C.Run({ diff, pool: C.poolFor(cx.n), mode: rules === 'v8' ? 'v8' : undefined, house: rules === 'v8' ? house : undefined });
     g._trail = [];
     sel = -1; coachStep = 0;
     closeSheet();

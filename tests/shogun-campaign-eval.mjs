@@ -308,7 +308,7 @@ const towerStr = g => g.tower.map(x => (x.c === 'k' ? (x.u === 0 ? 'K' : 'k') : 
 // ── 도감·카드 설명 ──
 {
   const full = C.fullPool();
-  ok(Object.keys(C.CARDS).filter(k => !['start', 'junk'].includes(C.CARDS[k].rar)).every(k => full.cards.includes(k)), '전체 도감 = 모든 카드');
+  ok(Object.keys(C.CARDS).filter(k => !['start', 'junk'].includes(C.CARDS[k].rar) && !C.CARDS[k].house).every(k => full.cards.includes(k)), '전체 도감 = 모든 카드 (가문 카드는 가문 풀이라 제외)');
   ok(Object.keys(C.RELICS).filter(k => C.RELICS[k].rar !== 'start').every(k => full.relics.includes(k)), '전체 도감 = 모든 가보');
   ok(Object.keys(C.CARDS).every(k => C.cardText(k, false).length > 0), '모든 카드 설명');
 }

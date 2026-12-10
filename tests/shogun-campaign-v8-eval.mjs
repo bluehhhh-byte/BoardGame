@@ -1,4 +1,4 @@
-// #24 쇼군 영지 원정 v8 옵션 모드(단계 1: 지휘·잔당·완승·막별 난도) 검증 + 측정.
+// #24 쇼군 영지 원정 v8 옵션 모드(단계 1: 지휘·잔당·완승·막별 난도, 단계 2: 가문 6개) 검증 + 측정.
 // 사용: node tests/shogun-campaign-v8-eval.mjs [판 수=600]   (NO_MEASURE=1 이면 측정 생략)
 // 정본: docs/spec/shogun-campaign-v8.md. v7 판이 그대로인지는 tests/shogun-campaign-golden.mjs가 본다.
 import { createRequire } from 'module';
@@ -164,6 +164,113 @@ function winWith(units, aliveIdx) {
   }
 }
 
+// ════════ 단계 2: 가문 ════════
+function hfight(house, opts) {
+  opts = opts || {};
+  const g = new C.Run({ seed: opts.seed || 3, mode: 'v8', house });
+  g.travel(g.mapChoices()[0]);
+  g.hp = g.maxHp = 70;
+  const c = g.combat;
+  const mk = (role, id) => ({ role, id, name: id, hp: 100, maxHp: 100, block: 0, status: {}, moveIdx: 0, alive: true, intent: { name: '시험', cubes: 0 } });
+  c.foes = [mk('general', c.gen)].concat((opts.units || ['yari']).map(u => mk('unit', u)));
+  c.hand = (opts.hand || []).map((id, i) => ({ uid: 900 + i, id, up: false }));
+  c.draw = ['guard', 'guard', 'guard', 'guard', 'guard'].map((id, i) => ({ uid: 950 + i, id, up: false }));
+  c.discard = []; c.block = 0; c.status = {}; c.put = 0; c.shake = 0; c.peek = 0; c.cut = []; c.turnLog = []; c.hold = 0; c.decoy = 0; c.seki = false; c.retortUsed = false;
+  c.energy = opts.energy != null ? opts.energy : 3;
+  g.tower = [];
+  c.target = opts.target != null ? opts.target : 0;
+  return g;
+}
+const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
+{
+  for (const h of Object.keys(C.HOUSES)) {
+    const g = new C.Run({ seed: 1, mode: 'v8', house: h });
+    const ids = g.deck.map(c => c.id);
+    ok(ids.length === 10 && ids.filter(x => x === 'slash').length === 3 && ids.filter(x => x === 'guard').length === 3 && C.HOUSES[h].start.every(x => ids.includes(x)), `${C.HOUSES[h].name}: 시작 덱 = 베기3 · 막기3 + 가문 4장`);
+  }
+  const v7 = new C.Run({ seed: 1, house: 'oda' });
+  ok(!v7.house && v7.deck.length === 10 && v7.deck.some(c => c.id === 'iai'), 'v8이 아니면 가문 없음');
+  const g = new C.Run({ seed: 1, mode: 'v8', house: 'oda' });
+  ok(g.pool.cards.every(id => !C.CARDS[id].house || C.CARDS[id].house === 'oda'), '다른 가문 카드는 보상 풀에 없음');
+}
+{ // 오다 연사
+  const g = hfight('oda', { hand: ['oda_pistol', 'slash', 'oda_gun'] });
+  ok(g.playStat(g.combat.hand[hi(g, 'oda_gun')]).red === 1, '연사: 앞선 공격 없으면 철포대 🟥1');
+  g.play(hi(g, 'oda_pistol')); g.play(hi(g, 'slash'));
+  ok(g.playStat(g.combat.hand[hi(g, 'oda_gun')]).red === 3, '연사: 앞선 공격 2장 → 🟥 +2');
+  const before = g.tower.length; g.play(hi(g, 'oda_gun'));
+  ok(g.tower.length - before === 3 && g.tower[0].c === 'r', '연사 큐브가 실제로 들어감(맨 아래)');
+  const n = hfight('oda', { hand: ['oda_pistol', 'oda_pistol', 'oda_naga'], energy: 2 });
+  n.play(0); n.play(0); const e0 = n.combat.energy; n.play(0);
+  ok(n.combat.energy === e0 - 2 + 1, '나가시노: 공격 3장째면 기력 +1');
+}
+{ // 다케다 연계
+  const g = hfight('takeda', { hand: ['tk_wind', 'tk_forest', 'tk_fire', 'tk_mount'], energy: 9 });
+  ok(!g.playStat(g.combat.hand[hi(g, 'tk_fire')]).chained, '연계: 앞 카드가 없으면 안 붙음');
+  g.play(hi(g, 'tk_wind'));
+  const f = g.playStat(g.combat.hand[hi(g, 'tk_forest')]);
+  ok(f.chained && f.blue === 3 && f.at === 'bottom', '풍 → 림 연계: 🟦+1, 맨 아래');
+  g.play(hi(g, 'tk_forest')); g.play(hi(g, 'tk_fire'));
+  const e0 = g.combat.energy; g.play(hi(g, 'tk_mount'));
+  ok(g.combat.energy === e0 - 1 + 1 && g.combat.keepBlock, '풍림화산 네 장: 기력 +1, 방어 유지');
+  const blk = g.combat.block; g.endTurn();
+  ok(g.combat.block >= blk - 100 && g.combat.turn === 2 && (g.combat.block > 0 || blk === 0), '부동 연계: 다음 차례에도 방어가 남음');
+}
+{ // 우에스기 장수 겨냥·일기토
+  const g = hfight('uesugi', { hand: ['us_blade'], target: 0 });
+  g.play(0);
+  ok(g.combat.foes[0].hp === 100 - (6 + 3) && g.combat.foes[0].status.vuln === 1, '의의 칼: 장수에게 6+군신 3, 허점 1');
+  const u = hfight('uesugi', { hand: ['us_duel'], units: ['tate', 'yumi'], target: 2 });
+  u.play(0);
+  ok(u.combat.target === 0 && u.combat.cut.includes(1) && !u.commands().redCut, '일기토: 장수에게 가고 방패병 지휘를 끊음');
+  ok(u.combat.foes[0].hp === 100 - 13, '일기토 10 + 군신 3');
+  const w = hfight('uesugi', { units: ['yari', 'yari'] });
+  w.tower = [{ c: 'r', wheel: true }, { c: 'r', wheel: true }, { c: 'r', wheel: true }]; w.combat.put = 3; w.combat.target = 1;
+  w.endTurn();
+  ok(w.combat.foes[1].hp < 100 && w.combat.foes[2].hp < 100 && w.combat.foes[0].hp < 100, '차륜진: 큐브마다 다음 적으로 돎');
+  const s = new C.Run({ seed: 3, mode: 'v8', house: 'uesugi' }); s.travel(s.mapChoices()[0]);
+  ok(s.combat.block >= 4, '군신: 전투 시작 방어 4');
+}
+{ // 모리 세 화살
+  const g = hfight('mori', { hand: ['mo_arrow'] });
+  g.tower = [{ c: 'b' }, { c: 'g' }, { c: 'g' }, { c: 'g' }];
+  ok(g.playStat(g.combat.hand[0]).trioOn && g.playStat(g.combat.hand[0]).dmg === 4, '세 화살: 넣을 🟥2 + 보이는 🟦1 = 3개 → 바로 4 피해');
+  const n = hfight('mori', { hand: ['mo_arrow'] }); n.tower = [{ c: 'g' }, { c: 'g' }, { c: 'g' }, { c: 'g' }];
+  ok(!n.playStat(n.combat.hand[0]).trioOn, '세 화살: 2개뿐이면 안 붙음');
+  ok(n.visibleBottom().length === C.PEEK_BASE + 1, '수군 교역: 탑 아래 보기 +1');
+  const o = hfight('mori', { hand: ['mo_oath'] }); o.tower = [{ c: 'r' }, { c: 'b' }, { c: 'k', u: 1 }];
+  o.play(0);
+  ok(o.combat.block === 4, '삼시의 맹세: 보이는 내 큐브 2개 → 방어 4');
+}
+{ // 시마즈 되치기
+  const g = hfight('shimazu', { units: ['yari'] });
+  g.tower = [{ c: 'k', u: 1 }, { c: 'g' }, { c: 'R' }]; g.combat.put = 1;
+  g.combat.foes[1].intent = { name: '시험', cubes: 1, dmg: 5 };
+  g.endTurn();
+  ok(g.tower.findIndex(x => x.c === 'R') <= 1, '되치기: 맞으면 탑의 무거운 🟥가 맨 아래로');
+  const h = hfight('shimazu', { units: ['yari'] });
+  h.tower = [{ c: 'k', u: 1 }]; h.combat.put = 1; h.combat.foes[1].intent = { name: '시험', cubes: 1, dmg: 5 };
+  h.endTurn();
+  ok(h.tower.some(x => x.c === 'R'), '귀신 시마즈: 숨길 게 없으면 무거운 🟥 하나를 숨김');
+}
+{ // 도쿠가와 묵힘·두견새
+  const g = hfight('tokugawa', { hand: ['tg_cuckoo'] });
+  g.tower = [{ c: 'r', t: g._clock - 1 }]; g.combat.put = 1; g.combat.target = 1;
+  g.endTurn();
+  ok(g.combat.foes[1].hp === 100 - (3 + 3), '묵힘: 한 차례 넘게 걸린 🟥는 피해 +3');
+  const k = hfight('tokugawa', { hand: ['tg_cuckoo', 'slash'] });
+  k.play(hi(k, 'slash')); k.play(hi(k, 'tg_cuckoo'));
+  ok(k.dropCount() === 0, '두견새: 쏟아지는 수 −2');
+  const s = new C.Run({ seed: 3, mode: 'v8', house: 'tokugawa' }); s.travel(s.mapChoices()[0]);
+  ok(s.tower.filter(x => x.c === 'b').length >= 2, '인내: 전투 시작 때 탑에 🟦2');
+}
+{ // 봇: 가문마다 한 판 끝까지
+  for (const h of Object.keys(C.HOUSES)) {
+    let r = null; try { r = B.playRun({ seed: 21, mode: 'v8', house: h }, { target: 'smart' }); } catch (e) { console.log(e.message); }
+    ok(r && typeof r.win === 'boolean', `봇 ${C.HOUSES[h].name} 한 판 끝까지`);
+  }
+}
+
 console.log(`campaign v8 fixtures: ${pass}/${pass + fail}`);
 if (fail) process.exit(1);
 
@@ -215,6 +322,20 @@ function lab(S, R) {
   });
   return t;
 }
+// 가문별: 승률·가문 카드 사용 비율·법칙 발동 수
+function houseRuns(h, n) {
+  let w = 0, combats = 0, kw = 0, plays = 0, hplays = 0;
+  for (let s = 1; s <= n; s++) {
+    const g = new C.Run({ seed: s * 7919, mode: 'v8', house: h }); g._botTarget = 'smart';
+    const rng = C.rng32(s * 31 + 7); let k = 0;
+    const de = g.drainEvents.bind(g);
+    g.drainEvents = () => { const e = de(); for (const x of e) { if (x.type === 'combat') combats++; if (x.type === 'kw') kw++; if (x.type === 'play') { plays++; if (C.CARDS[x.id].house) hplays++; } } return e; };
+    while (g.phase !== 'done' && k++ < 8000) B.step(g, 'smart', rng);
+    g.drainEvents();
+    if (g.result.win) w++;
+  }
+  return { win: w / n, share: hplays / Math.max(1, plays), kw: kw / Math.max(1, combats) };
+}
 const t0 = Date.now();
 const sm = runs('smart', N), st = runs('strip', N);
 const L = lab(Math.max(40, Math.floor(N / 10)), 6);
@@ -225,11 +346,20 @@ console.log(`  smart 승률 ${pct(sm.win)} · strip(부대부터) ${pct(st.win)}
 console.log(`  막별 일반 전투 잃는 HP (smart): ${sm.hp.map(x => x.toFixed(1)).join(' / ')}`);
 console.log(`  가장 많이 죽인 적: ${sm.top} ${pct(sm.topShare)}`);
 console.log(`  전투별 정답(선택이 갈리는 전투 ${decided}개): 부대 전부 ${L.all} · 일부만 ${L.part} · 장수 직행 ${L.rush} · 비슷함 ${L.tie}`);
+const HR = {};
+for (const h of Object.keys(C.HOUSES)) HR[h] = houseRuns(h, N);
+console.log('  가문별 (승률 · 가문 카드 비율 · 법칙 발동/전투):');
+for (const h of Object.keys(HR)) console.log(`    ${C.HOUSES[h].name.padEnd(4)} ${pct(HR[h].win)} · ${pct(HR[h].share)} · ${HR[h].kw.toFixed(2)}`);
+const wins = Object.values(HR).map(x => x.win);
 let g = 0;
 const gate = (c, name) => { if (!c) { g++; console.log('  GATE FAIL', name); } };
 gate(sm.win - st.win >= 0.05, 'smart − strip ≥ 5%p');
 gate(L.all / decided <= 0.8 && L.rush + L.part >= 0.2 * decided, '어느 한 방식이 늘 정답이 아님 (전부 잡기 ≤ 80%)');
 gate(sm.hp[1] >= 4 && sm.hp[2] >= 5, '2막 ≥ 4, 3막 ≥ 5 HP');
 gate(sm.topShare <= 0.35, '적 하나가 죽음의 35% 이하');
+gate(wins.every(x => x >= 0.25 && x <= 0.5), '가문 승률 모두 25~50%');
+gate(Math.max(...wins) - Math.min(...wins) <= 0.12, '가문 승률 차이 ≤ 12%p');
+gate(Object.values(HR).every(x => x.share >= 0.3), '가문 카드 비율 ≥ 30%');
+gate(Object.values(HR).every(x => x.kw >= 1.5), '법칙 발동 전투당 ≥ 1.5');
 console.log(g ? `  게이트 ${g}개 불합격` : '  게이트 모두 통과');
 if (g) process.exit(1);

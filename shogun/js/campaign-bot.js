@@ -6,13 +6,14 @@
 })(typeof self !== 'undefined' ? self : this, function (C) {
   'use strict';
 
-  const TIER = { charge: 7, cleave: 7, traitor: 7, dump: 6, fire: 7, hidden: 6, signal: 5, banner: 7, drum: 6, counter: 6, lurk: 5, scheme: 5, flip: 5, wedge: 5, shake: 4, twin: 5, melee: 5, kiai: 5, volley: 5, feint: 4, wall: 4, formation: 5, palisade: 4, smoke: 4, breath: 3, ambush: 5, warcry: 4, ironwall: 4, bash: 4, discipline: 5, initiative: 6, secondwind: 5 };
+  const TIER = { oda_gun: 6, oda_pistol: 5, oda_naga: 7, oda_tenka: 7, oda_raku: 4, oda_ship: 7, tk_wind: 5, tk_forest: 5, tk_fire: 6, tk_mount: 6, tk_scout: 5, tk_cav: 6, tk_camp: 5, us_blade: 6, us_wheel: 6, us_duel: 7, us_kawa: 6, us_god: 7, us_salt: 4, mo_arrow: 6, mo_shield: 5, mo_oath: 6, mo_itsu: 6, mo_block: 5, mo_silver: 4, sh_feint: 5, sh_signal: 5, sh_satsuma: 7, sh_wrath: 6, sh_break: 5, sh_stake: 5, tg_wait: 5, tg_cuckoo: 5, tg_seki: 7, tg_edo: 6, tg_ally: 4, tg_dream: 6, charge: 7, cleave: 7, traitor: 7, dump: 6, fire: 7, hidden: 6, signal: 5, banner: 7, drum: 6, counter: 6, lurk: 5, scheme: 5, flip: 5, wedge: 5, shake: 4, twin: 5, melee: 5, kiai: 5, volley: 5, feint: 4, wall: 4, formation: 5, palisade: 4, smoke: 4, breath: 3, ambush: 5, warcry: 4, ironwall: 4, bash: 4, discipline: 5, initiative: 6, secondwind: 5 };
 
   function cardValue(g, id, up) {
     const s = C.cardStat(id, up);
     if (s.type === 'junk') return -10;
     let v = TIER[id] != null ? TIER[id] : 3;
     if (up) v += 1.5;
+    if (s.house && s.house === g.house) v += 1.5;
     if (s.tag) {
       const n = g.deck.filter(card => C.cardStat(card.id, card.up).tag === s.tag).length;
       v += Math.min(n, 4) * 0.8;
@@ -123,7 +124,7 @@
     const c = g.combat;
     const playable = c.hand.map((_, i) => i).filter(i => g.canPlay(i));
     if (!playable.length) return -1;
-    const st = i => C.cardStat(c.hand[i].id, c.hand[i].up);
+    const st = i => (g.house ? g.playStat(c.hand[i]) : C.cardStat(c.hand[i].id, c.hand[i].up));
     const gen = c.foes[0];
     // 2) 장수 마무리
     for (const i of playable) {
@@ -136,6 +137,24 @@
     }
     // 3) 비전
     for (const i of playable) if (st(i).type === 'power') return i;
+    // 3-0) 오다: 연사 카드가 손에 있으면 싼 공격부터 써서 연사를 쌓는다
+    if (g.house === 'oda' && playable.some(i => st(i).rapid || st(i).rapidAll)) {
+      const cheap = playable.find(i => st(i).type === 'atk' && !st(i).rapid && !st(i).rapidAll && g.costOf(c.hand[i]) === 0);
+      if (cheap != null) return cheap;
+      const atkNoRapid = playable.find(i => st(i).type === 'atk' && !st(i).rapid && !st(i).rapidAll && (st(i).red || st(i).dmg != null) && g.costOf(c.hand[i]) <= 1 && c.energy >= 2);
+      if (atkNoRapid != null) return atkNoRapid;
+    }
+    // 3-1) 다케다: 연계가 이어지는 카드를 먼저, 아니면 이어질 짝이 손에 있는 글자 카드로 시작
+    if (g.house === 'takeda') {
+      const ch = playable.find(i => st(i).chained);
+      if (ch != null) return ch;
+      const NEXT = { 풍: '림', 림: '화', 화: '산', 산: '풍' };
+      const markOf = i => C.CARDS[c.hand[i].id].mark;
+      const runLen = i => { const used = new Set([i]); let m = markOf(i), n = 1; for (;;) { const j = c.hand.findIndex((h, k) => !used.has(k) && C.CARDS[h.id].mark === NEXT[m]); if (j < 0) return n; used.add(j); m = NEXT[m]; n++; } };
+      let best = -1, bl = 1;
+      for (const i of playable) if (markOf(i)) { const L = runLen(i); if (L > bl) { bl = L; best = i; } }
+      if (best >= 0) return best;
+    }
     // 4) 공짜 뽑기·들여다보기
     for (const i of playable) { const s = st(i); if (g.costOf(c.hand[i]) === 0 && (s.draw || s.peek || s.energy) && !s.hpLoss) return i; }
     const th = threat(g);
@@ -189,6 +208,7 @@
         g.setTarget(chooseTarget(g, 'smart', rng));
         const i = chooseCombatCard(g);
         if (i < 0) break;
+        if (g.house === 'uesugi' && g.combat.foes[0].alive) { const s = C.cardStat(g.combat.hand[i].id, g.combat.hand[i].up); if (s.duel || s.sp === 'duel') g.setTarget(0); }
         g.play(i);
       }
     }

@@ -3154,3 +3154,53 @@ a:focus-visible {
   color: var(--gold-hi);
   margin: 2px 0;
 }
+
+/* v8 가문 고르기 (.house-row) — 문장 6개, 고른 가문 설명 (.house-info) */
+.house-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin: 8px 0 6px;
+}
+.house-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--lac-2);
+  color: var(--ink-dim);
+  font-size: 10px;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.house-opt img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.house-opt[aria-pressed="true"] {
+  border-color: var(--gold-hi);
+  background: #3b2a12;
+  color: var(--gold-hi);
+  box-shadow: 0 0 8px #d8b25a66;
+}
+.house-info {
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--ink);
+  background: var(--lac-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+.house-info .hk {
+  color: var(--gold-hi);
+  font-weight: 700;
+}

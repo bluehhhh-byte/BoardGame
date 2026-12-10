@@ -42,7 +42,7 @@
   };
   // v8 옵션 모드(new Run({ mode: 'v8' })): 지휘·잔당·완승·막별 난도. 끄면 v7과 결과가 같다(tests/shogun-campaign-golden.mjs).
   // 정본: docs/spec/shogun-campaign-v8.md §2·§5. 수치는 측정으로 맞춘다.
-  const V8 = { genHp: 0.7, actHp: [0.8, 0.9, 1.1], actDmg: [0, 1, 2], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1, bossHp: 0.75 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
+  const V8 = { genHp: 0.7, actHp: [0.8, 0.8, 0.9], actDmg: [0, 1, 2], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1, bossHp: 0.75 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
   // 지휘: 부대가 살아 있는 동안 장수에게 주는 힘. 같은 부대가 둘이면 두 번 쌓인다.
   const COMMANDS = {
     yari: { name: '창벽', icon: '🛡', genBlock: 12, text: '장수 차례마다 방어 +12' },
@@ -72,6 +72,11 @@
     counter: { name: '반격 자세', icon: '🛡', good: true, text: n => `방어로 검은 큐브를 막을 때마다 그 부대에 ${n} 피해` },
     lurk: { name: '잠복 진지', icon: '🌿', good: true, text: n => `차례 끝, 쏟아지기 전에 탑에 남을 내 큐브 1개당 방어 ${n}` },
     rally: { name: '사기', icon: '📣', good: true, text: n => `검은 큐브 피해 +${n}` },
+    tenka: { name: '천하포무', icon: '🔫', good: true, text: () => '차례마다 처음 쓰는 공격 카드 비용 0' },
+    mtn: { name: '산의 진', icon: '⛰', good: true, text: n => `연계로 산 카드를 쓸 때마다 방어 +${n}` },
+    kenshin: { name: '군신의 가호', icon: '⚔', good: true, text: n => `장수를 칠 때 붉은 큐브 피해 +${n}` },
+    silver: { name: '이와미 은광', icon: '🪙', good: true, text: n => `전투가 끝나면 금 +${n}` },
+    oniwrath: { name: '귀신의 분노', icon: '👹', good: true, text: n => `검은 큐브에 맞을 때마다 기세 +1 (전투당 최대 ${n})` },
   };
 
   // ───────── 카드 ─────────
@@ -123,7 +128,79 @@
 
     doubt: { name: '번뇌', type: 'junk', cost: -1, rar: 'junk', note: '쓸 수 없음' },
     wound: { name: '상처', type: 'junk', cost: -1, rar: 'junk', note: '쓸 수 없음. 전투가 끝나면 사라짐', temp: true },
+
+    // ── v8 가문 카드(house). 가문 법칙: rapid 연사 · mark+chain 풍림화산 연계 · duel 장수 겨냥 · trio 세 화살 · sp 특수(아래 playStat·play)
+    oda_gun: { name: '철포대', type: 'atk', cost: 1, rar: 'common', tag: 'assault', house: 'oda', red: 1, at: 'bottom', rapid: 1, up: { red: 2 } },
+    oda_pistol: { name: '조총', type: 'atk', cost: 0, rar: 'common', tag: 'assault', house: 'oda', red: 2, up: { red: 3 } },
+    oda_naga: { name: '나가시노 삼단', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', house: 'oda', red: 2, at: 'bottom', rapid: 1, sp: 'naga', up: { red: 3 } },
+    oda_tenka: { name: '천하포무', type: 'power', cost: 2, rar: 'uncommon', tag: 'assault', house: 'oda', power: { id: 'tenka', n: 1 }, up: { cost: 1 } },
+    oda_raku: { name: '라쿠이치', type: 'skill', cost: 0, rar: 'common', house: 'oda', sp: 'raku', draw: 1, exhaust: true, up: { draw: 2 } },
+    oda_ship: { name: '철갑선', type: 'atk', cost: 2, rar: 'rare', tag: 'assault', house: 'oda', dmgAll: 4, rapidAll: 2, up: { dmgAll: 6 } },
+
+    tk_wind: { name: '질풍', mark: '풍', type: 'atk', cost: 0, rar: 'common', tag: 'assault', house: 'takeda', red: 1, chain: { draw: 1 }, up: { red: 2 } },
+    tk_forest: { name: '숲의 정적', mark: '림', type: 'skill', cost: 1, rar: 'common', tag: 'guard', house: 'takeda', blue: 2, chain: { blue: 1, at: 'bottom' }, up: { blue: 3 } },
+    tk_fire: { name: '침략', mark: '화', type: 'atk', cost: 1, rar: 'common', tag: 'assault', house: 'takeda', red: 2, chain: { red: 2 }, up: { red: 3 } },
+    tk_mount: { name: '부동', mark: '산', type: 'skill', cost: 1, rar: 'uncommon', tag: 'guard', house: 'takeda', block: 6, chain: { keep: 1 }, sp: 'fuurin', up: { block: 9 } },
+    tk_scout: { name: '바람의 척후', mark: '풍', type: 'skill', cost: 0, rar: 'common', tag: 'trick', house: 'takeda', peek: 3, chain: { energy: 1 }, up: { peek: 5 } },
+    tk_cav: { name: '기마 돌파', mark: '화', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', house: 'takeda', red: 4, at: 'bottom', chain: { vuln: 2 }, up: { red: 5 } },
+    tk_camp: { name: '산의 진', type: 'power', cost: 1, rar: 'rare', tag: 'guard', house: 'takeda', power: { id: 'mtn', n: 4 }, up: { cost: 0 } },
+
+    us_blade: { name: '의(義)의 칼', type: 'atk', cost: 1, rar: 'common', tag: 'assault', house: 'uesugi', dmg: 6, duel: { vuln: 1 }, up: { dmg: 8 } },
+    us_wheel: { name: '차륜진', type: 'atk', cost: 2, rar: 'common', tag: 'assault', house: 'uesugi', red: 3, wheel: true, up: { red: 4 } },
+    us_duel: { name: '일기토', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', house: 'uesugi', dmg: 10, sp: 'duel', up: { dmg: 14 } },
+    us_kawa: { name: '가와나카지마', type: 'atk', cost: 1, rar: 'uncommon', house: 'uesugi', dmg: 7, duel: { breakBlock: 1 }, up: { dmg: 10 } },
+    us_god: { name: '군신의 가호', type: 'power', cost: 2, rar: 'rare', house: 'uesugi', power: { id: 'kenshin', n: 2 }, up: { cost: 1 } },
+    us_salt: { name: '소금을 보내다', type: 'skill', cost: 1, rar: 'common', house: 'uesugi', heal: 6, weak: 2, up: { heal: 9 } },
+
+    mo_arrow: { name: '한 화살', type: 'atk', cost: 1, rar: 'common', tag: 'trick', house: 'mori', red: 2, at: 'bottom', trio: { dmg: 4 }, up: { red: 3 } },
+    mo_shield: { name: '방패 화살', type: 'skill', cost: 1, rar: 'common', tag: 'guard', house: 'mori', blue: 2, at: 'bottom', trio: { draw: 1 }, up: { blue: 3 } },
+    mo_oath: { name: '삼시의 맹세', type: 'skill', cost: 1, rar: 'uncommon', tag: 'trick', house: 'mori', sp: 'oath', trio: { dmg: 6 }, up: { trio: { dmg: 9 } } },
+    mo_itsu: { name: '이쓰쿠시마 기습', type: 'atk', cost: 1, rar: 'uncommon', tag: 'ambush', house: 'mori', red: 3, at: 'bottom', trio: { heavyize: 3 }, up: { red: 4 } },
+    mo_block: { name: '수군 봉쇄', type: 'skill', cost: 1, rar: 'common', tag: 'trick', house: 'mori', wedge: 2, trio: { wedge: 2 }, up: { wedge: 3 } },
+    mo_silver: { name: '이와미 은광', type: 'power', cost: 1, rar: 'rare', house: 'mori', power: { id: 'silver', n: 15 }, up: { cost: 0 } },
+
+    sh_feint: { name: '거짓 퇴각', type: 'skill', cost: 1, rar: 'common', tag: 'ambush', house: 'shimazu', heavy: 1, at: 'top', draw: 1, up: { heavy: 2 } },
+    sh_signal: { name: '복병 신호', type: 'skill', cost: 1, rar: 'common', tag: 'ambush', house: 'shimazu', blue: 1, sp: 'decoy', draw: 1, up: { blue: 2 } },
+    sh_satsuma: { name: '사쓰마 돌격', type: 'atk', cost: 2, rar: 'uncommon', tag: 'ambush', house: 'shimazu', heavy: 1, at: 'bottom', signal: true, up: { heavy: 2 } },
+    sh_wrath: { name: '귀신의 분노', type: 'power', cost: 1, rar: 'rare', house: 'shimazu', power: { id: 'oniwrath', n: 3 }, up: { cost: 0 } },
+    sh_break: { name: '퇴각 돌파', type: 'atk', cost: 1, rar: 'common', tag: 'ambush', house: 'shimazu', red: 2, sp: 'desperate', up: { red: 3 } },
+    sh_stake: { name: '목책 매복', type: 'skill', cost: 1, rar: 'common', tag: 'guard', house: 'shimazu', block: 5, heavy: 1, at: 'top', up: { block: 7 } },
+
+    tg_wait: { name: '때를 기다림', type: 'skill', cost: 1, rar: 'common', tag: 'trick', house: 'tokugawa', red: 2, blue: 1, at: 'top', up: { red: 3 } },
+    tg_cuckoo: { name: '두견새', type: 'skill', cost: 0, rar: 'common', tag: 'trick', house: 'tokugawa', sp: 'hold', draw: 1, up: { draw: 2 } },
+    tg_seki: { name: '세키가하라', type: 'skill', cost: 2, rar: 'uncommon', tag: 'trick', house: 'tokugawa', dump: true, sp: 'seki', exhaust: true, up: { cost: 1 } },
+    tg_edo: { name: '에도 축성', type: 'power', cost: 2, rar: 'uncommon', tag: 'guard', house: 'tokugawa', power: { id: 'lurk', n: 1 }, up: { power: { id: 'lurk', n: 2 } } },
+    tg_ally: { name: '오랜 동맹', type: 'skill', cost: 1, rar: 'common', house: 'tokugawa', sp: 'ally', up: { cost: 0 } },
+    tg_dream: { name: '천하의 꿈', type: 'atk', cost: 3, rar: 'rare', house: 'tokugawa', sp: 'dream', exhaust: true, up: { cost: 2 } },
   };
+  // v8 가문 6개(본편 6가문). 시작 덱 = 베기 3 · 막기 3 + start 4장. pool은 보상에 나오는 가문 카드
+  const HOUSES = {
+    oda: { name: '오다', face: 'oda', law: '연사', lawText: '이번 차례에 앞서 쓴 공격 카드 1장마다 🟥 +1 (최대 +3)', power: '낙시낙좌', powerText: '전투 금 +50% · 상점 카드 값 −20%', line: '싼 공격을 쌓아 한 차례에 터뜨린다',
+      start: ['oda_gun', 'oda_gun', 'oda_pistol', 'oda_naga'], pool: ['oda_gun', 'oda_pistol', 'oda_naga', 'oda_tenka', 'oda_raku', 'oda_ship', 'twin', 'melee', 'kiai', 'charge', 'drum'] },
+    takeda: { name: '다케다', face: 'takeda', law: '풍림화산', lawText: '바로 앞 카드의 다음 글자(풍→림→화→산→풍) 카드를 이어 쓰면 연계 효과', power: '기마 군단', powerText: '전투 첫 차례에 🟥2 맨 아래', line: '손패 순서를 맞춰 이어 친다',
+      start: ['tk_wind', 'tk_forest', 'tk_fire', 'tk_mount'], pool: ['tk_wind', 'tk_forest', 'tk_fire', 'tk_mount', 'tk_scout', 'tk_cav', 'tk_camp', 'charge', 'breath'] },
+    uesugi: { name: '우에스기', face: 'uesugi', law: '장수 겨냥', lawText: '장수를 대상으로 쓰면 추가 효과', power: '군신', powerText: '장수에게 주는 바로 피해 +3 · 전투 시작 방어 4', line: '지휘를 끊고 장수에게 곧장 간다',
+      start: ['us_blade', 'us_blade', 'us_wheel', 'us_duel'], pool: ['us_blade', 'us_wheel', 'us_duel', 'us_kawa', 'us_god', 'us_salt', 'feint', 'volley', 'cleave'] },
+    mori: { name: '모리', face: 'mori', law: '세 화살', lawText: '탑 아래 보이는 곳에 내 큐브(🟥·🟦)가 3개 이상이면 추가 효과', power: '수군 교역', powerText: '전투 금 +10 · 탑 아래 보기 +1', line: '맨 아래를 내 큐브로 채워 터뜨린다',
+      start: ['mo_arrow', 'mo_arrow', 'mo_shield', 'mo_oath'], pool: ['mo_arrow', 'mo_shield', 'mo_oath', 'mo_itsu', 'mo_block', 'mo_silver', 'formation', 'charge', 'wedge'] },
+    shimazu: { name: '시마즈', face: 'shimazu', law: '되치기', lawText: '차례마다 처음 검은 큐브에 맞으면(막아도) 탑의 무거운 🟥 1개가 맨 아래로 내려온다', power: '귀신 시마즈', powerText: '되치기 때 탑에 무거운 🟥가 없으면 맨 위에 하나 숨김', line: '숨겨 두고, 맞아 주고, 한꺼번에 내린다',
+      start: ['sh_feint', 'sh_feint', 'sh_signal', 'sh_satsuma'], pool: ['sh_feint', 'sh_signal', 'sh_satsuma', 'sh_wrath', 'sh_break', 'sh_stake', 'ambush', 'hidden', 'signal'] },
+    tokugawa: { name: '도쿠가와', face: 'tokugawa', law: '묵힘', lawText: '탑에 한 차례 넘게 걸려 있던 내 큐브는 떨어질 때 🟥 피해 +3 · 🟦 방어 +3', power: '인내', powerText: '전투 시작 때 탑 맨 위에 🟦2 · 휴식 회복 +10', line: '묵혀 두었다가 한 번에 뒤집는다',
+      start: ['tg_wait', 'tg_wait', 'tg_cuckoo', 'tg_seki'], pool: ['tg_wait', 'tg_cuckoo', 'tg_seki', 'tg_edo', 'tg_ally', 'tg_dream', 'lurk', 'scheme', 'palisade'] },
+  };
+  const V8H = { shimazu: 0, shimazuAt: 1 / 3, aged: 3, retortHide: 1 }; // shimazu: HP 낮을 때 🟥 보너스(측정 뒤 0으로 끔) // 가문 수치 손잡이(측정으로 맞춤)
+  const HOUSE_SP = { naga: '이번 차례 공격 3장째면 기력 +1', raku: '금 +12', fuurin: '풍림화산 네 장을 다 이으면 기력 +1', duel: '장수에게 · 가장 센 지휘 1개를 이번 전투 동안 끊음',
+    oath: '보이는 내 큐브 1개당 방어 2', decoy: '이번 차례 검은 큐브에 맞을 때마다 탑의 무거운 🟥 1개를 더 맨 아래로', desperate: 'HP 절반 이하면 무거운 🟥로',
+    hold: '이번 차례 쏟아지는 수 −2', seki: '이번 차례 끝에 탑을 모두 쏟음 · 묵힌 큐브 효과 2배', ally: '탑 속 회색 2개 → 🟦', dream: '탑 속 내 큐브 1개당 바로 3 피해' };
+  const MARK_PREV = { 풍: '산', 림: '풍', 화: '림', 산: '화' };
+  function bonusText(o) {
+    const p = [];
+    if (o.red) p.push(`🟥+${o.red}`); if (o.blue) p.push(`🟦+${o.blue}`); if (o.at === 'bottom') p.push('맨 아래');
+    if (o.dmg) p.push(`바로 ${o.dmg} 피해`); if (o.draw) p.push(`${o.draw}장 뽑기`); if (o.energy) p.push(`기력 +${o.energy}`);
+    if (o.vuln) p.push(`허점 ${o.vuln}`); if (o.wedge) p.push(`쐐기 +${o.wedge}`); if (o.keep) p.push('방어가 다음 차례까지 남음');
+    if (o.breakBlock) p.push('장수 방어를 0으로'); if (o.heavyize) p.push(`넣은 🟥 ${o.heavyize}개를 무거운으로`);
+    return p.join(' · ');
+  }
   const TAGS = { assault: '돌격', guard: '수비', trick: '탑술', ambush: '매복' };
   const TYPE_NAME = { atk: '공격', skill: '기술', power: '비전', junk: '잡념' };
   const RAR_NAME = { start: '기본', common: '일반', uncommon: '고급', rare: '희귀', junk: '잡념' };
@@ -164,8 +241,15 @@
     if (s.note && !/맨 (아래|위)에/.test(s.note)) parts.push(s.note);
     else if (s.note && (s.at === 'bottom' || s.at === 'top')) parts.push(s.at === 'bottom' ? '이번에 꼭 떨어짐' : '나중에 떨어짐(2배)');
     if (s.draw) parts.push(`${s.draw}장 뽑기`);
+    if (s.sp && HOUSE_SP[s.sp]) parts.push(HOUSE_SP[s.sp]);
+    if (s.rapid) parts.push('연사: 앞서 쓴 공격 1장당 🟥+1(최대 3)');
+    if (s.rapidAll) parts.push(`연사: 앞선 공격 1장당 모두 +${s.rapidAll}`);
+    if (s.wheel) parts.push('떨어질 때마다 다음 적으로 돌아감');
+    if (s.chain) parts.push(`연계(${MARK_PREV[s.mark]} 다음): ${bonusText(s.chain)}`);
+    if (s.duel) parts.push(`장수 겨냥: ${bonusText(s.duel)}`);
+    if (s.trio) parts.push(`세 화살: ${bonusText(s.trio)}`);
     if (s.exhaust) parts.push('소멸');
-    return parts.join(' · ');
+    return (s.mark ? `[${s.mark}] ` : '') + parts.join(' · ');
   }
 
   // ───────── 가보 ─────────
@@ -329,9 +413,13 @@
       this.pool = opts.pool || fullPool();
       this.v8 = opts.mode === 'v8';
       this.stragglers = []; // v8: 도망친 부대(같은 막 다음 일반·정예 전투에 합류)
+      this.house = this.v8 && HOUSES[opts.house] ? opts.house : null; // v8: 고른 가문
+      this._clock = 0; // 차례 시계(도쿠가와 묵힘)
+      if (this.house) this.pool = { cards: this.pool.cards.concat(HOUSES[this.house].pool.filter(id => !this.pool.cards.includes(id))), relics: this.pool.relics };
       this.maxHp = START_HP; this.hp = START_HP; this.gold = START_GOLD;
       this.deck = [];
-      ['slash', 'slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'guard', 'iai', 'peek'].forEach(id => this.deck.push({ id, up: false }));
+      (this.house ? ['slash', 'slash', 'slash', 'guard', 'guard', 'guard'].concat(HOUSES[this.house].start)
+        : ['slash', 'slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'guard', 'iai', 'peek']).forEach(id => this.deck.push({ id, up: false }));
       this.relics = ['charm'];
       this.tower = []; for (let i = 0; i < TOWER_START; i++) this.tower.push({ c: 'g' });
       this.act = 1; this.floor = -1; this.x = null;
@@ -357,7 +445,7 @@
     _addCard(id, up) { this.deck.push({ id, up: !!up }); this._emit({ type: 'addcard', id }); }
     _upgradable() { return this.deck.map((c, i) => i).filter(i => !this.deck[i].up && CARDS[this.deck[i].id].up && CARDS[this.deck[i].id].rar !== 'junk'); }
     _randCard(filter, rar) {
-      let list = this.pool.cards.filter(id => CARDS[id] && (!filter || filter(id)));
+      let list = this.pool.cards.filter(id => CARDS[id] && (!CARDS[id].house || CARDS[id].house === this.house) && (!filter || filter(id)));
       if (rar) { const l2 = list.filter(id => CARDS[id].rar === rar); if (l2.length) list = l2; }
       return pickOne(this.rng, list);
     }
@@ -436,10 +524,12 @@
     // 탑 아래에서 지금 보이는 큐브(아래부터). 기본 2개 + 망루 + 이번 차례 들여다보기
     visibleBottom() {
       let n = PEEK_BASE + (this.has('lookout') ? 2 : 0) + (this.combat ? this.combat.peek : 0);
+      if (this.house === 'mori') n += 1;
       if (this.v8) n = Math.max(1, n - (this.commands().peekCut || 0));
       return this.tower.slice(0, n);
     }
     _insert(cube, at) {
+      if (this.house === 'tokugawa' && (cube.c === 'r' || cube.c === 'R' || cube.c === 'b')) cube.t = this._clock;
       if (at === 'bottom') this.tower.unshift(cube);
       else if (at === 'top') this.tower.push(cube);
       else this.tower.splice(ri(this.trng, this.tower.length + 1), 0, cube);
@@ -449,7 +539,7 @@
     dropCount() {
       const c = this.combat; if (!c) return 0;
       if (c.dump) return this.tower.length;
-      return Math.min(this.tower.length, c.put + c.shake);
+      return Math.min(this.tower.length, Math.max(0, c.put + c.shake - (c.hold || 0)));
     }
 
     // ── 전투 ──
@@ -480,6 +570,10 @@
       if (this.has('cord')) { this.tower.push({ c: 'R' }, { c: 'R' }); }
       if (this.has('mist')) for (let i = 0; i < 4; i++) this.tower.splice(ri(this.trng, this.tower.length + 1), 0, { c: 'g' });
       if (this.has('arrows')) foes.forEach((f, i) => this._hitFoe(i, 4, 'arrows'));
+      if (this.house === 'uesugi') c.block += 4;
+      if (this.v8 && c.block > 0) c.keepBlock = true; // v8: 전투 시작 방어(철갑 조각·군신)가 첫 차례에 지워지지 않게 (v7은 결과 보존을 위해 그대로)
+      if (this.house === 'tokugawa') { this.tower.push({ c: 'b', t: this._clock }, { c: 'b', t: this._clock }); }
+      c.oniGain = 0;
       this._startTurn();
     }
     alive() { return this.combat ? this.combat.foes.map((f, i) => i).filter(i => this.combat.foes[i].alive) : []; }
@@ -519,7 +613,9 @@
     _startTurn() {
       const c = this.combat;
       c.turn += 1; c.played = 0; c.put = 0; c.shake = 0; c.peek = 0; c.dump = false; c.trickFree = this.has('abacus');
-      if (!c.status.iron) c.block = 0;
+      if (!c.status.iron && !c.keepBlock) c.block = 0;
+      c.keepBlock = false;
+      if (this.house) { this._clock += 1; c.turnLog = []; c.hold = 0; c.decoy = 0; c.seki = false; c.retortUsed = false; c.atkFree = !!c.status.tenka; }
       c.energy = this.maxEnergy + (c.turn === 1 && this.has('teapot') ? 1 : 0);
       if (c.status.banner) c.status.str = (c.status.str || 0) + c.status.banner;
       // 적이 이번 차례 행동을 정하고 검은 큐브를 탑에 넣는다(차례 끝에 함께 쏟아짐)
@@ -535,6 +631,7 @@
         }
       });
       if (c.status.drum) for (let k = 0; k < c.status.drum; k++) this._insert({ c: 'r' });
+      if (this.house === 'takeda' && c.turn === 1) { this._insert({ c: 'r' }, 'bottom'); this._insert({ c: 'r' }, 'bottom'); }
       let n = HAND + (c.turn === 1 && this.has('teapot') ? 0 : 0);
       this._draw(n);
       this._emit({ type: 'turn', turn: c.turn });
@@ -554,6 +651,7 @@
     costOf(card) {
       const s = cardStat(card.id, card.up);
       if (this.combat && this.combat.trickFree && s.tag === 'trick' && s.cost > 0) return 0;
+      if (this.combat && this.combat.atkFree && s.type === 'atk' && s.cost > 0) return 0;
       return s.cost;
     }
     canPlay(i) {
@@ -566,11 +664,37 @@
     directDmg(base) {
       const c = this.combat; if (!c) return base;
       const f = c.foes[c.target];
-      let d = base + (c.status.str || 0);
+      let d = base + (c.status.str || 0) + (this.house === 'uesugi' && c.target === 0 ? 3 : 0);
       if (f && f.status.vuln) d = Math.floor(d * 1.5);
       return d;
     }
-    redValue(heavy) { const c = this.combat; return (RED_DMG + (c ? (c.status.str || 0) : 0)) * (heavy ? 2 : 1); }
+    redValue(heavy) { const c = this.combat; return (RED_DMG + (c ? (c.status.str || 0) : 0) + (this.house === 'shimazu' && this.hp <= this.maxHp * V8H.shimazuAt ? V8H.shimazu : 0)) * (heavy ? 2 : 1); }
+    // 가문 법칙을 지금 상황에 적용한 카드 수치(쓰기 전에 화면·봇도 같은 값을 본다). 가문 없는 판에서는 cardStat 그대로.
+    playStat(card) {
+      const s = cardStat(card.id, card.up);
+      const c = this.combat;
+      if (!this.house || !c || !s.house) return s;
+      const add = o => { for (const k of Object.keys(o)) { if (typeof o[k] === 'number' && k !== 'heavyize') s[k] = (s[k] || 0) + o[k]; else s[k] = o[k]; } };
+      const log = c.turnLog || [];
+      const atks = log.filter(x => x.type === 'atk').length;
+      s.kw = [];
+      if (s.rapid && atks) { s.red = (s.red || 0) + Math.min(3, atks) * s.rapid; s.kw.push('연사'); }
+      if (s.rapidAll && atks) { s.dmgAll += Math.min(3, atks) * s.rapidAll; s.kw.push('연사'); }
+      if (s.mark && log.length && log[log.length - 1].mark === MARK_PREV[s.mark]) { add(s.chain || {}); s.chained = true; s.kw.push('연계'); }
+      if (s.duel && c.target === 0) { add(s.duel); s.kw.push('장수 겨냥'); }
+      if (s.sp === 'duel') s.kw.push('장수 겨냥');
+      if (s.sp === 'desperate' && this.hp * 2 <= this.maxHp) { s.heavy = (s.heavy || 0) + s.red; s.red = 0; }
+      const mineVis = () => {
+        const nb = s.at === 'bottom' ? (s.red || 0) + (s.heavy || 0) + (s.blue || 0) : 0;
+        const vis = this.visibleBottom().length;
+        const after = Array(nb).fill({ c: 'r' }).concat(this.tower).slice(0, vis);
+        return after.filter(x => x.c === 'r' || x.c === 'R' || x.c === 'b').length;
+      };
+      if (s.sp === 'oath') s.block = 2 * mineVis();
+      if (s.trio && mineVis() >= 3) { add(s.trio); s.trioOn = true; s.kw.push('세 화살'); }
+      if (s.sp === 'dream') s.dmg = 3 * this.tower.filter(x => x.c === 'r' || x.c === 'R' || x.c === 'b').length;
+      return s;
+    }
     blueValue() { const c = this.combat; return BLUE_BLOCK + (c ? (c.status.dex || 0) : 0); }
     cardCtx() { return this.combat ? { directDmg: b => this.directDmg(b) } : null; }
 
@@ -595,16 +719,19 @@
       const c = this.combat;
       if (target != null) this.setTarget(target);
       this._fixTarget();
+      if (this.house && CARDS[c.hand[i].id].sp === 'duel') this.setTarget(0);
+      const cost = this.costOf(c.hand[i]);
+      const s = this.playStat(c.hand[i]);
       const card = c.hand.splice(i, 1)[0];
-      const s = cardStat(card.id, card.up);
-      const cost = this.costOf(card);
       if (s.tag === 'trick' && c.trickFree && s.cost > 0) c.trickFree = false;
+      if (this.house && s.type === 'atk' && c.atkFree && s.cost > 0) c.atkFree = false;
+      if (this.house) { c.turnLog.push({ id: card.id, type: s.type, mark: s.mark || null }); if (s.kw && s.kw.length) s.kw.forEach(kw => this._emit({ type: 'kw', kw, id: card.id })); }
       c.energy -= cost;
       this._emit({ type: 'play', id: card.id, up: card.up, uid: card.uid });
       if (s.hpLoss) { this._lose(s.hpLoss); if (this.phase !== 'combat') return true; }
       if (s.energy) c.energy += s.energy;
       // 탑에 큐브 넣기
-      for (let k = 0; k < (s.red || 0); k++) this._insert({ c: 'r' }, s.at);
+      for (let k = 0; k < (s.red || 0); k++) this._insert(s.wheel ? { c: 'r', wheel: true } : { c: 'r' }, s.at);
       for (let k = 0; k < (s.heavy || 0); k++) this._insert({ c: 'R' }, s.at);
       for (let k = 0; k < (s.blue || 0); k++) this._insert({ c: 'b' }, s.at);
       if (s.red || s.heavy || s.blue) this._emit({ type: 'insert', red: s.red || 0, heavy: s.heavy || 0, blue: s.blue || 0, at: s.at || 'mid' });
@@ -628,6 +755,29 @@
       if (s.convertGray) { let n = s.convertGray; for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'g') { this.tower[k] = { c: 'r' }; n--; } this._emit({ type: 'tower', what: 'scheme' }); }
       if (s.traitor) { let n = s.traitor; for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'r' }; n--; } this._emit({ type: 'tower', what: 'traitor' }); }
       if (s.signal) { const hv = this.tower.filter(x => x.c === 'R'); this.tower = hv.concat(this.tower.filter(x => x.c !== 'R')); this._emit({ type: 'tower', what: 'signal' }); }
+      // 가문 특수
+      if (this.house) {
+        if (s.heavyize) { let n = s.heavyize; for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'r') { this.tower[k] = Object.assign({}, this.tower[k], { c: 'R' }); n--; } }
+        if (s.sp === 'raku') this.gold += 12;
+        if (s.sp === 'naga' && c.turnLog.filter(x => x.type === 'atk').length >= 3) { c.energy += 1; this._emit({ type: 'kw', kw: '연사', id: card.id }); }
+        if (s.sp === 'fuurin' && s.chained) {
+          const L = c.turnLog; const seq = ['풍', '림', '화', '산'];
+          if (L.length >= 4 && seq.every((m, k) => L[L.length - 4 + k].mark === m)) { c.energy += 1; this._emit({ type: 'kw', kw: '풍림화산', id: card.id }); }
+        }
+        if (s.keep) c.keepBlock = true;
+        if (s.chained && s.mark === '산' && c.status.mtn) this._gainBlock(c.status.mtn);
+        if (s.breakBlock && c.foes[0].alive) c.foes[0].block = 0;
+        if (s.sp === 'duel') {
+          const order = ['tate', 'yari', 'sohei', 'teppo', 'yumi', 'kiba', 'taiko', 'jutsu', 'shinobi', 'sanzoku'];
+          const cand = c.foes.map((f, k) => ({ f, k })).filter(({ f, k }) => k > 0 && f.alive && !c.cut.includes(k) && COMMANDS[f.id]);
+          cand.sort((a, b) => order.indexOf(a.f.id) - order.indexOf(b.f.id));
+          if (cand.length) { c.cut.push(cand[0].k); this._emit({ type: 'cut', i: cand[0].k }); }
+        }
+        if (s.sp === 'decoy') c.decoy += 1;
+        if (s.sp === 'hold') c.hold += 2;
+        if (s.sp === 'seki') c.seki = true;
+        if (s.sp === 'ally') { let n = 2; for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'g') { this.tower[k] = { c: 'b', t: this._clock }; n--; } }
+      }
       // 확정 효과
       if (s.block != null) this._gainBlock(s.block + (c.status.dex || 0));
       if (s.special === 'bash') this._hitFoe(c.target, this.directDmg(c.block), s.id);
@@ -668,16 +818,28 @@
       // 푸른: 방어
       const blues = drop.filter(x => x.c === 'b').length;
       if (blues) this._gainBlock(blues * this.blueValue());
+      const aged = x => this.house === 'tokugawa' && x.t != null && x.t < this._clock;
+      if (this.house === 'tokugawa') { const ab = drop.filter(x => x.c === 'b' && aged(x)).length; if (ab) { this._gainBlock(ab * V8H.aged * (c.seki ? 2 : 1)); this._emit({ type: 'kw', kw: '묵힘' }); } }
+      let wheelAt = null;
       // 붉은: 대상에게
       for (const cube of drop) {
         if (cube.c !== 'r' && cube.c !== 'R') continue;
         this._fixTarget();
         const f = c.foes[c.target];
         if (!f || !f.alive) break;
+        let tgt = c.target;
+        if (cube.wheel) { // 차륜진: 떨어질 때마다 다음 살아 있는 적으로
+          const al = this.alive();
+          if (wheelAt == null) wheelAt = al.indexOf(c.target);
+          tgt = al[((wheelAt % al.length) + al.length) % al.length]; wheelAt += 1;
+        }
+        const ff = c.foes[tgt];
         let d = this.redValue(cube.c === 'R');
-        if (f.status.vuln) d = Math.floor(d * 1.5);
-        if (this.v8 && c.target === 0) { const cut = this.commands().redCut || 0; if (cut) d = Math.max(1, d - cut * (cube.c === 'R' ? 2 : 1)); }
-        this._hitFoe(c.target, d, cube.c);
+        if (aged(cube)) { d += V8H.aged * (c.seki ? 2 : 1); this._emit({ type: 'kw', kw: '묵힘' }); }
+        if (tgt === 0 && c.status.kenshin) d += c.status.kenshin;
+        if (ff.status.vuln) d = Math.floor(d * 1.5);
+        if (this.v8 && tgt === 0) { const cut = this.commands().redCut || 0; if (cut) d = Math.max(1, d - cut * (cube.c === 'R' ? 2 : 1)); }
+        this._hitFoe(tgt, d, cube.c);
         if (!c.foes[0].alive) { this._winCombat(); return true; }
       }
       // 검은: 그 부대가 나를 친다
@@ -690,6 +852,16 @@
         const dealt = d - absorbed;
         this.hp = Math.max(0, this.hp - dealt);
         this._emit({ type: 'dmg', who: 'player', n: dealt, blocked: absorbed, from: cube.u });
+        if (this.house && d > 0) {
+          let moves = c.decoy || 0;
+          if (this.house === 'shimazu' && !c.retortUsed) { moves += 1; c.retortUsed = true; }
+          for (let k = 0; k < moves; k++) {
+            const j = this.tower.findIndex(x => x.c === 'R');
+            if (j > 0) { this.tower.unshift(this.tower.splice(j, 1)[0]); this._emit({ type: 'kw', kw: '되치기' }); }
+            else if (j < 0 && this.house === 'shimazu' && V8H.retortHide) { this.tower.push({ c: 'R' }); this._emit({ type: 'kw', kw: '되치기' }); } // 숨길 게 없으면 맨 위에 하나 숨긴다
+          }
+          if (c.status.oniwrath && c.oniGain < c.status.oniwrath) { c.oniGain += 1; c.status.str = (c.status.str || 0) + 1; this._emit({ type: 'kw', kw: '되치기' }); }
+        }
         if (absorbed === d && d > 0 && c.status.counter) { this._hitFoe(cube.u, c.status.counter, 'counter'); if (!c.foes[0].alive) { this._winCombat(); return true; } }
         if (this.hp <= 0) { this._die(); return true; }
       }
@@ -743,7 +915,7 @@
         const left = c.foes.slice(1).filter(f => f.alive);
         const loot = left.some(f => COMMANDS[f.id] && COMMANDS[f.id].loot);
         if (c.kind !== 'boss') this.stragglers = left.slice(0, V8.stragglerMax).map(f => f.id);
-        v8r = { flawless: left.length === 0, loot, fled: Math.min(left.length, c.kind === 'boss' ? 0 : V8.stragglerMax) };
+        v8r = { flawless: left.length === 0, loot, fled: Math.min(left.length, c.kind === 'boss' ? 0 : V8.stragglerMax), silver: c.status.silver || 0 };
         if (v8r.flawless) this.stats.flawless = (this.stats.flawless || 0) + 1;
         this._emit({ type: 'aftermath', flawless: v8r.flawless, loot, fled: v8r.fled });
       }
@@ -756,6 +928,11 @@
     _cardOffer(n, elite, forceRar) {
       const out = [];
       let guard = 0;
+      if (this.house && n > 0 && !forceRar && this.rng() < 0.4) {
+        const hp = HOUSES[this.house].pool;
+        const id = pickOne(this.rng, hp);
+        out.push({ id, up: this.act >= 2 && this.rng() < 0.12 * (this.act - 1) });
+      }
       while (out.length < n && guard++ < 100) {
         const rar = forceRar || this._rollRarity(elite);
         const id = this._randCard(cid => !['start', 'junk'].includes(CARDS[cid].rar) && !out.some(o => o.id === cid), rar);
@@ -768,6 +945,9 @@
       if (this.has('coins')) gold = Math.floor(gold * 1.5);
       if (v8r && v8r.flawless) gold = Math.floor(gold * V8.flawlessGold);
       if (v8r && v8r.loot) gold = Math.floor(gold * V8.lootGold);
+      if (this.house === 'oda') gold = Math.floor(gold * 1.5);
+      if (this.house === 'mori') gold += 10;
+      if (v8r && v8r.silver) gold += v8r.silver;
       if (this.has('pact')) gold = 0;
       const n = (this.has('fan') ? 2 : this.has('brush') ? 4 : 3) + (v8r && v8r.flawless ? V8.flawlessCards : 0);
       this.reward = {
@@ -826,7 +1006,7 @@
 
     // ── 휴식 ──
     canRestHeal() { return this.phase === 'rest' && !this.has('seal'); }
-    restHealAmount() { return Math.floor(this.maxHp * REST_HEAL) + (this.has('herbs') ? 15 : 0); }
+    restHealAmount() { return Math.floor(this.maxHp * REST_HEAL) + (this.has('herbs') ? 15 : 0) + (this.house === 'tokugawa' ? 10 : 0); }
     rest(kind) {
       if (this.phase !== 'rest') return false;
       if (kind === 'heal') { if (!this.canRestHeal()) return false; this._heal(this.restHealAmount()); this.phase = 'map'; return true; }
@@ -869,6 +1049,7 @@
         return { id: c.id, up: c.up, price: Math.round(base * (0.9 + this.rng() * 0.2)), sold: false, sale: i === 0 };
       });
       if (cards[0]) cards[0].price = Math.floor(cards[0].price / 2);
+      if (this.house === 'oda') cards.forEach(x => { x.price = Math.floor(x.price * 0.8); });
       const relics = [];
       for (let i = 0; i < 2; i++) {
         const k = this._randRelic(['common', 'uncommon']);
@@ -946,7 +1127,7 @@
   }
 
   return {
-    Run, V8, COMMANDS, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
+    Run, V8, V8H, COMMANDS, HOUSES, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
     START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL, RED_DMG, BLUE_BLOCK, TOWER_START, GRAY_KEEP, PEEK_BASE,
     STARTER_CARDS, STARTER_RELICS, UNLOCK_ORDER, poolFor, fullPool, unlockGain,
     cardStat, cardText, genMap, rng32, shuffle,
