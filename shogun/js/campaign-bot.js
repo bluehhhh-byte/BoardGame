@@ -221,8 +221,37 @@
     if (mode === 'random') return xs[Math.floor(rng() * xs.length)];
     const hr = g.hp / g.maxHp;
     const score = t => ({ rest: hr < 0.5 ? 10 : 2, elite: hr > 0.7 ? 8 : hr > 0.5 ? 3 : -5, shop: g.gold >= 150 ? 6 : 1, fight: 4, event: 3, chest: 5, boss: 0 })[t] ?? 0;
+    if (g.v8 && mode !== 'noscout') return chooseNodeV8(g, xs, hr, score);
     let best = xs[0], bs = -Infinity;
     for (const x of xs) { const n = g.nodeAt(g.floor + 1, x); const s = score(n ? n.type : ''); if (s > bs) { bs = s; best = x; } }
+    return best;
+  }
+
+  // v8 길 고르기: 칸 종류 점수 + 정찰한 적의 위험(지휘·부대 HP) + 그 칸에서 두 층 앞까지 내다본 최선
+  const CMD_RISK = { tate: 6, yari: 5, sohei: 5, yumi: 4, teppo: 5, kiba: 3, taiko: 3, jutsu: 2, shinobi: 2, sanzoku: 1 };
+  function enemyRisk(g, sc) {
+    if (!sc) return 0;
+    const G = C.GENERALS[sc.gen];
+    let r = G.hp / 12;
+    sc.units.forEach(u => { r += (CMD_RISK[u] || 2) + C.UNITS[u].hp / 10; });
+    if (g.house === 'uesugi') r -= 2;                            // 일기토로 지휘를 끊을 수 있음
+    return r;
+  }
+  function nodeScore(g, n, hr, score) {
+    if (!n) return 0;
+    let s = score(n.type);
+    if (n.type === 'fight' || n.type === 'elite') s -= enemyRisk(g, g.scout(n.y, n.x)) * (hr < 0.5 ? 0.6 : 0.3);
+    if (n.region === 'coast' && g.gold < 120) s += 1;
+    return s;
+  }
+  function chooseNodeV8(g, xs, hr, score) {
+    let best = xs[0], bs = -Infinity;
+    for (const x of xs) {
+      const n = g.nodeAt(g.floor + 1, x);
+      let s = nodeScore(g, n, hr, score);
+      if (n && n.next.length) s += 0.5 * Math.max(...n.next.map(nx => nodeScore(g, g.nodeAt(n.y + 1, nx), hr, score)));
+      if (s > bs) { bs = s; best = x; }
+    }
     return best;
   }
 

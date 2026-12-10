@@ -152,17 +152,21 @@
     rows.forEach(row => row.forEach(n => {
       const p = nodePos(n);
       const cls = ['node', 'n-' + n.type];
+      if (n.region) cls.push('rg-' + n.region);
+      const sc = g.v8 ? g.scout(n.y, n.x) : null;
       const key = n.y + ':' + n.x;
       if (n.y === g.floor && n.x === g.x) cls.push('cur');
       else if (visited.has(key)) cls.push('done');
       else if (n.y === g.floor + 1 && avail.includes(n.x)) cls.push('avail');
       else if (n.y <= g.floor) cls.push('past');
       nodes += `<button type="button" class="${cls.join(' ')}" style="left:${p.left}%;top:${p.top}px" data-y="${n.y}" data-x="${n.x}" aria-label="${n.y + 1}층 ${C.NODE_NAME[n.type]}">` +
-        `<img src="assets/cp/node-${n.type}.webp" alt="" ${fb(n.type)}><span class="node-lab">${C.NODE_NAME[n.type]}</span></button>`;
+        `<img src="assets/cp/node-${n.type}.webp" alt="" ${fb(n.type)}><span class="node-lab">${C.NODE_NAME[n.type]}</span>` +
+        (sc ? `<span class="scout" title="${esc(C.GENERALS[sc.gen].name)}: ${sc.units.map(u => esc(C.UNITS[u].name)).join(', ')}">${sc.units.map(u => (C.COMMANDS[u] || {}).icon || '·').join('')}</span>` : '') + '</button>';
     }));
     inner.querySelectorAll('.node').forEach(el => el.remove());
     inner.insertAdjacentHTML('beforeend', nodes);
-    $('#map-hint').textContent = g.phase === 'map' ? (g.floor < 0 ? `${g.act}막 시작 — 아래 빛나는 칸에서 출발하세요` : '빛나는 칸을 눌러 나아가세요') : '';
+    const rgLine = g.v8 && g.map.regions ? ` · 왼쪽 ${C.REGIONS[g.map.regions[0]].icon}${C.REGIONS[g.map.regions[0]].name} · 오른쪽 ${C.REGIONS[g.map.regions[1]].icon}${C.REGIONS[g.map.regions[1]].name} · ${C.MAP_PATTERNS[g.map.pattern]}` : '';
+    $('#map-hint').textContent = g.phase === 'map' ? (g.floor < 0 ? `${g.act}막 시작 — 아래 빛나는 칸에서 출발하세요` : '빛나는 칸을 눌러 나아가세요') + rgLine : '';
     // 지금 위치가 보이게 스크롤
     const sc = $('#map-scroll');
     const focusY = g.floor < 0 ? 0 : g.floor + 1;
@@ -172,7 +176,12 @@
   $('#map-inner').addEventListener('click', e => {
     const b = e.target.closest('.node'); if (!b || busy || !g || g.phase !== 'map') return;
     const y = +b.dataset.y, x = +b.dataset.x;
-    if (!b.classList.contains('avail')) { const n = g.nodeAt(y, x); toast(`${y + 1}층 ${C.NODE_NAME[n.type]}${n.type === 'boss' ? ' — ' + bossName() : ''}`); return; }
+    if (!b.classList.contains('avail')) {
+      const n = g.nodeAt(y, x), sc = g.v8 ? g.scout(y, x) : null;
+      const rg = n.region ? ` (${C.REGIONS[n.region].name})` : '';
+      toast(`${y + 1}층 ${C.NODE_NAME[n.type]}${rg}${n.type === 'boss' ? ' — ' + bossName() : ''}${sc ? ` — ${C.GENERALS[sc.gen].name} + ${sc.units.map(u => C.UNITS[u].name).join('·')}` : ''}`, 2600);
+      return;
+    }
     g._trail = (g._trail || []).concat([[y, x, g.act]]);
     g.travel(x);
     g.drainEvents();

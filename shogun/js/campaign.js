@@ -42,7 +42,7 @@
   };
   // v8 옵션 모드(new Run({ mode: 'v8' })): 지휘·잔당·완승·막별 난도. 끄면 v7과 결과가 같다(tests/shogun-campaign-golden.mjs).
   // 정본: docs/spec/shogun-campaign-v8.md §2·§5. 수치는 측정으로 맞춘다.
-  const V8 = { genHp: 0.7, actHp: [0.8, 0.8, 0.9], actDmg: [0, 1, 2], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1, bossHp: 0.75 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
+  const V8 = { genHp: 0.7, actHp: [0.8, 0.8, 0.9], actDmg: [0, 1, 2], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1, bossHp: 0.75, regionAdd: 2 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
   // 지휘: 부대가 살아 있는 동안 장수에게 주는 힘. 같은 부대가 둘이면 두 번 쌓인다.
   const COMMANDS = {
     yari: { name: '창벽', icon: '🛡', genBlock: 12, text: '장수 차례마다 방어 +12' },
@@ -177,9 +177,9 @@
   const HOUSES = {
     oda: { name: '오다', face: 'oda', law: '연사', lawText: '이번 차례에 앞서 쓴 공격 카드 1장마다 🟥 +1 (최대 +3)', power: '낙시낙좌', powerText: '전투 금 +50% · 상점 카드 값 −20%', line: '싼 공격을 쌓아 한 차례에 터뜨린다',
       start: ['oda_gun', 'oda_gun', 'oda_pistol', 'oda_naga'], pool: ['oda_gun', 'oda_pistol', 'oda_naga', 'oda_tenka', 'oda_raku', 'oda_ship', 'twin', 'melee', 'kiai', 'charge', 'drum'] },
-    takeda: { name: '다케다', face: 'takeda', law: '풍림화산', lawText: '바로 앞 카드의 다음 글자(풍→림→화→산→풍) 카드를 이어 쓰면 연계 효과', power: '기마 군단', powerText: '전투 첫 차례에 🟥2 맨 아래', line: '손패 순서를 맞춰 이어 친다',
+    takeda: { name: '다케다', face: 'takeda', law: '풍림화산', lawText: '바로 앞 카드의 다음 글자(풍→림→화→산→풍) 카드를 이어 쓰면 연계 효과', power: '기마 군단', powerText: '전투 첫 차례에 🟥3 맨 아래', line: '손패 순서를 맞춰 이어 친다',
       start: ['tk_wind', 'tk_forest', 'tk_fire', 'tk_mount'], pool: ['tk_wind', 'tk_forest', 'tk_fire', 'tk_mount', 'tk_scout', 'tk_cav', 'tk_camp', 'charge', 'breath'] },
-    uesugi: { name: '우에스기', face: 'uesugi', law: '장수 겨냥', lawText: '장수를 대상으로 쓰면 추가 효과', power: '군신', powerText: '장수에게 주는 바로 피해 +3 · 전투 시작 방어 4', line: '지휘를 끊고 장수에게 곧장 간다',
+    uesugi: { name: '우에스기', face: 'uesugi', law: '장수 겨냥', lawText: '장수를 대상으로 쓰면 추가 효과', power: '군신', powerText: '장수에게 주는 바로 피해 +2 · 전투 시작 방어 4', line: '지휘를 끊고 장수에게 곧장 간다',
       start: ['us_blade', 'us_blade', 'us_wheel', 'us_duel'], pool: ['us_blade', 'us_wheel', 'us_duel', 'us_kawa', 'us_god', 'us_salt', 'feint', 'volley', 'cleave'] },
     mori: { name: '모리', face: 'mori', law: '세 화살', lawText: '탑 아래 보이는 곳에 내 큐브(🟥·🟦)가 3개 이상이면 추가 효과', power: '수군 교역', powerText: '전투 금 +10 · 탑 아래 보기 +1', line: '맨 아래를 내 큐브로 채워 터뜨린다',
       start: ['mo_arrow', 'mo_arrow', 'mo_shield', 'mo_oath'], pool: ['mo_arrow', 'mo_shield', 'mo_oath', 'mo_itsu', 'mo_block', 'mo_silver', 'formation', 'charge', 'wedge'] },
@@ -188,7 +188,7 @@
     tokugawa: { name: '도쿠가와', face: 'tokugawa', law: '묵힘', lawText: '탑에 한 차례 넘게 걸려 있던 내 큐브는 떨어질 때 🟥 피해 +3 · 🟦 방어 +3', power: '인내', powerText: '전투 시작 때 탑 맨 위에 🟦2 · 휴식 회복 +10', line: '묵혀 두었다가 한 번에 뒤집는다',
       start: ['tg_wait', 'tg_wait', 'tg_cuckoo', 'tg_seki'], pool: ['tg_wait', 'tg_cuckoo', 'tg_seki', 'tg_edo', 'tg_ally', 'tg_dream', 'lurk', 'scheme', 'palisade'] },
   };
-  const V8H = { shimazu: 0, shimazuAt: 1 / 3, aged: 3, retortHide: 1 }; // shimazu: HP 낮을 때 🟥 보너스(측정 뒤 0으로 끔) // 가문 수치 손잡이(측정으로 맞춤)
+  const V8H = { kenshin: 2, takedaRed: 3, shimazu: 0, shimazuAt: 1 / 3, aged: 3, retortHide: 1 }; // shimazu: HP 낮을 때 🟥 보너스(측정 뒤 0으로 끔) // 가문 수치 손잡이(측정으로 맞춤)
   const HOUSE_SP = { naga: '이번 차례 공격 3장째면 기력 +1', raku: '금 +12', fuurin: '풍림화산 네 장을 다 이으면 기력 +1', duel: '장수에게 · 가장 센 지휘 1개를 이번 전투 동안 끊음',
     oath: '보이는 내 큐브 1개당 방어 2', decoy: '이번 차례 검은 큐브에 맞을 때마다 탑의 무거운 🟥 1개를 더 맨 아래로', desperate: 'HP 절반 이하면 무거운 🟥로',
     hold: '이번 차례 쏟아지는 수 −2', seki: '이번 차례 끝에 탑을 모두 쏟음 · 묵힌 큐브 효과 2배', ally: '탑 속 회색 2개 → 🟦', dream: '탑 속 내 큐브 1개당 바로 3 피해' };
@@ -345,6 +345,17 @@
       { label: '지나간다', act: () => {} }] },
   };
 
+  // ───────── v8 단계 3: 지역·지도 모양 ─────────
+  // 지역마다 그 지역 전투의 장수가 거느린 마지막 부대를 지역 부대로 바꾼다(→ 지휘가 달라짐), 가보·칸 비율·금이 다르다.
+  const REGIONS = {
+    mountain: { name: '산지', icon: '⛰', units: ['sohei', 'shinobi', 'jutsu'], relicTags: ['guard', 'trick'], roll: { fight: -0.12, event: 0.07, rest: 0.05 }, text: '승병·닌자·요술사 · 수비·탑술 가보 · 사건·휴식 많음' },
+    plains: { name: '평야', icon: '🌾', units: ['kiba', 'yari', 'taiko'], relicTags: ['assault'], roll: { fight: 0.04, elite: 0.08, event: -0.12 }, text: '기마병·창병·북잡이 · 돌격 가보 · 정예 많음' },
+    coast: { name: '해안', icon: '🌊', units: ['teppo', 'yumi'], relicTags: ['ambush'], gold: 1.3, roll: { shop: 0.08, event: -0.08 }, text: '철포병·궁병 · 매복 가보 · 상점 많음 · 금 +30%' },
+    town: { name: '성하마을', icon: '🏘', units: ['tate', 'sanzoku'], relicTags: null, roll: { shop: 0.06, event: 0.06, elite: -0.08, fight: -0.04 }, text: '방패병·산적 · 상점·사건 많음 · 정예 적음' },
+  };
+  const MAP_PATTERNS = { field: '넓은 들판', canyon: '협곡', river: '갈라진 강' };
+  const NODE_BASE = { fight: 0.47, event: 0.22, elite: 0.12, rest: 0.09, shop: 0.10 };
+
   const NODE_NAME = { fight: '전투', elite: '정예', event: '사건', shop: '상점', rest: '휴식', chest: '보물', boss: '보스' };
 
   // ───────── 도감(판 사이 해금) ─────────
@@ -401,6 +412,60 @@
     return { act, rows: typed };
   }
 
+  // v8 지도: 지도 모양(들판·협곡·강)과 왼쪽·오른쪽 두 지역. 칸 종류는 지역 비율로 뽑는다.
+  function genMapV8(r, act) {
+    const pattern = pickOne(r, Object.keys(MAP_PATTERNS));
+    const regs = sampleN(r, Object.keys(REGIONS), 2);
+    const side = x => (x < 2 ? 0 : 1);
+    const cx = pickOne(r, [1, 2]); // 협곡 목
+    const allowed = (y, x, nx) => {                      // y층 → y+1층
+      if (pattern === 'river' && y + 1 < 8 && side(nx) !== side(x)) return false;
+      if (pattern === 'canyon' && y + 1 === 5 && Math.abs(nx - cx) > 1) return false;
+      if (pattern === 'canyon' && y + 1 === 6 && nx !== cx) return false;
+      return true;
+    };
+    const rows = [];
+    for (let y = 0; y < ROWS - 1; y++) rows.push(new Map());
+    const edges = [];
+    const starts = [pickOne(r, [0, 1]), pickOne(r, [2, 3]), ri(r, LANES), ri(r, LANES)];
+    starts.forEach(x0 => {
+      let x = x0;
+      rows[0].set(x, true);
+      for (let y = 0; y < ROWS - 2; y++) {
+        const base = [x - 1, x, x + 1].filter(v => v >= 0 && v < LANES && allowed(y, x, v));
+        let opts = base.filter(nx => !(nx !== x && edges.some(e => e.y === y && e.a === nx && e.b === x)));
+        if (!opts.length) opts = base;
+        const nx = pickOne(r, opts);
+        if (!edges.some(e => e.y === y && e.a === x && e.b === nx)) edges.push({ y, a: x, b: nx });
+        rows[y + 1].set(nx, true);
+        x = nx;
+      }
+    });
+    const typed = rows.map((m, y) => [...m.keys()].sort((a, b) => a - b).map(x => ({ x, y, type: 'fight', next: [], region: regs[side(x)] })));
+    edges.forEach(e => { const n = typed[e.y].find(o => o.x === e.a); if (!n.next.includes(e.b)) n.next.push(e.b); });
+    typed.forEach(row => row.forEach(n => n.next.sort((a, b) => a - b)));
+    typed.forEach((row, y) => row.forEach(n => {
+      if (y === 0) n.type = 'fight';
+      else if (y === 5) n.type = 'chest';
+      else if (y === ROWS - 2) n.type = 'rest';
+      else {
+        const w = Object.assign({}, NODE_BASE);
+        const adj = REGIONS[n.region].roll;
+        for (const k of Object.keys(adj)) w[k] = Math.max(0.01, w[k] + adj[k]);
+        const tot = Object.values(w).reduce((a, b) => a + b, 0);
+        let roll = r() * tot, t = 'fight';
+        for (const k of Object.keys(w)) { if (roll < w[k]) { t = k; break; } roll -= w[k]; }
+        if (t === 'elite' && y < 3) t = 'fight';
+        if (t === 'rest' && (y < 3 || y === ROWS - 3)) t = 'event';
+        n.type = t;
+      }
+    }));
+    if (!typed.some(row => row.some(n => n.type === 'shop'))) { const row = typed[pickOne(r, [3, 4, 6, 7])]; pickOne(r, row).type = 'shop'; }
+    typed[ROWS - 2].forEach(n => { n.next = [1]; });
+    typed.push([{ x: 1, y: ROWS - 1, type: 'boss', next: [], region: null }]);
+    return { act, rows: typed, pattern, regions: regs };
+  }
+
   // ───────── 한 판 ─────────
   class Run {
     constructor(opts) {
@@ -455,7 +520,9 @@
       return r < 0.04 ? 'rare' : r < 0.36 ? 'uncommon' : 'common';
     }
     _randRelic(rars) {
-      const list = this.pool.relics.filter(k => RELICS[k] && rars.includes(RELICS[k].rar) && !this.has(k));
+      let list = this.pool.relics.filter(k => RELICS[k] && rars.includes(RELICS[k].rar) && !this.has(k));
+      const rg = this.v8 && this.region && REGIONS[this.region].relicTags;
+      if (rg) { const l2 = list.filter(k => rg.includes(RELICS[k].tag)); if (l2.length) list = l2; } // v8: 지역 가보 풀
       return list.length ? pickOne(this.rng, list) : null;
     }
     _gainRelic(k) {
@@ -476,7 +543,15 @@
 
     // ── 지도 ──
     _newAct() {
-      this.map = genMap(this.rng, this.act);
+      this.map = this.v8 ? genMapV8(this.rng, this.act) : genMap(this.rng, this.act);
+      if (this.v8) this.map.rows.forEach(row => row.forEach(n => { // 정찰용: 전투 칸의 적을 미리 정해 둔다(지역 부대로 마지막 부대 교체)
+        if (n.type !== 'fight' && n.type !== 'elite') return;
+        n.gen = this._nextEnemy(n.type === 'fight' ? 'normal' : 'elite');
+        const u = GENERALS[n.gen].units.slice();
+        const ru = pickOne(this.rng, REGIONS[n.region].units);
+        if (V8.regionAdd && this.act >= V8.regionAdd) u.push(ru); else u[u.length - 1] = ru; // 지역 부대: regionAdd막부터 덧붙이고, 그 전에는 마지막 부대와 바꾼다
+        n.units = u;
+      }));
       this.floor = -1; this.x = null;
       this.phase = 'map';
     }
@@ -492,7 +567,9 @@
       this.floor += 1; this.x = x;
       this.stats.floors += 1;
       const node = this.nodeAt(this.floor, x);
+      this.region = node.region || null;
       this._emit({ type: 'travel', floor: this.floor, x, node: node.type });
+      if (this.v8 && node.gen) { this.room = node.type; this._startCombat(node.gen, node.type === 'fight' ? 'fight' : 'elite', node.units); return true; }
       this._enter(node.type);
       return true;
     }
@@ -543,14 +620,21 @@
     }
 
     // ── 전투 ──
-    _startCombat(genId, kind) {
+    // v8 정찰: 다음 두 층까지 전투 칸의 적(장수·부대)이 보인다
+    scout(y, x) {
+      if (!this.v8 || this.phase === 'done') return null;
+      if (y <= this.floor || y > this.floor + 2) return null;
+      const n = this.nodeAt(y, x);
+      return n && n.gen ? { gen: n.gen, units: n.units.slice() } : null;
+    }
+    _startCombat(genId, kind, unitsOverride) {
       const G = GENERALS[genId];
       const hpM = this.diff.hp * (this.act === 1 && kind === 'fight' && this.floor <= 1 ? 0.85 : 1);
       const foes = [];
       const mk = (role, id, def, hp) => ({ role, id, name: def.name, hp, maxHp: hp, block: 0, status: {}, moveIdx: 0, intent: null, alive: true });
       const actM = this.v8 ? V8.actHp[this.act - 1] : 1;
       foes.push(mk('general', genId, G, Math.round(G.hp * hpM * (this.v8 ? V8.genHp * actM * (kind === 'boss' ? V8.bossHp : 1) : 1))));
-      G.units.forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM * actM * (this.v8 ? V8.unitHp : 1)))));
+      (unitsOverride || G.units).forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM * actM * (this.v8 ? V8.unitHp : 1)))));
       if (this.v8 && kind !== 'boss' && this.stragglers.length) {
         this.stragglers.forEach(u => { const f = mk('unit', u, UNITS[u], Math.max(1, Math.round(UNITS[u].hp * hpM * actM * V8.stragglerHp))); f.straggler = true; foes.push(f); });
         this.stragglers = [];
@@ -631,7 +715,7 @@
         }
       });
       if (c.status.drum) for (let k = 0; k < c.status.drum; k++) this._insert({ c: 'r' });
-      if (this.house === 'takeda' && c.turn === 1) { this._insert({ c: 'r' }, 'bottom'); this._insert({ c: 'r' }, 'bottom'); }
+      if (this.house === 'takeda' && c.turn === 1) for (let k = 0; k < V8H.takedaRed; k++) this._insert({ c: 'r' }, 'bottom');
       let n = HAND + (c.turn === 1 && this.has('teapot') ? 0 : 0);
       this._draw(n);
       this._emit({ type: 'turn', turn: c.turn });
@@ -664,7 +748,7 @@
     directDmg(base) {
       const c = this.combat; if (!c) return base;
       const f = c.foes[c.target];
-      let d = base + (c.status.str || 0) + (this.house === 'uesugi' && c.target === 0 ? 3 : 0);
+      let d = base + (c.status.str || 0) + (this.house === 'uesugi' && c.target === 0 ? V8H.kenshin : 0);
       if (f && f.status.vuln) d = Math.floor(d * 1.5);
       return d;
     }
@@ -946,6 +1030,7 @@
       if (v8r && v8r.flawless) gold = Math.floor(gold * V8.flawlessGold);
       if (v8r && v8r.loot) gold = Math.floor(gold * V8.lootGold);
       if (this.house === 'oda') gold = Math.floor(gold * 1.5);
+      if (this.v8 && this.region && REGIONS[this.region].gold) gold = Math.floor(gold * REGIONS[this.region].gold);
       if (this.house === 'mori') gold += 10;
       if (v8r && v8r.silver) gold += v8r.silver;
       if (this.has('pact')) gold = 0;
@@ -1127,7 +1212,7 @@
   }
 
   return {
-    Run, V8, V8H, COMMANDS, HOUSES, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
+    Run, V8, V8H, COMMANDS, HOUSES, REGIONS, MAP_PATTERNS, genMapV8, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
     START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL, RED_DMG, BLUE_BLOCK, TOWER_START, GRAY_KEEP, PEEK_BASE,
     STARTER_CARDS, STARTER_RELICS, UNLOCK_ORDER, poolFor, fullPool, unlockGain,
     cardStat, cardText, genMap, rng32, shuffle,

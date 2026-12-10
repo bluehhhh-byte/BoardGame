@@ -219,11 +219,11 @@ const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
 { // 우에스기 장수 겨냥·일기토
   const g = hfight('uesugi', { hand: ['us_blade'], target: 0 });
   g.play(0);
-  ok(g.combat.foes[0].hp === 100 - (6 + 3) && g.combat.foes[0].status.vuln === 1, '의의 칼: 장수에게 6+군신 3, 허점 1');
+  ok(g.combat.foes[0].hp === 100 - (6 + 2) && g.combat.foes[0].status.vuln === 1, '의의 칼: 장수에게 6+군신 2, 허점 1');
   const u = hfight('uesugi', { hand: ['us_duel'], units: ['tate', 'yumi'], target: 2 });
   u.play(0);
   ok(u.combat.target === 0 && u.combat.cut.includes(1) && !u.commands().redCut, '일기토: 장수에게 가고 방패병 지휘를 끊음');
-  ok(u.combat.foes[0].hp === 100 - 13, '일기토 10 + 군신 3');
+  ok(u.combat.foes[0].hp === 100 - 12, '일기토 10 + 군신 2');
   const w = hfight('uesugi', { units: ['yari', 'yari'] });
   w.tower = [{ c: 'r', wheel: true }, { c: 'r', wheel: true }, { c: 'r', wheel: true }]; w.combat.put = 3; w.combat.target = 1;
   w.endTurn();
@@ -276,12 +276,15 @@ if (fail) process.exit(1);
 
 // ── 측정 ──
 if (process.env.NO_MEASURE === '1') process.exit(0);
-function runs(target, n) {
+// 실제 v8 판: 가문을 시드마다 돌려 가며. route: 'smart'(정찰) · 'noscout'(칸 종류만) · 'random'
+const HK = Object.keys(C.HOUSES);
+function runs(target, n, route) {
   let w = 0, a1 = 0; const death = {}; const hp = [[0, 0], [0, 0], [0, 0]];
   for (let s = 1; s <= n; s++) {
-    const g = new C.Run({ seed: s * 7919, mode: 'v8' }); g._botTarget = target;
-    const rng = C.rng32(s * 31 + 7); let k = 0, cur = null, last = null;
+    const g = new C.Run({ seed: s * 7919, mode: 'v8', house: HK[s % HK.length] }); g._botTarget = target;
+    const rng = C.rng32(s * 31 + 7), nr = C.rng32(s * 97 + 3); let k = 0, cur = null, last = null;
     while (g.phase !== 'done' && k++ < 8000) {
+      if (route && route !== 'smart' && g.phase === 'map') { const xs = g.mapChoices(); g.travel(route === 'random' ? xs[Math.floor(nr() * xs.length)] : B.chooseNode(g, 'noscout', nr)); g.drainEvents(); continue; }
       if (g.phase === 'combat' && (!cur || cur.c !== g.combat)) cur = { c: g.combat, hp0: g.hp, act: g.act };
       const b = g.phase === 'combat' ? g.combat : null;
       B.step(g, 'smart', rng);
@@ -297,16 +300,16 @@ function runs(target, n) {
 function lab(S, R) {
   const snaps = [];
   for (let s = 1; s <= S; s++) {
-    const g = new C.Run({ seed: s * 7919, mode: 'v8' }); g._botTarget = 'strip';
+    const g = new C.Run({ seed: s * 7919, mode: 'v8', house: HK[s % HK.length] }); g._botTarget = 'strip';
     const rng = C.rng32(s * 31 + 7); let k = 0;
     const orig = g._startCombat.bind(g);
-    g._startCombat = (gen, kind) => { snaps.push({ gen, kind, act: g.act, floor: g.floor, deck: g.deck.map(c => ({ ...c })), hp: g.hp, maxHp: g.maxHp, relics: g.relics.slice(), tower: g.tower.map(c => ({ ...c })), stragglers: g.stragglers.slice() }); return orig(gen, kind); };
+    g._startCombat = (gen, kind, units) => { snaps.push({ gen, kind, units, house: g.house, act: g.act, floor: g.floor, deck: g.deck.map(c => ({ ...c })), hp: g.hp, maxHp: g.maxHp, relics: g.relics.slice(), tower: g.tower.map(c => ({ ...c })), stragglers: g.stragglers.slice() }); return orig(gen, kind, units); };
     while (g.phase !== 'done' && k++ < 8000) B.step(g, 'smart', rng);
   }
   const play = (sn, pol, r) => {
-    const g = new C.Run({ seed: 1000 + r * 977, towerSeed: 50000 + r * 131, mode: 'v8' });
+    const g = new C.Run({ seed: 1000 + r * 977, towerSeed: 50000 + r * 131, mode: 'v8', house: sn.house });
     Object.assign(g, { act: sn.act, floor: sn.floor, deck: sn.deck.map(c => ({ ...c })), hp: sn.hp, maxHp: sn.maxHp, relics: sn.relics.slice(), tower: sn.tower.map(c => ({ ...c })), stragglers: sn.stragglers.slice() });
-    g._botTarget = pol; g._startCombat(sn.gen, sn.kind);
+    g._botTarget = pol; g._startCombat(sn.gen, sn.kind, sn.units);
     const rng = C.rng32(r * 31 + 7); let n = 0; const c = g.combat;
     while (g.combat === c && g.phase === 'combat' && n++ < 300) { B.playCombatTurn(g, 'smart', rng); g.drainEvents(); }
     return g.phase === 'done' ? sn.hp + 30 : sn.hp - g.hp;
@@ -314,7 +317,7 @@ function lab(S, R) {
   const t = { rush: 0, part: 0, all: 0, tie: 0 };
   const step = Math.max(1, Math.floor(snaps.length / 200));
   snaps.filter((_, i) => i % step === 0).slice(0, 200).forEach(sn => {
-    const nu = C.GENERALS[sn.gen].units.length + (sn.kind === 'boss' ? 0 : sn.stragglers.length);
+    const nu = (sn.units || C.GENERALS[sn.gen].units).length + (sn.kind === 'boss' ? 0 : sn.stragglers.length);
     const ks = [];
     for (let k = 0; k <= nu; k++) { let s = 0; for (let r = 0; r < R; r++) s += play(sn, 'k' + k, r); ks.push(s / R); }
     const min = Math.min(...ks), kb = ks.indexOf(min);
@@ -337,13 +340,14 @@ function houseRuns(h, n) {
   return { win: w / n, share: hplays / Math.max(1, plays), kw: kw / Math.max(1, combats) };
 }
 const t0 = Date.now();
-const sm = runs('smart', N), st = runs('strip', N);
+const sm = runs('smart', N), st = runs('strip', N), rNo = runs('smart', N, 'noscout'), rRand = runs('smart', N, 'random');
 const L = lab(Math.max(40, Math.floor(N / 10)), 6);
 const decided = L.rush + L.part + L.all;
 const pct = x => (100 * x).toFixed(1) + '%';
 console.log(`\n측정 ${N}판 (${((Date.now() - t0) / 1000).toFixed(0)}초)`);
 console.log(`  smart 승률 ${pct(sm.win)} · strip(부대부터) ${pct(st.win)} · 차이 ${((sm.win - st.win) * 100).toFixed(1)}%p`);
 console.log(`  막별 일반 전투 잃는 HP (smart): ${sm.hp.map(x => x.toFixed(1)).join(' / ')}`);
+console.log(`  길 고르기: 정찰 ${pct(sm.win)} · 칸 종류만 ${pct(rNo.win)} · 무작위 ${pct(rRand.win)}`);
 console.log(`  가장 많이 죽인 적: ${sm.top} ${pct(sm.topShare)}`);
 console.log(`  전투별 정답(선택이 갈리는 전투 ${decided}개): 부대 전부 ${L.all} · 일부만 ${L.part} · 장수 직행 ${L.rush} · 비슷함 ${L.tie}`);
 const HR = {};
@@ -356,6 +360,8 @@ const gate = (c, name) => { if (!c) { g++; console.log('  GATE FAIL', name); } }
 gate(sm.win - st.win >= 0.05, 'smart − strip ≥ 5%p');
 gate(L.all / decided <= 0.8 && L.rush + L.part >= 0.2 * decided, '어느 한 방식이 늘 정답이 아님 (전부 잡기 ≤ 80%)');
 gate(sm.hp[1] >= 4 && sm.hp[2] >= 5, '2막 ≥ 4, 3막 ≥ 5 HP');
+gate(sm.win - rRand.win >= 0.08, '고른 길 − 무작위 길 ≥ 8%p');
+gate(sm.win - rNo.win >= 0.04, '정찰 − 정찰 없이 ≥ 4%p');
 gate(sm.topShare <= 0.35, '적 하나가 죽음의 35% 이하');
 gate(wins.every(x => x >= 0.25 && x <= 0.5), '가문 승률 모두 25~50%');
 gate(Math.max(...wins) - Math.min(...wins) <= 0.12, '가문 승률 차이 ≤ 12%p');
