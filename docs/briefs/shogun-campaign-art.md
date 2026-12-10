@@ -95,3 +95,6 @@
   ComfyUI 0.48 + FLUX.2 klein 4B(distilled, fp8, Apache-2.0)에 기존 제미나이 초상 2장을 참고 그림(ReferenceLatent)으로 넣어 화풍을 맞추고,
   BiRefNet(rembg `birefnet-general`)으로 배경을 오림. 장당 10~40초(RTX 5060 Ti 16GB).
 - 도구: `C:\Users\psych\tools\comfyui\gen_ref.py`(참고 그림 생성), `rmbg.py`(오리기·정사각 정렬), 작업 목록·프롬프트 `shogun/_src/flux/jobs.py`(커밋 안 함).
+- 같은 날 사용자 지시("제미나이 그림도 로컬로 다시 그려서 통일")로 제미나이가 그린 10장(hero, act1~3, 1막 장수 6)도 로컬 FLUX.2로 다시 그림.
+  이번엔 참고 그림을 로컬 그림(gen-borderCaptain, gen-guardCaptain)으로 바꿔 전체를 한 화풍으로 맞춤. 막 배경은 제미나이 원본 평균 밝기에 맞춰 어둡게 보정.
+  → 지금 `shogun/assets/cp/`의 62장은 모두 로컬 모델 그림. 제미나이 원본은 `shogun/_src/gemini-orig/`(커밋 안 함).
