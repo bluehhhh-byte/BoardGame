@@ -1,6 +1,6 @@
 /* ==========================================================================
- * 쇼군 · 영지 원정 (v6) — 덱빌딩 카드 로그라이크 화면 스타일
- * 정본 계약: docs/briefs/shogun-campaign-ui.md
+ * 쇼군 · 영지 원정 (v7 탑 합전) — 덱빌딩 카드 로그라이크 화면 스타일
+ * 정본 계약: docs/briefs/shogun-campaign-ui-v7.md
  * 기존 쇼군(style.css)의 옻칠·금박·한지 결을 계승한다.
  * 기준 뷰포트: 360×740 한 화면 (최소 318×545 전투 무스크롤, 최대 폭 440px)
  * ========================================================================== */
@@ -617,7 +617,7 @@ a:focus-visible {
 }
 
 /* ==========================================================================
- * 4. 전투 화면 (.scr-combat) — 정보 위계: ①적 의도 ②HP·방어 ③기력 ④손패
+ * 4. 전투 화면 (.scr-combat) — 탑 합전 (왼쪽 탑 · 오른쪽 장수/부대 · 쟁반 · 나 · 조작 · 손패)
  * ========================================================================== */
 .scr-combat {
   flex-direction: column;
@@ -626,134 +626,574 @@ a:focus-visible {
   overflow: visible;
 }
 
-/* 4-1. 적 영역 (.foe) */
-.foe {
-  flex: 1 1 auto;
+/* 4-1. 전장 영역 (.battle) — 왼쪽 탑(약 98px) | 오른쪽 적 군세 */
+.battle {
+  flex: 1 1 0;
   min-height: 0;
+  display: grid;
+  grid-template-columns: 98px minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+  padding-top: 2px;
+}
+
+/* 4-1a. 탑 영역 (.tower-box) — 옻칠 목탑 + 내부 개수 + 아래 창 + 쏟아짐 안내 */
+.tower-box {
+  position: relative;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 5px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 55% at 50% 18%, #34261ce6, #16110df0 68%, #0d0907f6 100%);
+  box-shadow:
+    inset 0 1px 0 #f2d68a28,
+    inset 0 0 20px #000b,
+    0 4px 12px #0008;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 4px;
-  padding: 4px 6px 2px;
-  position: relative;
-  transition: transform 0.22s ease, opacity 0.35s ease, filter 0.35s ease;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.14s ease;
 }
 
-/* ① 적의 다음 행동(의도) — 가장 크고 선명하게 적 머리 위 */
-.intent {
+.tower-box:hover,
+.tower-box:active {
+  border-color: var(--line-strong);
+}
+
+.tower-box:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+
+.tower-box.shaking {
+  animation: towerShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.tower-box.fed {
+  animation: towerFed 0.42s ease-out;
+}
+
+@keyframes towerShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  16% { transform: translate(-4px, -1px) rotate(-2.2deg); }
+  34% { transform: translate(4px, 1px) rotate(2.2deg); }
+  52% { transform: translate(-3px, 1px) rotate(-1.5deg); }
+  70% { transform: translate(3px, -1px) rotate(1.3deg); }
+  86% { transform: translate(-1.5px, 0) rotate(-0.6deg); }
+}
+
+@keyframes towerFed {
+  0% {
+    border-color: var(--gold-hi);
+    box-shadow: 0 0 0 2px #ffe08a99, 0 0 20px #f2c860bb, inset 0 0 18px #f2c86044;
+  }
+  100% {
+    border-color: var(--line);
+    box-shadow: inset 0 1px 0 #f2d68a28, inset 0 0 20px #000b, 0 4px 12px #0008;
+  }
+}
+
+.tower-img {
+  flex: 1 1 0;
+  min-height: 46px;
+  max-height: 152px;
+  width: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px #000c);
+}
+
+/* 탑 속 색깔별 큐브 개수 (.tower-count) */
+.tower-count {
   flex: 0 0 auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.tower-count:has(.cube-chip small) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5px;
+}
+
+.cube-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--it-bd, var(--gold));
-  background: var(--it-bg, #281d14eb);
-  box-shadow: 0 4px 16px #000b, 0 0 14px var(--it-glow, #0000);
-  line-height: 1.1;
-  max-width: 100%;
+  gap: 3px;
+  padding: 2px 3px;
+  border-radius: 6px;
+  border: 1px solid #d8b25a26;
+  background: #0d0907cc;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cube-chip:has(small) {
+  grid-column: 1 / -1;
+}
+
+.tower-count:has(.cube-chip small) .cube-chip:not(:has(small)) {
+  padding: 2px 1.5px;
+  gap: 2px;
+}
+
+.tower-count:has(.cube-chip small) .cube-chip:not(:has(small)) .cube {
+  --cube-sz: 10px;
+}
+
+.tower-count:has(.cube-chip small) .cube-chip:not(:has(small)) b {
+  font-size: 10.5px;
+}
+
+.cube-chip .cube {
+  --cube-sz: 12px;
+}
+
+.cube-chip b {
+  font: 900 11.5px/1 var(--sans);
+  color: var(--ink-hi);
+}
+
+.cube-chip small {
+  font: 700 9.5px/1 var(--sans);
+  color: var(--gold-hi);
+  letter-spacing: -0.04em;
+}
+
+.cube-chip.c-r { border-color: #e05a3c44; background: #26100ccc; }
+.cube-chip.c-b { border-color: #4db8d444; background: #0d2129cc; }
+.cube-chip.c-k { border-color: #c2b6a344; background: #1a1715cc; }
+.cube-chip.c-g { border-color: #9e948533; background: #191714cc; }
+
+/* 탑 아래 보이는 큐브 창 (.tower-bottom) */
+.tower-bottom {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 3px 7px;
+  border-radius: 7px;
+  border: 1px solid #d8b25a52;
+  background: linear-gradient(180deg, #090705f0, #19120de8);
+  box-shadow: inset 0 2px 7px #000e;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px 4px;
+}
+
+.tower-bottom .cube {
+  --cube-sz: 16px;
+}
+
+.tower-bottom small {
+  font: 600 10px/1.2 var(--sans);
+  color: var(--ink-mute);
+}
+
+/* 차례 끝 쏟아짐 안내 (.drop-info) */
+.drop-info {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 3px 3px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, #322415e6, #1b130be8);
+  color: var(--ink);
+  text-align: center;
+  font: 700 10px/1.25 var(--sans);
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+
+.drop-info b {
+  font: 900 12px/1 var(--sans);
+  color: var(--gold-hi);
+  margin: 0 1px;
+}
+
+/* 나무 큐브 토큰 (.cube) — 입체 명암·색상·낙하 표시·애니메이션 */
+.cube {
+  display: inline-block;
+  flex: 0 0 auto;
+  position: relative;
+  width: var(--cube-sz, 14px);
+  height: var(--cube-sz, 14px);
+  border-radius: 3px;
+  border: 1px solid var(--cb-bd, #ffffff44);
+  background: linear-gradient(135deg, var(--cb-hi, #ccc) 0%, var(--cb-mid, #888) 54%, var(--cb-lo, #444) 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff47,
+    inset 1.5px 0 0 #ffffff24,
+    inset 0 -2px 0 #00000059,
+    inset -1.5px 0 0 #00000038,
+    0 2px 3px #0000008c;
+  vertical-align: middle;
+}
+
+.cube.c-r {
+  --cb-hi: #ff8261;
+  --cb-mid: #d63f26;
+  --cb-lo: #7e190d;
+  --cb-bd: #ffaa9188;
+}
+
+.cube.c-R {
+  --cb-hi: #df3a3a;
+  --cb-mid: #9a1317;
+  --cb-lo: #4a0508;
+  --cb-bd: #ffe07d;
+  border-width: 1.5px;
+  box-shadow:
+    inset 0 2px 0 #ffe59c66,
+    inset 1.5px 0 0 #ffd36b33,
+    inset 0 -2px 0 #00000066,
+    inset -1.5px 0 0 #00000044,
+    0 0 6px #f2c860aa,
+    0 2px 4px #000a;
+}
+
+.cube.c-b {
+  --cb-hi: #5bc7e0;
+  --cb-mid: #1f7494;
+  --cb-lo: #0d3a52;
+  --cb-bd: #8ee8fa88;
+}
+
+.cube.c-k {
+  --cb-hi: #5c5650;
+  --cb-mid: #282421;
+  --cb-lo: #0d0b0a;
+  --cb-bd: #d6cab8;
+  border-width: 1.5px;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff38,
+    inset 1px 0 0 #ffffff1c,
+    inset 0 -2px 0 #0000007a,
+    inset -1px 0 0 #00000055,
+    0 2px 4px #000c;
+}
+
+.cube.c-g {
+  --cb-hi: #bab0a0;
+  --cb-mid: #857b6d;
+  --cb-lo: #514a40;
+  --cb-bd: #dbd2c288;
+}
+
+/* 이번 차례 끝에 떨어질 큐브 (.cube.falls): 금빛 테두리 + 아래 화살표 */
+.cube.falls {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: 1px;
+  box-shadow:
+    inset 0 2px 0 #ffffff47,
+    inset 0 -2px 0 #00000059,
+    0 0 7px #ffd86bcc,
+    0 2px 4px #000b;
+}
+
+.cube.falls::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6.5px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4.5px solid var(--gold-hi);
+  filter: drop-shadow(0 1px 1px #000);
+  pointer-events: none;
+}
+
+/* 위에서 툭 떨어져 튀는 애니메이션 (.cube.drop-in, 0.3초) */
+.cube.drop-in {
+  animation: cubeDropIn 0.3s cubic-bezier(0.22, 0.88, 0.32, 1) both;
+}
+
+@keyframes cubeDropIn {
+  0%   { opacity: 0; transform: translateY(-18px) scale(0.74) rotate(-14deg); }
+  62%  { opacity: 1; transform: translateY(2px) scale(1.08, 0.9) rotate(4deg); }
+  82%  { transform: translateY(-2.5px) scale(0.96, 1.04) rotate(-2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+/* 4-1b. 적 군세 영역 (.army) — 위 장수 1 + 아래 부대 2~4 (2열 격자) */
+.army {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  overflow: visible;
+}
+
+/* 적 카드 공용 (.foe-card) */
+.foe-card {
+  position: relative;
+  width: 100%;
+  min-width: 40px;
+  min-height: 40px;
+  margin: 0;
+  border-radius: 11px;
+  border: 1.5px solid var(--line);
+  background: linear-gradient(180deg, #281f18eb, #17120ef2);
+  color: var(--ink);
+  box-shadow: 0 4px 12px #0009, inset 0 1px 0 #f2d68a1f;
+  overflow: visible;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, opacity 0.28s ease, filter 0.28s ease;
+}
+
+.foe-card:active:not(.dead) {
+  transform: scale(0.98);
+}
+
+/* 지금 붉은 큐브가 칠 대상 (.foe-card.target) — 붉은 조준 테두리 */
+.foe-card.target {
+  border: 2px solid #ff5840;
+  background-color: #34130f;
+  box-shadow:
+    0 0 0 2px #ff584055,
+    0 0 18px #e83b26a6,
+    inset 0 0 16px #ff4d3633;
+  animation: targetGlow 1.7s ease-in-out infinite alternate;
   z-index: 2;
 }
 
-.intent-ico {
-  font-size: 18px;
-  line-height: 1;
-  filter: drop-shadow(0 1px 2px #000);
+.foe-card.target::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 8px;
+  pointer-events: none;
+  background:
+    linear-gradient(#ff866e, #ff866e) 0 0 / 8px 2px no-repeat,
+    linear-gradient(#ff866e, #ff866e) 0 0 / 2px 8px no-repeat,
+    linear-gradient(#ff866e, #ff866e) 100% 0 / 8px 2px no-repeat,
+    linear-gradient(#ff866e, #ff866e) 100% 0 / 2px 8px no-repeat,
+    linear-gradient(#ff866e, #ff866e) 0 100% / 8px 2px no-repeat,
+    linear-gradient(#ff866e, #ff866e) 0 100% / 2px 8px no-repeat,
+    linear-gradient(#ff866e, #ff866e) 100% 100% / 8px 2px no-repeat,
+    linear-gradient(#ff866e, #ff866e) 100% 100% / 2px 8px no-repeat;
+  opacity: 0.9;
 }
 
-.intent b {
-  font: 900 20px/1 var(--sans);
-  color: var(--ink-hi);
-  letter-spacing: -0.02em;
-  text-shadow: 0 1px 4px #000c;
+@keyframes targetGlow {
+  from {
+    box-shadow: 0 0 0 2px #ff58404d, 0 0 12px #e83b2680, inset 0 0 12px #ff4d3629;
+  }
+  to {
+    box-shadow: 0 0 0 2.5px #ff785e80, 0 0 22px #ff4930bf, inset 0 0 18px #ff4d3640;
+  }
 }
 
-.intent small {
-  font: 700 12px/1.1 var(--serif);
-  color: var(--it-sub, var(--ink));
-  padding-left: 4px;
-  border-left: 1px solid #ffffff2b;
+/* 퇴각한 적 (.foe-card.dead) */
+.foe-card.dead {
+  opacity: 0.42;
+  filter: grayscale(1) brightness(0.76);
+  border-style: dashed;
+  border-color: #7d746a66;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* 맞을 때 흔들림 (.foe-card.hit) */
+.foe-card.hit {
+  animation: foeHit 0.34s ease-out;
+}
+
+@keyframes foeHit {
+  0%, 100% { transform: translateX(0); filter: none; }
+  20% { transform: translateX(-8px) rotate(-1.5deg); filter: brightness(1.45) saturate(1.35); }
+  45% { transform: translateX(7px) rotate(1.5deg); }
+  70% { transform: translateX(-4px); }
+}
+
+/* 적 의도 배지 (.fc-intent) — 카드 상단 경계에 겹쳐 붙음 */
+.fc-intent {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  max-width: calc(100% + 4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--it-bd, var(--gold));
+  background: var(--it-bg, #281d14f5);
+  color: var(--it-tx, var(--ink-hi));
+  box-shadow: 0 2px 8px #000b, 0 0 8px var(--it-glow, #0000);
+  line-height: 1.15;
   white-space: nowrap;
+  pointer-events: none;
 }
 
-.intent.i-atk {
-  --it-bg: linear-gradient(180deg, #681c15f0, #3d0f0cf2);
-  --it-bd: #ff7057;
-  --it-sub: #ffd2c7;
+.it-cubes {
+  display: inline-flex;
+  align-items: baseline;
+  font: 900 11.5px/1 var(--sans);
+  color: #fff8ee;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 2px #000c;
+}
+
+.it-cubes small {
+  font: 800 10px/1 var(--sans);
+  color: #ffd5c4;
+  margin-left: 1px;
+}
+
+.it-tag {
+  display: inline-flex;
+  align-items: center;
+  font: 800 10.5px/1 var(--sans);
+  padding-left: 3px;
+  border-left: 1px solid #ffffff33;
+}
+
+.it-tag:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.fc-intent.i-atk {
+  --it-bg: linear-gradient(180deg, #742016f5, #410f0bf8);
+  --it-bd: #ff765c;
+  --it-tx: #fff1ea;
   --it-glow: #e0422b66;
-  animation: intentPulse 1.8s ease-in-out infinite alternate;
 }
 
-.intent.i-def {
-  --it-bg: linear-gradient(180deg, #16444ef0, #0d272ef2);
-  --it-bd: #62d2de;
-  --it-sub: #ccf5fa;
+.fc-intent.i-def {
+  --it-bg: linear-gradient(180deg, #164954f5, #0c2830f8);
+  --it-bd: #62d4e0;
+  --it-tx: #e2fbff;
   --it-glow: #38aebd44;
 }
 
-.intent.i-buff {
-  --it-bg: linear-gradient(180deg, #4f3913f0, #2c1e09f2);
+.fc-intent.i-buff {
+  --it-bg: linear-gradient(180deg, #594014f5, #312109f8);
   --it-bd: #f2ca68;
-  --it-sub: #fae4aa;
+  --it-tx: #fff0c2;
   --it-glow: #d8b25a44;
 }
 
-.intent.i-debuff {
-  --it-bg: linear-gradient(180deg, #3c1e52f0, #220f30f2);
-  --it-bd: #c686f5;
-  --it-sub: #ebd0ff;
+.fc-intent.i-debuff {
+  --it-bg: linear-gradient(180deg, #43205cf5, #251036f8);
+  --it-bd: #c889f5;
+  --it-tx: #f1dcff;
   --it-glow: #9c56d444;
 }
 
-.intent.i-mix {
-  --it-bg: linear-gradient(135deg, #611d16f0, #3c2b12f2);
-  --it-bd: #f5a65b;
-  --it-sub: #ffe0bd;
+.fc-intent.i-mix {
+  --it-bg: linear-gradient(135deg, #732017f5 0%, #523912f8 100%);
+  --it-bd: #f5b35d;
+  --it-tx: #ffeed4;
   --it-glow: #e87a3855;
 }
 
-@keyframes intentPulse {
-  from { box-shadow: 0 4px 14px #000b, 0 0 10px var(--it-glow); }
-  to   { box-shadow: 0 4px 18px #000c, 0 0 22px var(--it-glow); }
+.fc-intent.i-none {
+  --it-bg: #221f1de8;
+  --it-bd: #7d756c;
+  --it-tx: #b5aca0;
+  --it-glow: #0000;
+  font: 700 10px/1.1 var(--sans);
 }
 
-/* 적 초상화 — 높이 변화에 따라 유연하게 줄어듦 */
-.foe-img {
-  flex: 1 1 0;
-  min-height: 54px;
-  max-height: 164px;
-  width: auto;
-  max-width: 176px;
-  aspect-ratio: 1 / 1;
-  object-fit: contain;
-  display: block;
-  border-radius: 50%;
-  border: 1.5px solid #d8b25a44;
+/* 장수 카드 (.foe-card.general) — 큼직한 가로 2열 배너형 */
+.foe-card.general {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 8px;
+  row-gap: 4px;
+  align-items: center;
+  padding: 13px 9px 8px 8px;
+  text-align: left;
+  border-color: var(--line-strong);
   background:
-    radial-gradient(circle at 50% 45%, #3a261c66 0%, #150f0cb0 68%, transparent 100%);
-  box-shadow: 0 10px 26px #000a, inset 0 0 24px #0008;
+    radial-gradient(100% 95% at 15% 40%, #442b1de0, #1a130ef2 66%),
+    linear-gradient(180deg, #2e2219f0, #16100cf5);
+}
+
+.foe-card.general.target {
+  background:
+    radial-gradient(100% 95% at 15% 40%, #592018e6, #24110ef5 66%),
+    linear-gradient(180deg, #3c1813f2, #1c0c0af7);
+}
+
+.foe-card.general .fc-intent {
+  left: auto;
+  right: 8px;
+  transform: none;
+  padding: 2.5px 8px;
+}
+
+.foe-card.general .fc-img {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  border: 2px solid var(--gold);
+  background: radial-gradient(circle at 45% 38%, #472e20, #150f0c 78%);
+  box-shadow: 0 3px 10px #000b;
   font-size: 0;
   color: transparent;
 }
 
-.foe-name {
-  flex: 0 0 auto;
+.foe-card.general .fc-name {
+  grid-column: 2;
+  grid-row: 1;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 700 15px/1.2 var(--serif);
+  min-width: 0;
+  font: 700 14px/1.2 var(--serif);
   color: var(--ink-hi);
-  text-shadow: 0 2px 6px #000d;
+  text-shadow: 0 1px 4px #000c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foe-card.general .bar {
+  grid-column: 2;
+  grid-row: 2;
+  height: 19px;
+}
+
+.foe-card.general .sts {
+  grid-column: 2;
+  grid-row: 3;
+  justify-content: flex-start;
 }
 
 .kind {
+  flex: 0 0 auto;
   display: inline-block;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 5px;
-  font: 800 10px/1.3 var(--sans);
-  letter-spacing: 0.03em;
+  font: 800 10px/1.25 var(--sans);
+  letter-spacing: 0.02em;
 }
 
 .k-elite {
@@ -768,41 +1208,154 @@ a:focus-visible {
   color: var(--gold-hi);
 }
 
-/* 적 상태 애니메이션 */
-.foe.hit {
-  animation: foeHit 0.34s ease-out;
+/* 부대 영역 (.units, 2열 격자, data-n="2"~"4") */
+.units {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 6px;
+  align-content: start;
 }
 
-.foe.acting {
-  animation: foeAct 0.42s cubic-bezier(0.25, 0.85, 0.35, 1);
+.foe-card.unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 13px 6px 6px;
+  text-align: center;
 }
 
-.foe.dead {
-  opacity: 0;
-  transform: translateY(18px) scale(0.86);
-  filter: grayscale(1) brightness(0.6);
-  pointer-events: none;
+.foe-card.unit.target {
+  background: linear-gradient(180deg, #3c1813f0, #1f0d0bf5);
 }
 
-@keyframes foeHit {
-  0%, 100% { transform: translateX(0); filter: none; }
-  20% { transform: translateX(-9px) rotate(-1.5deg); filter: brightness(1.5) saturate(1.4); }
-  45% { transform: translateX(8px) rotate(1.5deg); }
-  70% { transform: translateX(-5px); }
+.foe-card.unit .fc-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  border: 1.5px solid #d8b25a55;
+  background: radial-gradient(circle at 45% 38%, #3a261c, #140f0c 78%);
+  box-shadow: 0 2px 8px #000a;
+  font-size: 0;
+  color: transparent;
 }
 
-@keyframes foeAct {
-  0% { transform: translateY(0) scale(1); }
-  38% { transform: translateY(18px) scale(1.07); }
-  100% { transform: translateY(0) scale(1); }
+.units[data-n="2"] .foe-card.unit {
+  padding: 14px 7px 8px;
+  gap: 4px;
+}
+
+.units[data-n="2"] .foe-card.unit .fc-img {
+  width: 54px;
+  height: 54px;
+}
+
+.foe-card.unit .fc-name {
+  display: block;
+  max-width: 100%;
+  font: 700 12px/1.18 var(--serif);
+  color: var(--ink-hi);
+  text-shadow: 0 1px 3px #000c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foe-card.unit .bar {
+  height: 16px;
+  border-radius: 8px;
+}
+
+.foe-card.unit .bar-text {
+  font-size: 10.5px;
+}
+
+.foe-card.unit .bar:has(.blk) .bar-text {
+  padding-right: 26px;
+}
+
+.foe-card.general .bar:has(.blk) .bar-text {
+  padding-right: 32px;
+}
+
+.foe-card.unit .blk {
+  right: -2px;
+  padding: 1px 5px;
+  font-size: 10px;
+}
+
+/* 적 카드 안의 상태 배지 — 40×40 히트박스 유지, 시각 알약은 얇게 */
+.foe-card .st {
+  margin-block: -10px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.foe-card .st::before {
+  inset: 10px 2px;
+}
+
+.foe-card .st b {
+  font-size: 11px;
+}
+
+/* HTML5 중첩 버튼 분리에 대비한 방어 배치 */
+.army > .st,
+.units > .st {
+  align-self: flex-start;
+  justify-self: start;
+  width: auto;
+  margin-top: -12px;
+  z-index: 5;
+}
+
+/* 4-1c. 탑 아래 쟁반 (.tray) — 이번에 쏟아진 큐브 한 줄 표시 */
+.tray {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, #100c09eb, #1f1711eb 58%, #140f0bf2);
+  box-shadow: inset 0 2px 7px #000d, 0 2px 6px #0006;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tray::-webkit-scrollbar {
+  display: none;
+}
+
+.tray small {
+  flex: 0 0 auto;
+  font: 700 11px/1.2 var(--serif);
+  color: var(--gold);
+  white-space: nowrap;
+  margin-right: 2px;
+}
+
+.tray .cube {
+  --cube-sz: 17px;
 }
 
 /* HP 바 & 방어 배지 (적·나 공용) */
 .bar {
   position: relative;
   width: 100%;
-  height: 22px;
-  border-radius: 11px;
+  height: 20px;
+  border-radius: 10px;
   background: #0d0a08e6;
   border: 1px solid #ffffff24;
   box-shadow: inset 0 2px 6px #000d, 0 2px 6px #0006;
@@ -812,15 +1365,10 @@ a:focus-visible {
   justify-content: center;
 }
 
-.foe-bar {
-  max-width: 244px;
-  flex: 0 0 auto;
-}
-
 .me-bar {
   flex: 0 0 auto;
-  height: 24px;
-  border-radius: 12px;
+  height: 22px;
+  border-radius: 11px;
   border-color: var(--line-strong);
 }
 
@@ -830,12 +1378,9 @@ a:focus-visible {
   top: 1px;
   bottom: 1px;
   max-width: calc(100% - 2px);
-  border-radius: 10px;
-  transition: width 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
-.foe-bar .bar-fill {
+  border-radius: 9px;
   background: linear-gradient(180deg, var(--hp-foe-hi), var(--hp-foe) 55%, #841e14);
+  transition: width 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .me-bar .bar-fill {
@@ -2175,6 +2720,92 @@ a:focus-visible {
     padding: 0 5px;
   }
 
+  .battle {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .tower-box {
+    padding: 4px 3px;
+    gap: 3px;
+  }
+
+  .cube-chip {
+    padding: 1.5px 2px;
+    gap: 2px;
+  }
+
+  .cube-chip .cube {
+    --cube-sz: 11px;
+  }
+
+  .cube-chip b {
+    font-size: 11px;
+  }
+
+  .cube-chip small {
+    font-size: 9px;
+  }
+
+  .tower-count:has(.cube-chip small) .cube-chip:not(:has(small)) .cube {
+    --cube-sz: 9px;
+  }
+
+  .tower-count:has(.cube-chip small) .cube-chip:not(:has(small)) b {
+    font-size: 10px;
+  }
+
+  .tower-bottom {
+    padding: 4px 2px 6px;
+    gap: 6px 3px;
+  }
+
+  .tower-bottom .cube {
+    --cube-sz: 14px;
+  }
+
+  .drop-info {
+    font-size: 9.5px;
+    padding: 2.5px 2px;
+  }
+
+  .drop-info b {
+    font-size: 11px;
+  }
+
+  .foe-card.general {
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 6px;
+    padding: 12px 7px 6px 6px;
+  }
+
+  .foe-card.general .fc-img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .foe-card.general .fc-name {
+    font-size: 13px;
+  }
+
+  .units {
+    gap: 10px 4px;
+  }
+
+  .fc-intent {
+    padding: 1.5px 5px;
+    gap: 2px;
+  }
+
+  .it-cubes {
+    font-size: 10.5px;
+  }
+
+  .it-cubes small,
+  .it-tag {
+    font-size: 9.5px;
+  }
+
   .cbar {
     gap: 4px;
   }
@@ -2263,58 +2894,173 @@ a:focus-visible {
     gap: 3px;
   }
 
+  .relic-bar {
+    padding: 0 2px;
+  }
+
   .scr-combat {
     gap: 3px;
   }
 
-  .foe {
+  .battle {
+    padding-top: 0;
+  }
+
+  .tower-box {
+    padding: 3px 3px;
     gap: 2px;
-    padding: 2px 4px 0;
   }
 
-  .intent {
-    padding: 3px 11px;
-    gap: 5px;
+  .tower-img {
+    min-height: 34px;
+    max-height: 76px;
   }
 
-  .intent-ico {
-    font-size: 15px;
+  .tower-bottom {
+    min-height: 22px;
+    padding: 3px 2px 5px;
+    gap: 5px 3px;
   }
 
-  .intent b {
-    font-size: 17px;
+  .tower-bottom .cube {
+    --cube-sz: 13px;
   }
 
-  .intent small {
+  .drop-info {
+    padding: 2px 2px;
+    font-size: 9.5px;
+  }
+
+  .army {
+    gap: 7px;
+    padding-top: 8px;
+  }
+
+  .foe-card.general {
+    grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 6px;
+    row-gap: 2px;
+    padding: 10px 6px 5px 6px;
+  }
+
+  .foe-card.general .fc-img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .foe-card.general .fc-name {
+    font-size: 12.5px;
+  }
+
+  .foe-card.general .bar {
+    height: 16px;
+  }
+
+  .units {
+    gap: 8px 4px;
+  }
+
+  .foe-card.unit {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 4px;
+    row-gap: 3px;
+    align-items: center;
+    padding: 10px 5px 4px;
+    text-align: left;
+  }
+
+  .units[data-n="2"] .foe-card.unit {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 11px 6px 6px;
+    row-gap: 4px;
+  }
+
+  .foe-card.unit .fc-img {
+    grid-column: 1;
+    grid-row: 1;
+    width: 26px;
+    height: 26px;
+  }
+
+  .units[data-n="2"] .foe-card.unit .fc-img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .foe-card.unit .fc-name {
+    grid-column: 2;
+    grid-row: 1;
     font-size: 11px;
   }
 
-  .foe-img {
-    min-height: 46px;
-    max-height: 98px;
+  .foe-card.unit .bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 15px;
   }
 
-  .foe-name {
-    font-size: 13.5px;
+  .foe-card.unit .sts {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-start;
+  }
+
+  .fc-intent {
+    top: -8px;
+  }
+
+  .tray {
+    min-height: 24px;
+    padding: 2px 8px;
+    gap: 4px;
+  }
+
+  .tray small {
+    font-size: 10px;
+  }
+
+  .tray .cube {
+    --cube-sz: 14px;
   }
 
   .bar {
-    height: 19px;
+    height: 17px;
+  }
+
+  .bar-text {
+    font-size: 11px;
   }
 
   .me-bar {
-    height: 20px;
+    height: 18px;
+  }
+
+  .me-bar .bar-text {
+    font-size: 11.5px;
   }
 
   .me {
-    padding: 4px 8px 4px 6px;
+    padding: 3px 7px 3px 5px;
     column-gap: 7px;
     row-gap: 2px;
   }
 
   .me-img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .energy {
+    flex-basis: 40px;
     width: 40px;
     height: 40px;
+  }
+
+  .energy b {
+    font-size: 17px;
+    line-height: 36px;
   }
 
   .cbar .btn {
@@ -2326,16 +3072,16 @@ a:focus-visible {
   }
 
   .hand {
-    flex-basis: 110px;
-    height: 110px;
-    padding: 4px 2px 9px;
-    --ch: 94px;
-    --fan-drop: 0.45px;
-    --fan-deg: 1.4deg;
+    flex-basis: 102px;
+    height: 102px;
+    padding: 3px 2px 7px;
+    --ch: 90px;
+    --fan-drop: 0.4px;
+    --fan-deg: 1.3deg;
   }
 
   .hand .card {
-    padding: 14px 4px 4px;
+    padding: 13px 4px 4px;
     gap: 2px;
   }
 
@@ -2346,7 +3092,7 @@ a:focus-visible {
   }
 
   .hand .card.sel {
-    transform: translateY(-18px) scale(1.13) rotate(0deg);
+    transform: translateY(-13px) scale(1.1) rotate(0deg);
   }
 }
 

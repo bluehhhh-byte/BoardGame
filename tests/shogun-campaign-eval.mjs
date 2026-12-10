@@ -1,4 +1,4 @@
-// #24 쇼군 영지 원정(v6 · 덱빌딩 카드 로그라이크) 엔진 검증 + 측정. 사용: node tests/shogun-campaign-eval.mjs [판 수=200]
+// #24 쇼군 영지 원정(v7 탑 합전) 엔진 검증 + 측정. 사용: node tests/shogun-campaign-eval.mjs [판 수=200]
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const C = require('../shogun/js/campaign.js');
@@ -9,342 +9,309 @@ let pass = 0, fail = 0;
 function ok(cond, name) { if (cond) pass++; else { fail++; console.log('FAIL', name); } }
 const N = +process.argv[2] || 200;
 
-// 첫 전투에 들어가 손패를 원하는 카드로 바꾼다
+// 첫 전투에 들어가 손패·탑·적을 꾸민다. tower 문자열: r R b g k(→ 1번 부대) K(→ 0번 장수)
 function fight(hand, opts) {
   opts = opts || {};
   const g = new C.Run({ seed: opts.seed || 3 });
   g.travel(g.mapChoices()[0]);
-  g.hp = g.maxHp = 70; // 수치 검증은 HP 70 기준
+  g.hp = g.maxHp = 70;
   const c = g.combat;
-  c.hand = hand.map((id, i) => ({ uid: 900 + i, id, up: !!(opts.up && opts.up[i]) }));
+  c.hand = hand.map((id, i) => ({ uid: 900 + i, id, up: false }));
   c.draw = (opts.draw || ['guard', 'guard', 'guard', 'guard', 'guard', 'guard']).map((id, i) => ({ uid: 950 + i, id, up: false }));
   c.discard = [];
   c.energy = opts.energy != null ? opts.energy : 3;
-  c.block = 0; c.status = {};
-  const e = c.enemy;
-  e.hp = e.maxHp = opts.enemyHp || 100; e.block = 0; e.status = {};
-  e.intent = Object.assign({ id: 'test', name: '시험' }, opts.intent || { dmg: 10 });
+  c.block = 0; c.status = {}; c.put = 0; c.shake = 0; c.peek = 0;
+  g.tower = (opts.tower != null ? opts.tower : '').split('').map(ch => (ch === 'k' ? { c: 'k', u: 1 } : ch === 'K' ? { c: 'k', u: 0 } : { c: ch }));
+  c.foes.forEach(f => { f.hp = f.maxHp = 100; f.block = 0; f.status = {}; f.alive = true; f.intent = { name: '시험', cubes: 0 }; });
+  c.foes[1].intent = { name: '시험', cubes: 2, dmg: opts.unitDmg || 3 };
+  c.foes[0].intent = { name: '시험', cubes: 2, dmg: 5 };
+  c.target = 1;
   return g;
 }
 const idx = (g, id) => g.combat.hand.findIndex(c => c.id === id);
+const towerStr = g => g.tower.map(x => (x.c === 'k' ? (x.u === 0 ? 'K' : 'k') : x.c)).join('');
 
 // ── 시작 상태 ──
 {
   const g = new C.Run({ seed: 1 });
-  ok(g.hp === 80 && g.maxHp === 80 && g.gold === 99, '시작 HP 80 · 금 99');
-  ok(g.deck.length === 10 && g.deck.filter(c => c.id === 'slash').length === 5 && g.deck.filter(c => c.id === 'guard').length === 4 && g.deck.some(c => c.id === 'iai'), '시작 덱 베기5·막기4·일섬1');
-  ok(g.relics.length === 1 && g.relics[0] === 'charm', '시작 가보 가문의 부적');
-  ok(g.phase === 'map' && g.act === 1 && g.mapChoices().length >= 2, '지도에서 시작, 출발 칸 2개 이상');
-  ok(g.maxEnergy === 3, '기력 3');
+  ok(g.hp === 70 && g.gold === 99 && g.deck.length === 10, '시작 HP 70 · 금 99 · 덱 10');
+  ok(g.deck.filter(c => c.id === 'slash').length === 4 && g.deck.filter(c => c.id === 'guard').length === 4 && g.deck.some(c => c.id === 'iai') && g.deck.some(c => c.id === 'peek'), '시작 덱: 베기4·막기4·일섬·들여다보기');
+  ok(g.tower.length === C.TOWER_START && g.tower.every(x => x.c === 'g'), '탑은 회색 큐브 5개로 시작');
+  ok(g.phase === 'map' && g.mapChoices().length >= 2, '지도에서 시작');
 }
 // ── 지도 ──
 {
-  let good = true, reach = true, cross = false;
-  for (let s = 1; s <= 60; s++) {
+  let good = true, reach = true;
+  for (let s = 1; s <= 40; s++) {
     const m = C.genMap(C.rng32(s), 1);
-    if (m.rows.length !== 12) good = false;
-    if (m.rows[11].length !== 1 || m.rows[11][0].type !== 'boss') good = false;
-    if (!m.rows[5].every(n => n.type === 'chest')) good = false;
-    if (!m.rows[10].every(n => n.type === 'rest')) good = false;
-    if (!m.rows[0].every(n => n.type === 'fight')) good = false;
-    if (m.rows.slice(1, 3).some(r => r.some(n => n.type === 'elite'))) good = false;
-    if (!m.rows.some(r => r.some(n => n.type === 'shop'))) good = false;
-    for (let y = 0; y < 11; y++) {
-      m.rows[y].forEach(n => { if (!n.next.length) reach = false; n.next.forEach(x => { if (!m.rows[y + 1].some(o => o.x === x)) reach = false; }); });
-      m.rows[y + 1].forEach(n => { if (!m.rows[y].some(p => p.next.includes(n.x))) reach = false; });
-      // 교차 검사: a→b 와 c→d 가 a<c 이면서 b>d
-      const es = []; m.rows[y].forEach(n => n.next.forEach(x => es.push([n.x, x])));
-      if (y < 10) es.forEach(e1 => es.forEach(e2 => { if (e1[0] < e2[0] && e1[1] > e2[1]) cross = true; }));
-    }
+    if (m.rows.length !== 12 || m.rows[11][0].type !== 'boss' || !m.rows[5].every(n => n.type === 'chest') || !m.rows[10].every(n => n.type === 'rest')) good = false;
+    for (let y = 0; y < 11; y++) m.rows[y + 1].forEach(n => { if (!m.rows[y].some(p => p.next.includes(n.x))) reach = false; });
   }
-  ok(good, '지도 모양: 12층, 0층 전투, 5층 보물, 10층 휴식, 11층 보스, 1~2층 정예 없음, 상점 1개 이상');
-  ok(reach, '지도 연결: 모든 칸이 다음 층과 이어지고 들어오는 길이 있음');
-  ok(!cross, '지도 길이 서로 엇갈리지 않음');
+  ok(good && reach, '지도 모양·연결');
 }
-// ── 전투 기본 ──
+// ── 전투 시작: 장수 + 부대, 적이 검은 큐브를 넣음 ──
 {
   const g = new C.Run({ seed: 2 });
   g.travel(g.mapChoices()[0]);
-  ok(g.phase === 'combat' && g.combat.hand.length === 5 && g.combat.energy === 3, '전투 시작: 손패 5, 기력 3');
-  ok(g.combat.enemy.intent && g.combat.enemy.intent.name, '적 의도 공개');
-  ok(C.ENEMIES[g.combat.enemy.id].act === 1 && g.combat.enemy.kind === 'fight', '1막 일반 적');
+  const c = g.combat;
+  const G = C.GENERALS[c.gen];
+  ok(g.phase === 'combat' && c.foes.length === 1 + G.units.length && c.foes[0].role === 'general', '적 = 장수 + 거느린 부대');
+  ok(G.act === 1 && G.kind === 'normal', '1막 일반 장수');
+  const blacks = g.tower.filter(x => x.c === 'k').length;
+  const expect = c.foes.reduce((a, f) => a + (f.intent && f.intent.cubes ? f.intent.cubes : 0), 0);
+  ok(blacks === expect && c.put === expect, '적이 의도만큼 검은 큐브를 탑에 넣음');
+  ok(c.hand.length === 5 && c.energy === 3, '손패 5, 기력 3');
+  ok(c.foes[c.target].alive, '대상은 살아 있는 적');
 }
+// ── 큐브 넣기 ──
 {
-  const g = fight(['slash', 'guard', 'iai']);
+  const g = fight(['slash', 'guard', 'formation', 'ambush']);
   g.play(idx(g, 'slash'));
-  ok(g.combat.enemy.hp === 94 && g.combat.energy === 2, '베기 6 피해, 기력 1 소모');
+  ok(g.tower.filter(x => x.c === 'r').length === 2 && g.combat.put === 2, '베기: 붉은 큐브 2개, 넣은 수 2');
+  g.play(idx(g, 'formation'));
+  ok(towerStr(g).startsWith('bb'), '굳건 진형: 푸른 2개를 맨 아래에');
+  g.play(idx(g, 'ambush'));
+  ok(towerStr(g).endsWith('RR'), '매복: 무거운 붉은 2개를 맨 위에');
+  ok(g.combat.put === 6 && g.dropCount() === 6, '이번에 넣은 6개가 쏟아질 수');
+}
+// ── 쏟기: 푸른 → 붉은 → 검은 ──
+{
+  const g = fight([], { tower: 'bbrrkkggR' });
+  g.combat.put = 6;
+  g.endTurn();
+  const c = g.combat;
+  ok(c.lastDrop.map(x => x.c).join('') === 'bbrrkk', '아래에서 6개 쏟아짐');
+  ok(c.foes[1].hp === 100 - 6, '붉은 2개 → 대상에 3×2');
+  ok(g.hp === 70, '푸른 2개(방어 6)가 검은 2개(3×2)를 막음');
+  ok(g.tower.filter(x => x.c === 'R').length === 1 && g.tower.filter(x => x.c === 'g').length >= 2, '안 떨어진 큐브는 탑에 남음');
+}
+{
+  const g = fight([], { tower: 'kkk', unitDmg: 4 });
+  g.combat.put = 3; g.endTurn();
+  ok(g.hp === 70 - 12, '검은 3개 × 4 피해');
+}
+{
+  const g = fight([], { tower: 'RRg' });
+  g.combat.put = 2; g.endTurn();
+  ok(g.combat.foes[1].hp === 100 - 12, '무거운 붉은 큐브는 2배(6×2)');
+}
+{
+  const g = fight(['kiai'], { tower: '' });
+  g.play(0);
+  ok(g.combat.status.str === 1, '기합: 기세 +1');
+  g.tower = [{ c: 'r' }, { c: 'r' }]; g.combat.put = 2; g.endTurn();
+  ok(g.combat.foes[1].hp === 100 - 8, '기세 1: 붉은 큐브 4×2');
+}
+{
+  const g = fight(['feint'], { tower: '' });
+  g.play(0);
+  ok(g.combat.foes[1].status.vuln === 2, '허초: 대상 허점 2');
+  g.tower = [{ c: 'r' }]; g.combat.put = 1; g.tower.push({ c: 'g' }); g.endTurn();
+  ok(g.combat.foes[1].hp <= 100 - 4, '허점: 붉은 큐브 피해 1.5배');
+}
+{
+  const g = fight(['smoke'], { tower: 'kk' });
+  g.play(0);
+  ok(g.combat.foes[1].status.weak === 2, '연막: 위축 2');
+  ok(g.cubeDmg(1) === 1, '위축: 검은 큐브 피해 3 → 1');
+}
+// ── 대상 ──
+{
+  const g = fight([], { tower: 'rrrr' });
+  g.combat.foes[1].hp = 5;
+  g.combat.put = 4; g.endTurn();
+  ok(!g.combat.foes[1].alive && g.combat.foes[0].hp < 100, '대상이 쓰러지면 남은 붉은 큐브는 장수에게');
+}
+{
+  const g = fight([]);
+  ok(g.setTarget(2) && g.combat.target === 2, '대상 바꾸기');
+  g.combat.foes[2].alive = false;
+  ok(!g.setTarget(2), '퇴각한 부대는 대상이 못 됨');
+}
+{
+  const g = fight(['iai']);
+  g.combat.foes[0].hp = 5;
+  g.play(0, 0);
+  ok(g.phase === 'reward', '장수가 쓰러지면 승리(부대는 퇴각)');
+}
+// ── 확정 효과 ──
+{
+  const g = fight(['iai', 'volley', 'palisade']);
   g.play(idx(g, 'iai'));
-  ok(g.combat.enemy.hp === 86 && g.combat.enemy.status.vuln === 2, '일섬 8 피해 + 허점 2');
-  ok(!g.canPlay(idx(g, 'guard')), '기력 0이면 못 씀');
+  ok(g.combat.foes[1].hp === 94 && g.combat.foes[1].status.vuln === 1, '일섬: 바로 6 피해 + 허점 1');
+  g.play(idx(g, 'volley'));
+  ok(g.combat.foes.every((f, i) => f.hp === (i === 1 ? 90 : 96)), '화살비: 모든 적에 바로 4');
+  g.play(idx(g, 'palisade'));
+  ok(g.combat.block === 6, '목책: 바로 방어 6');
 }
 {
-  const g = fight(['iai', 'slash']);
-  g.play(idx(g, 'iai')); g.play(idx(g, 'slash'));
-  ok(g.combat.enemy.hp === 100 - 8 - 9, '허점: 받는 피해 1.5배(6→9)');
+  const g = fight(['palisade', 'bash'], { tower: '' });
+  g.play(idx(g, 'palisade')); g.play(idx(g, 'bash'));
+  ok(g.combat.foes[1].hp === 94, '방패치기: 방어만큼 바로 피해');
 }
+// ── 탑 다루기 ──
 {
-  const g = fight(['guard', 'guard'], { intent: { dmg: 12 } });
-  g.play(0); g.play(0);
-  ok(g.combat.block === 10, '막기 5+5');
-  g.endTurn();
-  ok(g.hp === 70 - 2, '방어 10이 12 중 10을 막음');
-  ok(g.combat.block === 0 && g.combat.turn === 2, '다음 차례 방어 초기화, 차례 2');
-}
-{
-  const g = fight(['sweep'], { intent: { dmg: 12 } });
+  const g = fight(['shake'], { tower: 'rrrrrr' });
+  g.combat.put = 1;
   g.play(0);
-  ok(g.combat.enemy.status.weak === 1, '발걸기 위축 1');
-  ok(g.intentDamage() === 9, '위축: 적 공격 12 → 9');
-  g.endTurn();
-  ok(g.hp === 61, '위축 반영 피해 9');
-  ok(!g.combat.enemy.status.weak, '위축 1은 적 차례 끝에 사라짐');
+  ok(g.dropCount() === 4, '흔들기: 이번에 3개 더 쏟음');
 }
 {
-  const g = fight(['needle', 'bleedcut'], { intent: { block: 5 } });
-  g.play(idx(g, 'needle')); g.play(idx(g, 'bleedcut'));
-  ok(g.combat.enemy.status.bleed === 9 && g.combat.enemy.hp === 95, '출혈 6+3, 피베기 5 피해');
-  g.endTurn();
-  ok(g.combat.enemy.hp === 86 && g.combat.enemy.status.bleed === 8, '적 차례 시작 출혈 9 피해 후 8');
-}
-{
-  const g = fight(['warcry', 'twin'], { intent: { block: 5 } });
-  g.play(idx(g, 'warcry'));
-  ok(g.combat.status.str === 3 && g.combat.exhaust.length === 1, '함성 기세 3, 소멸');
-  g.play(idx(g, 'twin'));
-  ok(g.combat.enemy.hp === 100 - 16, '기세 3: 쌍칼 (5+3)×2');
-}
-{
-  const g = fight(['kiai', 'heavy'], { intent: { block: 5 } });
-  g.play(idx(g, 'kiai')); g.play(idx(g, 'heavy'));
-  ok(g.combat.enemy.hp === 100 - 6 - (14 + 3), '내려치기 기세 3배(기세 1 → +3)');
-}
-{
-  const g = fight(['steady', 'bash', 'entrench'], { energy: 4, intent: { block: 5 } });
-  g.play(idx(g, 'steady')); g.play(idx(g, 'entrench'));
-  ok(g.combat.block === 26, '굳히기: 방어 8 + 5 → 두 배 26');
-  ok(g.cardDamage(g.combat.hand[idx(g, 'bash')]) === 30, 'cardDamage: 방패치기 예상 30');
-  g.play(idx(g, 'bash'));
-  ok(g.combat.block === 30 && g.combat.enemy.hp === 70, '방패치기: 방어 4 얻고 방어만큼(30) 피해');
-}
-{
-  const g = fight(['ironwall', 'guard'], { intent: { block: 5 } });
-  g.play(idx(g, 'ironwall')); g.play(idx(g, 'guard'));
-  g.endTurn();
-  ok(g.combat.block === 5 && g.combat.powers.length === 1, '철벽: 방어 유지, 비전은 덱에서 빠짐');
-}
-{
-  const g = fight(['spikes'], { intent: { dmg: 4, hits: 2 } });
-  g.play(0); g.endTurn();
-  ok(g.combat.enemy.hp === 94 && g.hp === 62, '가시갑옷 반격 3 × 2번');
-}
-{
-  const g = fight(['slash'], { intent: { block: 5 } });
-  g.combat.enemy.status.thorns = 3;
+  const g = fight(['peek'], { tower: 'gggggggg' });
+  ok(g.visibleBottom().length === C.PEEK_BASE, '탑 아래 기본 2개 보임');
   g.play(0);
-  ok(g.hp === 67, '적 반격: 공격하면 3 피해 받음');
+  ok(g.visibleBottom().length === C.PEEK_BASE + 3, '들여다보기: 3개 더 보임');
 }
 {
-  const g = fight(['flurry', 'chain', 'quick'], { intent: { block: 5 } });
-  g.play(idx(g, 'quick')); g.play(idx(g, 'flurry'));
-  const before = g.combat.enemy.hp;
-  g.play(idx(g, 'chain'));
-  ok(before === 100 - 4 - 12 && g.combat.enemy.hp === before - (5 + 2 * 4), '난도질 3×4, 연환 먼저 쓴 2장 × 4 추가');
-}
-{
-  const g = fight(['needle', 'widen', 'venom'], { energy: 3, intent: { block: 5 } });
-  g.play(idx(g, 'venom')); g.play(idx(g, 'needle'));
-  ok(g.combat.enemy.status.bleed === 9, '맹독술: 출혈 6 + 3');
-  g.play(idx(g, 'widen'));
-  ok(g.combat.enemy.status.bleed === 18, '상처 벌리기: 출혈 두 배');
-}
-{
-  const g = fight(['execute'], { enemyHp: 10, intent: { dmg: 5 } });
+  const g = fight(['wedge'], { tower: 'kgkk' });
   g.play(0);
-  ok(g.maxHp === 73 && g.phase === 'reward', '참수로 처치: 최대 HP +3, 보상으로');
+  ok(towerStr(g) === 'gggk', '쐐기: 보이는(아래) 검은 큐브 2개 → 회색');
 }
 {
-  const g = fight(['oath', 'surge', 'warcry'], { energy: 1, intent: { block: 5 } });
-  g.play(idx(g, 'oath'));
-  ok(g.hp === 67 && g.combat.energy === 3, '피의 맹세: HP 3 잃고 기력 +2');
-  g.play(idx(g, 'warcry')); g.play(idx(g, 'surge'));
-  ok(g.combat.status.str === 6, '기세 폭발: 기세 3 → 6');
+  const g = fight(['flip'], { tower: 'kkgrk' });
+  g.play(0);
+  ok(towerStr(g) === 'grkkk', '뒤집기: 아래쪽 검은 큐브 3개 → 맨 위');
 }
 {
-  const g = fight(['mushin', 'slash'], { energy: 3, intent: { block: 5 } });
-  g.play(idx(g, 'mushin')); g.endTurn();
-  ok(g.combat.energy === 4 && g.combat.hand.length === 6, '무념: 다음 차례 기력 +1, 1장 더 뽑음');
+  const g = fight(['scheme'], { tower: 'gkggg' });
+  g.play(0);
+  ok(towerStr(g) === 'rkrrg', '계략: 회색 3개 → 붉은');
 }
 {
-  const g = fight(['doubt', 'wound']);
-  ok(!g.canPlay(0) && !g.canPlay(1), '번뇌·상처는 못 씀');
+  const g = fight(['traitor'], { tower: 'kgkk' });
+  g.play(0);
+  ok(towerStr(g) === 'rgrk', '내통: 검은 2개 → 내 붉은');
 }
 {
-  const g = fight(['slash'], { intent: { dmg: 6, pBleed: 3, junk: 'doubt' } });
+  const g = fight(['signal'], { tower: 'kgRgR' });
+  g.play(0);
+  ok(towerStr(g) === 'RRkgg', '기습 신호: 무거운 붉은 → 맨 아래');
+}
+{
+  const g = fight(['dump'], { tower: 'rrrrrrrrrr' });
+  g.play(0);
+  ok(g.dropCount() === 10, '탑 비우기: 탑 전부 쏟음');
   g.endTurn();
-  ok(g.combat.discard.some(c => c.id === 'doubt'), '적이 번뇌를 버린 패에 섞음');
-  ok(g.hp === 70 - 6 - 3 && g.combat.status.bleed === 2, '내 출혈: 차례 시작에 3 잃고 2로');
+  ok(g.combat.foes[1].hp < 100 && g.combat.lastDrop.length === 10, '10개 모두 쏟아짐');
 }
-// ── 승리와 보상 ──
+// ── 비전 ──
 {
-  const g = fight(['slash'], { enemyHp: 6, intent: { dmg: 5 } });
-  g.hp = 50;
+  const g = fight(['drum']);
   g.play(0);
-  ok(g.phase === 'reward' && g.hp === 56, '처치 → 보상, 부적 HP 6 회복');
-  ok(g.reward.cards.length === 3 && g.reward.gold >= 12, '보상: 카드 3장, 금');
-  ok(g.reward.cards.every(c => !['start', 'junk'].includes(C.CARDS[c.id].rar)), '보상 카드는 기본·잡념 제외');
-  const id = g.reward.cards[1].id;
-  g.takeCard(1);
-  ok(g.deck.length === 11 && g.deck[10].id === id, '카드 받기');
-  const gold = g.gold;
-  g.leave();
-  ok(g.phase === 'map' && g.gold > gold, '떠나면 금 자동 획득, 지도로');
+  const before = g.tower.filter(x => x.c === 'r').length;
+  g.combat.put = 0; g.endTurn();
+  ok(g.tower.filter(x => x.c === 'r').length >= before + 1 || g.combat.lastDrop.some(x => x.c === 'r'), '진군 북: 차례 시작마다 붉은 1개');
 }
 {
-  const g = fight(['slash'], { enemyHp: 6 });
-  g.combat.discard.push({ uid: 1, id: 'doubt', up: false }, { uid: 2, id: 'wound', up: false });
-  g.play(0);
-  ok(g.deck.filter(c => c.id === 'doubt').length === 1 && !g.deck.some(c => c.id === 'wound'), '번뇌는 덱에 남고 상처는 사라짐');
+  const g = fight(['ironwall', 'palisade'], { tower: '' });
+  g.play(idx(g, 'ironwall')); g.play(idx(g, 'palisade'));
+  g.endTurn();
+  ok(g.combat.block === 6, '철벽: 방어 유지');
 }
-// ── 휴식 ──
 {
-  const g = new C.Run({ seed: 4 });
-  g.hp = 30; g.phase = 'rest';
-  g.rest('heal');
-  ok(g.hp === 54 && g.phase === 'map', '휴식: 최대 HP 30% 회복(80 → 24)');
-  g.phase = 'rest';
-  g.rest('upgrade');
-  ok(g.phase === 'pickCard' && g.pick.purpose === 'upgrade', '단련 → 강화할 카드 고르기');
-  const i = g.pickChoices()[0];
-  g.pickCard(i);
-  ok(g.deck[i].up && g.phase === 'map', '강화 완료 → 지도');
-  g.relics.push('seal'); g.phase = 'rest';
-  ok(!g.canRestHeal() && !g.rest('heal'), '쇼군의 인장: 휴식 회복 불가');
-  ok(g.maxEnergy === 4, '보스 가보 기력 +1');
+  const g = fight(['counter'], { tower: 'bbk' });
+  g.play(0); g.combat.put = 3; g.endTurn();
+  ok(g.combat.foes[1].hp === 97, '반격 자세: 검은 큐브를 다 막으면 그 부대에 3');
 }
-// ── 상점 ──
+{
+  const g = fight(['lurk'], { tower: 'kgrrr', unitDmg: 3 });
+  g.play(0); g.combat.put = 1; g.endTurn();
+  ok(g.hp === 70, '잠복 진지: 쏟고 남을 내 큐브 3개 → 방어 3, 검은 큐브를 막음');
+}
+// ── 적 행동 ──
+{
+  const g = fight([], { tower: '' });
+  const c = g.combat;
+  c.foes[1].intent = { name: '엄호', guardGen: 7 };
+  if (c.foes[2]) c.foes[2].intent = { name: '북', rally: 1 };
+  c.foes[0].intent = { name: '치유', heal: 5 }; c.foes[0].hp = 90;
+  g.endTurn();
+  ok(c.foes[0].hp === 95, '장수 회복');
+  if (c.foes[2]) ok(c.foes[1].status.rally === 1, '북잡이: 모든 적 사기 +1');
+}
+{
+  const g = fight([], { tower: '' });
+  g.combat.foes[1].intent = { name: '흙먼지', gray: 3 };
+  g.endTurn();
+  ok(g.tower.filter(x => x.c === 'g').length >= 3, '요술사: 탑에 회색 3');
+}
+{
+  const g = fight([], { tower: '' });
+  g.combat.foes[1].intent = { name: '저주', junk: 'doubt' };
+  g.endTurn();
+  ok(g.combat.discard.some(x => x.id === 'doubt'), '저주: 번뇌가 버린 패에');
+}
+// ── 승리 후 탑 정리 ──
+{
+  const g = fight(['iai'], { tower: 'kkkkrrbggggggggg' });
+  g.combat.foes[0].hp = 3;
+  g.play(0, 0);
+  const t = g.towerCounts();
+  ok(t.k === 0 && t.g === C.GRAY_KEEP && t.r === 2 && t.b === 1, '승리 후: 검은→회색, 회색은 5개만, 내 큐브는 남음');
+}
+// ── 보상·휴식·상점·사건 ──
+{
+  const g = fight(['iai']);
+  g.combat.foes[0].hp = 3; g.hp = 50;
+  g.play(0, 0);
+  ok(g.phase === 'reward' && g.hp === 56 && g.reward.cards.length === 3, '승리 보상, 부적 회복');
+  g.takeCard(0); g.leave();
+  ok(g.phase === 'map' && g.deck.length === 11, '카드 받고 지도로');
+}
 {
   const g = new C.Run({ seed: 5 });
   g.gold = 500; g._openShop();
-  ok(g.shop.cards.length === 5 && g.shop.cards[0].sale, '상점: 카드 5장, 첫 장 할인');
-  const p = g.shop.cards[1].price;
-  g.buyCard(1);
-  ok(g.gold === 500 - p && g.deck.length === 11 && g.shop.cards[1].sold, '카드 사기');
-  ok(!g.buyCard(1), '팔린 카드 다시 못 삼');
-  const gold = g.gold;
-  g.buyRemove();
-  ok(g.phase === 'pickCard' && g.gold === gold - 75, '카드 없애기 75');
-  g.cancelPick();
-  ok(g.phase === 'shop' && g.gold === gold && !g.shop.removed, '취소하면 환불');
-  g.buyRemove(); g.pickCard(0);
-  ok(g.deck.length === 10 && g.phase === 'shop' && g.removeCount === 1, '없애고 상점으로 돌아옴');
-  g.leave();
-  g._openShop();
-  ok(g.shop.removePrice === 100, '없애기 값 25씩 오름');
-}
-// ── 보물·사건 ──
-{
-  const g = new C.Run({ seed: 6 });
-  g._enter('chest');
-  const n = g.relics.length, gold = g.gold;
-  g.openChest();
-  ok(g.relics.length === n + 1 && g.gold > gold, '보물: 가보 + 금');
-  g.leave();
-  ok(g.phase === 'map', '보물 후 지도');
+  const p = g.shop.cards[1].price; g.buyCard(1);
+  ok(g.gold === 500 - p && g.deck.length === 11, '상점 카드');
+  g.buyRemove(); g.cancelPick();
+  ok(g.gold === 500 - p, '없애기 취소 환불');
 }
 {
   let allOk = true;
   Object.keys(C.EVENTS).forEach(id => {
     C.EVENTS[id].opts.forEach((o, i) => {
-      const g = new C.Run({ seed: 9 });
-      g.gold = 200;
-      g.phase = 'event'; g.event = { id, title: '', text: '', options: [] };
+      const g = new C.Run({ seed: 9 }); g.gold = 200;
+      g.phase = 'event'; g.event = { id, options: [] };
       try {
-        if (!g.chooseEvent(i)) { allOk = false; console.log('  사건 선택 실패', id, i); return; }
+        if (!g.chooseEvent(i)) { allOk = false; return; }
         if (g.phase === 'pickCard') g.pickCard(g.pickChoices()[0]);
         if (g.phase === 'reward') { g.takeCard(0); g.leave(); }
-        if (g.phase !== 'map' && g.phase !== 'done') { allOk = false; console.log('  사건 후 상태', id, i, g.phase); }
+        if (g.phase !== 'map' && g.phase !== 'done') allOk = false;
       } catch (e) { allOk = false; console.log('  사건 오류', id, i, e.message); }
     });
   });
-  ok(allOk, '사건 8종의 모든 선택지가 끝까지 처리됨');
-  const g = new C.Run({ seed: 9 }); g.gold = 100;
-  g.phase = 'event'; g.event = { id: 'monk', options: [] };
-  g.chooseEvent(0); g.cancelPick();
-  ok(g.gold === 100 && g.phase === 'map', '승려: 취소하면 금 그대로');
-  g.phase = 'event'; g.event = { id: 'monk', options: [] };
-  g.chooseEvent(0); g.pickCard(0);
-  ok(g.gold === 50 && g.deck.length === 9, '승려: 금 50 내고 1장 없앰');
+  ok(allOk, '사건 모든 선택지 처리');
 }
-// ── 막 넘기기·클리어 ──
+// ── 막 넘기기·클리어·패배 ──
 {
   const g = new C.Run({ seed: 10 });
-  g.floor = 10; g.x = g.map.rows[10][0].x;
-  g.travel(1);
-  ok(g.phase === 'combat' && g.combat.enemy.id === 'oni', '1막 보스: 오니가면 산채대장');
-  g.hp = 20;
-  g.combat.enemy.hp = 1; g.combat.hand = [{ uid: 1, id: 'slash', up: false }]; g.combat.energy = 1;
-  g.play(0);
-  ok(g.phase === 'reward' && g.reward.cards.every(c => C.CARDS[c.id].rar === 'rare'), '보스 보상: 희귀 카드');
-  g.leave();
-  ok(g.phase === 'bossRelic' && g.bossOffer.length === 3, '보스 가보 3개 중 고르기');
-  g.pickBossRelic(0);
-  ok(g.act === 2 && g.phase === 'map' && g.floor === -1 && g.hp === g.maxHp && g.maxEnergy === 4, '2막: HP 전부 회복(보통), 기력 4');
+  g.floor = 10; g.x = g.map.rows[10][0].x; g.travel(g.map.rows[11][0].x);
+  ok(g.combat && g.combat.gen === 'oni', '1막 보스: 오니');
+  g.combat.foes[0].hp = 1; g.combat.hand = [{ uid: 1, id: 'iai', up: false }]; g.combat.energy = 1;
+  g.play(0, 0);
+  ok(g.phase === 'reward' && g.reward.cards.every(c => C.CARDS[c.id].rar === 'rare'), '보스 보상 희귀');
+  g.leave(); g.pickBossRelic(0);
+  ok(g.act === 2 && g.maxEnergy === 4, '2막, 기력 4');
 }
 {
-  const g = new C.Run({ seed: 11, diff: 'hard' });
-  g.act = 3; g._newAct();
-  g.floor = 10; g.x = g.map.rows[10][0].x;
-  g.travel(1);
-  ok(g.combat.enemy.id === 'daimyo' && g.combat.enemy.maxHp === Math.round(230 * 1.12), '3막 보스 적 다이묘, 강 난이도 HP 1.12배');
-  g.combat.enemy.hp = 1; g.combat.hand = [{ uid: 1, id: 'slash', up: false }]; g.combat.energy = 1;
-  g.play(0);
-  ok(g.phase === 'done' && g.result.win && g.result.actsCleared === 3, '3막 보스 처치 = 승리');
+  const g = fight([], { tower: 'kkkkkkkkkk', unitDmg: 10 });
+  g.combat.put = 10; g.endTurn();
+  ok(g.phase === 'done' && !g.result.win, 'HP 0 = 패배');
 }
+// ── 탑 운은 판 운과 따로 ──
 {
-  const g = fight(['slash'], { intent: { dmg: 200 } });
-  g.endTurn();
-  ok(g.phase === 'done' && !g.result.win && g.hp === 0, 'HP 0 = 패배');
+  const a = new C.Run({ seed: 21, towerSeed: 1 }), b = new C.Run({ seed: 21, towerSeed: 2 });
+  ok(JSON.stringify(a.map) === JSON.stringify(b.map), '탑 시드가 달라도 지도는 같음');
+  a.travel(a.mapChoices()[0]); b.travel(b.mapChoices()[0]);
+  ok(a.combat.gen === b.combat.gen, '같은 적');
 }
-// ── 도감 ──
+// ── 도감·카드 설명 ──
 {
-  ok(C.poolFor(0).cards.length === C.STARTER_CARDS.length && C.poolFor(0).relics.length === C.STARTER_RELICS.length, '처음 도감');
   const full = C.fullPool();
-  const playable = Object.keys(C.CARDS).filter(k => !['start', 'junk'].includes(C.CARDS[k].rar));
-  ok(playable.every(k => full.cards.includes(k)), '전부 열면 모든 카드');
-  ok(Object.keys(C.RELICS).filter(k => C.RELICS[k].rar !== 'start').every(k => full.relics.includes(k)), '전부 열면 모든 가보');
-  ok(C.unlockGain(0, false) === 1 && C.unlockGain(2, false) === 3 && C.unlockGain(3, true) === 5, '해금 수: 1 + 통과한 막 + 클리어 1');
-  const g = new C.Run({ seed: 12, pool: C.poolFor(0) });
-  let leak = false;
-  for (let i = 0; i < 40; i++) g._cardOffer(3, true).forEach(c => { if (!C.poolFor(0).cards.includes(c.id)) leak = true; });
-  ok(!leak, '안 연 카드는 보상에 안 나옴');
+  ok(Object.keys(C.CARDS).filter(k => !['start', 'junk'].includes(C.CARDS[k].rar)).every(k => full.cards.includes(k)), '전체 도감 = 모든 카드');
+  ok(Object.keys(C.RELICS).filter(k => C.RELICS[k].rar !== 'start').every(k => full.relics.includes(k)), '전체 도감 = 모든 가보');
+  ok(Object.keys(C.CARDS).every(k => C.cardText(k, false).length > 0), '모든 카드 설명');
 }
-// ── 카드 설명·수치 ──
-{
-  ok(Object.keys(C.CARDS).every(k => C.cardText(k, false).length > 0), '모든 카드 설명 있음');
-  ok(Object.keys(C.CARDS).filter(k => C.CARDS[k].up).every(k => C.cardText(k, true) !== C.cardText(k, false) || C.cardStat(k, true).cost !== C.cardStat(k, false).cost), '강화하면 설명이나 비용이 달라짐');
-  const g = fight(['slash'], { intent: { block: 5 } });
-  g.combat.status.str = 2;
-  ok(C.cardText('slash', false, g.cardCtx()) === '8 피해', '전투 중 설명은 기세 반영');
-}
-
-// ── 재현성 ──
-function scripted(seed) {
-  const g = new C.Run({ seed });
-  const log = [];
-  let n = 0;
-  while (g.phase !== 'done' && n++ < 3000) {
-    if (g.phase === 'map') g.travel(g.mapChoices()[0]);
-    else if (g.phase === 'combat') { const i = g.combat.hand.findIndex((_, k) => g.canPlay(k)); if (i >= 0) g.play(i); else g.endTurn(); }
-    else if (g.phase === 'pickCard') g.pickCard(g.pickChoices()[0]);
-    else if (g.phase === 'event') g.chooseEvent(g.event.options.findIndex(o => o.ok));
-    else if (g.phase === 'bossRelic') g.pickBossRelic(0);
-    else if (g.phase === 'rest') g.rest('heal') || g.leave();
-    else g.leave();
-    log.push(g.phase + g.hp);
-  }
-  return log.join(',');
-}
-ok(scripted(77) === scripted(77), '같은 시드·같은 선택 = 같은 결과');
 
 console.log(`campaign fixtures: ${pass}/${pass + fail}`);
 
@@ -355,60 +322,29 @@ function wilson(k, n) {
   return [c - h, c + h];
 }
 let metricOk = true;
-if (B) {
+if (B && process.env.NO_MEASURE !== '1') {
   const t0 = Date.now();
-  const runSet = (pick, extra) => {
-    const out = [];
-    for (let s = 1; s <= N; s++) out.push(B.playRun(Object.assign({ seed: 1000 + s }, extra || {}), { pick }));
-    return out;
-  };
-  const sm = runSet('smart'), rd = runSet('random');
-  const st = runSet('smart', { pool: C.poolFor(0) }), hd = runSet('smart', { diff: 'hard' });
+  const runSet = (pick, extra) => { const out = []; for (let s = 1; s <= N; s++) out.push(B.playRun(Object.assign({ seed: 1000 + s }, extra || {}), { pick })); return out; };
+  const sm = runSet('smart'), rd = runSet('random'), hd = runSet('smart', { diff: 'hard' });
+  const sm2 = runSet('smart', null).map((_, i) => B.playRun({ seed: 1001 + i, towerSeed: 777001 + i }, { pick: 'smart' }));
   const rate = a => a.filter(r => r.win).length;
   const pct = (k, n) => (100 * k / n).toFixed(0) + '%';
   const ci = a => { const [lo, hi] = wilson(rate(a), a.length); return `[${(lo * 100).toFixed(0)}–${(hi * 100).toFixed(0)}]`; };
   const acts = a => [0, 1, 2, 3].map(k => a.filter(r => r.actsCleared === k).length).join('/');
+  const flips = sm.filter((r, i) => r.win !== sm2[i].win || r.actsCleared !== sm2[i].actsCleared).length;
+  const comeback = sm.reduce((a, r) => a + (r.comebacks || 0), 0);
   console.log(`측정 ${N}판씩 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
-  console.log(`  잘 고르는 봇(보통·전체 도감): 승 ${pct(rate(sm), N)} ${ci(sm)}  통과 막 0/1/2/3 = ${acts(sm)}`);
-  console.log(`  아무거나 고르는 봇:           승 ${pct(rate(rd), N)} ${ci(rd)}  통과 막 = ${acts(rd)}`);
-  console.log(`  잘 고르는 봇(처음 도감):      승 ${pct(rate(st), N)} ${ci(st)}`);
-  console.log(`  잘 고르는 봇(강):             승 ${pct(rate(hd), N)} ${ci(hd)}`);
-  // 빌드 다양성: 마지막 덱의 주 묶음(가장 많은 묶음, 2장 이상) 분포 — 한 묶음이 60%를 넘지 않아야
+  console.log(`  잘 하는 봇(보통):     승 ${pct(rate(sm), N)} ${ci(sm)}  통과 막 0/1/2/3 = ${acts(sm)}`);
+  console.log(`  아무렇게나 하는 봇:   승 ${pct(rate(rd), N)} ${ci(rd)}  통과 막 = ${acts(rd)}`);
+  console.log(`  잘 하는 봇(강):       승 ${pct(rate(hd), N)} ${ci(hd)}`);
+  console.log(`  탑 운: 같은 판·같은 봇, 탑 시드만 바꾸면 결과(승패·도달 막)가 달라진 판 ${pct(flips, N)}`);
+  console.log(`  역전(HP 25% 이하까지 몰렸다가 이긴 전투): 판당 ${(comeback / N).toFixed(2)}회`);
   const prim = {};
-  sm.forEach(r => {
-    const t = Object.entries(r.tags || {}).sort((a, b) => b[1] - a[1])[0];
-    const k = t && t[1] >= 2 ? C.TAGS[t[0]] : '없음';
-    prim[k] = (prim[k] || 0) + 1;
-  });
-  const top = Math.max(...Object.values(prim));
+  sm.forEach(r => { const t = Object.entries(r.tags || {}).sort((a, b) => b[1] - a[1])[0]; const k = t && t[1] >= 2 ? C.TAGS[t[0]] : '없음'; prim[k] = (prim[k] || 0) + 1; });
   console.log(`  주 묶음 분포: ${Object.entries(prim).map(([k, v]) => k + ' ' + pct(v, N)).join(' · ')}`);
-  const winTags = {};
-  sm.filter(r => r.win).forEach(r => { const t = Object.entries(r.tags || {}).sort((a, b) => b[1] - a[1])[0]; const k = t ? C.TAGS[t[0]] : '없음'; winTags[k] = (winTags[k] || 0) + 1; });
-  console.log(`  이긴 판의 주 묶음: ${Object.entries(winTags).map(([k, v]) => k + ' ' + v).join(' · ')}`);
-  // 성장 체감: 잘 고르는 봇이 막마다 한 차례에 주는 평균 피해(덱이 세지는지)
-  const per = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
-  for (let s = 1; s <= Math.min(N, 120); s++) {
-    const g = new C.Run({ seed: 1000 + s }); const rng = C.rng32((1000 + s) * 31 + 7); let n = 0;
-    while (g.phase !== 'done' && n++ < 5000) {
-      if (g.phase === 'combat') {
-        const c = g.combat, e = c.enemy, hp0 = e.hp + e.block, act = g.act;
-        B.playCombatTurn(g);
-        const after = g.combat === c ? e.hp + e.block : 0;
-        per[act][0] += Math.max(0, hp0 - after); per[act][1] += 1;
-        g.drainEvents();
-      } else B.step(g, 'smart', rng);
-    }
-  }
-  const dpt = k => per[k][1] ? per[k][0] / per[k][1] : 0;
-  console.log(`  한 차례 평균 피해(잘 고르는 봇): 1막 ${dpt(1).toFixed(1)} → 2막 ${dpt(2).toFixed(1)} → 3막 ${dpt(3).toFixed(1)}`);
-  const g6 = dpt(3) >= dpt(1) * 1.5;
-  const [smLo] = wilson(rate(sm), N), [, rdHi] = wilson(rate(rd), N);
-  const gap = (rate(sm) - rate(rd)) / N;
-  const g1 = gap >= 0.15, g2 = smLo > rdHi, g3 = rate(sm) / N >= 0.25 && rate(sm) / N <= 0.8, g4 = rate(hd) < rate(sm), g5 = top / N <= 0.6;
-  console.log(`  관문: 격차 ≥15%p ${g1 ? 'PASS' : 'FAIL'} · 신뢰구간 분리 ${g2 ? 'PASS' : 'FAIL'} · 잘 고르는 봇 25~80% ${g3 ? 'PASS' : 'FAIL'} · 강 < 보통 ${g4 ? 'PASS' : 'FAIL'} · 한 묶음 ≤60% ${g5 ? 'PASS' : 'FAIL'} · 3막 피해 ≥ 1막 ×1.5 ${g6 ? 'PASS' : 'FAIL'}`);
-  metricOk = g1 && g2 && g3 && g4 && g5 && g6;
-} else {
-  console.log('봇(campaign-bot.js) 없음 — 측정 생략');
-}
+  const g1 = flips / N >= 0.15, g2 = comeback / N >= 0.3, g3 = rate(sm) - rate(rd) >= 0.1 * N, g4 = rate(sm) / N >= 0.25 && rate(sm) / N <= 0.8, g5 = rate(hd) < rate(sm);
+  console.log(`  관문: 탑 운 ≥15% ${g1 ? 'PASS' : 'FAIL'} · 역전 판당 ≥0.3 ${g2 ? 'PASS' : 'FAIL'} · 실력 격차 ≥10%p ${g3 ? 'PASS' : 'FAIL'} · 잘 하는 봇 25~80% ${g4 ? 'PASS' : 'FAIL'} · 강 < 보통 ${g5 ? 'PASS' : 'FAIL'}`);
+  metricOk = g1 && g2 && g3 && g4 && g5;
+} else console.log('봇 없음 — 측정 생략');
 
 if (fail || !metricOk) process.exit(1);

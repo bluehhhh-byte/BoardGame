@@ -14,8 +14,10 @@
 
   // 그림이 아직 없으면 이모지 그림으로 대신한다(CSS 자리·모양은 그대로)
   const EMO = {
-    bandit: '🪓', ronin: '⚔️', archer: '🏹', chief: '👹', sohei: '📿', oni: '👺', ninja: '🥷', spear: '🔱', gunner: '💥',
-    redArmor: '🛡️', kunoichi: '🗡️', lord: '🏯', guardsman: '⚔️', onmyoji: '🦊', cavalry: '🐎', master: '🥋', haunted: '👻', daimyo: '🐉',
+    banditLeader: '🪓', roninCaptain: '⚔️', poacherBoss: '🏹', banditChief: '👹', warMonk: '📿', oni: '👺',
+    borderCaptain: '🚩', ninjaMaster: '🥷', gunCaptain: '💥', redArmor: '🛡️', kunoichi: '🗡️', lord: '🏯',
+    guardCaptain: '⚔️', onmyoji: '🦊', cavalryCaptain: '🐎', swordMaster: '🥋', haunted: '👻', daimyo: '🐉',
+    yari: '🔱', yumi: '🏹', kiba: '🐎', teppo: '💥', tate: '🛡️', shinobi: '🥷', sohei: '📿', taiko: '🥁', sanzoku: '🪓', jutsu: '🔮',
     hero: '🎌', fight: '⚔️', elite: '👹', event: '❓', shop: '💰', rest: '🔥', chest: '🎁', boss: '🏯',
   };
   window.CPFB = function (img, key) {
@@ -55,7 +57,7 @@
     const type = C.TYPE_NAME[s.type] + (s.tag ? ' · ' + C.TAGS[s.tag] : '');
     const text = C.cardText(id, up, opts.ctx || null);
     const attrs = (opts.i != null ? ` data-i="${opts.i}"` : '') + (opts.style ? ` style="${opts.style}"` : '') + (opts.disabled ? ' disabled' : '');
-    return `<button type="button" class="${cls.join(' ')}"${attrs}><span class="c-cost">${s.cost >= 0 ? s.cost : ''}</span>` +
+    return `<button type="button" class="${cls.join(' ')}"${attrs}><span class="c-cost">${s.cost >= 0 ? (opts.cost != null ? opts.cost : s.cost) : ''}</span>` +
       `<span class="c-name">${esc(s.name)}${up ? '<em>+</em>' : ''}</span><span class="c-type">${type}</span><span class="c-text">${esc(text)}</span></button>`;
   }
   const relicImg = k => `<img src="assets/cp/relic-${k}.webp" alt="${esc(C.RELICS[k].name)}" ${fb(k)}>`;
@@ -178,67 +180,85 @@
     render();
   });
   function bossName() {
-    const id = Object.keys(C.ENEMIES).find(k => C.ENEMIES[k].act === g.act && C.ENEMIES[k].kind === 'boss');
-    return C.ENEMIES[id].name;
+    const id = Object.keys(C.GENERALS).find(k => C.GENERALS[k].act === g.act && C.GENERALS[k].kind === 'boss');
+    return C.GENERALS[id].name;
   }
 
-  // ───────── 전투 ─────────
-  function intentInfo(e) {
-    const it = e.intent || {};
+  // ───────── 전투 (탑 합전) ─────────
+  const CUBE_EMO = { r: '🟥', R: '🟥', b: '🟦', k: '⬛', g: '⬜' };
+  function cubeHTML(cube, extra) {
+    const c = g.combat;
+    let title = C.CUBE_NAME[cube.c] + ' 큐브';
+    if (cube.c === 'k' && c && c.foes[cube.u]) title += ' — ' + c.foes[cube.u].name;
+    return `<i class="cube c-${cube.c}${extra ? ' ' + extra : ''}" title="${esc(title)}"></i>`;
+  }
+  function intentHTML(f, i) {
+    const it = f.intent || {};
     const parts = [];
-    let cls = 'i-buff', ico = '✨';
-    if (it.dmg) {
-      const d = g.intentDamage();
-      parts.push(it.hits > 1 ? `${d}×${it.hits}` : String(d));
-      cls = 'i-atk'; ico = '⚔';
-    }
-    const extra = [];
-    if (it.block) extra.push('방어');
-    if (it.str) extra.push('기세');
-    if (it.pVuln || it.pWeak || it.pBleed || it.junk) extra.push('약화');
-    if (!it.dmg && it.block && !it.str && !(it.pVuln || it.pWeak || it.pBleed)) { cls = 'i-def'; ico = '🛡'; }
-    else if (!it.dmg && (it.pVuln || it.pWeak || it.pBleed || it.junk)) { cls = 'i-debuff'; ico = '☠'; }
-    if (it.dmg && extra.length) cls = 'i-mix';
-    return { cls, ico, num: parts.join(''), name: it.name || '' };
+    let cls = 'i-buff';
+    if (it.cubes) { parts.push(`<span class="it-cubes">⬛${it.cubes}<small>×${g.cubeDmg(i)}</small></span>`); cls = 'i-atk'; }
+    if (it.at === 'bottom' && it.cubes) parts.push('<span class="it-tag">확정</span>');
+    if (it.block || it.guardGen) { parts.push(`<span class="it-tag">🛡${(it.block || 0) + (it.guardGen || 0)}</span>`); if (!it.cubes) cls = 'i-def'; }
+    if (it.heal) parts.push(`<span class="it-tag">♨${it.heal}</span>`);
+    if (it.rally) parts.push('<span class="it-tag">📣</span>');
+    if (it.gray) { parts.push(`<span class="it-tag">⬜${it.gray}</span>`); if (!it.cubes) cls = 'i-debuff'; }
+    if (it.junk) { parts.push('<span class="it-tag">☠</span>'); if (!it.cubes) cls = 'i-debuff'; }
+    if (it.cubes && parts.length > 1) cls = 'i-mix';
+    return `<span class="fc-intent ${cls}">${parts.join('')}</span>`;
   }
-  function intentText(e) {
-    const it = e.intent || {}, out = [];
-    if (it.dmg) out.push(`${g.intentDamage()} 피해${it.hits > 1 ? ' ×' + it.hits : ''}`);
+  function intentText(f, i) {
+    const it = f.intent || {}, out = [];
+    if (it.cubes) out.push(`검은 큐브 ${it.cubes}개를 탑에 넣음${it.at === 'bottom' ? '(맨 아래 — 이번에 꼭 떨어짐)' : ''}. 떨어지면 1개당 ${g.cubeDmg(i)} 피해`);
     if (it.block) out.push(`방어 ${it.block}`);
-    if (it.str) out.push(`기세 +${it.str}`);
-    if (it.thorns) out.push(`반격 +${it.thorns}`);
-    if (it.heal) out.push(`HP ${it.heal} 회복`);
-    if (it.pVuln) out.push(`나에게 허점 ${it.pVuln}`);
-    if (it.pWeak) out.push(`나에게 위축 ${it.pWeak}`);
-    if (it.pBleed) out.push(`나에게 출혈 ${it.pBleed}`);
+    if (it.guardGen) out.push(`장수에게 방어 ${it.guardGen}`);
+    if (it.heal) out.push(`장수 HP ${it.heal} 회복`);
+    if (it.rally) out.push('모든 적 사기 +1 (검은 큐브 피해 +1)');
+    if (it.gray) out.push(`탑에 회색 큐브 ${it.gray}개 (흙먼지)`);
     if (it.junk) out.push(`내 덱에 「${C.CARDS[it.junk].name}」 섞기`);
-    return `다음 행동 「${it.name}」: ${out.join(', ')}`;
+    return `${f.name} 「${it.name || ''}」: ${out.join(', ') || '대기'}`;
   }
-  function stsHTML(st) {
+  // 적 카드는 그 자체가 버튼이라 안에는 span(버튼 중첩 금지)
+  function stsHTML(st, inButton) {
     return Object.keys(st).filter(k => st[k] && C.STATUS[k]).map(k => {
       const S = C.STATUS[k];
-      return `<button type="button" class="st ${S.good ? 'good' : 'bad'}" data-id="${k}" aria-label="${S.name} ${st[k]}">${S.icon}<b>${['iron', 'deepCut'].includes(k) ? '' : st[k]}</b></button>`;
+      const inner = `${S.icon}<b>${['iron'].includes(k) ? '' : st[k]}</b>`;
+      return inButton ? `<span class="st ${S.good ? 'good' : 'bad'}" data-id="${k}" aria-label="${S.name} ${st[k]}">${inner}</span>`
+        : `<button type="button" class="st ${S.good ? 'good' : 'bad'}" data-id="${k}" aria-label="${S.name} ${st[k]}">${inner}</button>`;
     }).join('');
   }
   function barHTML(hp, max, block) {
     const w = Math.max(0, Math.min(100, hp / max * 100));
     return `<div class="bar-fill" style="width:${w}%"></div><span class="bar-text">${Math.max(0, hp)}/${max}</span>${block ? `<span class="blk">🛡${block}</span>` : ''}`;
   }
+  function foeHTML(f, i) {
+    const c = g.combat;
+    const cls = ['foe-card', f.role === 'general' ? 'general' : 'unit'];
+    if (i === c.target && f.alive) cls.push('target');
+    if (!f.alive) cls.push('dead');
+    const kind = f.role === 'general' && c.kind !== 'fight' ? `<small class="kind k-${c.kind}">${c.kind === 'boss' ? '보스' : '정예'}</small>` : '';
+    const img = `<img class="fc-img" src="assets/cp/${f.role === 'general' ? 'gen' : 'unit'}-${f.id}.webp" alt="" ${fb(f.id)}>`;
+    return `<button type="button" class="${cls.join(' ')}" data-i="${i}" aria-label="${esc(f.name)}${i === c.target ? ' (대상)' : ''}">` +
+      (f.alive ? intentHTML(f, i) : '<span class="fc-intent i-none">퇴각</span>') + img +
+      `<span class="fc-name">${esc(f.name)}${kind}</span><div class="bar">${barHTML(f.hp, f.maxHp, f.block)}</div><div class="sts">${stsHTML(f.status, true)}</div></button>`;
+  }
+  function towerHTML() {
+    const t = g.towerCounts(), c = g.combat;
+    const vis = g.visibleBottom();
+    const K = g.dropCount();
+    const chips = [['r', t.r + t.R, t.R ? `(무거운 ${t.R})` : ''], ['b', t.b, ''], ['k', t.k, ''], ['g', t.g, '']]
+      .map(([k, n, extra]) => `<span class="cube-chip c-${k}">${cubeHTML({ c: k })}<b>${n}</b>${extra ? `<small>${extra}</small>` : ''}</span>`).join('');
+    const bottom = vis.map((cube, k) => cubeHTML(cube, k < K ? 'falls' : '')).join('');
+    return `<img class="tower-img" src="assets/tower.webp" alt="탑"><div class="tower-count">${chips}</div>` +
+      `<div class="tower-bottom" aria-label="탑 아래 보이는 큐브">${bottom || '<small>비었음</small>'}</div>` +
+      `<div class="drop-info">차례 끝 <b>${K}</b>개${c.dump ? ' (전부)' : ''} 쏟아짐</div>`;
+  }
   function renderCombat() {
-    const c = g.combat, e = c.enemy;
-    const ii = intentInfo(e);
-    const intent = $('#intent');
-    intent.className = 'intent ' + ii.cls;
-    intent.innerHTML = `<span class="intent-ico">${ii.ico}</span><b>${ii.num}</b><small>${esc(ii.name)}</small>`;
-    const img = $('#foe .foe-img');
-    const src = `assets/cp/enemy-${e.id}.webp`;
-    if (img.dataset.k !== e.id) { img.dataset.k = e.id; img.onerror = () => window.CPFB(img, e.id); img.setAttribute('src', src); }
+    const c = g.combat;
+    const gen = c.foes[0];
+    $('#army').innerHTML = foeHTML(gen, 0) + `<div class="units" data-n="${c.foes.length - 1}">${c.foes.slice(1).map((f, k) => foeHTML(f, k + 1)).join('')}</div>`;
+    $('#tower-box').innerHTML = towerHTML();
     const hero = $('#me .me-img');
     if (!hero.dataset.k) { hero.dataset.k = 'hero'; hero.onerror = () => window.CPFB(hero, 'hero'); hero.setAttribute('src', 'assets/cp/hero.webp'); }
-    const kind = e.kind === 'elite' ? '<small class="kind k-elite">정예</small>' : e.kind === 'boss' ? '<small class="kind k-boss">보스</small>' : '';
-    $('#foe .foe-name').innerHTML = `${esc(e.name)} ${kind}`;
-    $('#foe .foe-bar').innerHTML = barHTML(e.hp, e.maxHp, e.block);
-    $('#foe-sts').innerHTML = stsHTML(e.status);
     $('#me .me-bar').innerHTML = barHTML(g.hp, g.maxHp, c.block);
     $('#me-sts').innerHTML = stsHTML(c.status);
     const en = $('#energy');
@@ -250,17 +270,33 @@
     const hand = $('#hand');
     hand.dataset.n = String(c.hand.length);
     if (sel >= c.hand.length) sel = -1;
-    hand.innerHTML = c.hand.map((card, i) => cardHTML(card.id, card.up, { i, ctx, off: !g.canPlay(i), sel: i === sel, style: `--i:${i}` })).join('');
+    hand.innerHTML = c.hand.map((card, i) => cardHTML(card.id, card.up, { i, ctx, off: !g.canPlay(i), sel: i === sel, style: `--i:${i}`, cost: g.costOf(card) })).join('');
     const any = c.hand.some((_, i) => g.canPlay(i));
     $('#btn-endturn').classList.toggle('pulse', !any);
+    $('#tray').innerHTML = c.lastDrop && c.lastDrop.length ? `<small>지난번 쏟아짐</small>${c.lastDrop.map(x => cubeHTML(x)).join('')}` : '<small>차례 끝에 탑 아래로 큐브가 쏟아져요</small>';
   }
-  $('#foe').addEventListener('click', e => {
+  $('#army').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!g || !g.combat || busy) return;
+    const st = e.target.closest('.st');
+    const card = e.target.closest('.foe-card');
+    if (!card) return;
+    const i = +card.dataset.i, f = g.combat.foes[i];
+    if (st) { const S = C.STATUS[st.dataset.id]; toast(`${f.name} · ${S.name}: ${S.text(f.status[st.dataset.id])}`, 3000); return; }
+    if (!f.alive) return;
+    if (sel >= 0) { g.setTarget(i); playCard(sel); return; }
+    if (g.combat.target === i) { toast(intentText(f, i), 3600); return; }
+    g.setTarget(i); renderCombat();
+    toast(`대상: ${f.name} — 붉은 큐브가 이 적을 칩니다`, 1800);
+  });
+  $('#tower-box').addEventListener('click', e => {
     e.stopPropagation();
     if (!g || !g.combat) return;
-    const st = e.target.closest('.st');
-    if (st) { const S = C.STATUS[st.dataset.id]; toast(`적 · ${S.name}: ${S.text(g.combat.enemy.status[st.dataset.id])}`, 3000); return; }
-    if (sel >= 0 && !busy) { playCard(sel); return; }
-    toast(intentText(g.combat.enemy), 3200);
+    const c = g.combat, t = g.towerCounts();
+    const byUnit = {};
+    g.tower.forEach(x => { if (x.c === 'k' && c.foes[x.u]) byUnit[c.foes[x.u].name] = (byUnit[c.foes[x.u].name] || 0) + 1; });
+    const ks = Object.entries(byUnit).map(([n, k]) => `${n} ${k}`).join(' · ');
+    toast(`탑 속 ${g.tower.length}개 — 🟥${t.r + t.R} 🟦${t.b} ⬛${t.k}${ks ? ` (${ks})` : ''} ⬜${t.g}. 차례 끝에 아래에서 ${g.dropCount()}개가 쏟아지고, 나머지는 탑에 걸려 다음에 떨어져요`, 5200);
   });
   $('#me').addEventListener('click', e => {
     const st = e.target.closest('.st'); if (!st || !g || !g.combat) return;
@@ -271,14 +307,14 @@
     const b = e.target.closest('.card'); if (!b || busy || !g || g.phase !== 'combat') return;
     const i = +b.dataset.i;
     if (sel === i) {
-      if (!g.canPlay(i)) { const s = C.cardStat(g.combat.hand[i].id, g.combat.hand[i].up); toast(s.type === 'junk' ? '쓸 수 없는 카드예요' : `기력이 모자라요 (필요 ${s.cost})`); return; }
+      if (!g.canPlay(i)) { const s = C.cardStat(g.combat.hand[i].id, g.combat.hand[i].up); toast(s.type === 'junk' ? '쓸 수 없는 카드예요' : `기력이 모자라요 (필요 ${g.costOf(g.combat.hand[i])})`); return; }
       playCard(i); return;
     }
     sel = i; renderCombat();
   });
   document.addEventListener('click', e => {
     if (sel < 0 || !g || g.phase !== 'combat') return;
-    if (e.target.closest('#hand') || e.target.closest('#foe')) return;
+    if (e.target.closest('#hand') || e.target.closest('#army')) return;
     sel = -1; renderCombat();
   });
   $('#btn-endturn').addEventListener('click', async () => {
@@ -296,59 +332,78 @@
     busy = true;
     const ok = g.play(i);
     sel = -1;
-    if (ok) await playEvents(g.drainEvents());
+    if (ok) { renderCombatSafe(); await playEvents(g.drainEvents()); }
     busy = false;
     afterCombatStep();
   }
+  function renderCombatSafe() { if (g.phase === 'combat') renderCombat(); }
   function afterCombatStep() {
-    if (g.phase === 'combat') renderCombat();
+    if (g.phase === 'combat') { renderCombat(); coach(); }
     else render();
   }
 
-  // 사건 재생: 떠오르는 숫자·흔들림
-  function floatAt(who, text, kind) {
+  // 사건 재생: 쏟아지는 큐브·떠오르는 숫자·흔들림
+  function foeEl(i) { return document.querySelector(`#army .foe-card[data-i="${i}"]`); }
+  function floatAt(el, text, kind) {
     const fx = $('#fx');
-    const el = document.createElement('span');
-    el.className = 'float ' + kind;
-    el.textContent = text;
-    const left = who === 'enemy' ? 50 + (Math.random() * 16 - 8) : 22 + (Math.random() * 10 - 5);
-    const top = who === 'enemy' ? 22 : 52;
-    el.style.left = left + '%'; el.style.top = top + '%';
-    fx.appendChild(el);
-    setTimeout(() => el.remove(), 900);
+    const span = document.createElement('span');
+    span.className = 'float ' + kind;
+    span.textContent = text;
+    const box = fx.getBoundingClientRect();
+    if (el) {
+      const r = el.getBoundingClientRect();
+      span.style.left = ((r.left + r.width / 2 - box.left) / box.width * 100 + (Math.random() * 8 - 4)) + '%';
+      span.style.top = ((r.top + r.height * 0.35 - box.top) / box.height * 100) + '%';
+    } else { span.style.left = '50%'; span.style.top = '40%'; }
+    fx.appendChild(span);
+    setTimeout(() => span.remove(), 900);
   }
-  function pulse(sel, cls) {
-    const el = $(sel); if (!el) return;
+  function pulseEl(el, cls) {
+    if (!el) return;
     el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
     setTimeout(() => el.classList.remove(cls), 450);
   }
   async function playEvents(evs) {
-    let enemyTurn = false;
     for (const ev of evs) {
-      if (ev.type === 'endturn') { enemyTurn = true; continue; }
-      if (ev.type === 'enemyMove') { pulse('#foe', 'acting'); await sleep(260); continue; }
+      if (ev.type === 'drop') {
+        // 탑 아래 쟁반에 큐브가 하나씩 떨어진다
+        const tray = $('#tray');
+        tray.innerHTML = '<small>쏟아짐</small>';
+        pulseEl($('#tower-box'), 'shaking');
+        for (const cube of ev.cubes) {
+          tray.insertAdjacentHTML('beforeend', cubeHTML(cube, 'drop-in'));
+          await sleep(ev.cubes.length > 10 ? 45 : 90);
+        }
+        if (!ev.cubes.length) tray.insertAdjacentHTML('beforeend', '<small>아무것도 안 떨어짐</small>');
+        await sleep(200);
+        continue;
+      }
       if (ev.type === 'dmg') {
-        floatAt(ev.who, ev.n > 0 ? '-' + ev.n : (ev.blocked ? '막음' : '0'), ev.n > 0 ? 'dmg' : 'block');
-        if (ev.n > 0) pulse(ev.who === 'enemy' ? '#foe' : '#me', 'hit');
-        await sleep(enemyTurn ? 230 : 120);
+        const el = ev.who === 'foe' ? foeEl(ev.i) : $('#me');
+        floatAt(el, ev.n > 0 ? '-' + ev.n : (ev.blocked ? '막음' : '0'), ev.n > 0 ? 'dmg' : 'block');
+        if (ev.n > 0) pulseEl(el, 'hit');
+        await sleep(ev.who === 'player' ? 150 : 90);
+      } else if (ev.type === 'rout') {
+        const el = foeEl(ev.i); if (el) el.classList.add('dead');
+        floatAt(el, ev.general ? '장수 퇴각!' : '퇴각', 'status');
+        await sleep(ev.general ? 500 : 200);
       } else if (ev.type === 'block') {
-        floatAt(ev.who, '🛡+' + ev.n, 'block');
-        if (ev.who === 'player') pulse('#me', 'blocking');
-        await sleep(90);
-      } else if (ev.type === 'bleed') {
-        floatAt(ev.who, '🩸-' + ev.n, 'dmg'); await sleep(200);
+        floatAt(ev.who === 'player' ? $('#me') : foeEl(ev.i), '🛡+' + ev.n, 'block');
+        if (ev.who === 'player') pulseEl($('#me'), 'blocking');
+        await sleep(80);
       } else if (ev.type === 'heal') {
-        if (ev.n > 0) floatAt(ev.who === 'enemy' ? 'enemy' : 'player', '+' + ev.n, 'heal'); await sleep(80);
+        if (ev.n > 0) floatAt(ev.who === 'foe' ? foeEl(ev.i) : $('#me'), '+' + ev.n, 'heal'); await sleep(80);
       } else if (ev.type === 'status') {
-        const S = C.STATUS[ev.id]; floatAt(ev.who, `${S.icon}${S.name}${ev.n > 1 ? ' ' + ev.n : ''}`, 'status'); await sleep(110);
+        const S = C.STATUS[ev.id]; floatAt(ev.who === 'foe' ? foeEl(ev.i) : $('#me'), `${S.icon}${S.name}${ev.n > 1 ? ' ' + ev.n : ''}`, 'status'); await sleep(100);
+      } else if (ev.type === 'insert') {
+        pulseEl($('#tower-box'), 'fed');
+      } else if (ev.type === 'tower') {
+        pulseEl($('#tower-box'), 'fed');
+        renderCombatSafe();
       } else if (ev.type === 'junk') {
-        toast(`「${C.CARDS[ev.id].name}」 카드가 버린 패에 섞였어요`); await sleep(150);
-      } else if (ev.type === 'feed') {
-        toast(`참수! 최대 HP +${ev.n}`);
+        toast(`「${C.CARDS[ev.id].name}」 카드가 버린 패에 섞였어요`); await sleep(120);
       } else if (ev.type === 'win') {
-        $('#foe').classList.add('dead'); await sleep(650); $('#foe').classList.remove('dead');
-      } else if (ev.type === 'turn' && enemyTurn) {
-        enemyTurn = false;
+        await sleep(500);
       }
     }
   }
@@ -356,15 +411,16 @@
   // 첫 전투 안내(도감에 기록해 한 번만)
   function coach() {
     const cx = loadCodex();
-    if (cx.coached || coachStep > 2) return;
+    if (cx.coached || coachStep > 3) return;
     const steps = [
-      '적 머리 위 표시가 적의 다음 행동이에요. ⚔ 숫자만큼 공격해 와요',
-      '카드를 한 번 누르면 크게 보이고, 한 번 더 누르면 써요',
-      '기력(왼쪽 아래 숫자)을 다 쓰면 「차례 끝」. 방어는 다음 차례에 사라져요',
+      '적은 차례마다 검은 큐브(⬛)를 탑에 넣어요. 숫자는 떨어질 때 1개당 피해예요',
+      '카드는 탑에 큐브를 넣어요. 🟥는 대상 적을 치고 🟦는 나를 막아요. 적을 누르면 대상이 바뀌어요',
+      '차례 끝에 이번에 넣은 수만큼 탑 아래에서 쏟아져요. 안 떨어진 큐브는 탑에 걸려 있다가 나중에 떨어져요',
+      '탑을 누르면 속에 뭐가 남았는지 보여요. 아래 보이는 큐브가 다음에 떨어질 것들이에요',
     ];
-    toast(steps[coachStep], 4200);
+    toast(steps[coachStep], 5200);
     coachStep += 1;
-    if (coachStep > 2) { cx.coached = true; saveCodex(cx); }
+    if (coachStep > 3) { cx.coached = true; saveCodex(cx); }
   }
 
   // ───────── 보상 ─────────
@@ -481,7 +537,7 @@
     const have = C.STARTER_CARDS.length + C.STARTER_RELICS.length + Math.min(cx.n, C.UNLOCK_ORDER.length);
     app.dataset.screen = 'intro';
     openSheet(`<div class="intro"><img class="intro-hero" src="assets/cp/hero.webp" alt="" ${fb('hero')}><h1>영지 원정</h1>` +
-      `<p>빼앗긴 영지를 되찾으러 떠나요. 갈림길을 골라 3막을 오르며, 싸울 때마다 카드를 얻어 덱을 키우고 가보를 모으세요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
+      `<p>빼앗긴 영지를 되찾으러 떠나요. 적 장수와 부대를 상대로 카드로 탑에 큐브를 넣어 싸워요. 탑은 넣은 만큼 쏟아내지만, 걸린 큐브는 나중에 떨어져요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
       `<div class="diff-row">${Object.keys(C.DIFFS).map(k => `<button type="button" class="opt" data-act="diff" data-diff="${k}" aria-pressed="${k === diff}">${C.DIFFS[k].name}</button>`).join('')}</div>` +
       `<p class="codex-line">도감 ${have}/${totalCollect()} · ${cx.runs}판 ${cx.wins}승${cx.best ? ` · 최고 ${cx.best}점` : ''}</p>` +
       `<div class="sh-actions"><button type="button" class="btn hot" data-act="start">출진</button></div></div>`);

@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>쇼군 · 영지 원정</title>
+  <title>쇼군 · 영지 원정 — 탑 합전</title>
   <meta name="theme-color" content="#15110e">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
-  <link rel="stylesheet" href="css/campaign.css?v=20261210-v6c">
+  <link rel="stylesheet" href="css/campaign.css?v=20261210-v7b">
 </head>
 <body data-act="1">
 <main class="cp" id="app" data-screen="intro">
@@ -30,13 +30,11 @@
   </section>
 
   <section class="scr scr-combat" id="scr-combat" hidden aria-label="전투">
-    <div class="foe" id="foe">
-      <div class="intent" id="intent"></div>
-      <img class="foe-img" alt="">
-      <div class="foe-name"></div>
-      <div class="bar foe-bar"></div>
-      <div class="sts" id="foe-sts"></div>
+    <div class="battle">
+      <div class="tower-box" id="tower-box" role="button" tabindex="0" aria-label="탑 — 눌러서 속 보기"></div>
+      <div class="army" id="army" aria-label="적 — 눌러서 대상 고르기"></div>
     </div>
+    <div class="tray" id="tray" aria-live="polite"></div>
     <div class="me" id="me">
       <img class="me-img" alt="">
       <div class="bar me-bar"></div>
@@ -61,7 +59,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/campaign.js?v=20261210-v6c"></script>
-<script src="js/campaign-ui.js?v=20261210-v6c"></script>
+<script src="js/campaign.js?v=20261210-v7b"></script>
+<script src="js/campaign-ui.js?v=20261210-v7b"></script>
 </body>
 </html>

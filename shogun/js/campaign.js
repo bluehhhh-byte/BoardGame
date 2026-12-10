@@ -1,7 +1,9 @@
-/* 쇼군 · 영지 원정 (v6) — 덱빌딩 카드 로그라이크 엔진.
- * 정본: docs/intent/shogun-domain.md (v6). 화면 없이 Node·브라우저 둘 다에서 돈다(UMD 전역 Campaign).
- * 한 판 = 3막 × 12층. 층마다 갈림길 지도에서 칸을 골라 올라가고, 전투는 적 장수와 1:1 카드 전투.
- * 결정론: 시드 하나(mulberry32)로 지도·셔플·보상·적 행동이 모두 정해진다.
+/* 쇼군 · 영지 원정 (v7 탑 합전) — 덱빌딩 카드 로그라이크 엔진.
+ * 정본: docs/intent/shogun-domain.md (v7). 화면 없이 Node·브라우저 둘 다에서 돈다(UMD 전역 Campaign).
+ * 한 판 = 3막 × 12층 갈림길 지도. 전투는 적 장수 + 부대 여러 개와의 합전.
+ * 핵심: 모든 공격·방어는 '탑'을 거친다. 카드로 큐브를 탑에 넣고, 차례 끝에 이번에 넣은 수만큼 탑 아래에서 쏟아진다.
+ *       안 떨어진 큐브는 탑에 걸려 다음 차례(다음 전투까지도)에 떨어진다 — 원래 쇼군의 안개 탑.
+ * 결정론: 판 시드(지도·셔플·보상·적)와 탑 시드(큐브가 어디 끼는지)를 따로 둔다 → 같은 판에서 탑 운만 바꿔 볼 수 있다.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -29,83 +31,83 @@
   function sampleN(r, arr, n) { return shuffle(r, arr.slice()).slice(0, n); }
 
   // ───────── 기본 수치 ─────────
-  const START_HP = 80, START_GOLD = 99, ENERGY = 3, HAND = 5, HAND_MAX = 10;
+  const START_HP = 70, START_GOLD = 99, ENERGY = 3, HAND = 5, HAND_MAX = 10;
   const ACTS = 3, ROWS = 12, LANES = 4;
   const REST_HEAL = 0.3, REMOVE_BASE = 75, REMOVE_STEP = 25;
+  const RED_DMG = 3, BLUE_BLOCK = 3;        // 붉은 큐브 1개 피해, 푸른 큐브 1개 방어 (무거운 붉은 큐브는 2배)
+  const TOWER_START = 5, GRAY_KEEP = 5, PEEK_BASE = 2;
   const DIFFS = {
-    normal: { name: '보통', hp: 1, dmg: 1, actHeal: 1 },
-    hard: { name: '강', hp: 1.12, dmg: 1.12, actHeal: 0.6 },
+    normal: { name: '보통', hp: 1, dmg: 0, actHeal: 1 },
+    hard: { name: '강', hp: 1.15, dmg: 1, actHeal: 0.6 },
   };
+  // 큐브: r 붉은(공격) · R 무거운 붉은(매복, 2배) · b 푸른(방어) · k 검은(적, u = 부대 번호) · g 회색(흙먼지, 아무 일 없음)
+  const CUBE_NAME = { r: '붉은', R: '무거운 붉은', b: '푸른', k: '검은', g: '회색' };
 
   // ───────── 상태 ─────────
-  // 허점·위축: 자기 차례가 끝날 때 1 줄어듦. 출혈: 자기 차례 시작에 그만큼 HP를 잃고 1 줄어듦.
   const STATUS = {
-    str: { name: '기세', icon: '🔥', good: true, text: n => `공격 피해 +${n}` },
-    dex: { name: '굳건', icon: '🪨', good: true, text: n => `카드 방어 +${n}` },
-    vuln: { name: '허점', icon: '🎯', good: false, text: n => `받는 공격 피해 50% 증가 (${n}턴)` },
-    weak: { name: '위축', icon: '💧', good: false, text: n => `주는 공격 피해 25% 감소 (${n}턴)` },
-    bleed: { name: '출혈', icon: '🩸', good: false, text: n => `차례 시작에 HP ${n} 잃음, 1씩 줄어듦` },
-    thorns: { name: '반격', icon: '🌵', good: true, text: n => `공격받을 때마다 상대에게 ${n} 피해` },
+    str: { name: '기세', icon: '🔥', good: true, text: n => `붉은 큐브 피해 +${n}` },
+    dex: { name: '굳건', icon: '🪨', good: true, text: n => `푸른 큐브 방어 +${n}` },
+    vuln: { name: '허점', icon: '🎯', good: false, text: n => `받는 붉은 큐브 피해 50% 증가 (${n}턴)` },
+    weak: { name: '위축', icon: '💧', good: false, text: n => `검은 큐브 피해 -2 (${n}턴)` },
     iron: { name: '철벽', icon: '🏯', good: true, text: () => '차례가 바뀌어도 방어가 사라지지 않음' },
-    meditate: { name: '정신집중', icon: '🧘', good: true, text: n => `차례 시작마다 기세 +${n}` },
-    venom: { name: '맹독술', icon: '🐍', good: true, text: n => `출혈을 걸 때마다 ${n} 더 걸림` },
-    counter: { name: '반격 자세', icon: '🛡', good: true, text: n => `카드로 방어를 얻을 때마다 상대에게 ${n} 피해` },
-    mushin: { name: '무념', icon: '🌀', good: true, text: n => `차례 시작에 기력 +${n}, 카드 ${n}장 더 뽑음` },
-    deepCut: { name: '사신의 표식', icon: '💀', good: true, text: () => '상대의 출혈이 줄어들지 않음' },
-    grow: { name: '광기', icon: '😡', good: true, text: n => `차례 끝마다 기세 +${n}` },
+    drum: { name: '진군 북', icon: '🥁', good: true, text: n => `차례 시작마다 붉은 큐브 ${n}개를 탑에 넣음` },
+    banner: { name: '대장기', icon: '🎏', good: true, text: n => `차례 시작마다 기세 +${n}` },
+    counter: { name: '반격 자세', icon: '🛡', good: true, text: n => `방어로 검은 큐브를 막을 때마다 그 부대에 ${n} 피해` },
+    lurk: { name: '잠복 진지', icon: '🌿', good: true, text: n => `차례 끝, 쏟아지기 전에 탑에 남을 내 큐브 1개당 방어 ${n}` },
+    rally: { name: '사기', icon: '📣', good: true, text: n => `검은 큐브 피해 +${n}` },
   };
 
   // ───────── 카드 ─────────
-  // type: atk 공격 / skill 기술 / power 비전. rar: start·common·uncommon·rare·junk. tag: 묶음(기세·출혈·방어·연격).
-  // 수치 필드: dmg, hits, block, draw, energy, vuln, weak, bleed, str, dex, hpLoss, heal, power{id,n}
-  // up: 강화 시 덮어쓸 필드. special: 고유 효과 이름(아래 SPECIAL). note: 고유 효과 설명.
+  // type: atk 공격 / skill 기술 / power 비전 / junk 잡념. tag(묶음): assault 돌격 · guard 수비 · trick 탑술 · ambush 매복
+  // 탑 필드: red, blue, heavy(무거운 붉은), at('bottom' 확정 낙하 | 'top' 매복 — 없으면 아무 데나 낌)
+  //   shake(이번에 더 쏟음), peek(탑 아래 더 보기), wedge(보이는 적 큐브 → 회색), lift(적 큐브 → 맨 위), convertGray(회색 → 붉은),
+  //   traitor(적 큐브 → 붉은), dump(이번에 탑을 전부 쏟음), signal(무거운 붉은 → 맨 아래)
+  // 확정 필드: dmg(대상에 바로 피해), dmgAll(모든 적), block, draw, energy, str, dex, vuln, weak, heal, hpLoss, power{id,n}, exhaust
   const CARDS = {
-    slash: { name: '베기', type: 'atk', cost: 1, rar: 'start', dmg: 6, up: { dmg: 9 } },
-    guard: { name: '막기', type: 'skill', cost: 1, rar: 'start', block: 5, up: { block: 8 } },
-    iai: { name: '일섬', type: 'atk', cost: 2, rar: 'start', dmg: 8, vuln: 2, up: { dmg: 10, vuln: 3 } },
+    slash: { name: '베기', type: 'atk', cost: 1, rar: 'start', red: 2, up: { red: 3 } },
+    guard: { name: '막기', type: 'skill', cost: 1, rar: 'start', blue: 2, up: { blue: 3 } },
+    iai: { name: '일섬', type: 'atk', cost: 1, rar: 'start', dmg: 6, vuln: 1, up: { dmg: 9 } },
+    peek: { name: '들여다보기', type: 'skill', cost: 0, rar: 'start', tag: 'trick', peek: 3, draw: 1, up: { peek: 5, draw: 2 } },
 
-    twin: { name: '쌍칼', type: 'atk', cost: 1, rar: 'common', tag: 'combo', dmg: 5, hits: 2, up: { dmg: 7 } },
-    quick: { name: '속공', type: 'atk', cost: 0, rar: 'common', tag: 'combo', dmg: 4, up: { dmg: 6 } },
-    thrust: { name: '찌르기', type: 'atk', cost: 1, rar: 'common', tag: 'combo', dmg: 8, draw: 1, up: { dmg: 11 } },
-    heavy: { name: '내려치기', type: 'atk', cost: 2, rar: 'common', tag: 'str', dmg: 14, strMul: 3, note: '기세 효과 3배', up: { dmg: 18, strMul: 4, note: '기세 효과 4배' } },
-    bleedcut: { name: '피베기', type: 'atk', cost: 1, rar: 'common', tag: 'bleed', dmg: 5, bleed: 3, up: { dmg: 6, bleed: 5 } },
-    bash: { name: '방패치기', type: 'atk', cost: 1, rar: 'common', tag: 'guard', block: 4, special: 'bash', note: '그다음 내 방어만큼 피해', up: { block: 7 } },
-    sweep: { name: '발걸기', type: 'atk', cost: 1, rar: 'common', dmg: 6, weak: 1, up: { dmg: 8, weak: 2 } },
-    feint: { name: '허초', type: 'atk', cost: 1, rar: 'common', dmg: 7, vuln: 2, up: { dmg: 9, vuln: 3 } },
-    kiai: { name: '기합베기', type: 'atk', cost: 1, rar: 'common', tag: 'str', dmg: 6, str: 1, up: { dmg: 8, str: 2 } },
-    parry: { name: '받아넘기기', type: 'skill', cost: 1, rar: 'common', block: 6, draw: 1, up: { block: 9 } },
-    steady: { name: '자세잡기', type: 'skill', cost: 1, rar: 'common', tag: 'guard', block: 8, up: { block: 11 } },
-    breath: { name: '호흡', type: 'skill', cost: 0, rar: 'common', tag: 'combo', draw: 2, up: { draw: 3 } },
-    needle: { name: '독침', type: 'skill', cost: 1, rar: 'common', tag: 'bleed', bleed: 6, up: { bleed: 9 } },
-    taunt: { name: '도발', type: 'skill', cost: 1, rar: 'common', vuln: 2, weak: 1, up: { cost: 0 } },
+    twin: { name: '쌍칼', type: 'atk', cost: 1, rar: 'common', tag: 'assault', red: 3, up: { red: 4 } },
+    melee: { name: '난전', type: 'atk', cost: 1, rar: 'common', tag: 'assault', red: 2, draw: 1, up: { red: 3 } },
+    kiai: { name: '기합', type: 'atk', cost: 1, rar: 'common', tag: 'assault', red: 1, str: 1, up: { red: 2, str: 1 } },
+    volley: { name: '화살비', type: 'atk', cost: 1, rar: 'common', dmgAll: 4, up: { dmgAll: 6 } },
+    feint: { name: '허초', type: 'atk', cost: 1, rar: 'common', red: 1, vuln: 2, up: { red: 2, vuln: 3 } },
+    wall: { name: '방패벽', type: 'skill', cost: 2, rar: 'common', tag: 'guard', blue: 5, up: { blue: 7 } },
+    formation: { name: '굳건 진형', type: 'skill', cost: 1, rar: 'common', tag: 'guard', blue: 2, at: 'bottom', note: '맨 아래에 넣어 이번에 꼭 떨어짐', up: { blue: 3 } },
+    palisade: { name: '목책', type: 'skill', cost: 1, rar: 'common', tag: 'guard', block: 6, up: { block: 9 } },
+    smoke: { name: '연막', type: 'skill', cost: 1, rar: 'common', weak: 2, blue: 1, up: { weak: 3, blue: 2 } },
+    breath: { name: '호흡', type: 'skill', cost: 0, rar: 'common', draw: 2, up: { draw: 3 } },
+    shake: { name: '흔들기', type: 'skill', cost: 0, rar: 'common', tag: 'trick', shake: 3, up: { shake: 5 } },
+    wedge: { name: '쐐기', type: 'skill', cost: 1, rar: 'common', tag: 'trick', wedge: 2, note: '보이는 검은 큐브를 회색으로', up: { wedge: 3 } },
+    ambush: { name: '매복', type: 'atk', cost: 1, rar: 'common', tag: 'ambush', heavy: 2, at: 'top', note: '맨 위에 숨겨 나중에 떨어짐', up: { heavy: 3 } },
 
-    warcry: { name: '함성', type: 'skill', cost: 1, rar: 'uncommon', tag: 'str', str: 3, exhaust: true, up: { str: 4 } },
-    meditate: { name: '정신집중', type: 'power', cost: 2, rar: 'uncommon', tag: 'str', power: { id: 'meditate', n: 1 }, up: { cost: 1 } },
-    oath: { name: '피의 맹세', type: 'skill', cost: 0, rar: 'uncommon', tag: 'str', hpLoss: 3, energy: 2, up: { hpLoss: 2, energy: 2, draw: 1 } },
+    charge: { name: '돌격', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', red: 4, at: 'bottom', note: '맨 아래에 넣어 이번에 꼭 떨어짐', up: { red: 5 } },
+    warcry: { name: '함성', type: 'skill', cost: 1, rar: 'uncommon', tag: 'assault', str: 2, exhaust: true, up: { str: 3 } },
+    drum: { name: '진군 북', type: 'power', cost: 2, rar: 'uncommon', tag: 'assault', power: { id: 'drum', n: 1 }, up: { cost: 1 } },
     ironwall: { name: '철벽', type: 'power', cost: 1, rar: 'uncommon', tag: 'guard', power: { id: 'iron', n: 1 }, up: { cost: 0 } },
-    spikes: { name: '가시갑옷', type: 'power', cost: 1, rar: 'uncommon', tag: 'guard', power: { id: 'thorns', n: 3 }, up: { power: { id: 'thorns', n: 5 } } },
-    shieldwall: { name: '방패벽', type: 'skill', cost: 2, rar: 'uncommon', tag: 'guard', block: 13, up: { block: 17 } },
-    entrench: { name: '굳히기', type: 'skill', cost: 1, rar: 'uncommon', tag: 'guard', block: 5, special: 'entrench', note: '그다음 내 방어를 두 배로', up: { block: 9 } },
-    discipline: { name: '수련', type: 'power', cost: 1, rar: 'uncommon', tag: 'guard', power: { id: 'dex', n: 2 }, up: { power: { id: 'dex', n: 3 } } },
-    flurry: { name: '난도질', type: 'atk', cost: 1, rar: 'uncommon', tag: 'combo', dmg: 3, hits: 4, up: { dmg: 4 } },
-    chain: { name: '연환', type: 'atk', cost: 1, rar: 'uncommon', tag: 'combo', dmg: 5, special: 'chain', chainAdd: 4, note: '이번 차례에 먼저 쓴 카드 1장당 피해 +4', up: { chainAdd: 6, note: '이번 차례에 먼저 쓴 카드 1장당 피해 +6' } },
-    venom: { name: '맹독술', type: 'power', cost: 1, rar: 'uncommon', tag: 'bleed', power: { id: 'venom', n: 3 }, up: { power: { id: 'venom', n: 4 } } },
-    widen: { name: '상처 벌리기', type: 'skill', cost: 1, rar: 'uncommon', tag: 'bleed', special: 'widen', note: '상대의 출혈을 두 배로', exhaust: true, up: { cost: 0 } },
-    smoke: { name: '연막', type: 'skill', cost: 1, rar: 'uncommon', tag: 'bleed', block: 5, weak: 1, up: { block: 7, weak: 2 } },
+    bash: { name: '방패치기', type: 'atk', cost: 1, rar: 'uncommon', tag: 'guard', special: 'bash', note: '내 방어만큼 대상에 바로 피해', up: { cost: 0 } },
+    discipline: { name: '수련', type: 'power', cost: 1, rar: 'uncommon', tag: 'guard', power: { id: 'dex', n: 1 }, up: { power: { id: 'dex', n: 2 } } },
+    flip: { name: '뒤집기', type: 'skill', cost: 1, rar: 'uncommon', tag: 'trick', lift: 3, note: '탑 아래쪽 검은 큐브를 맨 위로', up: { lift: 5 } },
+    scheme: { name: '계략', type: 'skill', cost: 1, rar: 'uncommon', tag: 'trick', convertGray: 3, note: '탑 속 회색 큐브를 붉은 큐브로', up: { convertGray: 5 } },
+    hidden: { name: '복병', type: 'atk', cost: 2, rar: 'uncommon', tag: 'ambush', heavy: 4, at: 'top', note: '맨 위에 숨겨 나중에 떨어짐', up: { heavy: 5 } },
+    signal: { name: '기습 신호', type: 'skill', cost: 0, rar: 'uncommon', tag: 'ambush', signal: true, note: '탑 속 무거운 붉은 큐브를 모두 맨 아래로', up: { draw: 1 } },
+    lurk: { name: '잠복 진지', type: 'power', cost: 1, rar: 'uncommon', tag: 'ambush', power: { id: 'lurk', n: 1 }, up: { power: { id: 'lurk', n: 2 } } },
 
-    execute: { name: '참수', type: 'atk', cost: 2, rar: 'rare', tag: 'str', dmg: 15, special: 'feed', feed: 3, note: '이 카드로 쓰러뜨리면 최대 HP +3', up: { dmg: 20, feed: 4, note: '이 카드로 쓰러뜨리면 최대 HP +4' } },
-    surge: { name: '기세 폭발', type: 'skill', cost: 1, rar: 'rare', tag: 'str', special: 'surge', note: '내 기세를 두 배로', exhaust: true, up: { exhaust: false } },
-    cleave: { name: '일도양단', type: 'atk', cost: 3, rar: 'rare', dmg: 34, exhaust: true, up: { cost: 2 } },
-    mushin: { name: '무념', type: 'power', cost: 3, rar: 'rare', tag: 'combo', power: { id: 'mushin', n: 1 }, up: { cost: 2 } },
-    stance: { name: '반격 자세', type: 'power', cost: 1, rar: 'rare', tag: 'guard', power: { id: 'counter', n: 3 }, up: { power: { id: 'counter', n: 5 } } },
-    mark: { name: '사신의 표식', type: 'power', cost: 2, rar: 'rare', tag: 'bleed', power: { id: 'deepCut', n: 1 }, up: { cost: 1 } },
-    initiative: { name: '선수필승', type: 'skill', cost: 0, rar: 'rare', energy: 2, draw: 1, exhaust: true, up: { energy: 3, draw: 2 } },
+    cleave: { name: '일도양단', type: 'atk', cost: 3, rar: 'rare', tag: 'assault', dmg: 26, exhaust: true, up: { cost: 2 } },
+    banner: { name: '대장기', type: 'power', cost: 2, rar: 'rare', tag: 'assault', power: { id: 'banner', n: 1 }, up: { cost: 1 } },
+    counter: { name: '반격 자세', type: 'power', cost: 1, rar: 'rare', tag: 'guard', power: { id: 'counter', n: 3 }, up: { power: { id: 'counter', n: 5 } } },
+    dump: { name: '탑 비우기', type: 'skill', cost: 1, rar: 'rare', tag: 'trick', dump: true, exhaust: true, note: '이번 차례 끝에 탑 속 큐브를 모두 쏟음', up: { cost: 0 } },
+    traitor: { name: '내통', type: 'skill', cost: 2, rar: 'rare', tag: 'trick', traitor: 2, note: '탑 속 검은 큐브를 내 붉은 큐브로', up: { traitor: 3 } },
+    fire: { name: '화공', type: 'atk', cost: 2, rar: 'rare', tag: 'ambush', dmgAll: 9, exhaust: true, up: { dmgAll: 13 } },
+    initiative: { name: '선수필승', type: 'skill', cost: 0, rar: 'rare', energy: 2, exhaust: true, up: { energy: 2, draw: 2 } },
     secondwind: { name: '기사회생', type: 'skill', cost: 1, rar: 'rare', heal: 10, exhaust: true, up: { heal: 15 } },
 
     doubt: { name: '번뇌', type: 'junk', cost: -1, rar: 'junk', note: '쓸 수 없음' },
     wound: { name: '상처', type: 'junk', cost: -1, rar: 'junk', note: '쓸 수 없음. 전투가 끝나면 사라짐', temp: true },
   };
-  const TAGS = { str: '기세', bleed: '출혈', guard: '방어', combo: '연격' };
+  const TAGS = { assault: '돌격', guard: '수비', trick: '탑술', ambush: '매복' };
   const TYPE_NAME = { atk: '공격', skill: '기술', power: '비전', junk: '잡념' };
   const RAR_NAME = { start: '기본', common: '일반', uncommon: '고급', rare: '희귀', junk: '잡념' };
 
@@ -115,29 +117,35 @@
     delete s.up;
     if (up && c.up) Object.assign(s, c.up);
     s.id = id; s.upgraded = !!up;
-    if (!s.hits && s.dmg != null) s.hits = 1;
     return s;
   }
 
-  // 카드 설명. ctx가 있으면 기세·위축·허점을 반영한 실제 수치로 쓴다.
+  // 카드 설명. ctx(전투 중)가 있으면 기세·굳건을 반영한 큐브 1개 값을 쓴다.
   function cardText(id, up, ctx) {
     const s = cardStat(id, up);
     const parts = [];
+    const where = s.at === 'bottom' ? ' (맨 아래)' : s.at === 'top' ? ' (맨 위)' : '';
     if (s.hpLoss) parts.push(`HP ${s.hpLoss} 잃음`);
     if (s.energy) parts.push(`기력 +${s.energy}`);
-    if (s.block != null) parts.push(`방어 ${ctx ? ctx.blockOf(s) : s.block}`);
-    if (s.dmg != null) {
-      const d = ctx ? ctx.dmgOf(s) : s.dmg;
-      parts.push(s.hits > 1 ? `${d} 피해 ×${s.hits}` : `${d} 피해`);
-    }
+    if (s.red) parts.push(`🟥×${s.red}${where}`);
+    if (s.heavy) parts.push(`무거운 🟥×${s.heavy}${where}`);
+    if (s.blue) parts.push(`🟦×${s.blue}${where}`);
+    if (s.dmg != null) parts.push(`바로 ${ctx ? ctx.directDmg(s.dmg) : s.dmg} 피해`);
+    if (s.dmgAll != null) parts.push(`모든 적에 바로 ${s.dmgAll} 피해`);
+    if (s.block != null) parts.push(`바로 방어 ${s.block}`);
     if (s.vuln) parts.push(`허점 ${s.vuln}`);
     if (s.weak) parts.push(`위축 ${s.weak}`);
-    if (s.bleed) parts.push(`출혈 ${s.bleed}`);
     if (s.str) parts.push(`기세 +${s.str}`);
-    if (s.dex) parts.push(`굳건 +${s.dex}`);
     if (s.heal) parts.push(`HP ${s.heal} 회복`);
+    if (s.shake) parts.push(`이번에 ${s.shake}개 더 쏟음`);
+    if (s.peek) parts.push(`탑 아래 ${s.peek}개 더 보기`);
+    if (s.wedge) parts.push(`검은 큐브 ${s.wedge}개 → 회색`);
+    if (s.lift) parts.push(`검은 큐브 ${s.lift}개 → 맨 위`);
+    if (s.convertGray) parts.push(`회색 ${s.convertGray}개 → 🟥`);
+    if (s.traitor) parts.push(`검은 큐브 ${s.traitor}개 → 🟥`);
     if (s.power) parts.push(STATUS[s.power.id].name === s.name ? STATUS[s.power.id].text(s.power.n) : `${STATUS[s.power.id].name}: ${STATUS[s.power.id].text(s.power.n)}`);
-    if (s.note) parts.push(s.note);
+    if (s.note && !/맨 (아래|위)에/.test(s.note)) parts.push(s.note);
+    else if (s.note && (s.at === 'bottom' || s.at === 'top')) parts.push(s.at === 'bottom' ? '이번에 꼭 떨어짐' : '나중에 떨어짐(2배)');
     if (s.draw) parts.push(`${s.draw}장 뽑기`);
     if (s.exhaust) parts.push('소멸');
     return parts.join(' · ');
@@ -146,72 +154,68 @@
   // ───────── 가보 ─────────
   const RELICS = {
     charm: { name: '가문의 부적', rar: 'start', text: '전투가 끝나면 HP 6 회복' },
-    whetstone: { name: '숫돌', rar: 'common', tag: 'str', text: '전투 시작 때 기세 +1' },
+    whetstone: { name: '숫돌', rar: 'common', tag: 'assault', text: '전투 시작 때 기세 +1' },
     plate: { name: '철갑 조각', rar: 'common', tag: 'guard', text: '전투 시작 때 방어 10' },
     herbs: { name: '약초 주머니', rar: 'common', text: '휴식 칸 회복량 +15' },
     coins: { name: '엽전 꾸러미', rar: 'common', text: '전투 보상 금 50% 증가' },
     brush: { name: '붓통', rar: 'common', text: '카드 보상 선택지 4장' },
     teapot: { name: '찻주전자', rar: 'common', text: '전투 첫 차례 기력 +1' },
-    third: { name: '세 번째 칼', rar: 'uncommon', tag: 'combo', text: '한 차례에 공격 3장을 쓸 때마다 기세 +1' },
-    poison: { name: '독 단지', rar: 'common', tag: 'bleed', text: '전투 시작 때 상대에게 출혈 5' },
-    shell: { name: '거북 등껍질', rar: 'uncommon', tag: 'guard', text: '방어 없이 차례를 마치면 방어 6' },
-    tatami: { name: '다다미 두루마리', rar: 'common', tag: 'combo', text: '전투 첫 차례에 2장 더 뽑음' },
-    tiger: { name: '범 가죽', rar: 'uncommon', tag: 'str', text: '정예·보스 전투 시작 때 기세 +2' },
     beads: { name: '염주', rar: 'common', text: '얻을 때 최대 HP +8' },
-    helmet: { name: '낡은 투구', rar: 'uncommon', tag: 'guard', text: '받는 공격 피해가 매번 1 줄어듦' },
-    kunai: { name: '쿠나이 꾸러미', rar: 'uncommon', tag: 'bleed', text: '공격으로 피해를 줄 때마다 출혈 1' },
+    lookout: { name: '망루', rar: 'common', tag: 'trick', text: '탑 아래 보이는 큐브 +2' },
+    broom: { name: '대나무 비', rar: 'common', tag: 'trick', text: '전투 시작 때 탑 속 회색 큐브 3개를 치움' },
+    cord: { name: '붉은 끈', rar: 'common', tag: 'ambush', text: '전투 시작 때 탑 맨 위에 무거운 붉은 큐브 2개' },
+    arrows: { name: '불화살통', rar: 'uncommon', tag: 'assault', text: '전투 시작 때 모든 적에 4 피해' },
+    shell: { name: '거북 등껍질', rar: 'uncommon', tag: 'guard', text: '방어 없이 차례를 마치면 탑이 쏟아지기 전에 방어 6' },
+    tiger: { name: '범 가죽', rar: 'uncommon', tag: 'assault', text: '정예·보스 전투 시작 때 기세 +2' },
+    helmet: { name: '낡은 투구', rar: 'uncommon', tag: 'guard', text: '검은 큐브 피해가 매번 1 줄어듦' },
+    abacus: { name: '주판', rar: 'uncommon', tag: 'trick', text: '차례마다 처음 쓰는 탑술 카드의 비용 0' },
     // 보스 가보: 기력 +1과 대가
     seal: { name: '쇼군의 인장', rar: 'boss', text: '기력 +1. 휴식 칸에서 회복할 수 없음' },
     pact: { name: '피의 맹약', rar: 'boss', text: '기력 +1. 전투 보상 금이 없음' },
     fan: { name: '금박 부채', rar: 'boss', text: '기력 +1. 카드 보상 선택지가 2장' },
-    cursedBlade: { name: '요도', rar: 'boss', text: '기력 +1. 차례 시작마다 HP 1 잃음' },
+    mist: { name: '안개 항아리', rar: 'boss', text: '기력 +1. 전투 시작 때 탑에 회색 큐브 4개' },
   };
 
-  // ───────── 적 ─────────
-  // moves: 행동 정의. ai(e, r, turn) → 이번 차례 행동 id. hp: [최소, 최대].
-  // 행동 필드: dmg, hits, block, str, thorns, pVuln, pWeak, pBleed, junk(번뇌/상처 섞기), heal
-  const ENEMIES = {
-    bandit: { name: '산적 졸개', act: 1, kind: 'normal', hp: [44, 48], moves: { cut: { name: '칼질', dmg: 11 }, rob: { name: '노략질', dmg: 6, block: 6 } },
-      ai: (e, r, t) => (e.last === 'cut' && e.last2 === 'cut') ? 'rob' : (r() < 0.6 ? 'cut' : 'rob') },
-    ronin: { name: '떠돌이 낭인', act: 1, kind: 'normal', hp: [50, 54], moves: { stance: { name: '칼집 자세', str: 2, block: 6 }, strike: { name: '발도', dmg: 8 } },
-      ai: (e, r, t) => (t % 3 === 0 ? 'stance' : 'strike') },
-    archer: { name: '야적 궁수', act: 1, kind: 'normal', hp: [38, 42], moves: { volley: { name: '연사', dmg: 4, hits: 2 }, aim: { name: '조준', pVuln: 2, block: 4 }, shot: { name: '강궁', dmg: 12 } },
-      ai: (e, r, t) => (t === 0 ? 'aim' : e.last === 'aim' ? 'shot' : (r() < 0.65 ? 'volley' : 'aim')) },
-    chief: { name: '산적 두목', act: 1, kind: 'elite', hp: [76, 80], moves: { axe: { name: '큰도끼', dmg: 15 }, roar: { name: '호령', str: 2 }, combo: { name: '연타', dmg: 6, hits: 2 } },
-      ai: (e, r, t) => (t === 0 ? 'roar' : ['axe', 'combo', 'axe', 'roar'][(t - 1) % 4]) },
-    sohei: { name: '철퇴 승병', act: 1, kind: 'elite', hp: [74, 78], start: { thorns: 2 }, moves: { mace: { name: '철퇴', dmg: 12 }, sutra: { name: '독경', block: 12, dmg: 6 }, curse: { name: '저주의 염불', pWeak: 2, junk: 'doubt' } },
-      ai: (e, r, t) => (t % 3 === 2 ? 'curse' : t % 3 === 0 ? 'mace' : 'sutra') },
-    oni: { name: '오니가면 산채대장', act: 1, kind: 'boss', hp: [120, 120], moves: { roar: { name: '포효', str: 2, block: 8 }, smash: { name: '내려찍기', dmg: 18 }, flurry: { name: '난타', dmg: 5, hits: 3 }, menace: { name: '위협', pWeak: 2, dmg: 6 } },
-      ai: (e, r, t) => ['roar', 'smash', 'flurry', 'menace'][t % 4] },
+  // ───────── 적: 부대(유닛)와 장수 ─────────
+  // 부대 행동(moves)은 차례 시작에 검은 큐브를 탑에 넣는다(cubes × dmg). at:'bottom'이면 꼭 떨어짐.
+  // 그 밖의 행동은 큐브가 쏟아진 뒤 처리: block(자기), guardGen(장수 방어), heal(장수), rally(모든 부대 사기 +), gray(탑에 회색), junk(내 덱에 잡념)
+  const UNITS = {
+    yari: { name: '창병', hp: 14, moves: [{ name: '창 찌르기', cubes: 2, dmg: 3 }] },
+    yumi: { name: '궁병', hp: 10, moves: [{ name: '일제 사격', cubes: 3, dmg: 2 }] },
+    kiba: { name: '기마병', hp: 18, moves: [{ name: '돌진', cubes: 4, dmg: 3 }, { name: '말 돌리기', block: 6 }] },
+    teppo: { name: '철포병', hp: 12, moves: [{ name: '장전', block: 4 }, { name: '발포', cubes: 3, dmg: 5 }] },
+    tate: { name: '방패병', hp: 20, moves: [{ name: '장수 엄호', guardGen: 7 }] },
+    shinobi: { name: '닌자', hp: 10, moves: [{ name: '숨은 칼', cubes: 2, dmg: 3, at: 'bottom' }] },
+    sohei: { name: '승병', hp: 16, moves: [{ name: '철퇴', cubes: 2, dmg: 3 }, { name: '독경', heal: 6 }] },
+    taiko: { name: '북잡이', hp: 10, moves: [{ name: '진격의 북', rally: 1 }] },
+    sanzoku: { name: '산적', hp: 12, moves: [{ name: '칼질', cubes: 2, dmg: 3 }] },
+    jutsu: { name: '요술사', hp: 12, moves: [{ name: '흙먼지 부적', gray: 3 }, { name: '저주', junk: 'doubt', cubes: 1, dmg: 3 }] },
+  };
+  // 장수: hp, 자기 행동(moves 순환), 거느린 부대
+  const GENERALS = {
+    banditLeader: { name: '산적 두령', act: 1, kind: 'normal', hp: 30, units: ['sanzoku', 'sanzoku'], moves: [{ name: '도끼질', cubes: 2, dmg: 4 }, { name: '호통', rally: 1, block: 4 }] },
+    roninCaptain: { name: '낭인 대장', act: 1, kind: 'normal', hp: 32, units: ['yari', 'yumi'], moves: [{ name: '발도', cubes: 2, dmg: 4 }, { name: '칼집 자세', block: 8 }] },
+    poacherBoss: { name: '야적 무리장', act: 1, kind: 'normal', hp: 26, units: ['yumi', 'yumi'], moves: [{ name: '독화살', cubes: 2, dmg: 3 }] },
+    banditChief: { name: '산적 두목', act: 1, kind: 'elite', hp: 50, units: ['sanzoku', 'sanzoku', 'taiko'], moves: [{ name: '큰도끼', cubes: 3, dmg: 4 }, { name: '호령', rally: 1, block: 8 }] },
+    warMonk: { name: '철퇴 승병장', act: 1, kind: 'elite', hp: 56, units: ['sohei', 'sohei'], moves: [{ name: '내려치기', cubes: 3, dmg: 4 }, { name: '염불', block: 10 }] },
+    oni: { name: '오니가면 산채대장', act: 1, kind: 'boss', hp: 90, units: ['sanzoku', 'yumi', 'taiko', 'sanzoku'], moves: [{ name: '포효', rally: 1, block: 10 }, { name: '내려찍기', cubes: 4, dmg: 5 }, { name: '난타', cubes: 5, dmg: 3 }] },
 
-    ninja: { name: '그림자 닌자', act: 2, kind: 'normal', hp: [50, 54], moves: { stars: { name: '표창', dmg: 4, hits: 3 }, vanish: { name: '연막', block: 15 }, sting: { name: '독침', dmg: 7, pBleed: 4 } },
-      ai: (e, r, t) => (e.last === 'vanish' ? 'stars' : pickOne(r, ['stars', 'vanish', 'sting'])) },
-    spear: { name: '창병', act: 2, kind: 'normal', hp: [58, 62], moves: { thrust: { name: '찌르기', dmg: 12 }, wall: { name: '창벽', block: 12, thorns: 2 }, charge: { name: '돌격', dmg: 18 } },
-      ai: (e, r, t) => (e.last === 'wall' ? 'charge' : (r() < 0.55 ? 'thrust' : 'wall')) },
-    gunner: { name: '화승총병', act: 2, kind: 'normal', hp: [48, 52], moves: { load: { name: '장전', block: 6 }, fire: { name: '발포', dmg: 22 } },
-      ai: (e, r, t) => (t % 2 === 0 ? 'load' : 'fire') },
-    redArmor: { name: '붉은 갑주 무사', act: 2, kind: 'elite', hp: [104, 108], start: { grow: 2 }, moves: { cut: { name: '대검', dmg: 12 }, guard: { name: '갑주 방어', block: 16, dmg: 6 } },
-      ai: (e, r, t) => (t % 3 === 2 ? 'guard' : 'cut') },
-    kunoichi: { name: '쌍검 쿠노이치', act: 2, kind: 'elite', hp: [90, 94], moves: { dance: { name: '검무', dmg: 5, hits: 4 }, poison: { name: '독바른 칼', dmg: 9, pBleed: 6 }, vanish: { name: '잔상', block: 20, pWeak: 1 } },
-      ai: (e, r, t) => ['poison', 'dance', 'vanish'][t % 3] },
-    lord: { name: '국경 성주', act: 2, kind: 'boss', hp: [200, 200], moves: { command: { name: '진군 명령', str: 2, block: 12 }, volley: { name: '일제 사격', dmg: 7, hits: 3 }, siege: { name: '공성추', dmg: 28 }, smoke: { name: '봉화', pVuln: 2, pWeak: 2, junk: 'wound' } },
-      ai: (e, r, t) => ['smoke', 'volley', 'command', 'siege'][t % 4] },
+    borderCaptain: { name: '국경 수비대장', act: 2, kind: 'normal', hp: 40, units: ['tate', 'yari'], moves: [{ name: '창끝 지휘', cubes: 3, dmg: 4 }, { name: '진지 구축', block: 10 }] },
+    ninjaMaster: { name: '닌자 두령', act: 2, kind: 'normal', hp: 34, units: ['shinobi', 'shinobi'], moves: [{ name: '표창', cubes: 3, dmg: 3 }, { name: '연막', block: 8 }] },
+    gunCaptain: { name: '철포 조장', act: 2, kind: 'normal', hp: 38, units: ['teppo', 'yari'], moves: [{ name: '지휘도', cubes: 2, dmg: 5 }] },
+    redArmor: { name: '붉은 갑주 무사', act: 2, kind: 'elite', hp: 70, units: ['kiba', 'kiba'], moves: [{ name: '대검', cubes: 3, dmg: 5 }, { name: '갑주 방어', block: 14 }, { name: '돌격 명령', rally: 1 }] },
+    kunoichi: { name: '쌍검 쿠노이치', act: 2, kind: 'elite', hp: 60, units: ['shinobi', 'shinobi', 'shinobi'], moves: [{ name: '검무', cubes: 4, dmg: 3, at: 'bottom' }, { name: '잔상', block: 12 }] },
+    lord: { name: '국경 성주', act: 2, kind: 'boss', hp: 130, units: ['teppo', 'tate', 'yumi', 'yumi'], moves: [{ name: '봉화', junk: 'wound', rally: 1 }, { name: '일제 사격 명령', cubes: 4, dmg: 4 }, { name: '공성추', cubes: 3, dmg: 7 }] },
 
-    guardsman: { name: '친위 무사', act: 3, kind: 'normal', hp: [78, 84], moves: { slash: { name: '베어 가르기', dmg: 16 }, guard: { name: '수비 자세', block: 18, str: 2 } },
-      ai: (e, r, t) => (e.last === 'slash' && r() < 0.6 ? 'guard' : 'slash') },
-    onmyoji: { name: '음양사', act: 3, kind: 'normal', hp: [68, 72], moves: { hex: { name: '저주부', pWeak: 2, junk: 'doubt' }, fire: { name: '여우불', dmg: 8, hits: 2 }, ward: { name: '결계', block: 14, heal: 10 } },
-      ai: (e, r, t) => (t === 0 ? 'hex' : pickOne(r, ['fire', 'fire', 'ward', 'hex'])) },
-    cavalry: { name: '기마 무사', act: 3, kind: 'normal', hp: [84, 90], moves: { charge: { name: '돌진', dmg: 20 }, circle: { name: '선회', block: 10, dmg: 8 } },
-      ai: (e, r, t) => (t % 2 === 0 ? 'charge' : 'circle') },
-    master: { name: '검술 사범', act: 3, kind: 'elite', hp: [124, 128], start: { thorns: 2 }, moves: { iai: { name: '거합', dmg: 24 }, teach: { name: '가르침', str: 2, pVuln: 1 }, storm: { name: '칼바람', dmg: 6, hits: 4 } },
-      ai: (e, r, t) => ['teach', 'iai', 'storm'][t % 3] },
-    haunted: { name: '원귀 갑옷', act: 3, kind: 'elite', hp: [150, 156], start: { grow: 2 }, moves: { claw: { name: '원한의 손', dmg: 14, pBleed: 4 }, wail: { name: '곡소리', pWeak: 2, junk: 'doubt', block: 20 } },
-      ai: (e, r, t) => (t % 3 === 2 ? 'wail' : 'claw') },
-    daimyo: { name: '적 다이묘', act: 3, kind: 'boss', hp: [230, 230], moves: { decree: { name: '천하 호령', str: 2, block: 15 }, blade: { name: '명검', dmg: 28 }, storm: { name: '친위 돌격', dmg: 6, hits: 4 }, terror: { name: '공포', pVuln: 2, pWeak: 2, junk: 'doubt' } },
-      ai: (e, r, t) => ['terror', 'storm', 'decree', 'blade', 'storm'][t % 5] },
+    guardCaptain: { name: '친위 무사대장', act: 3, kind: 'normal', hp: 52, units: ['kiba', 'yari', 'yumi'], moves: [{ name: '베어 가르기', cubes: 3, dmg: 5 }, { name: '수비 자세', block: 12 }] },
+    onmyoji: { name: '음양사', act: 3, kind: 'normal', hp: 44, units: ['jutsu', 'sohei'], moves: [{ name: '여우불', cubes: 3, dmg: 4 }, { name: '결계', block: 12 }] },
+    cavalryCaptain: { name: '기마 대장', act: 3, kind: 'normal', hp: 50, units: ['kiba', 'kiba'], moves: [{ name: '창기병 돌진', cubes: 4, dmg: 4 }] },
+    swordMaster: { name: '검술 사범', act: 3, kind: 'elite', hp: 90, units: ['yari', 'yari', 'tate'], moves: [{ name: '거합', cubes: 3, dmg: 7, at: 'bottom' }, { name: '가르침', rally: 1, block: 10 }] },
+    haunted: { name: '원귀 갑옷', act: 3, kind: 'elite', hp: 96, units: ['jutsu', 'jutsu', 'sohei'], moves: [{ name: '원한의 손', cubes: 4, dmg: 4 }, { name: '곡소리', junk: 'doubt', block: 12 }] },
+    daimyo: { name: '적 다이묘', act: 3, kind: 'boss', hp: 180, units: ['teppo', 'kiba', 'tate', 'taiko'], moves: [{ name: '천하 호령', rally: 1, block: 15 }, { name: '친위 돌격', cubes: 5, dmg: 4 }, { name: '명검', cubes: 3, dmg: 8, at: 'bottom' }, { name: '공포', junk: 'doubt', cubes: 3, dmg: 4 }] },
   };
 
-  // ───────── 이벤트 ─────────
+  // ───────── 사건 ─────────
   const EVENTS = {
     monk: { title: '떠돌이 승려', text: '“번뇌를 내려놓으시겠소?” 승려가 시주를 청한다.', opts: [
       { label: '금 50 시주 — 카드 1장 없애기', need: g => g.gold >= 50 && g.deck.length > 1, act: g => { g._pickCard('remove'); g.pick.cost = 50; } },
@@ -228,9 +232,9 @@
     smith: { title: '시골 대장간', text: '대장장이가 칼을 갈아 주겠다고 한다.', opts: [
       { label: '카드 1장 강화', need: g => g._upgradable().length > 0, act: g => { g._pickCard('upgrade'); } },
       { label: 'HP 6 잃고 무작위 2장 강화', need: g => g._upgradable().length > 0, act: g => { g._lose(6); sampleN(g.rng, g._upgradable(), 2).forEach(i => { g.deck[i].up = true; }); } }] },
-    soldier: { title: '부상당한 병사', text: '길가에 쓰러진 병사가 도움을 청한다.', opts: [
-      { label: '금 25로 치료해 준다 — 최대 HP +4', need: g => g.gold >= 25, act: g => { g.gold -= 25; g.maxHp += 4; g.hp += 4; } },
-      { label: '병사의 칼을 챙긴다 — 무작위 공격 카드, 번뇌 1장', act: g => { g._addCard(g._randCard(c => CARDS[c].type === 'atk')); g._addCard('doubt'); } }] },
+    towerKeeper: { title: '탑지기 노인', text: '낡은 탑을 지키는 노인이 탑 속을 정리해 주겠다고 한다.', opts: [
+      { label: '회색 큐브를 모두 치운다', act: g => { g.tower = g.tower.filter(c => c.c !== 'g'); g._note('탑이 깨끗해졌다'); } },
+      { label: '금 20 — 탑에 무거운 붉은 큐브 3개를 숨겨 둔다', need: g => g.gold >= 20, act: g => { g.gold -= 20; for (let i = 0; i < 3; i++) g.tower.push({ c: 'R' }); } }] },
     dojo: { title: '산속 도장', text: '노사범이 한 수 가르쳐 주겠다고 한다.', opts: [
       { label: 'HP 8 잃고 희귀 카드 1장 고르기', act: g => { g._lose(8); g._cardChoice('rare'); } },
       { label: '정중히 사양한다', act: () => {} }] },
@@ -243,16 +247,15 @@
   const NODE_NAME = { fight: '전투', elite: '정예', event: '사건', shop: '상점', rest: '휴식', chest: '보물', boss: '보스' };
 
   // ───────── 도감(판 사이 해금) ─────────
-  const STARTER_CARDS = ['twin', 'quick', 'thrust', 'heavy', 'bleedcut', 'bash', 'sweep', 'feint', 'kiai', 'parry', 'steady', 'breath', 'needle', 'taunt', 'warcry', 'ironwall', 'shieldwall', 'flurry', 'venom', 'smoke', 'execute', 'cleave'];
-  const STARTER_RELICS = ['whetstone', 'plate', 'herbs', 'coins', 'teapot', 'poison', 'tatami', 'beads', 'helmet', 'seal', 'pact', 'fan', 'cursedBlade'];
-  const UNLOCK_ORDER = ['meditate', 'r:third', 'entrench', 'chain', 'r:shell', 'widen', 'spikes', 'oath', 'r:brush', 'discipline', 'mushin', 'r:tiger', 'stance', 'mark', 'r:kunai', 'surge', 'initiative', 'secondwind'];
+  const STARTER_CARDS = ['twin', 'melee', 'kiai', 'volley', 'feint', 'wall', 'formation', 'palisade', 'smoke', 'breath', 'shake', 'wedge', 'ambush', 'charge', 'warcry', 'ironwall', 'flip', 'hidden', 'cleave', 'fire'];
+  const STARTER_RELICS = ['whetstone', 'plate', 'herbs', 'coins', 'teapot', 'beads', 'lookout', 'broom', 'cord', 'helmet', 'seal', 'pact', 'fan', 'mist'];
+  const UNLOCK_ORDER = ['drum', 'r:shell', 'signal', 'bash', 'scheme', 'r:arrows', 'discipline', 'lurk', 'r:brush', 'dump', 'banner', 'r:tiger', 'counter', 'traitor', 'r:abacus', 'initiative', 'secondwind'];
   function poolFor(n) {
     const cards = STARTER_CARDS.slice(), relics = STARTER_RELICS.slice();
     UNLOCK_ORDER.slice(0, Math.max(0, n)).forEach(k => { if (k.startsWith('r:')) relics.push(k.slice(2)); else cards.push(k); });
     return { cards, relics };
   }
   function fullPool() { return poolFor(UNLOCK_ORDER.length); }
-  // 판이 끝나면 여는 수: 1 + 통과한 막 수 + (클리어면 1)
   function unlockGain(actsCleared, win) { return 1 + actsCleared + (win ? 1 : 0); }
 
   // ───────── 지도 생성 ─────────
@@ -266,7 +269,6 @@
       rows[0].set(x, true);
       for (let y = 0; y < ROWS - 2; y++) {
         let opts = [x - 1, x, x + 1].filter(v => v >= 0 && v < LANES);
-        // 선 교차 금지: 이미 (x+1→x) 또는 (x-1→x) 가 있으면 반대 사선 금지
         opts = opts.filter(nx => !(nx !== x && edges.some(e => e.y === y && e.a === nx && e.b === x)));
         const nx = pickOne(r, opts);
         if (!edges.some(e => e.y === y && e.a === x && e.b === nx)) edges.push({ y, a: x, b: nx });
@@ -277,7 +279,6 @@
     const typed = rows.map((m, y) => [...m.keys()].sort((a, b) => a - b).map(x => ({ x, y, type: 'fight', next: [] })));
     edges.forEach(e => { const n = typed[e.y].find(o => o.x === e.a); if (!n.next.includes(e.b)) n.next.push(e.b); });
     typed.forEach(row => row.forEach(n => n.next.sort((a, b) => a - b)));
-    // 칸 종류
     typed.forEach((row, y) => row.forEach(n => {
       if (y === 0) n.type = 'fight';
       else if (y === 5) n.type = 'chest';
@@ -290,7 +291,6 @@
         n.type = t;
       }
     }));
-    // 상점이 하나도 없으면 가운데 층 하나를 상점으로
     if (!typed.some(row => row.some(n => n.type === 'shop'))) {
       const row = typed[pickOne(r, [3, 4, 6, 7])];
       pickOne(r, row).type = 'shop';
@@ -306,16 +306,18 @@
       opts = opts || {};
       this.seed = opts.seed != null ? opts.seed : (Date.now() & 0xffffffff);
       this.rng = rng32(this.seed);
+      this.trng = rng32(opts.towerSeed != null ? opts.towerSeed : (this.seed ^ 0x5bd1e995) + 17); // 탑 운
       this.diffKey = DIFFS[opts.diff] ? opts.diff : 'normal';
       this.diff = DIFFS[this.diffKey];
       this.pool = opts.pool || fullPool();
       this.maxHp = START_HP; this.hp = START_HP; this.gold = START_GOLD;
       this.deck = [];
-      ['slash', 'slash', 'slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'guard', 'iai'].forEach(id => this.deck.push({ id, up: false }));
+      ['slash', 'slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'guard', 'iai', 'peek'].forEach(id => this.deck.push({ id, up: false }));
       this.relics = ['charm'];
+      this.tower = []; for (let i = 0; i < TOWER_START; i++) this.tower.push({ c: 'g' });
       this.act = 1; this.floor = -1; this.x = null;
       this.removeCount = 0;
-      this.stats = { kills: 0, elites: 0, bosses: 0, floors: 0, picked: [], skipped: 0 };
+      this.stats = { kills: 0, elites: 0, bosses: 0, floors: 0, picked: [], skipped: 0, comebacks: 0, drops: 0 };
       this.events = [];
       this.notes = [];
       this.result = null;
@@ -361,7 +363,7 @@
       this.combat = null;
       const actsCleared = win ? 3 : this.act - 1;
       const score = this.stats.floors * 5 + this.stats.elites * 15 + this.stats.bosses * 50 + (win ? 100 + this.hp : 0);
-      this.result = { win, act: this.act, floor: this.floor, actsCleared, score, deckSize: this.deck.length, relics: this.relics.slice(), tags: this.tagCounts() };
+      this.result = { win, act: this.act, floor: this.floor, actsCleared, score, deckSize: this.deck.length, relics: this.relics.slice(), tags: this.tagCounts(), comebacks: this.stats.comebacks };
       this._emit({ type: 'end', win });
     }
 
@@ -400,70 +402,101 @@
     _nextEnemy(kind) {
       const key = this.act + kind;
       if (!this._enemyBag[key] || !this._enemyBag[key].length) {
-        const ids = Object.keys(ENEMIES).filter(id => ENEMIES[id].act === this.act && ENEMIES[id].kind === kind);
+        const ids = Object.keys(GENERALS).filter(id => GENERALS[id].act === this.act && GENERALS[id].kind === kind);
         this._enemyBag[key] = shuffle(this.rng, ids);
       }
       return this._enemyBag[key].pop();
     }
 
+    // ── 탑 ──
+    towerCounts() {
+      const t = { r: 0, R: 0, b: 0, k: 0, g: 0 };
+      this.tower.forEach(c => { t[c.c] += 1; });
+      return t;
+    }
+    // 탑 아래에서 지금 보이는 큐브(아래부터). 기본 2개 + 망루 + 이번 차례 들여다보기
+    visibleBottom() {
+      const n = PEEK_BASE + (this.has('lookout') ? 2 : 0) + (this.combat ? this.combat.peek : 0);
+      return this.tower.slice(0, n);
+    }
+    _insert(cube, at) {
+      if (at === 'bottom') this.tower.unshift(cube);
+      else if (at === 'top') this.tower.push(cube);
+      else this.tower.splice(ri(this.trng, this.tower.length + 1), 0, cube);
+      if (this.combat) this.combat.put += 1;
+    }
+    // 이번 차례 끝에 쏟아질 수
+    dropCount() {
+      const c = this.combat; if (!c) return 0;
+      if (c.dump) return this.tower.length;
+      return Math.min(this.tower.length, c.put + c.shake);
+    }
+
     // ── 전투 ──
-    _startCombat(enemyId, kind) {
-      const E = ENEMIES[enemyId];
-      const mult = this.diff.hp * (this.act === 1 && kind === 'fight' && this.floor <= 1 ? 0.85 : 1);
-      const hp = Math.round((E.hp[0] + ri(this.rng, E.hp[1] - E.hp[0] + 1)) * mult);
-      const enemy = { id: enemyId, name: E.name, kind, hp, maxHp: hp, block: 0, status: Object.assign({}, E.start || {}), last: null, last2: null, turn: 0, intent: null };
+    _startCombat(genId, kind) {
+      const G = GENERALS[genId];
+      const hpM = this.diff.hp * (this.act === 1 && kind === 'fight' && this.floor <= 1 ? 0.85 : 1);
+      const foes = [];
+      const mk = (role, id, def, hp) => ({ role, id, name: def.name, hp, maxHp: hp, block: 0, status: {}, moveIdx: 0, intent: null, alive: true });
+      foes.push(mk('general', genId, G, Math.round(G.hp * hpM)));
+      G.units.forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM))));
+      // 부대마다 시작 행동을 어긋나게(같은 부대 둘이 똑같이 움직이지 않게)
+      foes.forEach((f, i) => { const mv = f.role === 'general' ? G.moves : UNITS[f.id].moves; f.moveIdx = (i + ri(this.rng, 2)) % mv.length; });
+      foes[0].moveIdx = 0;
       const draw = shuffle(this.rng, this.deck.map(c => ({ uid: this._uid++, id: c.id, up: c.up })));
-      this.combat = { kind, enemy, hand: [], draw, discard: [], exhaust: [], powers: [], block: 0, energy: 0, status: {}, turn: 0, played: 0, attacksThisTurn: 0, won: false };
+      this.combat = { kind, gen: genId, foes, target: Math.min(1, foes.length - 1), hand: [], draw, discard: [], exhaust: [], powers: [], block: 0, energy: 0, status: {}, turn: 0, played: 0, put: 0, shake: 0, peek: 0, dump: false, trickFree: false, won: false, hpLow: this.hp, lastDrop: [] };
       this.phase = 'combat';
-      this._emit({ type: 'combat', enemy: enemyId, kind });
+      this._emit({ type: 'combat', gen: genId, kind });
       const c = this.combat;
       if (this.has('whetstone')) c.status.str = (c.status.str || 0) + 1;
       if (this.has('tiger') && (kind === 'elite' || kind === 'boss')) c.status.str = (c.status.str || 0) + 2;
       if (this.has('plate')) c.block += 10;
-      if (this.has('poison')) this._applyBleed(5);
-      this._chooseIntent();
+      if (this.has('broom')) { let n = 3; this.tower = this.tower.filter(x => !(x.c === 'g' && n-- > 0)); }
+      if (this.has('cord')) { this.tower.push({ c: 'R' }, { c: 'R' }); }
+      if (this.has('mist')) for (let i = 0; i < 4; i++) this.tower.splice(ri(this.trng, this.tower.length + 1), 0, { c: 'g' });
+      if (this.has('arrows')) foes.forEach((f, i) => this._hitFoe(i, 4, 'arrows'));
       this._startTurn();
     }
-    _chooseIntent() {
-      const e = this.combat.enemy, E = ENEMIES[e.id];
-      const mv = E.ai(e, this.rng, e.turn);
-      e.move = mv;
-      e.intent = Object.assign({ id: mv }, E.moves[mv]);
-      if (e.intent.dmg) e.intent.dmg = Math.round(e.intent.dmg * this.diff.dmg);
+    alive() { return this.combat ? this.combat.foes.map((f, i) => i).filter(i => this.combat.foes[i].alive) : []; }
+    setTarget(i) {
+      const c = this.combat; if (!c || !c.foes[i] || !c.foes[i].alive) return false;
+      c.target = i; return true;
     }
-    // 적 의도의 실제 피해(한 번 맞을 때) — 화면 표시용
-    intentDamage() {
-      const c = this.combat; if (!c || !c.enemy.intent || !c.enemy.intent.dmg) return 0;
-      return this._calcDmg(c.enemy.intent.dmg, c.enemy.status, c.status, 1, true);
+    _fixTarget() {
+      const c = this.combat;
+      if (c.foes[c.target] && c.foes[c.target].alive) return;
+      c.target = c.foes[0].alive ? 0 : (this.alive()[0] != null ? this.alive()[0] : 0);
     }
-    _calcDmg(base, att, def, strMul, toPlayer) {
-      let d = base + (att.str || 0) * (strMul || 1);
-      if (att.weak) d = Math.floor(d * 0.75);
-      if (def.vuln) d = Math.floor(d * 1.5);
-      if (toPlayer && this.has('helmet')) d -= 1;
+    _moveOf(f) {
+      const mv = f.role === 'general' ? GENERALS[f.id].moves : UNITS[f.id].moves;
+      return mv[f.moveIdx % mv.length];
+    }
+    // 부대의 검은 큐브 1개 피해(사기·위축·난이도 반영). 화면·봇용
+    cubeDmg(i) {
+      const c = this.combat, f = c.foes[i]; if (!f || !f.intent) return 0;
+      let d = (f.intent.dmg || 0) + (f.status.rally || 0) + this.diff.dmg;
+      if (f.status.weak) d -= 2;
+      if (this.has('helmet')) d -= 1;
       return Math.max(0, d);
     }
-    blockOf(s) { const c = this.combat; return Math.max(0, s.block + (c ? (c.status.dex || 0) : 0)); }
-    dmgOf(s) {
-      const c = this.combat; if (!c) return s.dmg;
-      let base = s.dmg;
-      if (s.special === 'chain') base += c.played * s.chainAdd;
-      return this._calcDmg(base, c.status, c.enemy.status, s.strMul || 1, false);
+    _startTurn() {
+      const c = this.combat;
+      c.turn += 1; c.played = 0; c.put = 0; c.shake = 0; c.peek = 0; c.dump = false; c.trickFree = this.has('abacus');
+      if (!c.status.iron) c.block = 0;
+      c.energy = this.maxEnergy + (c.turn === 1 && this.has('teapot') ? 1 : 0);
+      if (c.status.banner) c.status.str = (c.status.str || 0) + c.status.banner;
+      // 적이 이번 차례 행동을 정하고 검은 큐브를 탑에 넣는다(차례 끝에 함께 쏟아짐)
+      c.foes.forEach((f, i) => {
+        if (!f.alive) { f.intent = null; return; }
+        const mv = this._moveOf(f);
+        f.intent = Object.assign({}, mv);
+        if (mv.cubes) for (let k = 0; k < mv.cubes; k++) this._insert({ c: 'k', u: i }, mv.at);
+      });
+      if (c.status.drum) for (let k = 0; k < c.status.drum; k++) this._insert({ c: 'r' });
+      let n = HAND + (c.turn === 1 && this.has('teapot') ? 0 : 0);
+      this._draw(n);
+      this._emit({ type: 'turn', turn: c.turn });
     }
-    // 손패 카드 한 장의 총 피해·총 방어(방패치기·굳히기·연타 반영) — 봇·화면용
-    cardDamage(card) {
-      const c = this.combat; if (!c) return 0;
-      const s = cardStat(card.id, card.up);
-      if (s.special === 'bash') return this._calcDmg(c.block + (s.block != null ? this.blockOf(s) : 0), c.status, c.enemy.status, 1, false);
-      return s.dmg != null ? this.dmgOf(s) * s.hits : 0;
-    }
-    cardBlock(card) {
-      const c = this.combat; if (!c) return 0;
-      const s = cardStat(card.id, card.up);
-      if (s.special === 'entrench') return c.block;
-      return s.block != null ? this.blockOf(s) : 0;
-    }
-    cardCtx() { return this.combat ? { blockOf: s => this.blockOf(s), dmgOf: s => this.dmgOf(s) } : null; }
     _draw(n) {
       const c = this.combat;
       for (let i = 0; i < n; i++) {
@@ -476,91 +509,94 @@
         c.hand.push(c.draw.pop());
       }
     }
-    _startTurn() {
-      const c = this.combat;
-      c.turn += 1; c.played = 0; c.attacksThisTurn = 0;
-      if (!c.status.iron) c.block = 0;
-      c.energy = this.maxEnergy + (c.turn === 1 && this.has('teapot') ? 1 : 0) + (c.status.mushin || 0);
-      if (this.has('cursedBlade')) { this._lose(1); if (this.phase !== 'combat') return; }
-      if (c.status.bleed) {
-        const n = c.status.bleed; this.hp = Math.max(0, this.hp - n);
-        this._emit({ type: 'bleed', who: 'player', n });
-        c.status.bleed -= 1; if (!c.status.bleed) delete c.status.bleed;
-        if (this.hp <= 0) { this._die(); return; }
-      }
-      if (c.status.meditate) c.status.str = (c.status.str || 0) + c.status.meditate;
-      let n = HAND + (c.status.mushin || 0) + (c.turn === 1 && this.has('tatami') ? 2 : 0);
-      this._draw(n);
-      this._emit({ type: 'turn', turn: c.turn });
+    costOf(card) {
+      const s = cardStat(card.id, card.up);
+      if (this.combat && this.combat.trickFree && s.tag === 'trick' && s.cost > 0) return 0;
+      return s.cost;
     }
     canPlay(i) {
       const c = this.combat; if (!c || this.phase !== 'combat') return false;
       const card = c.hand[i]; if (!card) return false;
       const s = cardStat(card.id, card.up);
       if (s.type === 'junk' || s.cost < 0) return false;
-      return s.cost <= c.energy;
+      return this.costOf(card) <= c.energy;
     }
-    _applyBleed(n) {
-      const e = this.combat.enemy;
-      const add = n + (this.combat.status.venom || 0);
-      e.status.bleed = (e.status.bleed || 0) + add;
-      this._emit({ type: 'status', who: 'enemy', id: 'bleed', n: add });
+    directDmg(base) {
+      const c = this.combat; if (!c) return base;
+      const f = c.foes[c.target];
+      let d = base + (c.status.str || 0);
+      if (f && f.status.vuln) d = Math.floor(d * 1.5);
+      return d;
     }
-    _gainBlock(n, fromCard) {
-      const c = this.combat;
-      c.block += n;
-      this._emit({ type: 'block', who: 'player', n });
-      if (fromCard && c.status.counter) this._hitEnemyRaw(c.status.counter, 'counter');
-    }
-    _hitEnemyRaw(n, src) {
-      const e = this.combat.enemy;
-      const absorbed = Math.min(e.block, n); e.block -= absorbed;
-      const dealt = n - absorbed; e.hp -= dealt;
-      this._emit({ type: 'dmg', who: 'enemy', n: dealt, blocked: absorbed, src });
+    redValue(heavy) { const c = this.combat; return (RED_DMG + (c ? (c.status.str || 0) : 0)) * (heavy ? 2 : 1); }
+    blueValue() { const c = this.combat; return BLUE_BLOCK + (c ? (c.status.dex || 0) : 0); }
+    cardCtx() { return this.combat ? { directDmg: b => this.directDmg(b) } : null; }
+
+    _hitFoe(i, n, src) {
+      const c = this.combat, f = c.foes[i];
+      if (!f || !f.alive) return 0;
+      const absorbed = Math.min(f.block, n); f.block -= absorbed;
+      const dealt = n - absorbed; f.hp -= dealt;
+      this._emit({ type: 'dmg', who: 'foe', i, n: dealt, blocked: absorbed, src });
+      if (f.hp <= 0) {
+        f.hp = 0; f.alive = false;
+        this._emit({ type: 'rout', i, general: f.role === 'general' });
+      }
       return dealt;
     }
-    _attackEnemy(s) {
-      const c = this.combat, e = c.enemy;
-      let killed = false;
-      for (let h = 0; h < s.hits; h++) {
-        const d = this.dmgOf(s);
-        const dealt = this._hitEnemyRaw(d, s.id);
-        if (dealt > 0 && this.has('kunai')) this._applyBleed(1);
-        if (e.status.thorns) { this._takeRaw(e.status.thorns, 'thorns'); if (this.phase !== 'combat') return false; }
-        if (e.hp <= 0) { killed = true; break; }
-      }
-      return killed;
+    _gainBlock(n) {
+      this.combat.block += n;
+      this._emit({ type: 'block', who: 'player', n });
     }
-    play(i) {
+    play(i, target) {
       if (!this.canPlay(i)) return false;
-      const c = this.combat, e = c.enemy;
+      const c = this.combat;
+      if (target != null) this.setTarget(target);
+      this._fixTarget();
       const card = c.hand.splice(i, 1)[0];
       const s = cardStat(card.id, card.up);
-      c.energy -= s.cost;
+      const cost = this.costOf(card);
+      if (s.tag === 'trick' && c.trickFree && s.cost > 0) c.trickFree = false;
+      c.energy -= cost;
       this._emit({ type: 'play', id: card.id, up: card.up, uid: card.uid });
-      let killed = false;
       if (s.hpLoss) { this._lose(s.hpLoss); if (this.phase !== 'combat') return true; }
       if (s.energy) c.energy += s.energy;
-      if (s.block != null) this._gainBlock(this.blockOf(s), true);
-      if (s.special === 'entrench') this._gainBlock(c.block, true);
-      if (s.special === 'bash') {
-        const d = this._calcDmg(c.block, c.status, e.status, 1, false);
-        this._hitEnemyRaw(d, s.id); killed = e.hp <= 0;
+      // 탑에 큐브 넣기
+      for (let k = 0; k < (s.red || 0); k++) this._insert({ c: 'r' }, s.at);
+      for (let k = 0; k < (s.heavy || 0); k++) this._insert({ c: 'R' }, s.at);
+      for (let k = 0; k < (s.blue || 0); k++) this._insert({ c: 'b' }, s.at);
+      if (s.red || s.heavy || s.blue) this._emit({ type: 'insert', red: s.red || 0, heavy: s.heavy || 0, blue: s.blue || 0, at: s.at || 'mid' });
+      // 탑 다루기
+      if (s.shake) c.shake += s.shake;
+      if (s.peek) c.peek += s.peek;
+      if (s.dump) c.dump = true;
+      if (s.wedge) {
+        let n = s.wedge; const vis = this.visibleBottom().length;
+        for (let k = 0; k < vis && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
+        // 보이는 곳에 없으면 탑 아래쪽부터 찾아서
+        for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
+        this._emit({ type: 'tower', what: 'wedge' });
       }
-      if (s.dmg != null) killed = this._attackEnemy(s) || killed;
-      if (this.phase !== 'combat') return true;
-      if (s.type === 'atk') {
-        c.attacksThisTurn += 1;
-        if (this.has('third') && c.attacksThisTurn % 3 === 0) { c.status.str = (c.status.str || 0) + 1; this._emit({ type: 'status', who: 'player', id: 'str', n: 1 }); }
+      if (s.lift) {
+        let n = s.lift; const moved = [];
+        for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'k') { moved.push(this.tower.splice(k, 1)[0]); k--; n--; }
+        this.tower.push(...moved);
+        this._emit({ type: 'tower', what: 'lift' });
       }
-      if (e.hp > 0) {
-        if (s.vuln) { e.status.vuln = (e.status.vuln || 0) + s.vuln; this._emit({ type: 'status', who: 'enemy', id: 'vuln', n: s.vuln }); }
-        if (s.weak) { e.status.weak = (e.status.weak || 0) + s.weak; this._emit({ type: 'status', who: 'enemy', id: 'weak', n: s.weak }); }
-        if (s.bleed) this._applyBleed(s.bleed);
-        if (s.special === 'widen' && e.status.bleed) { const add = e.status.bleed; e.status.bleed += add; this._emit({ type: 'status', who: 'enemy', id: 'bleed', n: add }); }
+      if (s.convertGray) { let n = s.convertGray; for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'g') { this.tower[k] = { c: 'r' }; n--; } this._emit({ type: 'tower', what: 'scheme' }); }
+      if (s.traitor) { let n = s.traitor; for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'r' }; n--; } this._emit({ type: 'tower', what: 'traitor' }); }
+      if (s.signal) { const hv = this.tower.filter(x => x.c === 'R'); this.tower = hv.concat(this.tower.filter(x => x.c !== 'R')); this._emit({ type: 'tower', what: 'signal' }); }
+      // 확정 효과
+      if (s.block != null) this._gainBlock(s.block + (c.status.dex || 0));
+      if (s.special === 'bash') this._hitFoe(c.target, this.directDmg(c.block), s.id);
+      if (s.dmg != null) this._hitFoe(c.target, this.directDmg(s.dmg), s.id);
+      if (s.dmgAll != null) c.foes.forEach((f, k) => { if (f.alive) this._hitFoe(k, s.dmgAll + (c.status.str || 0), s.id); });
+      const tf = c.foes[c.target];
+      if (tf && tf.alive) {
+        if (s.vuln) { tf.status.vuln = (tf.status.vuln || 0) + s.vuln; this._emit({ type: 'status', who: 'foe', i: c.target, id: 'vuln', n: s.vuln }); }
+        if (s.weak) { tf.status.weak = (tf.status.weak || 0) + s.weak; this._emit({ type: 'status', who: 'foe', i: c.target, id: 'weak', n: s.weak }); }
       }
       if (s.str) { c.status.str = (c.status.str || 0) + s.str; this._emit({ type: 'status', who: 'player', id: 'str', n: s.str }); }
-      if (s.special === 'surge' && c.status.str > 0) { const add = c.status.str; c.status.str += add; this._emit({ type: 'status', who: 'player', id: 'str', n: add }); }
       if (s.heal) this._heal(s.heal);
       if (s.power) { c.status[s.power.id] = (c.status[s.power.id] || 0) + s.power.n; this._emit({ type: 'status', who: 'player', id: s.power.id, n: s.power.n }); }
       if (s.draw) this._draw(s.draw);
@@ -568,63 +604,72 @@
       if (s.type === 'power') c.powers.push(card);
       else if (s.exhaust) c.exhaust.push(card);
       else c.discard.push(card);
-      if (killed && s.special === 'feed') { this.maxHp += s.feed; this.hp += s.feed; this._emit({ type: 'feed', n: s.feed }); }
-      if (e.hp <= 0) this._winCombat();
+      this._fixTarget();
+      if (!c.foes[0].alive) this._winCombat();
       return true;
     }
-    _takeRaw(n, src) {
-      const c = this.combat;
-      const absorbed = Math.min(c.block, n); c.block -= absorbed;
-      const dealt = n - absorbed;
-      this.hp = Math.max(0, this.hp - dealt);
-      this._emit({ type: 'dmg', who: 'player', n: dealt, blocked: absorbed, src });
-      if (this.hp <= 0) this._die();
-      return dealt;
-    }
+
+    // 차례 끝: 탑이 쏟아지고(푸른 → 붉은 → 검은 순), 적의 나머지 행동, 다음 차례
     endTurn() {
       if (this.phase !== 'combat') return false;
-      const c = this.combat, e = c.enemy;
-      // 손패 버리기 (상처는 그대로 버림 더미로)
+      const c = this.combat;
       c.discard.push(...c.hand); c.hand = [];
-      if (this.has('shell') && c.block === 0) this._gainBlock(6, false);
-      this._tickDown(c.status);
+      this._fixTarget();
+      const K = this.dropCount();
+      // 쏟기 전에: 거북 등껍질(방어 없으면 6), 잠복 진지(쏟고 남을 내 큐브 1개당 방어)
+      if (this.has('shell') && c.block === 0) this._gainBlock(6);
+      if (c.status.lurk) { const mine = this.tower.slice(K).filter(x => x.c === 'r' || x.c === 'R' || x.c === 'b').length; if (mine) this._gainBlock(mine * c.status.lurk); }
+      const drop = this.tower.splice(0, K);
+      c.lastDrop = drop.slice();
+      this.stats.drops += 1;
+      this._emit({ type: 'drop', cubes: drop.map(x => Object.assign({}, x)), left: this.tower.length });
+      // 푸른: 방어
+      const blues = drop.filter(x => x.c === 'b').length;
+      if (blues) this._gainBlock(blues * this.blueValue());
+      // 붉은: 대상에게
+      for (const cube of drop) {
+        if (cube.c !== 'r' && cube.c !== 'R') continue;
+        this._fixTarget();
+        const f = c.foes[c.target];
+        if (!f || !f.alive) break;
+        let d = this.redValue(cube.c === 'R');
+        if (f.status.vuln) d = Math.floor(d * 1.5);
+        this._hitFoe(c.target, d, cube.c);
+        if (!c.foes[0].alive) { this._winCombat(); return true; }
+      }
+      // 검은: 그 부대가 나를 친다
+      for (const cube of drop) {
+        if (cube.c !== 'k') continue;
+        const f = c.foes[cube.u];
+        if (!f || !f.alive || !f.intent) continue;
+        const d = this.cubeDmg(cube.u);
+        const absorbed = Math.min(c.block, d); c.block -= absorbed;
+        const dealt = d - absorbed;
+        this.hp = Math.max(0, this.hp - dealt);
+        this._emit({ type: 'dmg', who: 'player', n: dealt, blocked: absorbed, from: cube.u });
+        if (absorbed === d && d > 0 && c.status.counter) { this._hitFoe(cube.u, c.status.counter, 'counter'); if (!c.foes[0].alive) { this._winCombat(); return true; } }
+        if (this.hp <= 0) { this._die(); return true; }
+      }
+      c.hpLow = Math.min(c.hpLow, this.hp);
+      // 적의 큐브 밖 행동
+      const gen = c.foes[0];
+      c.foes.forEach((f, i) => {
+        if (!f.alive || !f.intent) return;
+        const it = f.intent;
+        f.block = 0;
+        if (it.block) { f.block += it.block; this._emit({ type: 'block', who: 'foe', i, n: it.block }); }
+        if (it.guardGen && gen.alive) { gen.block += it.guardGen; this._emit({ type: 'block', who: 'foe', i: 0, n: it.guardGen }); }
+        if (it.heal && gen.alive) { const h = Math.min(it.heal, gen.maxHp - gen.hp); gen.hp += h; this._emit({ type: 'heal', who: 'foe', i: 0, n: h }); }
+        if (it.rally) c.foes.forEach((o, k) => { if (o.alive) { o.status.rally = (o.status.rally || 0) + it.rally; } });
+        if (it.rally) this._emit({ type: 'status', who: 'foe', i, id: 'rally', n: it.rally });
+        if (it.gray) { for (let k = 0; k < it.gray; k++) this.tower.splice(ri(this.trng, this.tower.length + 1), 0, { c: 'g' }); this._emit({ type: 'tower', what: 'gray' }); }
+        if (it.junk) { c.discard.push({ uid: this._uid++, id: it.junk, up: false }); this._emit({ type: 'junk', id: it.junk }); }
+        ['vuln', 'weak'].forEach(k => { if (f.status[k]) { f.status[k] -= 1; if (!f.status[k]) delete f.status[k]; } });
+        f.moveIdx += 1;
+      });
       this._emit({ type: 'endturn' });
-      // ── 적 차례 ──
-      e.block = 0;
-      if (e.status.bleed) {
-        const n = e.status.bleed; e.hp -= n;
-        this._emit({ type: 'bleed', who: 'enemy', n });
-        if (!c.status.deepCut) { e.status.bleed -= 1; if (!e.status.bleed) delete e.status.bleed; }
-        if (e.hp <= 0) { this._winCombat(); return true; }
-      }
-      const it = e.intent;
-      this._emit({ type: 'enemyMove', id: it.id, name: it.name });
-      if (it.block) { e.block += it.block; this._emit({ type: 'block', who: 'enemy', n: it.block }); }
-      if (it.heal) { const h = Math.min(it.heal, e.maxHp - e.hp); e.hp += h; this._emit({ type: 'heal', who: 'enemy', n: h }); }
-      if (it.dmg) {
-        const hits = it.hits || 1;
-        for (let h = 0; h < hits; h++) {
-          const d = this._calcDmg(it.dmg, e.status, c.status, 1, true);
-          this._takeRaw(d, it.id);
-          if (this.phase !== 'combat') return true;
-          if (c.status.thorns) { this._hitEnemyRaw(c.status.thorns, 'thorns'); if (e.hp <= 0) { this._winCombat(); return true; } }
-        }
-      }
-      if (it.str) { e.status.str = (e.status.str || 0) + it.str; this._emit({ type: 'status', who: 'enemy', id: 'str', n: it.str }); }
-      if (it.thorns) { e.status.thorns = (e.status.thorns || 0) + it.thorns; this._emit({ type: 'status', who: 'enemy', id: 'thorns', n: it.thorns }); }
-      if (it.pVuln) { c.status.vuln = (c.status.vuln || 0) + it.pVuln; this._emit({ type: 'status', who: 'player', id: 'vuln', n: it.pVuln }); }
-      if (it.pWeak) { c.status.weak = (c.status.weak || 0) + it.pWeak; this._emit({ type: 'status', who: 'player', id: 'weak', n: it.pWeak }); }
-      if (it.pBleed) { c.status.bleed = (c.status.bleed || 0) + it.pBleed; this._emit({ type: 'status', who: 'player', id: 'bleed', n: it.pBleed }); }
-      if (it.junk) { c.discard.push({ uid: this._uid++, id: it.junk, up: false }); if (it.junk === 'doubt') this._junkThisCombat = true; this._emit({ type: 'junk', id: it.junk }); }
-      if (e.status.grow) e.status.str = (e.status.str || 0) + e.status.grow;
-      this._tickDown(e.status);
-      e.last2 = e.last; e.last = it.id; e.turn += 1;
-      this._chooseIntent();
       this._startTurn();
       return true;
-    }
-    _tickDown(st) {
-      ['vuln', 'weak'].forEach(k => { if (st[k]) { st[k] -= 1; if (!st[k]) delete st[k]; } });
     }
     _winCombat() {
       const c = this.combat;
@@ -633,8 +678,12 @@
       this.stats.kills += 1;
       if (c.kind === 'elite') this.stats.elites += 1;
       if (c.kind === 'boss') this.stats.bosses += 1;
-      this._emit({ type: 'win', enemy: c.enemy.id, kind: c.kind });
-      // 전투 중 섞인 번뇌는 덱에 남는다(저주). 상처는 사라진다.
+      if (c.hpLow <= this.maxHp * 0.25) this.stats.comebacks += 1;
+      this._emit({ type: 'win', gen: c.gen, kind: c.kind });
+      // 탑 정리: 적의 검은 큐브는 흙먼지(회색)가 되고, 회색은 GRAY_KEEP개만 남는다. 내 큐브는 다음 전투까지 탑에 걸려 있다.
+      this.tower = this.tower.map(x => (x.c === 'k' ? { c: 'g' } : x));
+      let grays = this.tower.filter(x => x.c === 'g').length;
+      this.tower = this.tower.filter(x => !(x.c === 'g' && grays-- > GRAY_KEEP));
       const doubts = [...c.hand, ...c.draw, ...c.discard, ...c.exhaust].filter(x => x.id === 'doubt').length;
       const had = this.deck.filter(x => x.id === 'doubt').length;
       for (let i = had; i < doubts; i++) this.deck.push({ id: 'doubt', up: false });
@@ -678,7 +727,6 @@
     }
     skipCard() { if (this.phase !== 'reward' || this.reward.cardDone) return false; this.reward.cardDone = true; this.stats.skipped += 1; return true; }
     takeRelic() { if (this.phase !== 'reward' || !this.reward.relic || this.reward.relicTaken) return false; this._gainRelic(this.reward.relic); this.reward.relicTaken = true; return true; }
-    // 보상 화면 떠나기(안 가진 금·가보는 자동으로 챙김)
     leave() {
       if (this.phase === 'reward') {
         this.takeGold(); this.takeRelic();
@@ -741,13 +789,13 @@
       else { this.deck.splice(i, 1); this._emit({ type: 'remove', id: c.id }); }
       const p = this.pick; this.pick = null;
       this.phase = p.after === 'back' ? p.back : 'map';
-      if (this.phase === 'event') { this.event = null; this.phase = 'map'; }
+      if (this.phase === 'event' || this.phase === 'eventDone') { this.event = null; this.phase = 'map'; }
       return true;
     }
     cancelPick() {
       if (this.phase !== 'pickCard') return false;
       const p = this.pick; this.pick = null;
-      this.phase = p.back === 'event' ? 'map' : p.back;
+      this.phase = (p.back === 'event' || p.back === 'eventDone') ? 'map' : p.back;
       if (p.purpose === 'remove' && p.back === 'shop' && this.shop) { this.gold += this.shop.removePrice; this.removeCount -= 1; this.shop.removed = false; this.shop.removePrice = REMOVE_BASE + REMOVE_STEP * this.removeCount; }
       return true;
     }
@@ -827,7 +875,6 @@
     }
 
     // ── 화면용 요약 ──
-    deckCount() { return this.deck.length; }
     tagCounts() {
       const t = {};
       this.deck.forEach(c => { const g = CARDS[c.id].tag; if (g) t[g] = (t[g] || 0) + 1; });
@@ -837,8 +884,8 @@
   }
 
   return {
-    Run, CARDS, RELICS, ENEMIES, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS,
-    START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL,
+    Run, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
+    START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL, RED_DMG, BLUE_BLOCK, TOWER_START, GRAY_KEEP, PEEK_BASE,
     STARTER_CARDS, STARTER_RELICS, UNLOCK_ORDER, poolFor, fullPool, unlockGain,
     cardStat, cardText, genMap, rng32, shuffle,
   };
