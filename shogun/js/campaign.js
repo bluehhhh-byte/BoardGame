@@ -196,9 +196,9 @@
     banditLeader: { name: '산적 두령', act: 1, kind: 'normal', hp: 30, units: ['sanzoku', 'sanzoku'], moves: [{ name: '도끼질', cubes: 2, dmg: 4 }, { name: '호통', rally: 1, block: 4 }] },
     roninCaptain: { name: '낭인 대장', act: 1, kind: 'normal', hp: 32, units: ['yari', 'yumi'], moves: [{ name: '발도', cubes: 2, dmg: 4 }, { name: '칼집 자세', block: 8 }] },
     poacherBoss: { name: '야적 무리장', act: 1, kind: 'normal', hp: 26, units: ['yumi', 'yumi'], moves: [{ name: '독화살', cubes: 2, dmg: 3 }] },
-    banditChief: { name: '산적 두목', act: 1, kind: 'elite', hp: 50, units: ['sanzoku', 'sanzoku', 'taiko'], moves: [{ name: '큰도끼', cubes: 3, dmg: 4 }, { name: '호령', rally: 1, block: 8 }] },
+    banditChief: { name: '산적 두목', act: 1, kind: 'elite', hp: 46, units: ['sanzoku', 'taiko'], moves: [{ name: '큰도끼', cubes: 3, dmg: 4 }, { name: '호령', rally: 1, block: 8 }] },
     warMonk: { name: '철퇴 승병장', act: 1, kind: 'elite', hp: 56, units: ['sohei', 'sohei'], moves: [{ name: '내려치기', cubes: 3, dmg: 4 }, { name: '염불', block: 10 }] },
-    oni: { name: '오니가면 산채대장', act: 1, kind: 'boss', hp: 90, units: ['sanzoku', 'yumi', 'taiko', 'sanzoku'], moves: [{ name: '포효', rally: 1, block: 10 }, { name: '내려찍기', cubes: 4, dmg: 5 }, { name: '난타', cubes: 5, dmg: 3 }] },
+    oni: { name: '오니가면 산채대장', act: 1, kind: 'boss', hp: 76, units: ['sanzoku', 'taiko', 'yumi'], moves: [{ name: '포효', rally: 1, block: 10 }, { name: '내려찍기', cubes: 3, dmg: 4 }, { name: '난타', cubes: 4, dmg: 3 }] },
 
     borderCaptain: { name: '국경 수비대장', act: 2, kind: 'normal', hp: 40, units: ['tate', 'yari'], moves: [{ name: '창끝 지휘', cubes: 3, dmg: 4 }, { name: '진지 구축', block: 10 }] },
     ninjaMaster: { name: '닌자 두령', act: 2, kind: 'normal', hp: 34, units: ['shinobi', 'shinobi'], moves: [{ name: '표창', cubes: 3, dmg: 3 }, { name: '연막', block: 8 }] },

@@ -25,7 +25,7 @@
 - `C.rng32(seed)` → 0..1 난수 함수
 - `g.phase`: `'map'|'combat'|'reward'|'bossRelic'|'rest'|'shop'|'chest'|'event'|'pickCard'|'done'`
 - `g.hp, g.maxHp, g.gold, g.deck([{id,up}]), g.result`
-- 지도: `g.mapChoices()`, `g.floor`, `g.nodeAt(y, x).type`, `g.travel(x)`
+- 지도: `g.mapChoices()`, `g.floor`, `g.nodeAt(g.floor + 1, x).type`(다음 층 칸), `g.travel(x)`
 - 전투: `const c = g.combat` → `c.hand([{uid,id,up}]), c.energy, c.block, c.foes([{role,name,hp,block,alive,intent}]), c.target, c.put, c.shake`
   - `g.tower`: 탑 속 큐브 배열(0번이 맨 아래 = 다음에 떨어짐). 원소 `{c:'r'|'R'|'b'|'k'|'g', u?}`
   - `g.visibleBottom()`: 지금 보이는 탑 아래 큐브 배열
