@@ -3224,3 +3224,12 @@ a:focus-visible {
   border: 1px solid #ff866e66;
   pointer-events: none;
 }
+
+/* v8 영지 발전: 건물 단계 점, 영지 칩 */
+.bld-row .lab small { display: block; }
+.bld-lv { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: 4px; }
+.bld-lv i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #f2d68a99; background: transparent; }
+.bld-lv i.on { background: #f2d68a; }
+.relic-chip.castle-chip { font-size: 17px; overflow: visible; }
+.castle-chip small { position: absolute; right: -3px; bottom: -3px; font-size: 10px; font-weight: 700; color: #f2d68a; background: #15110ee6; border-radius: 6px; padding: 0 3px; }
+.node.n-castle img { filter: drop-shadow(0 0 4px #f2d68a88); }

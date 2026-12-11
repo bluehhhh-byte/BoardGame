@@ -42,7 +42,7 @@
   };
   // v8 옵션 모드(new Run({ mode: 'v8' })): 지휘·잔당·완승·막별 난도. 끄면 v7과 결과가 같다(tests/shogun-campaign-golden.mjs).
   // 정본: docs/spec/shogun-campaign-v8.md §2·§5. 수치는 측정으로 맞춘다.
-  const V8 = { genHp: 0.7, actHp: [0.8, 0.8, 0.9], actDmg: [0, 1, 2], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1, bossHp: 0.75, regionAdd: 2 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
+  const V8 = { genHp: 0.7, actHp: [0.8, 0.9, 1.0], actDmg: [0, 1, 3], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1.2, bossHp: 0.75, regionAdd: 2, castleNodes: [1, 0.5], tenshuWinHeal: 3, tenshuHp: 8, kuraGold: 10, kuraRest: 10, shrineUp: 3 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
   // 지휘: 부대가 살아 있는 동안 장수에게 주는 힘. 같은 부대가 둘이면 두 번 쌓인다.
   const COMMANDS = {
     yari: { name: '창벽', icon: '🛡', genBlock: 12, text: '장수 차례마다 방어 +12' },
@@ -188,7 +188,7 @@
     tokugawa: { name: '도쿠가와', face: 'tokugawa', law: '묵힘', lawText: '탑에 한 차례 넘게 걸려 있던 내 큐브는 떨어질 때 🟥 피해 +3 · 🟦 방어 +3', power: '인내', powerText: '전투 시작 때 탑 맨 위에 🟦2 · 휴식 회복 +10', line: '묵혀 두었다가 한 번에 뒤집는다',
       start: ['tg_wait', 'tg_wait', 'tg_cuckoo', 'tg_seki'], pool: ['tg_wait', 'tg_cuckoo', 'tg_seki', 'tg_edo', 'tg_ally', 'tg_dream', 'lurk', 'scheme', 'palisade'] },
   };
-  const V8H = { kenshin: 2, takedaRed: 3, shimazu: 0, shimazuAt: 1 / 3, aged: 3, retortHide: 1 }; // shimazu: HP 낮을 때 🟥 보너스(측정 뒤 0으로 끔) // 가문 수치 손잡이(측정으로 맞춤)
+  const V8H = { kenshin: 3, takedaRed: 4, shimazu: 0, shimazuAt: 1 / 3, aged: 3, retortHide: 1, tgBlue: 3, odaGold: 1.5 }; // shimazu: HP 낮을 때 🟥 보너스(측정 뒤 0으로 끔) // 가문 수치 손잡이(측정으로 맞춤)
   const HOUSE_SP = { naga: '이번 차례 공격 3장째면 기력 +1', raku: '금 +12', fuurin: '풍림화산 네 장을 다 이으면 기력 +1', duel: '장수에게 · 가장 센 지휘 1개를 이번 전투 동안 끊음',
     oath: '보이는 내 큐브 1개당 방어 2', decoy: '이번 차례 검은 큐브에 맞을 때마다 탑의 무거운 🟥 1개를 더 맨 아래로', desperate: 'HP 절반 이하면 무거운 🟥로',
     hold: '이번 차례 쏟아지는 수 −2', seki: '이번 차례 끝에 탑을 모두 쏟음 · 묵힌 큐브 효과 2배', ally: '탑 속 회색 2개 → 🟦', dream: '탑 속 내 큐브 1개당 바로 3 피해' };
@@ -354,9 +354,19 @@
     town: { name: '성하마을', icon: '🏘', units: ['tate', 'sanzoku'], relicTags: null, roll: { shop: 0.06, event: 0.06, elite: -0.08, fight: -0.04 }, text: '방패병·산적 · 상점·사건 많음 · 정예 적음' },
   };
   const MAP_PATTERNS = { field: '넓은 들판', canyon: '협곡', river: '갈라진 강' };
+  // ───────── v8 단계 4: 영지 발전 ─────────
+  // 막 끝(영지 정비)에 하나를 무료로 1단계, 성 칸에서 금으로. 정본: docs/spec/shogun-campaign-v8.md §4-3
+  const BUILDINGS = {
+    tenshu: { name: '천수각', icon: '🏯', lv: ['최대 HP +8', '최대 HP +8 · 전투에서 이기면 HP 3 회복'] },
+    yagura: { name: '망루', icon: '🗼', lv: ['탑 아래 보기 +1', '전투 첫 차례에 검은 큐브 1개 → 회색(쐐기)'] },
+    heiei: { name: '병영', icon: '⛺', lv: ['전투 시작 때 🟥1을 탑 맨 아래에', '🟥 +1 더(전투 시작 🟥2)'] },
+    kura: { name: '곳간', icon: '🌾', lv: ['전투 금 +10', '휴식 회복 +10'] },
+    shrine: { name: '가문 사당', icon: '⛩', lv: ['덱의 가문 카드 3장 강화(지을 때)', '가문 카드 보상 확률 40% → 70%'] },
+  };
+  const CASTLE_COST = [80, 140];
   const NODE_BASE = { fight: 0.47, event: 0.22, elite: 0.12, rest: 0.09, shop: 0.10 };
 
-  const NODE_NAME = { fight: '전투', elite: '정예', event: '사건', shop: '상점', rest: '휴식', chest: '보물', boss: '보스' };
+  const NODE_NAME = { fight: '전투', elite: '정예', event: '사건', shop: '상점', rest: '휴식', chest: '보물', boss: '보스', castle: '성' };
 
   // ───────── 도감(판 사이 해금) ─────────
   const STARTER_CARDS = ['twin', 'melee', 'kiai', 'volley', 'feint', 'wall', 'formation', 'palisade', 'smoke', 'breath', 'shake', 'wedge', 'ambush', 'charge', 'warcry', 'ironwall', 'flip', 'hidden', 'cleave', 'fire'];
@@ -461,6 +471,11 @@
       }
     }));
     if (!typed.some(row => row.some(n => n.type === 'shop'))) { const row = typed[pickOne(r, [3, 4, 6, 7])]; pickOne(r, row).type = 'shop'; }
+    { // 성 칸 1~2개: 2층~보스 셋째 앞 층의 전투·사건 칸을 바꾼다
+      const cand = [];
+      typed.forEach((row, y) => { if (y >= 2 && y <= ROWS - 3 && y !== 5) row.forEach(n => { if (n.type === 'fight' || n.type === 'event') cand.push(n); }); });
+      sampleN(r, cand, Math.min(cand.length, V8.castleNodes[0] + (r() < V8.castleNodes[1] ? 1 : 0))).forEach(n => { n.type = 'castle'; });
+    }
     typed[ROWS - 2].forEach(n => { n.next = [1]; });
     typed.push([{ x: 1, y: ROWS - 1, type: 'boss', next: [], region: null }]);
     return { act, rows: typed, pattern, regions: regs };
@@ -479,6 +494,7 @@
       this.v8 = opts.mode === 'v8';
       this.stragglers = []; // v8: 도망친 부대(같은 막 다음 일반·정예 전투에 합류)
       this.house = this.v8 && HOUSES[opts.house] ? opts.house : null; // v8: 고른 가문
+      this.castle = this.v8 ? { tenshu: 0, yagura: 0, heiei: 0, kura: 0, shrine: 0 } : null; // v8: 영지 건물 단계
       this._clock = 0; // 차례 시계(도쿠가와 묵힘)
       if (this.house) this.pool = { cards: this.pool.cards.concat(HOUSES[this.house].pool.filter(id => !this.pool.cards.includes(id))), relics: this.pool.relics };
       this.maxHp = START_HP; this.hp = START_HP; this.gold = START_GOLD;
@@ -501,6 +517,31 @@
 
     // ── 공통 도우미 ──
     has(rel) { return this.relics.includes(rel); }
+    bld(k) { return this.castle ? this.castle[k] : 0; } // v8 영지 건물 단계(v7은 늘 0)
+    buildCost(k) {
+      const lv = this.bld(k); if (!this.castle || lv >= 2) return null;
+      return this.house === 'mori' ? Math.round(CASTLE_COST[lv] * 0.75) : CASTLE_COST[lv];
+    }
+    canBuild(k) { return this.phase === 'castle' && this.buildCost(k) != null && this.gold >= this.buildCost(k); }
+    buildAt(k) { // 성 칸: 금으로 올리기
+      if (!this.canBuild(k)) return false;
+      this.gold -= this.buildCost(k); this._build(k); return true;
+    }
+    buildFree(k) { // 영지 정비: 막 끝 무료 1단계
+      if (this.phase !== 'domain' || this.buildCost(k) == null) return false;
+      this._build(k); this._nextAct(); return true;
+    }
+    _build(k) {
+      this.castle[k] += 1; const lv = this.castle[k];
+      if (k === 'tenshu') { this.maxHp += V8.tenshuHp; this.hp += V8.tenshuHp; }
+      if (k === 'shrine' && lv === 1) { let n = V8.shrineUp; this.deck.forEach(c => { if (n > 0 && !c.up && CARDS[c.id].house && CARDS[c.id].up) { c.up = true; n--; } }); }
+      this.stats.builds = (this.stats.builds || 0) + 1;
+      this._emit({ type: 'build', k, lv });
+    }
+    _afterBoss() { // v8: 다음 막 전에 영지 정비
+      if (this.castle && Object.keys(BUILDINGS).some(k => this.bld(k) < 2)) { this.phase = 'domain'; return; }
+      this._nextAct();
+    }
     get maxEnergy() { return ENERGY + this.relics.filter(k => RELICS[k].rar === 'boss').length; }
     _emit(ev) { this.events.push(ev); }
     drainEvents() { const e = this.events; this.events = []; return e; }
@@ -582,6 +623,7 @@
       else if (type === 'shop') this._openShop();
       else if (type === 'chest') { this.phase = 'chest'; this.chest = { relic: this._randRelic(['common', 'uncommon']), gold: 20 + ri(this.rng, 20), opened: false }; }
       else if (type === 'event') this._openEvent();
+      else if (type === 'castle') { this.phase = 'castle'; }
     }
     _nextEnemy(kind) {
       const key = this.act + kind;
@@ -602,6 +644,7 @@
     visibleBottom() {
       let n = PEEK_BASE + (this.has('lookout') ? 2 : 0) + (this.combat ? this.combat.peek : 0);
       if (this.house === 'mori') n += 1;
+      if (this.bld('yagura') >= 1) n += 1;
       if (this.v8) n = Math.max(1, n - (this.commands().peekCut || 0));
       return this.tower.slice(0, n);
     }
@@ -656,7 +699,7 @@
       if (this.has('arrows')) foes.forEach((f, i) => this._hitFoe(i, 4, 'arrows'));
       if (this.house === 'uesugi') c.block += 4;
       if (this.v8 && c.block > 0) c.keepBlock = true; // v8: 전투 시작 방어(철갑 조각·군신)가 첫 차례에 지워지지 않게 (v7은 결과 보존을 위해 그대로)
-      if (this.house === 'tokugawa') { this.tower.push({ c: 'b', t: this._clock }, { c: 'b', t: this._clock }); }
+      if (this.house === 'tokugawa') { for (let k = 0; k < V8H.tgBlue; k++) this.tower.push({ c: 'b', t: this._clock }); }
       c.oniGain = 0;
       this._startTurn();
     }
@@ -716,6 +759,12 @@
       });
       if (c.status.drum) for (let k = 0; k < c.status.drum; k++) this._insert({ c: 'r' });
       if (this.house === 'takeda' && c.turn === 1) for (let k = 0; k < V8H.takedaRed; k++) this._insert({ c: 'r' }, 'bottom');
+      if (c.turn === 1 && this.bld('heiei')) for (let k = 0; k < this.bld('heiei'); k++) this._insert({ c: 'r' }, 'bottom'); // 병영
+      if (c.turn === 1 && this.bld('yagura') >= 2) { // 망루 2단계: 쐐기 1 (보이는 것 먼저)
+        const vis = this.visibleBottom().length; let n = 1;
+        for (let k = 0; k < vis && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
+        for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
+      }
       let n = HAND + (c.turn === 1 && this.has('teapot') ? 0 : 0);
       this._draw(n);
       this._emit({ type: 'turn', turn: c.turn });
@@ -981,6 +1030,7 @@
       if (!c || c.won) return;
       c.won = true;
       this.stats.kills += 1;
+      if (this.bld('tenshu') >= 2) this._heal(V8.tenshuWinHeal); // 천수각 2단계
       if (c.kind === 'elite') this.stats.elites += 1;
       if (c.kind === 'boss') this.stats.bosses += 1;
       if (c.hpLow <= this.maxHp * 0.25) this.stats.comebacks += 1;
@@ -1012,7 +1062,7 @@
     _cardOffer(n, elite, forceRar) {
       const out = [];
       let guard = 0;
-      if (this.house && n > 0 && !forceRar && this.rng() < 0.4) {
+      if (this.house && n > 0 && !forceRar && this.rng() < (this.bld('shrine') >= 2 ? 0.7 : 0.4)) {
         const hp = HOUSES[this.house].pool;
         const id = pickOne(this.rng, hp);
         out.push({ id, up: this.act >= 2 && this.rng() < 0.12 * (this.act - 1) });
@@ -1029,10 +1079,11 @@
       if (this.has('coins')) gold = Math.floor(gold * 1.5);
       if (v8r && v8r.flawless) gold = Math.floor(gold * V8.flawlessGold);
       if (v8r && v8r.loot) gold = Math.floor(gold * V8.lootGold);
-      if (this.house === 'oda') gold = Math.floor(gold * 1.5);
+      if (this.house === 'oda') gold = Math.floor(gold * V8H.odaGold);
       if (this.v8 && this.region && REGIONS[this.region].gold) gold = Math.floor(gold * REGIONS[this.region].gold);
       if (this.house === 'mori') gold += 10;
       if (v8r && v8r.silver) gold += v8r.silver;
+      if (this.bld('kura') >= 1) gold += V8.kuraGold;
       if (this.has('pact')) gold = 0;
       const n = (this.has('fan') ? 2 : this.has('brush') ? 4 : 3) + (v8r && v8r.flawless ? V8.flawlessCards : 0);
       this.reward = {
@@ -1061,7 +1112,7 @@
         if (kind === 'boss') { this._bossRelics(); return true; }
         this.phase = 'map'; return true;
       }
-      if (['shop', 'rest', 'chest', 'event'].includes(this.phase)) {
+      if (['shop', 'rest', 'chest', 'event', 'castle'].includes(this.phase)) {
         if (this.phase === 'chest' && !this.chest.opened) this.openChest();
         this.shop = null; this.event = null; this.chest = null; this.phase = 'map'; return true;
       }
@@ -1071,13 +1122,13 @@
       const list = this.pool.relics.filter(k => RELICS[k].rar === 'boss' && !this.has(k));
       this.bossOffer = sampleN(this.rng, list, Math.min(3, list.length));
       this.phase = this.bossOffer.length ? 'bossRelic' : 'map';
-      if (!this.bossOffer.length) this._nextAct();
+      if (!this.bossOffer.length) this._afterBoss();
     }
     pickBossRelic(i) {
       if (this.phase !== 'bossRelic') return false;
       if (i != null && i >= 0) { const k = this.bossOffer[i]; if (!k) return false; this._gainRelic(k); }
       this.bossOffer = null;
-      this._nextAct();
+      this._afterBoss();
       return true;
     }
     _nextAct() {
@@ -1091,7 +1142,7 @@
 
     // ── 휴식 ──
     canRestHeal() { return this.phase === 'rest' && !this.has('seal'); }
-    restHealAmount() { return Math.floor(this.maxHp * REST_HEAL) + (this.has('herbs') ? 15 : 0) + (this.house === 'tokugawa' ? 10 : 0); }
+    restHealAmount() { return Math.floor(this.maxHp * REST_HEAL) + (this.has('herbs') ? 15 : 0) + (this.house === 'tokugawa' ? 10 : 0) + (this.bld('kura') >= 2 ? V8.kuraRest : 0); }
     rest(kind) {
       if (this.phase !== 'rest') return false;
       if (kind === 'heal') { if (!this.canRestHeal()) return false; this._heal(this.restHealAmount()); this.phase = 'map'; return true; }
@@ -1212,7 +1263,7 @@
   }
 
   return {
-    Run, V8, V8H, COMMANDS, HOUSES, REGIONS, MAP_PATTERNS, genMapV8, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
+    Run, V8, V8H, BUILDINGS, CASTLE_COST, COMMANDS, HOUSES, REGIONS, MAP_PATTERNS, genMapV8, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
     START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL, RED_DMG, BLUE_BLOCK, TOWER_START, GRAY_KEEP, PEEK_BASE,
     STARTER_CARDS, STARTER_RELICS, UNLOCK_ORDER, poolFor, fullPool, unlockGain,
     cardStat, cardText, genMap, rng32, shuffle,

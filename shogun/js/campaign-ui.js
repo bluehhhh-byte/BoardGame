@@ -18,7 +18,7 @@
     borderCaptain: '🚩', ninjaMaster: '🥷', gunCaptain: '💥', redArmor: '🛡️', kunoichi: '🗡️', lord: '🏯',
     guardCaptain: '⚔️', onmyoji: '🦊', cavalryCaptain: '🐎', swordMaster: '🥋', haunted: '👻', daimyo: '🐉',
     yari: '🔱', yumi: '🏹', kiba: '🐎', teppo: '💥', tate: '🛡️', shinobi: '🥷', sohei: '📿', taiko: '🥁', sanzoku: '🪓', jutsu: '🔮',
-    hero: '🎌', fight: '⚔️', elite: '👹', event: '❓', shop: '💰', rest: '🔥', chest: '🎁', boss: '🏯',
+    hero: '🎌', fight: '⚔️', elite: '👹', event: '❓', shop: '💰', rest: '🔥', chest: '🎁', boss: '🏯', castle: '🏰',
   };
   window.CPFB = function (img, key) {
     img.onerror = null;
@@ -80,11 +80,13 @@
     $('#hud-gold').innerHTML = `<i>💰</i><b>${g.gold}</b>`;
     $('#hud-floor').innerHTML = `<b>${g.act}막</b><small>${Math.max(0, g.floor + 1)}/${C.ROWS}층</small>`;
     $('#btn-deck').innerHTML = `<i>🂠</i><b>${g.deck.length}</b>`;
-    $('#relic-bar').innerHTML = g.relics.map(k => `<button type="button" class="relic-chip" data-id="${k}">${relicImg(k)}</button>`).join('');
+    const blv = g.castle ? Object.values(g.castle).reduce((a, b) => a + b, 0) : 0;
+    $('#relic-bar').innerHTML = (blv ? `<button type="button" class="relic-chip castle-chip" data-castle="1" aria-label="영지 건물">🏰<small>${blv}</small></button>` : '') + g.relics.map(k => `<button type="button" class="relic-chip" data-id="${k}">${relicImg(k)}</button>`).join('');
     document.body.dataset.act = String(Math.min(3, g.act));
   }
   $('#relic-bar').addEventListener('click', e => {
     const b = e.target.closest('.relic-chip'); if (!b) return;
+    if (b.dataset.castle) { toast('영지 — ' + Object.keys(C.BUILDINGS).filter(k => g.bld(k)).map(k => `${C.BUILDINGS[k].icon}${C.BUILDINGS[k].name} ${g.bld(k)}단계`).join(' · '), 3600); return; }
     const R = C.RELICS[b.dataset.id]; toast(`${R.name} — ${R.text}`, 3200);
   });
   $('#btn-deck').addEventListener('click', () => { if (g && !busy) showDeck(g.deck.map(c => c), '내 덱', `${g.deck.length}장`); });
@@ -115,6 +117,8 @@
     else if (g.phase === 'chest') showChest();
     else if (g.phase === 'event') showEvent();
     else if (g.phase === 'pickCard') showPick();
+    else if (g.phase === 'castle') showCastle();
+    else if (g.phase === 'domain') showDomain();
   }
 
   // ───────── 지도 ─────────
@@ -465,7 +469,7 @@
       `<div class="sh-actions">${!r.cardDone && r.cards.length ? '<button type="button" class="btn ghost" data-act="skip">카드 안 받기</button>' : ''}<button type="button" class="btn hot" data-act="leave">${r.cardDone ? '계속' : '넘어가기'}</button></div>`);
   }
   function showBossRelic() {
-    openSheet(`<h2 class="sh-title">보스의 가보</h2><p class="sh-sub">하나를 고르면 다음 막으로 넘어가요. 기력이 1 늘지만 대가가 있어요</p>` +
+    openSheet(`<h2 class="sh-title">보스의 가보</h2><p class="sh-sub">하나를 고르면 ${g.v8 ? '영지 정비 뒤 ' : ''}다음 막으로 넘어가요. 기력이 1 늘지만 대가가 있어요</p>` +
       `<div class="sh-list">${g.bossOffer.map((k, i) => `<button type="button" class="sh-row" data-act="boss" data-i="${i}">${relicImg(k).replace('<img', '<img class="ico"')}<span class="lab">${esc(C.RELICS[k].name)}<small> ${esc(C.RELICS[k].text)}</small></span><span class="val">고르기</span></button>`).join('')}</div>` +
       `<div class="sh-actions"><button type="button" class="btn ghost" data-act="boss" data-i="-1">고르지 않기</button></div>`);
   }
@@ -476,6 +480,27 @@
       `<button type="button" class="rest-opt" data-act="heal"${can ? '' : ' disabled'}><span class="big-ico">🔥</span><b>쉬기</b><small>${can ? `HP ${Math.min(g.restHealAmount(), g.maxHp - g.hp)} 회복` : '쇼군의 인장: 회복 불가'}</small></button>` +
       `<button type="button" class="rest-opt" data-act="upgrade"${up ? '' : ' disabled'}><span class="big-ico">⚒</span><b>단련</b><small>${up ? '카드 1장 강화' : '강화할 카드 없음'}</small></button></div>` +
       `<div class="sh-actions"><button type="button" class="btn ghost" data-act="leave">그냥 떠나기</button></div>`);
+  }
+  // v8 영지 발전: 건물 줄(지금 단계 · 다음 단계 효과 · 값)
+  function bldRows(free) {
+    return Object.keys(C.BUILDINGS).map(k => {
+      const B = C.BUILDINGS[k], lv = g.bld(k), cost = g.buildCost(k), max = cost == null;
+      const pips = [0, 1].map(j => `<i class="${j < lv ? 'on' : ''}"></i>`).join('');
+      const next = max ? '다 지었어요' : `${lv + 1}단계: ${B.lv[lv]}`;
+      const val = max ? "끝" : free ? "무료" : String(cost);
+      const off = max || (!free && g.gold < cost);
+      return `<button type="button" class="sh-row bld-row${max ? ' done' : ''}" data-act="${free ? 'free' : 'build'}" data-k="${k}"${max ? ' disabled' : ''}>` +
+        `<span class="ico">${B.icon}</span><span class="lab">${esc(B.name)} <span class="bld-lv">${pips}</span><small> ${esc(next)}</small></span>` +
+        `<span class="val${free || max ? "" : " price"}${off && !max ? " cant" : ""}">${val}</span></button>`;
+    }).join('');
+  }
+  function showCastle() {
+    openSheet(`<h2 class="sh-title">성</h2><p class="sh-sub">💰 ${g.gold} · 금으로 영지 건물을 올려요${g.house === 'mori' ? ' (모리: 25% 싸게)' : ''}. 건물마다 2단계까지</p>` +
+      `<div class="sh-list">${bldRows(false)}</div><div class="sh-actions"><button type="button" class="btn hot" data-act="leave">떠나기</button></div>`);
+  }
+  function showDomain() {
+    openSheet(`<h2 class="sh-title">영지 정비</h2><p class="sh-sub">${g.act}막을 끝냈어요. 건물 하나를 무료로 1단계 올리면 ${g.act + 1}막으로 넘어가요</p>` +
+      `<div class="sh-list">${bldRows(true)}</div>`);
   }
   function showShop() {
     const s = g.shop;
@@ -548,6 +573,8 @@
     else if (act === 'remove') { if (!g.buyRemove()) { toast('금이 모자라요'); return; } }
     else if (act === 'healBuy') { if (!g.buyHeal()) { toast(g.hp >= g.maxHp ? 'HP가 이미 가득해요' : '금이 모자라요'); return; } }
     else if (act === 'open') g.openChest();
+    else if (act === 'build') { const k = btn.dataset.k; if (!g.buildAt(k)) { toast('금이 모자라요'); return; } toast(`${C.BUILDINGS[k].icon}${C.BUILDINGS[k].name} ${g.bld(k)}단계 — ${C.BUILDINGS[k].lv[g.bld(k) - 1]}`, 2600); }
+    else if (act === 'free') { const k = btn.dataset.k; if (!g.buildFree(k)) return; toast(`${C.BUILDINGS[k].icon}${C.BUILDINGS[k].name} ${g.bld(k)}단계`, 2000); }
     else if (act === 'ev') {
       const before = g.notes.length;
       g.chooseEvent(i);

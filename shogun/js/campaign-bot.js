@@ -216,11 +216,24 @@
     return c;
   }
 
+  // v8 영지 발전: 무엇을 올릴지. g._botBuild(측정용)가 있으면 그 순서를 따른다
+  const BUILD_ORDER = ['heiei', 'tenshu', 'yagura', 'shrine', 'kura'];
+  function buildPick(g, affordable) {
+    const order = g._botBuild || BUILD_ORDER;
+    for (const k of order) if (g.buildCost(k) != null && (!affordable || g.gold >= g.buildCost(k))) return k;
+    for (const k of Object.keys(C.BUILDINGS)) if (g.buildCost(k) != null && (!affordable || g.gold >= g.buildCost(k))) return k;
+    return null;
+  }
+  function castleScore(g) {
+    if (!g.castle) return 0;
+    const costs = Object.keys(C.BUILDINGS).map(k => g.buildCost(k)).filter(x => x != null);
+    return costs.length && g.gold >= Math.min(...costs) ? 6 : -1;
+  }
   function chooseNode(g, mode, rng) {
     const xs = g.mapChoices();
     if (mode === 'random') return xs[Math.floor(rng() * xs.length)];
     const hr = g.hp / g.maxHp;
-    const score = t => ({ rest: hr < 0.5 ? 10 : 2, elite: hr > 0.7 ? 8 : hr > 0.5 ? 3 : -5, shop: g.gold >= 150 ? 6 : 1, fight: 4, event: 3, chest: 5, boss: 0 })[t] ?? 0;
+    const score = t => ({ rest: hr < 0.5 ? 10 : 2, elite: hr > 0.7 ? 8 : hr > 0.5 ? 3 : -5, shop: g.gold >= 150 ? 6 : 1, fight: 4, event: 3, chest: 5, boss: 0, castle: castleScore(g) })[t] ?? 0;
     if (g.v8 && mode !== 'noscout') return chooseNodeV8(g, xs, hr, score);
     let best = xs[0], bs = -Infinity;
     for (const x of xs) { const n = g.nodeAt(g.floor + 1, x); const s = score(n ? n.type : ''); if (s > bs) { bs = s; best = x; } }
@@ -300,6 +313,8 @@
         }
         g.leave(); break;
       case 'chest': g.openChest(); g.leave(); break;
+      case 'castle': { const k = mode === 'random' ? null : buildPick(g, true); if (k && !g._botNoCastle) g.buildAt(k); else g.leave(); break; }
+      case 'domain': { const ks = Object.keys(C.BUILDINGS).filter(k => g.buildCost(k) != null); g.buildFree(mode === 'random' ? ks[Math.floor(rng() * ks.length)] : buildPick(g, false)); break; }
       case 'event': {
         const ok = g.event.options.map((o, k) => (o.ok ? k : -1)).filter(k => k >= 0);
         g.chooseEvent(mode === 'random' ? ok[Math.floor(rng() * ok.length)] : ok[0]);
@@ -320,5 +335,5 @@
     return g.result;
   }
 
-  return { cardValue, threat, chooseTarget, chooseTargetV8, planKill, setPlan: (d, l, f) => { PLAN_D = d; PLAN_LEFT = l; PLAN_FLAWLESS = f; }, cmdValue, chooseCombatCard, playCombatTurn, chooseNode, chooseReward, step, playRun };
+  return { cardValue, threat, chooseTarget, chooseTargetV8, planKill, setPlan: (d, l, f) => { PLAN_D = d; PLAN_LEFT = l; PLAN_FLAWLESS = f; }, cmdValue, chooseCombatCard, playCombatTurn, chooseNode, chooseReward, buildPick, BUILD_ORDER, step, playRun };
 });

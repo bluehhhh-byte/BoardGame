@@ -1,4 +1,4 @@
-// #24 쇼군 영지 원정 v8 옵션 모드(단계 1: 지휘·잔당·완승·막별 난도, 단계 2: 가문 6개) 검증 + 측정.
+// #24 쇼군 영지 원정 v8 옵션 모드(단계 1: 지휘·잔당·완승·막별 난도, 단계 2: 가문 6개, 단계 3: 지역·정찰, 단계 4: 영지 발전) 검증 + 측정.
 // 사용: node tests/shogun-campaign-v8-eval.mjs [판 수=600]   (NO_MEASURE=1 이면 측정 생략)
 // 정본: docs/spec/shogun-campaign-v8.md. v7 판이 그대로인지는 tests/shogun-campaign-golden.mjs가 본다.
 import { createRequire } from 'module';
@@ -26,6 +26,8 @@ function fight(units, opts) {
   return g;
 }
 
+// 단계 1 지휘 시험은 지휘 배율 1에서 수치를 본다(배율은 아래에서 따로 확인)
+const CMD_MUL = C.V8.cmdMul; C.V8.cmdMul = 1;
 // ── 옵션을 끄면 지휘가 없다 ──
 {
   const g = new C.Run({ seed: 3 });
@@ -164,6 +166,11 @@ function winWith(units, aliveIdx) {
   }
 }
 
+C.V8.cmdMul = CMD_MUL;
+{
+  const g = fight(['yari', 'yumi']);
+  ok(g.commands().genBlock === Math.round(12 * C.V8.cmdMul), `지휘 배율 ${C.V8.cmdMul}: 창벽 12 → ${Math.round(12 * C.V8.cmdMul)}`);
+}
 // ════════ 단계 2: 가문 ════════
 function hfight(house, opts) {
   opts = opts || {};
@@ -219,11 +226,11 @@ const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
 { // 우에스기 장수 겨냥·일기토
   const g = hfight('uesugi', { hand: ['us_blade'], target: 0 });
   g.play(0);
-  ok(g.combat.foes[0].hp === 100 - (6 + 2) && g.combat.foes[0].status.vuln === 1, '의의 칼: 장수에게 6+군신 2, 허점 1');
+  ok(g.combat.foes[0].hp === 100 - (6 + C.V8H.kenshin) && g.combat.foes[0].status.vuln === 1, '의의 칼: 장수에게 6+군신, 허점 1');
   const u = hfight('uesugi', { hand: ['us_duel'], units: ['tate', 'yumi'], target: 2 });
   u.play(0);
   ok(u.combat.target === 0 && u.combat.cut.includes(1) && !u.commands().redCut, '일기토: 장수에게 가고 방패병 지휘를 끊음');
-  ok(u.combat.foes[0].hp === 100 - 12, '일기토 10 + 군신 2');
+  ok(u.combat.foes[0].hp === 100 - (10 + C.V8H.kenshin), '일기토 10 + 군신');
   const w = hfight('uesugi', { units: ['yari', 'yari'] });
   w.tower = [{ c: 'r', wheel: true }, { c: 'r', wheel: true }, { c: 'r', wheel: true }]; w.combat.put = 3; w.combat.target = 1;
   w.endTurn();
@@ -263,6 +270,64 @@ const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
   ok(k.dropCount() === 0, '두견새: 쏟아지는 수 −2');
   const s = new C.Run({ seed: 3, mode: 'v8', house: 'tokugawa' }); s.travel(s.mapChoices()[0]);
   ok(s.tower.filter(x => x.c === 'b').length >= 2, '인내: 전투 시작 때 탑에 🟦2');
+}
+
+// ════════ 단계 4: 영지 발전 ════════
+{
+  const v7 = new C.Run({ seed: 3 });
+  ok(v7.castle === null && v7.bld('tenshu') === 0 && v7.buildCost('tenshu') === null, 'v7 판: 영지 없음');
+  let bad = 0;
+  for (let s = 1; s <= 40; s++) {
+    const g = new C.Run({ seed: s, mode: 'v8' });
+    const cs = g.map.rows.flat().filter(n => n.type === 'castle');
+    if (cs.length < 1 || cs.length > 2 || cs.some(n => n.y < 2 || n.y > C.ROWS - 3 || n.y === 5)) bad++;
+  }
+  ok(bad === 0, '성 칸: 막마다 1~2개, 2층~보스 셋째 앞 층(보물 층 제외)');
+}
+function atCastle(house, gold) {
+  const g = new C.Run({ seed: 5, mode: 'v8', house });
+  g.phase = 'castle'; g.gold = gold; return g;
+}
+{
+  const g = atCastle('oda', 300);
+  ok(g.buildCost('tenshu') === 80 && g.buildAt('tenshu') && g.gold === 220 && g.maxHp === C.START_HP + 8 && g.hp === C.START_HP + 8, '천수각 1단계: 금 80, 최대 HP +8');
+  ok(g.buildCost('tenshu') === 140 && g.buildAt('tenshu') && g.gold === 80 && g.bld('tenshu') === 2, '2단계: 금 140');
+  ok(g.buildCost('tenshu') === null && !g.buildAt('tenshu'), '2단계가 끝');
+  ok(g.buildAt('yagura') && g.gold === 0 && g.bld('yagura') === 1, '남은 금 80으로 망루 1단계');
+  const m = atCastle('mori', 59);
+  ok(m.buildCost('heiei') === 60 && !m.buildAt('heiei'), '모리 25% 싸게(60), 금이 모자라면 못 지음');
+  m.gold = 60; ok(m.buildAt('heiei') && m.gold === 0, '모리: 금 60으로 병영');
+  ok(m.leave() && m.phase === 'map', '성 칸에서 나가기');
+}
+{ // 효과
+  const mk = (b, house) => { const g = new C.Run({ seed: 3, mode: 'v8', house: house || 'oda' }); Object.assign(g.castle, b); return g; };
+  const y = mk({ yagura: 1 }); y.travel(y.mapChoices()[0]);
+  ok(y.visibleBottom().length === C.PEEK_BASE + 1 - (y.commands().peekCut || 0) || y.visibleBottom().length === y.tower.length, '망루 1: 탑 아래 보기 +1');
+  const h0 = mk({}); h0.travel(h0.mapChoices()[0]);
+  const h2 = mk({ heiei: 2 }); h2.travel(h2.mapChoices()[0]);
+  ok(h2.tower[0].c === 'r' && h2.tower[1].c === 'r' && h2.combat.put === h0.combat.put + 2, '병영 2: 전투 시작 🟥2 맨 아래');
+  const w0 = mk({}); w0.travel(w0.mapChoices()[0]);
+  const w2 = mk({ yagura: 2 }); w2.travel(w2.mapChoices()[0]);
+  ok(w2.tower.filter(x => x.c === 'k').length === w0.tower.filter(x => x.c === 'k').length - 1, '망루 2: 첫 차례 검은 큐브 1 → 회색');
+  const k0 = mk({}), k1 = mk({ kura: 1 });
+  k0._makeReward('fight', null); k1._makeReward('fight', null);
+  ok(k1.reward.gold === k0.reward.gold + 10, '곳간 1: 전투 금 +10');
+  const k2 = mk({ kura: 2 }); k2.phase = 'rest';
+  ok(k2.restHealAmount() === mk({}).restHealAmount() + 10, '곳간 2: 휴식 회복 +10');
+  const sh = atCastle('takeda', 80); sh.buildAt('shrine');
+  ok(sh.deck.filter(c => c.up && C.CARDS[c.id].house).length === 3, '가문 사당 1: 가문 카드 3장 강화');
+}
+{ // 영지 정비: 보스 뒤 무료 1단계 → 다음 막
+  const g = new C.Run({ seed: 3, mode: 'v8', house: 'oda' });
+  g.phase = 'bossRelic'; g.bossOffer = [Object.keys(C.RELICS).find(k => C.RELICS[k].rar === 'boss')];
+  g.pickBossRelic(0);
+  ok(g.phase === 'domain' && g.act === 1, '보스 가보 뒤 영지 정비');
+  ok(!g.buildFree('nope') && g.buildFree('tenshu') && g.act === 2 && g.phase === 'map' && g.bld('tenshu') === 1, '무료 1단계 뒤 다음 막');
+  const t = fight([]); Object.assign(t.castle, { tenshu: 2 }); t.hp = 40;
+  t.combat.foes[0].hp = 1; t.tower = [{ c: 'r' }]; t.combat.put = 1; t.endTurn();
+  ok(t.phase === 'reward', '천수각 2 시험 전투: 이김');
+  const t0 = fight([]); t0.hp = 40; t0.combat.foes[0].hp = 1; t0.tower = [{ c: 'r' }]; t0.combat.put = 1; t0.endTurn();
+  ok(t.hp - t0.hp === C.V8.tenshuWinHeal, '천수각 2: 승리 회복 +3');
 }
 { // 봇: 가문마다 한 판 끝까지
   for (const h of Object.keys(C.HOUSES)) {
@@ -350,6 +415,23 @@ console.log(`  막별 일반 전투 잃는 HP (smart): ${sm.hp.map(x => x.toFixe
 console.log(`  길 고르기: 정찰 ${pct(sm.win)} · 칸 종류만 ${pct(rNo.win)} · 무작위 ${pct(rRand.win)}`);
 console.log(`  가장 많이 죽인 적: ${sm.top} ${pct(sm.topShare)}`);
 console.log(`  전투별 정답(선택이 갈리는 전투 ${decided}개): 부대 전부 ${L.all} · 일부만 ${L.part} · 장수 직행 ${L.rush} · 비슷함 ${L.tie}`);
+
+// 영지 발전: 끈 판(영지 없음) · 건물마다 '그것부터' 올리는 봇
+function domainRuns(n, cfg) {
+  let w = 0, buys = 0;
+  for (let s = 1; s <= n; s++) {
+    const g = new C.Run({ seed: s * 7919, mode: 'v8', house: HK[s % HK.length] }); g._botTarget = 'smart';
+    if (cfg.off) g.castle = null; if (cfg.first) g._botBuild = [cfg.first].concat(B.BUILD_ORDER.filter(k => k !== cfg.first)); // 그 건물부터, 나머지는 봇 순서
+    const rng = C.rng32(s * 31 + 7); let k = 0;
+    while (g.phase !== 'done' && k++ < 8000) { const ph = g.phase, gold = g.gold; B.step(g, 'smart', rng); if (ph === 'castle' && g.gold < gold) buys++; }
+    if (g.result.win) w++;
+  }
+  return { win: w / n, buys: buys / n };
+}
+const dOff = domainRuns(N, { off: true }), dOn = domainRuns(N, {});
+const BF = {}; for (const k of Object.keys(C.BUILDINGS)) BF[k] = domainRuns(N, { first: k }).win;
+console.log(`  영지 발전: 켬 ${pct(dOn.win)} · 끔 ${pct(dOff.win)} · 성 칸에서 지은 수 판당 ${dOn.buys.toFixed(2)}`);
+console.log(`  건물부터: ${Object.keys(BF).map(k => C.BUILDINGS[k].name + ' ' + pct(BF[k])).join(' · ')}`);
 const HR = {};
 for (const h of Object.keys(C.HOUSES)) HR[h] = houseRuns(h, N);
 console.log('  가문별 (승률 · 가문 카드 비율 · 법칙 발동/전투):');
@@ -367,5 +449,7 @@ gate(wins.every(x => x >= 0.25 && x <= 0.5), '가문 승률 모두 25~50%');
 gate(Math.max(...wins) - Math.min(...wins) <= 0.12, '가문 승률 차이 ≤ 12%p');
 gate(Object.values(HR).every(x => x.share >= 0.3), '가문 카드 비율 ≥ 30%');
 gate(Object.values(HR).every(x => x.kw >= 1.5), '법칙 발동 전투당 ≥ 1.5');
+gate(Math.max(...Object.values(BF)) - Math.min(...Object.values(BF)) <= 0.08, '건물부터 승률 차이 ≤ 8%p (한 건물이 늘 정답이 아님)');
+gate(dOn.win - dOff.win >= 0.03, '영지 발전 켬 − 끔 ≥ 3%p (건물이 쓸모 있음)');
 console.log(g ? `  게이트 ${g}개 불합격` : '  게이트 모두 통과');
 if (g) process.exit(1);
