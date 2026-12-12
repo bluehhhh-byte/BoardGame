@@ -169,14 +169,19 @@
     }));
     inner.querySelectorAll('.node').forEach(el => el.remove());
     inner.insertAdjacentHTML('beforeend', nodes);
-    const rgLine = g.v8 && g.map.regions ? ` · 왼쪽 ${C.REGIONS[g.map.regions[0]].icon}${C.REGIONS[g.map.regions[0]].name} · 오른쪽 ${C.REGIONS[g.map.regions[1]].icon}${C.REGIONS[g.map.regions[1]].name} · ${C.MAP_PATTERNS[g.map.pattern]}` : '';
-    $('#map-hint').textContent = g.phase === 'map' ? (g.floor < 0 ? `${g.act}막 시작 — 아래 빛나는 칸에서 출발하세요` : '빛나는 칸을 눌러 나아가세요') + rgLine : '';
+    const rk = r => `<i class="rg-key rg-${r}"></i>${C.REGIONS[r].icon}${esc(C.REGIONS[r].name)}`;
+    const rgLine = g.v8 && g.map.regions ? `<br>왼쪽 ${rk(g.map.regions[0])} · 오른쪽 ${rk(g.map.regions[1])} · ${esc(C.MAP_PATTERNS[g.map.pattern])}` : '';
+    $('#map-hint').innerHTML = g.phase === 'map' ? esc(g.floor < 0 ? `${g.act}막 시작 — 아래 빛나는 칸에서 출발하세요` : '빛나는 칸을 눌러 나아가세요') + rgLine : '';
     // 지금 위치가 보이게 스크롤
     const sc = $('#map-scroll');
     const focusY = g.floor < 0 ? 0 : g.floor + 1;
     const top = MAP_PAD + (C.ROWS - 1 - focusY) * ROW_H;
     requestAnimationFrame(() => { sc.scrollTop = Math.max(0, top - sc.clientHeight * 0.6); });
   }
+  $('#map-hint').addEventListener('click', () => {
+    if (!g || !g.v8 || !g.map.regions) return;
+    toast(g.map.regions.map(r => `${C.REGIONS[r].icon}${C.REGIONS[r].name}: ${C.REGIONS[r].text}`).join(' / ') + ' · 칸 위 아이콘은 정찰한 적 부대의 지휘', 5200);
+  });
   $('#map-inner').addEventListener('click', e => {
     const b = e.target.closest('.node'); if (!b || busy || !g || g.phase !== 'map') return;
     const y = +b.dataset.y, x = +b.dataset.x;
@@ -228,7 +233,7 @@
     if (it.rally) out.push('모든 적 사기 +1 (검은 큐브 피해 +1)');
     if (it.gray) out.push(`탑에 회색 큐브 ${it.gray}개 (흙먼지)`);
     if (it.junk) out.push(`내 덱에 「${C.CARDS[it.junk].name}」 섞기`);
-    return `${f.name} 「${it.name || ''}」: ${out.join(', ') || '대기'}`;
+    return `${f.name} 「${g.v8 && it.name ? it.name.replace('장수', '무리장') : it.name || ''}」: ${out.join(', ') || '대기'}`;
   }
   // 적 카드는 그 자체가 버튼이라 안에는 span(버튼 중첩 금지)
   function stsHTML(st, inButton) {
@@ -293,10 +298,24 @@
     if (!list.length) return '';
     const groups = [];
     list.forEach(k => { const u = c.foes[k], off = !u.alive || c.cut.includes(k); const gr = groups.find(x => x.id === u.id && x.off === off); if (gr) gr.n++; else groups.push({ id: u.id, off, n: 1, name: u.name }); });
-    return `<div class="cmds">${groups.map(x => { const cm = C.COMMANDS[x.id]; return `<span class="cmd${x.off ? ' off' : ''}" title="${esc(x.name)}: ${esc(cm.text)}">${cm.icon} ${esc(cm.text)}${x.n > 1 ? ` ×${x.n}` : ''}</span>`; }).join('')}</div>`;
+    // 자리가 모자라면(.army.compact) 지휘 이름만 보이고, 눌러서 전체 설명
+    return `<div class="cmds">${groups.map(x => { const cm = C.COMMANDS[x.id]; return `<span class="cmd${x.off ? ' off' : ''}" data-cmd="${x.id}" data-from="${esc(x.name)}" title="${esc(x.name)}: ${esc(cm.text)}">${cm.icon} <span class="cm-full">${esc(cm.text)}</span><span class="cm-short">${esc(cm.name)}</span>${x.n > 1 ? ` ×${x.n}` : ''}</span>`; }).join('')}</div>`;
+  }
+  // 무리 이름: 별동대가 둘 이상이면 무리장 부대 이름을 붙여 구분
+  function hordeName(gi) {
+    const c = g.combat, gr = c.groups[gi];
+    if (gr.name !== '별동대') return gr.name;
+    return c.groups.filter(x => x.name === '별동대').length > 1 ? `${c.foes[gr.leader].name} 별동대` : gr.name;
+  }
+  // 약탈: 산적이 살아 있으면 남은 차례(그 차례가 끝날 때 살아 있으면 금 절반)
+  function lootLeft(h) {
+    const c = g.combat;
+    if (c.looted || !h.members.some(k => c.foes[k].alive && (C.COMMANDS[c.foes[k].id] || {}).loot)) return 0;
+    return Math.max(1, C.V8.lootTurn - c.turn + 1);
   }
   function hordeHTML(gi) {
     const c = g.combat, gr = c.groups[gi], h = g.hordeOf(gr.leader), lead = c.foes[gr.leader];
+    const nm = hordeName(gi), loot = h.alive ? lootLeft(h) : 0;
     const main = gi === 0;
     const cls = ['foe-card', 'horde', main ? 'general' : 'unit'];
     if (gr.leader === c.target && h.alive) cls.push('target');
@@ -307,9 +326,9 @@
     const faces = main ? `<img class="fc-img" src="assets/cp/gen-${lead.id}.webp" alt="" ${fb(lead.id)}>` : '';
     const row = `<span class="hd-faces">${(main ? order.slice(1) : order).map(face).join('')}</span>`;
     const n = gr.members.length, live = gr.members.filter(k => c.foes[k].alive).length;
-    return `<button type="button" class="${cls.join(' ')}" data-i="${gr.leader}" aria-label="${esc(gr.name)} 무리 ${live}/${n}기${gr.leader === c.target ? ' (대상)' : ''}">` +
-      (h.alive ? hordeIntentHTML(h) : '<span class="fc-intent i-none">퇴각</span>') + faces +
-      `<span class="fc-name">${esc(gr.name)}<small class="hd-n">${live}/${n}기</small>${kind}</span>${main ? row : ''}${main ? '' : row}<div class="bar">${barHTML(h.hp, h.maxHp, h.block)}</div><div class="sts">${stsHTML(lead.status, true)}</div>${hordeCmdHTML(h)}</button>`;
+    return `<button type="button" class="${cls.join(' ')}" data-i="${gr.leader}" aria-label="${esc(nm)} 무리 ${live}/${n}기${gr.leader === c.target ? ' (대상)' : ''}">` +
+      (h.alive ? hordeIntentHTML(h) : '<span class="fc-intent i-none">격파</span>') + faces +
+      `<span class="fc-name">${esc(nm)}<small class="hd-n">${live}/${n}기</small>${kind}</span>${main ? row : ''}${main ? '' : row}<div class="bar">${barHTML(h.hp, h.maxHp, h.block)}</div><div class="sts">${stsHTML(lead.status, true)}</div>${hordeCmdHTML(h)}${loot ? `<span class="hd-loot${loot === 1 ? ' now' : ''}">💰 ${loot === 1 ? '이번 차례 끝에 약탈' : `약탈까지 ${loot}차례`}</span>` : ''}</button>`;
   }
   function towerHTML() {
     const t = g.towerCounts(), c = g.combat;
@@ -320,14 +339,24 @@
     const bottom = vis.map((cube, k) => cubeHTML(cube, k < K ? 'falls' : '')).join('');
     return `<img class="tower-img" src="assets/tower.webp" alt="탑"><div class="tower-count">${chips}</div>` +
       `<div class="tower-bottom" aria-label="탑 아래 보이는 큐브">${bottom || '<small>비었음</small>'}</div>` +
-      `<div class="drop-info">차례 끝 <b>${K}</b>개${c.dump ? ' (전부)' : ''} 쏟아짐</div>`;
+      `<div class="drop-info">${c.groups ? `<span class="turn-no${c.turn >= C.V8.longFight ? ' long' : ''}">${c.turn}차례${c.turn >= C.V8.longFight ? ' · 지구전' : c.turn >= C.V8.longFight - 2 ? ` · 지구전까지 ${C.V8.longFight - c.turn}` : ''}</span>` : ''}차례 끝 <b>${K}</b>개${c.dump ? ' (전부)' : ''} 쏟아짐</div>`;
+  }
+  // 무리 카드가 전장 칸을 넘치면 지휘를 짧게(이름만), 그래도 넘치면 더 촘촘히
+  function fitArmy() {
+    const army = $('#army'), box = army.parentElement;
+    army.classList.remove('compact', 'tight');
+    if (!g.combat.groups) return;
+    const over = () => { const b = box.getBoundingClientRect(); return [...army.querySelectorAll('.foe-card')].some(el => el.getBoundingClientRect().bottom > b.bottom + 1 || el.scrollHeight > el.clientHeight + 2 || [...el.children].some(ch => ch.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1)); };
+    if (over()) { army.classList.add('compact'); if (over()) army.classList.add('tight'); }
   }
   function renderCombat() {
     const c = g.combat;
     const gen = c.foes[0];
+    g._fixTarget(); // 대상이 쓰러졌으면 다음 카드를 쓸 때 엔진이 고를 대상을 미리 표시(같은 규칙)
     if (c.groups) $('#army').innerHTML = hordeHTML(0) + (c.groups.length > 1 ? `<div class="units hordes" data-n="${c.groups.length - 1}">${c.groups.slice(1).map((_, k) => hordeHTML(k + 1)).join('')}</div>` : '');
     else $('#army').innerHTML = foeHTML(gen, 0) + `<div class="units" data-n="${c.foes.length - 1}">${c.foes.slice(1).map((f, k) => foeHTML(f, k + 1)).join('')}</div>`;
     $('#tower-box').innerHTML = towerHTML();
+    fitArmy();
     const hero = $('#me .me-img');
     if (!hero.dataset.k) { hero.dataset.k = 'hero'; hero.onerror = () => window.CPFB(hero, 'hero'); hero.setAttribute('src', 'assets/cp/hero.webp'); }
     $('#me .me-bar').innerHTML = barHTML(g.hp, g.maxHp, c.block);
@@ -354,12 +383,14 @@
     if (!card) return;
     const i = +card.dataset.i, f = g.combat.foes[i];
     if (st) { const S = C.STATUS[st.dataset.id]; toast(`${f.name} · ${S.name}: ${S.text(f.status[st.dataset.id])}`, 3000); return; }
+    const cmd = e.target.closest('.cmd[data-cmd]');
+    if (cmd && sel < 0) { const cm = C.COMMANDS[cmd.dataset.cmd]; toast(`${cmd.dataset.from} 지휘 「${cm.name}」: ${cm.text}${cmd.classList.contains('off') ? ' (끊김)' : ''}`, 3400); return; }
     if (!f.alive) return;
     if (sel >= 0) { g.setTarget(i); playCard(sel); return; }
     const c = g.combat, gr = c.groups ? c.groups[f.g] : null;
     if (c.target === i) { toast(gr ? hordeIntentText(g.hordeOf(i)) : intentText(f, i), 4200); return; }
     g.setTarget(i); renderCombat();
-    toast(gr ? `대상: ${gr.name} — 붉은 큐브가 이 무리를 칩니다(부대원부터, 무리장은 맨 나중)` : `대상: ${f.name} — 붉은 큐브가 이 적을 칩니다`, 2200);
+    toast(gr ? `대상: ${hordeName(f.g)} — 붉은 큐브가 이 무리를 칩니다(부대원부터, 무리장은 맨 나중)` : `대상: ${f.name} — 붉은 큐브가 이 적을 칩니다`, 2200);
   });
   $('#tower-box').addEventListener('click', e => {
     e.stopPropagation();
@@ -463,7 +494,9 @@
         const el = ev.lead != null ? document.querySelector(`#army .foe-card[data-i="${ev.lead}"]`) : foeEl(ev.i);
         if (el && (ev.lead == null || ev.wiped)) el.classList.add('dead');
         if (el && ev.lead != null) { const fc = el.querySelector(`.hd-face[data-k="${ev.i}"]`); if (fc) fc.classList.add('down'); }
-        floatAt(el, ev.lead != null ? (ev.wiped ? '무리 격파!' : '부대원 퇴각') : ev.general ? '장수 퇴각!' : '퇴각', 'status');
+        const mainWiped = ev.lead === 0 && ev.wiped;
+        floatAt(el, ev.lead != null ? (ev.wiped ? (mainWiped ? '본진 격파!' : '무리 격파!') : '부대원 퇴각') : ev.general ? '장수 퇴각!' : '퇴각', 'status');
+        if (mainWiped && g.combat && g.combat.groups.some(gr => g.hordeOf(gr.leader).alive)) toast('본진 격파! 남은 별동대도 모두 물리쳐야 이겨요', 3200);
         await sleep(ev.wiped || ev.general ? 500 : 200);
       } else if (ev.type === 'block') {
         floatAt(ev.who === 'player' ? $('#me') : foeEl(ev.i), '🛡+' + ev.n, 'block');
@@ -478,6 +511,10 @@
       } else if (ev.type === 'tower') {
         pulseEl($('#tower-box'), 'fed');
         renderCombatSafe();
+      } else if (ev.type === 'kw') {
+        if (ev.kw === '지구전') { floatAt($('#army'), '지구전! 적 사기 +1', 'status'); toast(`${C.V8.longFight}차례가 넘었어요 — 지구전: 적이 매 차례 세지고 탑이 더 쏟아져요`, 3000); await sleep(300); }
+        else if (ev.kw === '약탈') { toast('산적이 버텨 약탈했어요 — 이번 전투 금 절반', 3000); await sleep(300); }
+        else { floatAt($('#me'), ev.kw + '!', 'kw'); await sleep(120); }
       } else if (ev.type === 'junk') {
         toast(`「${C.CARDS[ev.id].name}」 카드가 버린 패에 섞였어요`); await sleep(120);
       } else if (ev.type === 'win') {
@@ -492,7 +529,7 @@
     if (cx.coached || coachStep > 3) return;
     const steps = [
       '적은 차례마다 검은 큐브(⬛)를 탑에 넣어요. 숫자는 떨어질 때 1개당 피해예요',
-      '카드는 탑에 큐브를 넣어요. 🟥는 대상 적을 치고 🟦는 나를 막아요. 적을 누르면 대상이 바뀌어요',
+      g && g.v8 ? '카드는 탑에 큐브를 넣어요. 🟥는 대상 무리를 치고 🟦는 나를 막아요. 무리 카드를 누르면 대상이 바뀌어요' : '카드는 탑에 큐브를 넣어요. 🟥는 대상 적을 치고 🟦는 나를 막아요. 적을 누르면 대상이 바뀌어요',
       '차례 끝에 이번에 넣은 수만큼 탑 아래에서 쏟아져요. 안 떨어진 큐브는 탑에 걸려 있다가 나중에 떨어져요',
       '탑을 누르면 속에 뭐가 남았는지 보여요. 아래 보이는 큐브가 다음에 떨어질 것들이에요',
     ];
@@ -509,6 +546,7 @@
     if (r.relic && !r.relicTaken) rows.push(`<button type="button" class="sh-row" data-act="relic">${relicImg(r.relic).replace('<img', '<img class="ico"')}<span class="lab">가보 「${esc(C.RELICS[r.relic].name)}」<small> ${esc(C.RELICS[r.relic].text)}</small></span><span class="val">받기</span></button>`);
     const title = r.kind === 'boss' ? '보스 격파!' : r.kind === 'elite' ? '정예 격파!' : r.kind === 'event' ? '희귀 카드 고르기' : r.flawless ? '완승!' : '승리!';
     const notes = [];
+    if (g.v8 && r.kind === 'fight') notes.push('무리를 모두 물리쳤어요');
     if (r.flawless && r.kind !== 'boss') notes.push('부대를 모두 잡았어요 — 금 50% 더, 카드 선택지 +1');
     if (r.loot) notes.push(g.v8 ? `산적이 ${C.V8.lootTurn}차례 넘게 버텨 약탈했어요 — 금 절반` : '살아남은 산적이 약탈했어요 — 금 절반');
     if (r.fled) notes.push(`살아남은 부대 ${r.fled}개가 도망쳤어요 — 다음 전투에 합류해요`);
@@ -647,7 +685,7 @@
       `<p>빼앗긴 영지를 되찾으러 떠나요. 적 장수와 부대를 상대로 카드로 탑에 큐브를 넣어 싸워요. 탑은 넣은 만큼 쏟아내지만, 걸린 큐브는 나중에 떨어져요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
       `<div class="diff-row">${Object.keys(C.DIFFS).map(k => `<button type="button" class="opt" data-act="diff" data-diff="${k}" aria-pressed="${k === diff}">${C.DIFFS[k].name}</button>`).join('')}</div>` +
       `<div class="diff-row rules-row">${[['v7', '기본 규칙'], ['v8', '지휘 규칙 (시험)']].map(([k, n]) => `<button type="button" class="opt" data-act="rules" data-rules="${k}" aria-pressed="${k === rules}">${n}</button>`).join('')}</div>` +
-      (rules === 'v8' ? '<p class="sh-sub">적은 무리(1~3기 한 덩어리)로 싸워요. 무리 하나를 골라 치면 부대원부터 쓰러지고 무리장은 맨 나중에 쓰러져요. 부대원이 살아 있는 동안 무리장이 세져요(지휘). 무리를 모두 물리치면 승리.</p>' + houseHTML() : '') +
+      (rules === 'v8' ? '<p class="sh-sub">적은 무리(1~3기 한 덩어리)로 싸워요. 무리 하나를 골라 치면 부대원부터 쓰러지고 무리장은 맨 나중이에요. 부대원이 살아 있으면 무리장이 세져요(지휘). 장수만 쓰러뜨려선 끝나지 않아요 — 무리를 모두 물리쳐야 이겨요(잔당·완승 없음).</p>' + houseHTML() : '') +
       `<p class="codex-line">도감 ${have}/${totalCollect()} · ${cx.runs}판 ${cx.wins}승${cx.best ? ` · 최고 ${cx.best}점` : ''}</p>` +
       `<div class="sh-actions"><button type="button" class="btn hot" data-act="start">출진</button></div></div>`);
   }

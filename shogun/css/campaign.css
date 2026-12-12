@@ -3206,14 +3206,21 @@ a:focus-visible {
 }
 
 /* v8 지역 (.rg-*) — 칸 테두리 색으로 지역 구분, 정찰한 적 부대의 지휘 아이콘 (.scout) */
-.node.rg-mountain { box-shadow: 0 0 0 2px #6f9b5a99; }
-.node.rg-plains { box-shadow: 0 0 0 2px #c9a64a99; }
-.node.rg-coast { box-shadow: 0 0 0 2px #4a8fc999; }
-.node.rg-town { box-shadow: 0 0 0 2px #b0707099; }
+/* 지역 색은 바깥 고리(outline)로 — 칸 상태(빛남·현재)의 box-shadow와 겹치지 않게 */
+.node[class*="rg-"] { outline: 2px solid var(--rg); outline-offset: 3px; }
+.node.rg-mountain { --rg: #7fb865cc; }
+.node.rg-plains { --rg: #e0bb52cc; }
+.node.rg-coast { --rg: #5aa6e6cc; }
+.node.rg-town { --rg: #d07f7fcc; }
+.node.past[class*="rg-"] { outline-color: color-mix(in srgb, var(--rg) 45%, transparent); }
+.rg-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--rg); vertical-align: -1px; margin-right: 2px; }
+.rg-key.rg-mountain { --rg: #7fb865; } .rg-key.rg-plains { --rg: #e0bb52; } .rg-key.rg-coast { --rg: #5aa6e6; } .rg-key.rg-town { --rg: #d07f7f; }
+/* 정찰 아이콘: 칸 위쪽에 붙여 칸 이름을 가리지 않게 */
 .node .scout {
   position: absolute;
   left: 50%;
-  bottom: -14px;
+  top: -13px;
+  z-index: 2;
   transform: translateX(-50%);
   font-size: 10px;
   line-height: 1;
@@ -3287,3 +3294,53 @@ a:focus-visible {
 .units.hordes[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
 .units.hordes[data-n="1"] .foe-card.unit { flex-direction: row; flex-wrap: wrap; column-gap: 10px; }
 .units.hordes[data-n="1"] .foe-card.unit .bar { flex: 1 1 100%; }
+
+/* 단계 5: 무리 약탈 남은 차례 · 차례 수/지구전 · 가문 법칙 발동 떠오름 */
+.hd-loot {
+  display: block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid #e0b04466;
+  background: #2a1d0ccc;
+  color: #f2d68a;
+  font: 700 10px/1.3 var(--sans);
+  text-align: center;
+  grid-column: 1 / -1;
+}
+.hd-loot.now { border-color: #ff7056aa; color: #ffb39f; animation: lootPulse 0.9s ease-in-out infinite alternate; }
+@keyframes lootPulse { from { box-shadow: 0 0 0 0 #ff705600; } to { box-shadow: 0 0 8px 1px #ff705688; } }
+.turn-no { display: block; color: var(--ink-dim, #b5aca0); font-weight: 700; }
+.turn-no.long { color: #ff9a82; }
+.float.kw { color: #ffe08a; font: 900 17px/1 var(--serif); text-shadow: 0 0 8px #d9412b, 0 2px 4px #000; }
+
+/* 자리 맞춤: 넘치면 지휘를 이름만(.compact), 그래도 넘치면 얼굴·간격을 줄임(.tight) */
+.foe-card .cm-short { display: none; }
+.army.compact .foe-card .cm-full { display: none; }
+.army.compact .foe-card .cm-short { display: inline; }
+.army.compact .hd-loot { margin-top: 1px; padding: 0 4px; }
+.army.tight { gap: 6px; padding-top: 8px; }
+.army.tight .units { gap: 9px 6px; }
+.army.tight .foe-card.unit { padding-top: 11px; gap: 2px; }
+.army.tight .hd-face { width: 24px; height: 24px; }
+.army.tight .hd-face.lead { width: 32px; height: 32px; }
+.army.tight .foe-card.general .fc-img { width: 52px; height: 52px; }
+/* 낮은 화면(≤610px)의 부대 카드 격자(그림 | 이름)는 무리 카드엔 맞지 않음 — 무리 카드는 세로 줄로 */
+@media (max-height: 610px) {
+  .foe-card.unit.horde,
+  .units[data-n="2"] .foe-card.unit.horde {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 10px 5px 4px;
+    text-align: center;
+  }
+  .foe-card.unit.horde .bar { width: 100%; }
+  .foe-card.unit.horde .hd-face { width: 20px; height: 20px; }
+  .foe-card.unit.horde .hd-face.lead { width: 26px; height: 26px; }
+  .foe-card.unit.horde .fc-name { font-size: 11px; }
+}
+/* 자리가 모자라면 'n/n기'는 숨김(얼굴 줄이 산 부대원을 보여 줌), 지휘 칩은 한 줄로 */
+.army.tight .foe-card.unit.horde .hd-n { display: none; }
+.army.compact .foe-card .cmd { white-space: nowrap; }
