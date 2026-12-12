@@ -5,7 +5,7 @@
 //
 // 사용법:
 //   node tools/local-coder/run.mjs --dir <작업폴더> --task <지시서.md> --files a.mjs,b.mjs \
-//        --test "node a.test.mjs" [--context x.mjs,y.mjs] [--model qwen2.5-coder:14b] [--retries 3] [--ctx 8192] [--host http://localhost:11434]
+//        --test "node a.test.mjs" [--context x.mjs,y.mjs] [--model qwen2.5-coder-heretic:14b] [--retries 3] [--ctx 8192] [--host http://localhost:11434]
 //
 // 안전장치: 모델은 --files에 적힌 파일만 쓸 수 있다(작업폴더 밖·다른 파일 쓰기 거부).
 // 성공(테스트 통과) 종료 코드 0, 실패 1. 테스트를 고치거나 건너뛰지 않는다(테스트 파일은 쓰기 금지).
@@ -23,7 +23,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 const dir = path.resolve(args.dir || '.');
-const model = args.model || 'qwen2.5-coder:14b';
+const model = args.model || 'qwen2.5-coder-heretic:14b';
 const host = args.host || 'http://localhost:11434';
 const retries = Number(args.retries ?? 3);
 const writable = new Set(String(args.files || '').split(',').map((s) => s.trim()).filter(Boolean));
