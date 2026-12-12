@@ -5,7 +5,7 @@ Ollama의 로컬 모델에게 코드를 글로 받아 쓰게 하고, 스크립�
 ```bash
 node tools/local-coder/run.mjs --dir <작업폴더> --task TASK.md --files a.mjs \
      --test "node a.test.mjs" --tests a.test.mjs [--context ref.mjs] \
-     [--model qwen2.5-coder:14b] [--retries 3]
+     [--model qwen2.5-coder-heretic:14b] [--retries 3]
 ```
 
 - `--files`: 모델이 쓸 수 있는 파일(이것만 저장됨). `--tests`: 모델에게 보여 줄 테스트 파일(쓰기 금지).
@@ -22,3 +22,26 @@ node tools/local-coder/run.mjs --dir <작업폴더> --task TASK.md --files a.mjs
 ## 어울리는 일 / 안 어울리는 일
 - 어울림: 테스트가 이미 있는 단일·소수 파일 구현, 어댑터·픽스처 확장, 반복적인 코드.
 - 안 어울림: 스펙 해석, 지표 설계, 여러 파일을 읽고 고치는 큰 수정, 독립 리뷰. 이런 일은 Claude가 한다.
+
+## 기본 모델 변경 (2026-12-12)
+기본 모델을 `qwen2.5-coder:14b`에서 `qwen2.5-coder-heretic:14b`로 바꿨다. 위 시험 표의 44초 결과는 이전 기본 모델(`qwen2.5-coder:14b`)의 것이다. 이전 모델 `qwen2.5-coder:14b`는 같은 날 Ollama에서 삭제했다(사장님 승인). 지금 쓰는 코더 모델은 이것 하나뿐이다. 근거와 한계는 [docs/lab/experiments/local-coder-default-model-20261212.md](../../docs/lab/experiments/local-coder-default-model-20261212.md).
+
+## 역할 (Coding duties)
+**맡기는 일**
+- 스펙과 테스트 파일이 이미 있는 함수 하나 또는 작은 모듈(약 150줄 미만)
+- 기존 함수의 단위 테스트 초안
+- 테스트가 있는 단순 리팩터링(이름 바꾸기, 함수 뽑기)
+- 정규식·형식·파싱 유틸리티
+- 보일러플레이트, 데이터 모양 바꾸는 스크립트
+- 편집기 자동완성(Ollama suffix, FIM)
+
+**방식:** 스펙과 테스트를 먼저 쓴다. `run.mjs`를 재시도 3번으로 돌려 테스트 실패를 모델에게 되먹인다. 온도 0.1~0.2, ctx 8192.
+
+**맡기지 않는 일**
+- 서로 맞물린 규칙이 많은 여러 단계 논리(campaign-bot은 6/6 실패)
+- 테스트가 없는 모든 일
+- 아키텍처·설계 결정
+- Hermes 도구 호출 에이전트 일(도구 호출을 글로 출력한다)
+- 검토 없는 보안 관련 코드
+
+로컬 코더의 출력은 병합 전에 항상 Claude가 검토한다. `qwen2.5-coder-heretic:14b`는 일반 모델이라면 거절했을 요청에도 답하므로 검토를 더 느슨하게 하지 않는다.
