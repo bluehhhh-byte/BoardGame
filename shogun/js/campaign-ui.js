@@ -223,8 +223,8 @@
     const it = f.intent || {}, out = [];
     if (it.cubes) out.push(`검은 큐브 ${it.cubes}개를 탑에 넣음${it.at === 'bottom' ? '(맨 아래 — 이번에 꼭 떨어짐)' : ''}. 떨어지면 1개당 ${g.cubeDmg(i)} 피해`);
     if (it.block) out.push(`방어 ${it.block}`);
-    if (it.guardGen) out.push(`장수에게 방어 ${it.guardGen}`);
-    if (it.heal) out.push(`장수 HP ${it.heal} 회복`);
+    if (it.guardGen) out.push(`${g.v8 ? '무리장' : '장수'}에게 방어 ${it.guardGen}`);
+    if (it.heal) out.push(`${g.v8 ? '무리' : '장수'} HP ${it.heal} 회복`);
     if (it.rally) out.push('모든 적 사기 +1 (검은 큐브 피해 +1)');
     if (it.gray) out.push(`탑에 회색 큐브 ${it.gray}개 (흙먼지)`);
     if (it.junk) out.push(`내 덱에 「${C.CARDS[it.junk].name}」 섞기`);
@@ -268,6 +268,49 @@
     const cm = C.COMMANDS[f.id];
     return cm ? `<div class="cmds"><span class="cmd unit${f.alive ? '' : ' off'}">${cm.icon} 지휘: ${esc(cm.name)}${f.straggler ? ' · 잔당' : ''}</span></div>` : '';
   }
+  // v8 무리: 한 덩어리 카드 하나(누르면 그 무리 전체가 대상). 부대원 얼굴·합친 HP·부대원 의도·무리장이 받는 지휘
+  function hordeIntentHTML(h) {
+    const c = g.combat, parts = [];
+    let atk = false, other = false, def = false;
+    h.members.filter(k => c.foes[k].alive).forEach(k => {
+      const it = c.foes[k].intent || {};
+      if (it.cubes) { parts.push(`<span class="it-cubes">⬛${it.cubes}<small>×${g.cubeDmg(k)}</small></span>`); atk = true; if (it.at === 'bottom') parts.push('<span class="it-tag">확정</span>'); }
+      if (it.block || it.guardGen) { parts.push(`<span class="it-tag">🛡${(it.block || 0) + (it.guardGen || 0)}</span>`); def = true; }
+      if (it.heal) { parts.push(`<span class="it-tag">♨${it.heal}</span>`); other = true; }
+      if (it.rally) { parts.push('<span class="it-tag">📣</span>'); other = true; }
+      if (it.gray) { parts.push(`<span class="it-tag">⬜${it.gray}</span>`); other = true; }
+      if (it.junk) { parts.push('<span class="it-tag">☠</span>'); other = true; }
+    });
+    const cls = atk ? (other || def ? 'i-mix' : 'i-atk') : def ? 'i-def' : other ? 'i-debuff' : 'i-buff';
+    return `<span class="fc-intent ${cls}">${parts.join('') || '<span class="it-tag">대기</span>'}</span>`;
+  }
+  function hordeIntentText(h) {
+    const c = g.combat;
+    return h.members.filter(k => c.foes[k].alive).map(k => intentText(c.foes[k], k)).join(' / ');
+  }
+  function hordeCmdHTML(h) {
+    const c = g.combat, list = h.members.filter(k => k !== h.leader && C.COMMANDS[c.foes[k].id]);
+    if (!list.length) return '';
+    const groups = [];
+    list.forEach(k => { const u = c.foes[k], off = !u.alive || c.cut.includes(k); const gr = groups.find(x => x.id === u.id && x.off === off); if (gr) gr.n++; else groups.push({ id: u.id, off, n: 1, name: u.name }); });
+    return `<div class="cmds">${groups.map(x => { const cm = C.COMMANDS[x.id]; return `<span class="cmd${x.off ? ' off' : ''}" title="${esc(x.name)}: ${esc(cm.text)}">${cm.icon} ${esc(cm.text)}${x.n > 1 ? ` ×${x.n}` : ''}</span>`; }).join('')}</div>`;
+  }
+  function hordeHTML(gi) {
+    const c = g.combat, gr = c.groups[gi], h = g.hordeOf(gr.leader), lead = c.foes[gr.leader];
+    const main = gi === 0;
+    const cls = ['foe-card', 'horde', main ? 'general' : 'unit'];
+    if (gr.leader === c.target && h.alive) cls.push('target');
+    if (!h.alive) cls.push('dead');
+    const kind = main && c.kind !== 'fight' ? `<small class="kind k-${c.kind}">${c.kind === 'boss' ? '보스' : '정예'}</small>` : '';
+    const face = k => { const f = c.foes[k]; return `<img class="hd-face${k === gr.leader ? ' lead' : ''}${f.alive ? '' : ' down'}" data-k="${k}" src="assets/cp/${f.role === 'general' ? 'gen' : 'unit'}-${f.id}.webp" alt="" title="${esc(f.name)}${k === gr.leader ? ' (무리장)' : ''} ${f.alive ? f.hp + '/' + f.maxHp : '퇴각'}" ${fb(f.id)}>`; };
+    const order = [gr.leader].concat(gr.members.filter(k => k !== gr.leader));
+    const faces = main ? `<img class="fc-img" src="assets/cp/gen-${lead.id}.webp" alt="" ${fb(lead.id)}>` : '';
+    const row = `<span class="hd-faces">${(main ? order.slice(1) : order).map(face).join('')}</span>`;
+    const n = gr.members.length, live = gr.members.filter(k => c.foes[k].alive).length;
+    return `<button type="button" class="${cls.join(' ')}" data-i="${gr.leader}" aria-label="${esc(gr.name)} 무리 ${live}/${n}기${gr.leader === c.target ? ' (대상)' : ''}">` +
+      (h.alive ? hordeIntentHTML(h) : '<span class="fc-intent i-none">퇴각</span>') + faces +
+      `<span class="fc-name">${esc(gr.name)}<small class="hd-n">${live}/${n}기</small>${kind}</span>${main ? row : ''}${main ? '' : row}<div class="bar">${barHTML(h.hp, h.maxHp, h.block)}</div><div class="sts">${stsHTML(lead.status, true)}</div>${hordeCmdHTML(h)}</button>`;
+  }
   function towerHTML() {
     const t = g.towerCounts(), c = g.combat;
     const vis = g.visibleBottom();
@@ -282,7 +325,8 @@
   function renderCombat() {
     const c = g.combat;
     const gen = c.foes[0];
-    $('#army').innerHTML = foeHTML(gen, 0) + `<div class="units" data-n="${c.foes.length - 1}">${c.foes.slice(1).map((f, k) => foeHTML(f, k + 1)).join('')}</div>`;
+    if (c.groups) $('#army').innerHTML = hordeHTML(0) + (c.groups.length > 1 ? `<div class="units hordes" data-n="${c.groups.length - 1}">${c.groups.slice(1).map((_, k) => hordeHTML(k + 1)).join('')}</div>` : '');
+    else $('#army').innerHTML = foeHTML(gen, 0) + `<div class="units" data-n="${c.foes.length - 1}">${c.foes.slice(1).map((f, k) => foeHTML(f, k + 1)).join('')}</div>`;
     $('#tower-box').innerHTML = towerHTML();
     const hero = $('#me .me-img');
     if (!hero.dataset.k) { hero.dataset.k = 'hero'; hero.onerror = () => window.CPFB(hero, 'hero'); hero.setAttribute('src', 'assets/cp/hero.webp'); }
@@ -312,9 +356,10 @@
     if (st) { const S = C.STATUS[st.dataset.id]; toast(`${f.name} · ${S.name}: ${S.text(f.status[st.dataset.id])}`, 3000); return; }
     if (!f.alive) return;
     if (sel >= 0) { g.setTarget(i); playCard(sel); return; }
-    if (g.combat.target === i) { toast(intentText(f, i), 3600); return; }
+    const c = g.combat, gr = c.groups ? c.groups[f.g] : null;
+    if (c.target === i) { toast(gr ? hordeIntentText(g.hordeOf(i)) : intentText(f, i), 4200); return; }
     g.setTarget(i); renderCombat();
-    toast(`대상: ${f.name} — 붉은 큐브가 이 적을 칩니다`, 1800);
+    toast(gr ? `대상: ${gr.name} — 붉은 큐브가 이 무리를 칩니다(부대원부터, 무리장은 맨 나중)` : `대상: ${f.name} — 붉은 큐브가 이 적을 칩니다`, 2200);
   });
   $('#tower-box').addEventListener('click', e => {
     e.stopPropagation();
@@ -370,7 +415,11 @@
   }
 
   // 사건 재생: 쏟아지는 큐브·떠오르는 숫자·흔들림
-  function foeEl(i) { return document.querySelector(`#army .foe-card[data-i="${i}"]`); }
+  function foeEl(i) {
+    const c = g && g.combat; // v8 무리: 부대원 번호는 그 무리 카드(무리장 번호)로
+    if (c && c.groups && c.foes[i]) i = c.groups[c.foes[i].g].leader;
+    return document.querySelector(`#army .foe-card[data-i="${i}"]`);
+  }
   function floatAt(el, text, kind) {
     const fx = $('#fx');
     const span = document.createElement('span');
@@ -411,9 +460,11 @@
         if (ev.n > 0) pulseEl(el, 'hit');
         await sleep(ev.who === 'player' ? 150 : 90);
       } else if (ev.type === 'rout') {
-        const el = foeEl(ev.i); if (el) el.classList.add('dead');
-        floatAt(el, ev.general ? '장수 퇴각!' : '퇴각', 'status');
-        await sleep(ev.general ? 500 : 200);
+        const el = ev.lead != null ? document.querySelector(`#army .foe-card[data-i="${ev.lead}"]`) : foeEl(ev.i);
+        if (el && (ev.lead == null || ev.wiped)) el.classList.add('dead');
+        if (el && ev.lead != null) { const fc = el.querySelector(`.hd-face[data-k="${ev.i}"]`); if (fc) fc.classList.add('down'); }
+        floatAt(el, ev.lead != null ? (ev.wiped ? '무리 격파!' : '부대원 퇴각') : ev.general ? '장수 퇴각!' : '퇴각', 'status');
+        await sleep(ev.wiped || ev.general ? 500 : 200);
       } else if (ev.type === 'block') {
         floatAt(ev.who === 'player' ? $('#me') : foeEl(ev.i), '🛡+' + ev.n, 'block');
         if (ev.who === 'player') pulseEl($('#me'), 'blocking');
@@ -459,7 +510,7 @@
     const title = r.kind === 'boss' ? '보스 격파!' : r.kind === 'elite' ? '정예 격파!' : r.kind === 'event' ? '희귀 카드 고르기' : r.flawless ? '완승!' : '승리!';
     const notes = [];
     if (r.flawless && r.kind !== 'boss') notes.push('부대를 모두 잡았어요 — 금 50% 더, 카드 선택지 +1');
-    if (r.loot) notes.push('살아남은 산적이 약탈했어요 — 금 절반');
+    if (r.loot) notes.push(g.v8 ? `산적이 ${C.V8.lootTurn}차례 넘게 버텨 약탈했어요 — 금 절반` : '살아남은 산적이 약탈했어요 — 금 절반');
     if (r.fled) notes.push(`살아남은 부대 ${r.fled}개가 도망쳤어요 — 다음 전투에 합류해요`);
     let cards = '';
     if (!r.cardDone && r.cards.length) {
@@ -596,7 +647,7 @@
       `<p>빼앗긴 영지를 되찾으러 떠나요. 적 장수와 부대를 상대로 카드로 탑에 큐브를 넣어 싸워요. 탑은 넣은 만큼 쏟아내지만, 걸린 큐브는 나중에 떨어져요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
       `<div class="diff-row">${Object.keys(C.DIFFS).map(k => `<button type="button" class="opt" data-act="diff" data-diff="${k}" aria-pressed="${k === diff}">${C.DIFFS[k].name}</button>`).join('')}</div>` +
       `<div class="diff-row rules-row">${[['v7', '기본 규칙'], ['v8', '지휘 규칙 (시험)']].map(([k, n]) => `<button type="button" class="opt" data-act="rules" data-rules="${k}" aria-pressed="${k === rules}">${n}</button>`).join('')}</div>` +
-      (rules === 'v8' ? '<p class="sh-sub">적 부대가 살아 있는 동안 장수가 세져요(지휘). 다 잡을 필요는 없지만, 남기면 다음 전투에 다시 나와요.</p>' + houseHTML() : '') +
+      (rules === 'v8' ? '<p class="sh-sub">적은 무리(1~3기 한 덩어리)로 싸워요. 무리 하나를 골라 치면 부대원부터 쓰러지고 무리장은 맨 나중에 쓰러져요. 부대원이 살아 있는 동안 무리장이 세져요(지휘). 무리를 모두 물리치면 승리.</p>' + houseHTML() : '') +
       `<p class="codex-line">도감 ${have}/${totalCollect()} · ${cx.runs}판 ${cx.wins}승${cx.best ? ` · 최고 ${cx.best}점` : ''}</p>` +
       `<div class="sh-actions"><button type="button" class="btn hot" data-act="start">출진</button></div></div>`);
   }

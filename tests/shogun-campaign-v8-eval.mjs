@@ -10,7 +10,14 @@ let pass = 0, fail = 0;
 function ok(cond, name) { if (cond) pass++; else { fail++; console.log('FAIL', name); } }
 const N = +process.argv[2] || 600;
 
-// v8 첫 전투를 열고 적을 '장수 + 지정 부대'로 바꾼다. 모두 HP 100, 행동은 시험용.
+// 무리 묶기: groups = 무리마다 적 번호 배열(맨 앞이 무리장). 없으면 모두 한 무리(장수가 무리장)
+function horde(g, groups) {
+  const c = g.combat;
+  groups = groups || [c.foes.map((_, i) => i)];
+  c.groups = groups.map(m => ({ leader: m[0], members: m.slice(), name: '시험' }));
+  groups.forEach((m, gi) => m.forEach(k => { c.foes[k].g = gi; }));
+}
+// v8 첫 전투를 열고 적을 '장수 + 지정 부대'로 바꾼다. 모두 HP 100, 행동은 시험용. opts.groups로 무리를 나눈다(기본: 한 무리)
 function fight(units, opts) {
   opts = opts || {};
   const g = new C.Run({ seed: opts.seed || 3, mode: 'v8' });
@@ -23,6 +30,7 @@ function fight(units, opts) {
   c.hand = []; c.draw = []; c.discard = []; c.block = 0; c.status = {}; c.put = 0; c.shake = 0; c.peek = 0; c.cut = [];
   g.tower = [];
   c.target = 0;
+  horde(g, opts.groups);
   return g;
 }
 
@@ -35,6 +43,7 @@ const CMD_MUL = C.V8.cmdMul; C.V8.cmdMul = 1;
   ok(!g.v8 && Object.keys(g.commands()).length === 0, 'v7 판: 지휘 없음');
   const h = new C.Run({ seed: 3, mode: 'v8' });
   ok(h.v8 && h.stragglers.length === 0, 'v8 판 켜짐');
+  ok(!g.combat.groups && g.combat.foes.length >= 2, 'v7 판: 무리 없음(적 하나하나)');
 }
 // ── 지휘 합산: 같은 부대 둘이면 두 번, 죽은 부대·끊긴 부대는 빠짐 ──
 {
@@ -56,11 +65,11 @@ const CMD_MUL = C.V8.cmdMul; C.V8.cmdMul = 1;
   const g = fight(['tate']);
   g.tower = [{ c: 'r' }, { c: 'R' }]; g.combat.put = 2;
   g.endTurn();
-  ok(g.combat.foes[0].hp === 100 - 1 - 1, '방패병 지휘: 붉은 3→1, 무거운 6→1 (장수 대상, 최소 1)');
-  const h = fight(['tate']);
-  h.combat.target = 1; h.tower = [{ c: 'r' }]; h.combat.put = 1;
+  ok(g.hordeOf(0).hp === 200 - 1 - 1, '방패병 지휘: 붉은 3→1, 무거운 6→1 (자기 무리 대상, 최소 1)');
+  const h = fight(['tate', 'yari'], { groups: [[0, 1], [2]] });
+  h.combat.target = 2; h.tower = [{ c: 'r' }]; h.combat.put = 1;
   h.endTurn();
-  ok(h.combat.foes[1].hp === 97, '방패는 장수에게만: 부대는 3 그대로');
+  ok(h.combat.foes[2].hp === 97, '방패는 자기 무리에만: 다른 무리는 3 그대로');
 }
 // ── 엄호 사격: 장수 검은 큐브 피해 +3 ──
 {
@@ -115,38 +124,66 @@ const CMD_MUL = C.V8.cmdMul; C.V8.cmdMul = 1;
   k.play(0, 0);
   ok(k.combat.foes[0].status.vuln === 2, '요술사 없으면 허점 걸림');
 }
-// ── 승리 뒤: 잔당·완승·약탈 ──
-function winWith(units, aliveIdx) {
-  const g = fight(units);
-  g.combat.foes.forEach((f, i) => { if (i > 0) f.alive = aliveIdx.includes(i); });
-  g.combat.foes[0].hp = 1;
+// ── 무리: HP 합산, 부대원부터 쓰러지고 무리장은 맨 나중, 대상은 무리 하나 ──
+{
+  const g = fight(['yari', 'yumi']);
+  const ev = []; g.drainEvents();
+  g._hitFoe(2, 150, 'test'); ev.push(...g.drainEvents());
+  ok(!g.combat.foes[1].alive && g.combat.foes[2].hp === 50 && g.combat.foes[0].hp === 100, '무리 피해: 부대원부터 차례로(넘친 피해는 다음 부대원에게), 무리장은 맨 나중');
+  ok(g.hordeOf(1).hp === 150 && g.hordeOf(1).maxHp === 300, '무리 HP = 살아 있는 부대원 HP 합');
+  ok(ev.some(e => e.type === 'dmg' && e.i === 0 && e.n === 150) && ev.some(e => e.type === 'rout' && e.i === 1 && !e.wiped), '피해·퇴각 알림: 피해는 무리장 번호로, 퇴각은 그 부대원');
+  g.combat.foes[0].block = 5; g.combat.foes[2].block = 5;
+  g._hitFoe(0, 12, 'test');
+  ok(g.combat.foes[2].hp === 48 && g.combat.foes[0].block === 0 && g.combat.foes[2].block === 0, '무리 방어는 합쳐서 막음(10 막고 2 들어감)');
+}
+{
+  const g = fight(['yari', 'yumi'], { groups: [[0, 1], [2]] });
+  ok(g.setTarget(1) && g.combat.target === 0, '부대원을 눌러도 대상은 그 무리(무리장 번호) — 저격 없음');
+  ok(g.alive().join() === '0,2', '고를 수 있는 대상 = 살아 있는 무리 둘');
+  g.combat.foes[0].hp = 1; g.combat.foes[1].hp = 1;
   g.combat.hand = [{ uid: 1, id: 'iai', up: false }]; g.combat.energy = 3;
   g.play(0, 0);
-  return g;
+  ok(!g.combat.foes[0].alive && g.phase === 'combat' && g.combat.target === 2, '장수 무리를 물리쳐도 다른 무리가 남으면 전투 계속');
+  g.combat.foes[2].hp = 1; g.combat.hand = [{ uid: 2, id: 'iai', up: false }]; g.combat.energy = 3;
+  g.play(0);
+  ok(g.phase === 'reward' && g.stragglers.length === 0 && !g.reward.flawless && g.reward.cards.length === 3, '무리를 모두 물리치면 승리 — 잔당 없음, 카드 3장');
 }
 {
-  const g = winWith(['yari', 'yumi', 'tate'], [1, 2, 3]);
-  ok(g.phase === 'reward' && g.stragglers.length === 2 && g.reward.fled === 2, '살아남은 부대 최대 2개가 잔당');
-  ok(!g.reward.flawless && g.reward.cards.length === 3, '부대가 남으면 카드 3장');
-  const h = winWith(['yari', 'yumi'], []);
-  ok(h.reward.flawless && h.reward.cards.length === 4 && h.stragglers.length === 0, '완승: 카드 선택지 +1, 잔당 없음');
-  ok(h.stats.flawless === 1, '완승 기록');
-  const gold = s => { const x = winWith(['sanzoku'], s); return x.reward.gold; };
-  const a = gold([1]), b = gold([]);
-  ok(a < b, `산적이 살아 있으면 약탈로 금이 줄어듦 (${a} < ${b})`);
+  const g = fight(['yari', 'yari'], { groups: [[0], [1], [2]] });
+  g.combat.hand = [{ uid: 1, id: 'volley', up: false }]; g.combat.energy = 3;
+  const s = C.cardStat('volley', false);
+  if (s.dmgAll != null) { g.play(0); ok(g.combat.foes.every(f => f.hp === 100 - s.dmgAll), '전체 피해: 무리마다 한 번'); } else ok(true, '전체 피해 카드 없음(건너뜀)');
 }
 {
-  // 잔당이 다음 일반 전투에 HP 50%로 합류, 막이 바뀌면 사라짐
-  const g = winWith(['kiba'], [1]);
-  g.leave();
-  ok(g.phase === 'map' && g.stragglers[0] === 'kiba', '잔당 기억');
-  const before = g.stragglers.slice();
-  let x = g.mapChoices().find(x => ['fight', 'elite'].includes(g.nodeAt(g.floor + 1, x).type));
-  if (x != null) {
-    g.travel(x);
-    const st = g.combat.foes.filter(f => f.straggler);
-    ok(st.length === 1 && st[0].id === before[0] && st[0].hp <= Math.ceil(C.UNITS.kiba.hp * 0.5 * 1.1) && g.stragglers.length === 0, '잔당이 다음 전투에 HP 절반으로 합류');
-  } else ok(true, '다음 칸이 전투가 아님(건너뜀)');
+  const loot = killAt => {
+    const g = fight(['sanzoku'], { groups: [[0], [1]] });
+    g.combat.foes.forEach(f => { f.intent = { name: '시험', cubes: 0 }; });
+    for (let t = 1; t < killAt; t++) { g.combat.foes.forEach(f => { f.intent = { name: '시험', cubes: 0 }; }); g.endTurn(); }
+    g.combat.foes.forEach(f => { f.hp = 1; });
+    g.combat.hand = [{ uid: 1, id: 'volley', up: false }]; g.combat.energy = 3; g.play(0);
+    return g.phase === 'reward' ? g.reward : null;
+  };
+  const early = loot(2), late = loot(C.V8.lootTurn + 1);
+  ok(early && late && !early.loot && late.loot && late.gold < early.gold, `약탈: 산적이 ${C.V8.lootTurn}차례 끝까지 살아 있으면 금 절반 (${late && late.gold} < ${early && early.gold})`);
+}
+{ // 실제 전투의 무리 나누기
+  let bad = 0, two = 0, n = 0;
+  for (const id of Object.keys(C.GENERALS)) for (const extra of [[], ['kiba']]) {
+    const g = new C.Run({ seed: 4, mode: 'v8' });
+    const units = C.GENERALS[id].units.concat(extra);
+    g._startCombat(id, C.GENERALS[id].kind === 'normal' ? 'fight' : C.GENERALS[id].kind, units);
+    const c = g.combat; n++;
+    if (c.groups.length >= 2) two++;
+    if (c.groups[0].leader !== 0 || c.groups.some(x => x.members.length < 1 || x.members.length > 3 || !x.members.includes(x.leader))) bad++;
+    if (c.foes.length !== units.length + 1 || c.foes.some(f => f.g == null)) bad++;
+  }
+  ok(bad === 0, '무리 나누기: 본진 = 장수(무리장) + 부대, 무리마다 1~3기, 모든 적이 한 무리에');
+  ok(two === n, `부대가 둘 이상이면 무리가 둘 이상 (${two}/${n})`);
+  const h = new C.Run({ seed: 4, mode: 'v8' }); h._startCombat('lord', 'boss');
+  const side = h.combat.groups[1];
+  ok(h.combat.foes[side.leader].id === 'teppo' || side.members.every(k => C.UNITS[h.combat.foes[k].id].moves.every(m => (m.cubes || 0) * (m.dmg || 0) <= 15)), '별동대 무리장 = 공격이 가장 센 부대');
+}
+{
   const h = new C.Run({ seed: 5, mode: 'v8' }); h.stragglers = ['yari']; h._nextAct();
   ok(h.stragglers.length === 0, '막이 바뀌면 잔당 사라짐');
 }
@@ -186,6 +223,7 @@ function hfight(house, opts) {
   c.energy = opts.energy != null ? opts.energy : 3;
   g.tower = [];
   c.target = opts.target != null ? opts.target : 0;
+  horde(g, opts.groups);
   return g;
 }
 const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
@@ -226,17 +264,17 @@ const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
 { // 우에스기 장수 겨냥·일기토
   const g = hfight('uesugi', { hand: ['us_blade'], target: 0 });
   g.play(0);
-  ok(g.combat.foes[0].hp === 100 - (6 + C.V8H.kenshin) && g.combat.foes[0].status.vuln === 1, '의의 칼: 장수에게 6+군신, 허점 1');
+  ok(g.hordeOf(0).hp === 200 - (C.CARDS.us_blade.dmg + C.V8H.kenshin) && g.combat.foes[0].status.vuln === 1 && g.combat.foes[1].status.vuln === 1, `의의 칼: 장수 무리에 ${C.CARDS.us_blade.dmg}+군신, 무리 전체에 허점 1`);
   const u = hfight('uesugi', { hand: ['us_duel'], units: ['tate', 'yumi'], target: 2 });
   u.play(0);
   ok(u.combat.target === 0 && u.combat.cut.includes(1) && !u.commands().redCut, '일기토: 장수에게 가고 방패병 지휘를 끊음');
-  ok(u.combat.foes[0].hp === 100 - (10 + C.V8H.kenshin), '일기토 10 + 군신');
-  const w = hfight('uesugi', { units: ['yari', 'yari'] });
+  ok(u.hordeOf(0).hp === 300 - (C.CARDS.us_duel.dmg + C.V8H.kenshin), `일기토 ${C.CARDS.us_duel.dmg} + 군신 (장수 무리에)`);
+  const w = hfight('uesugi', { units: ['yari', 'yari'], groups: [[0], [1], [2]] });
   w.tower = [{ c: 'r', wheel: true }, { c: 'r', wheel: true }, { c: 'r', wheel: true }]; w.combat.put = 3; w.combat.target = 1;
   w.endTurn();
-  ok(w.combat.foes[1].hp < 100 && w.combat.foes[2].hp < 100 && w.combat.foes[0].hp < 100, '차륜진: 큐브마다 다음 적으로 돎');
+  ok(w.combat.foes[1].hp < 100 && w.combat.foes[2].hp < 100 && w.combat.foes[0].hp < 100, '차륜진: 큐브마다 다음 무리로 돎');
   const s = new C.Run({ seed: 3, mode: 'v8', house: 'uesugi' }); s.travel(s.mapChoices()[0]);
-  ok(s.combat.block >= 4, '군신: 전투 시작 방어 4');
+  ok(s.combat.block >= C.V8H.gunshin, `군신: 전투 시작 방어 ${C.V8H.gunshin}`);
 }
 { // 모리 세 화살
   const g = hfight('mori', { hand: ['mo_arrow'] });
@@ -244,7 +282,7 @@ const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
   ok(g.playStat(g.combat.hand[0]).trioOn && g.playStat(g.combat.hand[0]).dmg === 4, '세 화살: 넣을 🟥2 + 보이는 🟦1 = 3개 → 바로 4 피해');
   const n = hfight('mori', { hand: ['mo_arrow'] }); n.tower = [{ c: 'g' }, { c: 'g' }, { c: 'g' }, { c: 'g' }];
   ok(!n.playStat(n.combat.hand[0]).trioOn, '세 화살: 2개뿐이면 안 붙음');
-  ok(n.visibleBottom().length === C.PEEK_BASE + 1, '수군 교역: 탑 아래 보기 +1');
+  ok(n.visibleBottom().length === C.PEEK_BASE + C.V8H.moriPeek, `수군 교역: 탑 아래 보기 +${C.V8H.moriPeek}`);
   const o = hfight('mori', { hand: ['mo_oath'] }); o.tower = [{ c: 'r' }, { c: 'b' }, { c: 'k', u: 1 }];
   o.play(0);
   ok(o.combat.block === 4, '삼시의 맹세: 보이는 내 큐브 2개 → 방어 4');
@@ -254,7 +292,7 @@ const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
   g.tower = [{ c: 'k', u: 1 }, { c: 'g' }, { c: 'R' }]; g.combat.put = 1;
   g.combat.foes[1].intent = { name: '시험', cubes: 1, dmg: 5 };
   g.endTurn();
-  ok(g.tower.findIndex(x => x.c === 'R') <= 1, '되치기: 맞으면 탑의 무거운 🟥가 맨 아래로');
+  ok(g.tower.filter(x => x.c !== 'k')[0].c === 'R', '되치기: 맞으면 탑의 무거운 🟥가 맨 아래로(새로 들어온 검은 큐브 말고는 맨 앞)');
   const h = hfight('shimazu', { units: ['yari'] });
   h.tower = [{ c: 'k', u: 1 }]; h.combat.put = 1; h.combat.foes[1].intent = { name: '시험', cubes: 1, dmg: 5 };
   h.endTurn();
@@ -264,7 +302,7 @@ const hi = (g, id) => g.combat.hand.findIndex(c => c.id === id);
   const g = hfight('tokugawa', { hand: ['tg_cuckoo'] });
   g.tower = [{ c: 'r', t: g._clock - 1 }]; g.combat.put = 1; g.combat.target = 1;
   g.endTurn();
-  ok(g.combat.foes[1].hp === 100 - (3 + 3), '묵힘: 한 차례 넘게 걸린 🟥는 피해 +3');
+  ok(g.combat.foes[1].hp === 100 - (3 + C.V8H.aged), `묵힘: 한 차례 넘게 걸린 🟥는 피해 +${C.V8H.aged}`);
   const k = hfight('tokugawa', { hand: ['tg_cuckoo', 'slash'] });
   k.play(hi(k, 'slash')); k.play(hi(k, 'tg_cuckoo'));
   ok(k.dropCount() === 0, '두견새: 쏟아지는 수 −2');
@@ -344,7 +382,8 @@ if (process.env.NO_MEASURE === '1') process.exit(0);
 // 실제 v8 판: 가문을 시드마다 돌려 가며. route: 'smart'(정찰) · 'noscout'(칸 종류만) · 'random'
 const HK = Object.keys(C.HOUSES);
 function runs(target, n, route) {
-  let w = 0, a1 = 0; const death = {}; const hp = [[0, 0], [0, 0], [0, 0]];
+  let w = 0, a1 = 0; const death = {}; const hp = [[0, 0], [0, 0], [0, 0]]; const opt = [0, 0, 0]; // 2막 차례마다: 고를 수 있는 무리 수 합, 차례 수, 둘 이상인 차례
+  let lastTurn = null;
   for (let s = 1; s <= n; s++) {
     const g = new C.Run({ seed: s * 7919, mode: 'v8', house: HK[s % HK.length] }); g._botTarget = target;
     const rng = C.rng32(s * 31 + 7), nr = C.rng32(s * 97 + 3); let k = 0, cur = null, last = null;
@@ -352,6 +391,7 @@ function runs(target, n, route) {
       if (route && route !== 'smart' && g.phase === 'map') { const xs = g.mapChoices(); g.travel(route === 'random' ? xs[Math.floor(nr() * xs.length)] : B.chooseNode(g, 'noscout', nr)); g.drainEvents(); continue; }
       if (g.phase === 'combat' && (!cur || cur.c !== g.combat)) cur = { c: g.combat, hp0: g.hp, act: g.act };
       const b = g.phase === 'combat' ? g.combat : null;
+      if (b && g.act === 2 && lastTurn !== b.turn + ':' + b.gen + ':' + g.floor) { lastTurn = b.turn + ':' + b.gen + ':' + g.floor; const n = g.alive().length; opt[0] += n; opt[1]++; if (n >= 2) opt[2]++; }
       B.step(g, 'smart', rng);
       if (b && g.combat !== b) { last = b.gen; if (b.kind === 'fight') { hp[cur.act - 1][0] += cur.hp0 - g.hp; hp[cur.act - 1][1]++; } cur = null; }
     }
@@ -359,9 +399,9 @@ function runs(target, n, route) {
     if (g.result.actsCleared >= 1) a1++;
   }
   const top = Object.entries(death).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
-  return { win: w / n, act1: a1 / n, hp: hp.map(([a, b]) => a / Math.max(1, b)), top: top[0], topShare: top[1] / Math.max(1, n - w) };
+  return { win: w / n, act1: a1 / n, hp: hp.map(([a, b]) => a / Math.max(1, b)), top: top[0], topShare: top[1] / Math.max(1, n - w), opts: opt[0] / Math.max(1, opt[1]), multi: opt[2] / Math.max(1, opt[1]) };
 }
-// 전투 실험실: 실제 판의 전투 직전 상태를 떠서, '부대 k개 먼저' 정책마다 탑 운만 바꿔 R번 싸운 평균으로 정답이 갈리는지 본다
+// 전투 실험실: 실제 판의 전투 직전 상태를 떠서, '무리 j부터' 정책마다 탑 운만 바꿔 R번 싸운 평균으로 정답이 갈리는지 본다
 function lab(S, R) {
   const snaps = [];
   for (let s = 1; s <= S; s++) {
@@ -379,14 +419,15 @@ function lab(S, R) {
     while (g.combat === c && g.phase === 'combat' && n++ < 300) { B.playCombatTurn(g, 'smart', rng); g.drainEvents(); }
     return g.phase === 'done' ? sn.hp + 30 : sn.hp - g.hp;
   };
-  const t = { rush: 0, part: 0, all: 0, tie: 0 };
+  const t = { main: 0, side: 0, tie: 0, mid: 0, midDecided: 0 };
   const step = Math.max(1, Math.floor(snaps.length / 200));
   snaps.filter((_, i) => i % step === 0).slice(0, 200).forEach(sn => {
-    const nu = (sn.units || C.GENERALS[sn.gen].units).length + (sn.kind === 'boss' ? 0 : sn.stragglers.length);
+    const nh = C.splitHordes(sn.units || C.GENERALS[sn.gen].units).length;
     const ks = [];
-    for (let k = 0; k <= nu; k++) { let s = 0; for (let r = 0; r < R; r++) s += play(sn, 'k' + k, r); ks.push(s / R); }
-    const min = Math.min(...ks), kb = ks.indexOf(min);
-    t[Math.max(...ks) - min <= 3 ? 'tie' : kb === 0 ? 'rush' : kb === nu ? 'all' : 'part']++;
+    for (let k = 0; k < nh; k++) { let s = 0; for (let r = 0; r < R; r++) s += play(sn, 'g' + k, r); ks.push(s / R); }
+    const min = Math.min(...ks), kb = ks.indexOf(min), tie = nh < 2 || Math.max(...ks) - min <= 3;
+    t[tie ? 'tie' : kb === 0 ? 'main' : 'side']++;
+    if (sn.act === 2) { t.mid++; if (!tie) t.midDecided++; }
   });
   return t;
 }
@@ -407,14 +448,15 @@ function houseRuns(h, n) {
 const t0 = Date.now();
 const sm = runs('smart', N), st = runs('strip', N), rNo = runs('smart', N, 'noscout'), rRand = runs('smart', N, 'random');
 const L = lab(Math.max(40, Math.floor(N / 10)), 6);
-const decided = L.rush + L.part + L.all;
+const decided = L.main + L.side;
 const pct = x => (100 * x).toFixed(1) + '%';
 console.log(`\n측정 ${N}판 (${((Date.now() - t0) / 1000).toFixed(0)}초)`);
-console.log(`  smart 승률 ${pct(sm.win)} · strip(부대부터) ${pct(st.win)} · 차이 ${((sm.win - st.win) * 100).toFixed(1)}%p`);
+console.log(`  smart 승률 ${pct(sm.win)} · strip(본진 맨 나중) ${pct(st.win)} · 차이 ${((sm.win - st.win) * 100).toFixed(1)}%p`);
 console.log(`  막별 일반 전투 잃는 HP (smart): ${sm.hp.map(x => x.toFixed(1)).join(' / ')}`);
 console.log(`  길 고르기: 정찰 ${pct(sm.win)} · 칸 종류만 ${pct(rNo.win)} · 무작위 ${pct(rRand.win)}`);
 console.log(`  가장 많이 죽인 적: ${sm.top} ${pct(sm.topShare)}`);
-console.log(`  전투별 정답(선택이 갈리는 전투 ${decided}개): 부대 전부 ${L.all} · 일부만 ${L.part} · 장수 직행 ${L.rush} · 비슷함 ${L.tie}`);
+console.log(`  전투별 정답(무리 순서로 3 HP 넘게 갈리는 전투 ${decided}개): 본진 먼저 ${L.main} · 별동대 먼저 ${L.side} · 비슷함 ${L.tie}`);
+console.log(`  중반(2막) 유효 선택지: 차례마다 고를 수 있는 무리 ${sm.opts.toFixed(2)}개 · 둘 이상인 차례 ${pct(sm.multi)} · 순서가 결과를 가르는 전투 ${L.midDecided}/${L.mid}`);
 
 // 영지 발전: 끈 판(영지 없음) · 건물마다 '그것부터' 올리는 봇
 function domainRuns(n, cfg) {
@@ -440,7 +482,7 @@ const wins = Object.values(HR).map(x => x.win);
 let g = 0;
 const gate = (c, name) => { if (!c) { g++; console.log('  GATE FAIL', name); } };
 gate(sm.win - st.win >= 0.05, 'smart − strip ≥ 5%p');
-gate(L.all / decided <= 0.8 && L.rush + L.part >= 0.2 * decided, '어느 한 방식이 늘 정답이 아님 (전부 잡기 ≤ 80%)');
+gate(L.main <= 0.8 * decided && L.side <= 0.8 * decided, '어느 한 순서가 늘 정답이 아님 (본진 먼저·별동대 먼저 모두 ≤ 80%)');
 gate(sm.hp[1] >= 4 && sm.hp[2] >= 5, '2막 ≥ 4, 3막 ≥ 5 HP');
 gate(sm.win - rRand.win >= 0.08, '고른 길 − 무작위 길 ≥ 8%p');
 gate(sm.win - rNo.win >= 0.04, '정찰 − 정찰 없이 ≥ 4%p');

@@ -3233,3 +3233,57 @@ a:focus-visible {
 .relic-chip.castle-chip { font-size: 17px; overflow: visible; }
 .castle-chip small { position: absolute; right: -3px; bottom: -3px; font-size: 10px; font-weight: 700; color: #f2d68a; background: #15110ee6; border-radius: 6px; padding: 0 3px; }
 .node.n-castle img { filter: drop-shadow(0 0 4px #f2d68a88); }
+
+/* v8 무리 카드 (.foe-card.horde) — 1~3기를 한 덩어리로: 부대원 얼굴 줄(무리장은 금테, 쓰러진 부대원은 흑백) · 합친 HP 한 줄 */
+.hd-faces {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+.hd-face {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 1.5px solid #d8b25a55;
+  background: radial-gradient(circle at 45% 38%, #3a261c, #140f0c 78%);
+  box-shadow: 0 2px 6px #000a;
+  font-size: 0;
+  color: transparent;
+  transition: filter 0.3s ease, opacity 0.3s ease;
+}
+.hd-face.lead {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--gold);
+}
+.hd-face.down {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.45;
+  border-style: dashed;
+}
+.hd-n {
+  margin-left: 4px;
+  font: 700 10px/1 var(--sans);
+  color: var(--ink-dim, #b5aca0);
+}
+.foe-card.unit.horde .fc-name { margin-top: 1px; }
+.foe-card.general.horde {
+  grid-template-rows: auto auto auto auto;
+}
+.foe-card.general.horde .fc-img { grid-row: 1 / span 3; }
+.foe-card.general.horde .hd-faces {
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: flex-start;
+}
+.foe-card.general.horde .hd-face { width: 24px; height: 24px; }
+.foe-card.general.horde .bar { grid-row: 3; }
+.foe-card.general.horde .sts { grid-column: 1 / -1; grid-row: 4; }
+.foe-card.general.horde .cmds { grid-column: 1 / -1; }
+.units.hordes[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.units.hordes[data-n="1"] .foe-card.unit { flex-direction: row; flex-wrap: wrap; column-gap: 10px; }
+.units.hordes[data-n="1"] .foe-card.unit .bar { flex: 1 1 100%; }

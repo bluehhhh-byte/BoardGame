@@ -42,21 +42,31 @@
   };
   // v8 옵션 모드(new Run({ mode: 'v8' })): 지휘·잔당·완승·막별 난도. 끄면 v7과 결과가 같다(tests/shogun-campaign-golden.mjs).
   // 정본: docs/spec/shogun-campaign-v8.md §2·§5. 수치는 측정으로 맞춘다.
-  const V8 = { genHp: 0.7, actHp: [0.8, 0.9, 1.0], actDmg: [0, 1, 3], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -2, unitHp: 1, cmdMul: 1.2, bossHp: 0.75, regionAdd: 2, castleNodes: [1, 0.5], tenshuWinHeal: 3, tenshuHp: 8, kuraGold: 10, kuraRest: 10, shrineUp: 3 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
-  // 지휘: 부대가 살아 있는 동안 장수에게 주는 힘. 같은 부대가 둘이면 두 번 쌓인다.
+  const V8 = { genHp: 0.7, actHp: [0.8, 0.9, 1.0], actDmg: [0, 1, 3], stragglerMax: 2, stragglerHp: 0.5, flawlessGold: 1.5, flawlessCards: 1, lootGold: 0.5, unitDmg: -1, unitHp: 1.15, cmdMul: 1.2, bossHp: 0.75, regionAdd: 2, castleNodes: [1, 0.5], tenshuWinHeal: 3, tenshuHp: 8, kuraGold: 10, kuraRest: 10, shrineUp: 3, lootTurn: 3, longFight: 8, hordeDebuff: 1 }; // unitDmg: 부대 자기 검은 큐브 피해(최소 1) — v8 부대는 '지휘'가 주된 힘
+  // 지휘: 무리 안의 부대가 살아 있는 동안 그 무리의 무리장에게 주는 힘. 같은 부대가 둘이면 두 번 쌓인다.
+  // 무리(v8): 적 1~3기를 묶은 한 덩어리 — 전투 대상의 단위. HP는 무리 하나로 합치고, 부대원이 먼저 쓰러지고 무리장은 맨 나중에 쓰러진다.
   const COMMANDS = {
-    yari: { name: '창벽', icon: '🛡', genBlock: 12, text: '장수 차례마다 방어 +12' },
-    tate: { name: '방패', icon: '🪵', redCut: 3, text: '장수가 받는 붉은 큐브 피해 −3 (무거운 −6, 최소 1)' },
-    yumi: { name: '엄호 사격', icon: '🏹', genDmg: 3, text: '장수 검은 큐브 피해 +3' },
-    teppo: { name: '일제 사격', icon: '💥', genCubes: 3, text: '장수 공격에 검은 큐브 +3개' },
-    kiba: { name: '돌격', icon: '🐎', genBottom: 1, text: '장수 검은 큐브 1개가 맨 아래(꼭 떨어짐)' },
+    yari: { name: '창벽', icon: '🛡', genBlock: 12, text: '무리 차례마다 방어 +12' },
+    tate: { name: '방패', icon: '🪵', redCut: 3, text: '무리가 받는 붉은 큐브 피해 −3 (무거운 −6, 최소 1)' },
+    yumi: { name: '엄호 사격', icon: '🏹', genDmg: 3, text: '무리장 검은 큐브 피해 +3' },
+    teppo: { name: '일제 사격', icon: '💥', genCubes: 3, text: '무리장 공격에 검은 큐브 +3개' },
+    kiba: { name: '돌격', icon: '🐎', genBottom: 1, text: '무리장 검은 큐브 1개가 맨 아래(꼭 떨어짐)' },
     shinobi: { name: '그림자', icon: '🌫', peekCut: 1, text: '내 탑 아래 보이는 수 −1' },
-    taiko: { name: '진군 북', icon: '🥁', genRally: 3, text: '2차례마다 장수 사기 +3' },
-    sohei: { name: '독경', icon: '📿', genHeal: 9, text: '장수 차례 끝 HP +9' },
-    jutsu: { name: '결계', icon: '🔮', ward: 1, text: '장수에게 허점·위축이 걸리지 않음' },
-    sanzoku: { name: '약탈', icon: '💰', loot: 1, text: '살아서 끝나면 전투 금 −50%' },
+    taiko: { name: '진군 북', icon: '🥁', genRally: 3, text: '2차례마다 무리장 사기 +3' },
+    sohei: { name: '독경', icon: '📿', genHeal: 9, text: '무리 차례 끝 HP +9' },
+    jutsu: { name: '결계', icon: '🔮', ward: 1, text: '무리에 허점·위축이 걸리지 않음' },
+    sanzoku: { name: '약탈', icon: '💰', loot: 1, text: '3차례가 끝날 때 살아 있으면 전투 금 −50%' },
   };
   const CMD_SCALE = { genBlock: 1, redCut: 1, genDmg: 1, genCubes: 1, genHeal: 1, genRally: 1 };
+  // v8 무리 나누기: 본진 = 장수 + 첫 부대, 나머지 부대는 3기 이하로 고르게 나눈 별동대. 반환: 무리마다 부대 id 배열(본진 몫 먼저)
+  function splitHordes(units) {
+    const out = [units.slice(0, 1)], rest = units.slice(1);
+    const k = Math.ceil(rest.length / 3);
+    for (let j = 0; j < k; j++) out.push(rest.slice(Math.floor(rest.length * j / k), Math.floor(rest.length * (j + 1) / k)));
+    return out;
+  }
+  // 별동대 무리장 = 공격이 가장 센 부대(같으면 앞쪽)
+  function unitPower(id) { const mv = UNITS[id].moves; return mv.reduce((a, m) => a + (m.cubes || 0) * (m.dmg || 0), 0) / mv.length; }
   // 큐브: r 붉은(공격) · R 무거운 붉은(매복, 2배) · b 푸른(방어) · k 검은(적, u = 부대 번호) · g 회색(흙먼지, 아무 일 없음)
   const CUBE_NAME = { r: '붉은', R: '무거운 붉은', b: '푸른', k: '검은', g: '회색' };
 
@@ -74,7 +84,7 @@
     rally: { name: '사기', icon: '📣', good: true, text: n => `검은 큐브 피해 +${n}` },
     tenka: { name: '천하포무', icon: '🔫', good: true, text: () => '차례마다 처음 쓰는 공격 카드 비용 0' },
     mtn: { name: '산의 진', icon: '⛰', good: true, text: n => `연계로 산 카드를 쓸 때마다 방어 +${n}` },
-    kenshin: { name: '군신의 가호', icon: '⚔', good: true, text: n => `장수를 칠 때 붉은 큐브 피해 +${n}` },
+    kenshin: { name: '군신의 가호', icon: '⚔', good: true, text: n => `본진(장수의 무리)을 칠 때 붉은 큐브 피해 +${n}` },
     silver: { name: '이와미 은광', icon: '🪙', good: true, text: n => `전투가 끝나면 금 +${n}` },
     oniwrath: { name: '귀신의 분노', icon: '👹', good: true, text: n => `검은 큐브에 맞을 때마다 기세 +1 (전투당 최대 ${n})` },
   };
@@ -129,7 +139,7 @@
     doubt: { name: '번뇌', type: 'junk', cost: -1, rar: 'junk', note: '쓸 수 없음' },
     wound: { name: '상처', type: 'junk', cost: -1, rar: 'junk', note: '쓸 수 없음. 전투가 끝나면 사라짐', temp: true },
 
-    // ── v8 가문 카드(house). 가문 법칙: rapid 연사 · mark+chain 풍림화산 연계 · duel 장수 겨냥 · trio 세 화살 · sp 특수(아래 playStat·play)
+    // ── v8 가문 카드(house). 가문 법칙: rapid 연사 · mark+chain 풍림화산 연계 · duel 본진 겨냥 · trio 세 화살 · sp 특수(아래 playStat·play)
     oda_gun: { name: '철포대', type: 'atk', cost: 1, rar: 'common', tag: 'assault', house: 'oda', red: 1, at: 'bottom', rapid: 1, up: { red: 2 } },
     oda_pistol: { name: '조총', type: 'atk', cost: 0, rar: 'common', tag: 'assault', house: 'oda', red: 2, up: { red: 3 } },
     oda_naga: { name: '나가시노 삼단', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', house: 'oda', red: 2, at: 'bottom', rapid: 1, sp: 'naga', up: { red: 3 } },
@@ -145,9 +155,9 @@
     tk_cav: { name: '기마 돌파', mark: '화', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', house: 'takeda', red: 4, at: 'bottom', chain: { vuln: 2 }, up: { red: 5 } },
     tk_camp: { name: '산의 진', type: 'power', cost: 1, rar: 'rare', tag: 'guard', house: 'takeda', power: { id: 'mtn', n: 4 }, up: { cost: 0 } },
 
-    us_blade: { name: '의(義)의 칼', type: 'atk', cost: 1, rar: 'common', tag: 'assault', house: 'uesugi', dmg: 6, duel: { vuln: 1 }, up: { dmg: 8 } },
+    us_blade: { name: '의(義)의 칼', type: 'atk', cost: 1, rar: 'common', tag: 'assault', house: 'uesugi', dmg: 5, duel: { vuln: 1 }, up: { dmg: 7 } },
     us_wheel: { name: '차륜진', type: 'atk', cost: 2, rar: 'common', tag: 'assault', house: 'uesugi', red: 3, wheel: true, up: { red: 4 } },
-    us_duel: { name: '일기토', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', house: 'uesugi', dmg: 10, sp: 'duel', up: { dmg: 14 } },
+    us_duel: { name: '일기토', type: 'atk', cost: 2, rar: 'uncommon', tag: 'assault', house: 'uesugi', dmg: 7, sp: 'duel', up: { dmg: 10 } },
     us_kawa: { name: '가와나카지마', type: 'atk', cost: 1, rar: 'uncommon', house: 'uesugi', dmg: 7, duel: { breakBlock: 1 }, up: { dmg: 10 } },
     us_god: { name: '군신의 가호', type: 'power', cost: 2, rar: 'rare', house: 'uesugi', power: { id: 'kenshin', n: 2 }, up: { cost: 1 } },
     us_salt: { name: '소금을 보내다', type: 'skill', cost: 1, rar: 'common', house: 'uesugi', heal: 6, weak: 2, up: { heal: 9 } },
@@ -179,17 +189,17 @@
       start: ['oda_gun', 'oda_gun', 'oda_pistol', 'oda_naga'], pool: ['oda_gun', 'oda_pistol', 'oda_naga', 'oda_tenka', 'oda_raku', 'oda_ship', 'twin', 'melee', 'kiai', 'charge', 'drum'] },
     takeda: { name: '다케다', face: 'takeda', law: '풍림화산', lawText: '바로 앞 카드의 다음 글자(풍→림→화→산→풍) 카드를 이어 쓰면 연계 효과', power: '기마 군단', powerText: '전투 첫 차례에 🟥3 맨 아래', line: '손패 순서를 맞춰 이어 친다',
       start: ['tk_wind', 'tk_forest', 'tk_fire', 'tk_mount'], pool: ['tk_wind', 'tk_forest', 'tk_fire', 'tk_mount', 'tk_scout', 'tk_cav', 'tk_camp', 'charge', 'breath'] },
-    uesugi: { name: '우에스기', face: 'uesugi', law: '장수 겨냥', lawText: '장수를 대상으로 쓰면 추가 효과', power: '군신', powerText: '장수에게 주는 바로 피해 +2 · 전투 시작 방어 4', line: '지휘를 끊고 장수에게 곧장 간다',
+    uesugi: { name: '우에스기', face: 'uesugi', law: '본진 겨냥', lawText: '본진(장수의 무리)을 대상으로 쓰면 추가 효과', power: '군신', powerText: '본진에 주는 바로 피해 +1 · 전투 시작 방어 2', line: '지휘를 끊고 본진을 곧장 친다',
       start: ['us_blade', 'us_blade', 'us_wheel', 'us_duel'], pool: ['us_blade', 'us_wheel', 'us_duel', 'us_kawa', 'us_god', 'us_salt', 'feint', 'volley', 'cleave'] },
-    mori: { name: '모리', face: 'mori', law: '세 화살', lawText: '탑 아래 보이는 곳에 내 큐브(🟥·🟦)가 3개 이상이면 추가 효과', power: '수군 교역', powerText: '전투 금 +10 · 탑 아래 보기 +1', line: '맨 아래를 내 큐브로 채워 터뜨린다',
+    mori: { name: '모리', face: 'mori', law: '세 화살', lawText: '탑 아래 보이는 곳에 내 큐브(🟥·🟦)가 3개 이상이면 추가 효과', power: '수군 교역', powerText: '전투 금 +10 · 탑 아래 보기 +2', line: '맨 아래를 내 큐브로 채워 터뜨린다',
       start: ['mo_arrow', 'mo_arrow', 'mo_shield', 'mo_oath'], pool: ['mo_arrow', 'mo_shield', 'mo_oath', 'mo_itsu', 'mo_block', 'mo_silver', 'formation', 'charge', 'wedge'] },
-    shimazu: { name: '시마즈', face: 'shimazu', law: '되치기', lawText: '차례마다 처음 검은 큐브에 맞으면(막아도) 탑의 무거운 🟥 1개가 맨 아래로 내려온다', power: '귀신 시마즈', powerText: '되치기 때 탑에 무거운 🟥가 없으면 맨 위에 하나 숨김', line: '숨겨 두고, 맞아 주고, 한꺼번에 내린다',
+    shimazu: { name: '시마즈', face: 'shimazu', law: '되치기', lawText: '차례마다 처음 검은 큐브에 맞으면(막아도) 탑의 무거운 🟥 1개가 맨 아래로 내려온다', power: '귀신 시마즈', powerText: '되치기 때 탑에 무거운 🟥가 없으면 맨 위에 하나 숨김 · HP 절반 이하면 🟥 피해 +2', line: '숨겨 두고, 맞아 주고, 한꺼번에 내린다',
       start: ['sh_feint', 'sh_feint', 'sh_signal', 'sh_satsuma'], pool: ['sh_feint', 'sh_signal', 'sh_satsuma', 'sh_wrath', 'sh_break', 'sh_stake', 'ambush', 'hidden', 'signal'] },
-    tokugawa: { name: '도쿠가와', face: 'tokugawa', law: '묵힘', lawText: '탑에 한 차례 넘게 걸려 있던 내 큐브는 떨어질 때 🟥 피해 +3 · 🟦 방어 +3', power: '인내', powerText: '전투 시작 때 탑 맨 위에 🟦2 · 휴식 회복 +10', line: '묵혀 두었다가 한 번에 뒤집는다',
+    tokugawa: { name: '도쿠가와', face: 'tokugawa', law: '묵힘', lawText: '탑에 한 차례 넘게 걸려 있던 내 큐브는 떨어질 때 🟥 피해 +5 · 🟦 방어 +5', power: '인내', powerText: '전투 시작 때 탑 맨 위에 🟦4 · 휴식 회복 +10', line: '묵혀 두었다가 한 번에 뒤집는다',
       start: ['tg_wait', 'tg_wait', 'tg_cuckoo', 'tg_seki'], pool: ['tg_wait', 'tg_cuckoo', 'tg_seki', 'tg_edo', 'tg_ally', 'tg_dream', 'lurk', 'scheme', 'palisade'] },
   };
-  const V8H = { kenshin: 3, takedaRed: 4, shimazu: 0, shimazuAt: 1 / 3, aged: 3, retortHide: 1, tgBlue: 3, odaGold: 1.5 }; // shimazu: HP 낮을 때 🟥 보너스(측정 뒤 0으로 끔) // 가문 수치 손잡이(측정으로 맞춤)
-  const HOUSE_SP = { naga: '이번 차례 공격 3장째면 기력 +1', raku: '금 +12', fuurin: '풍림화산 네 장을 다 이으면 기력 +1', duel: '장수에게 · 가장 센 지휘 1개를 이번 전투 동안 끊음',
+  const V8H = { kenshin: 1, gunshin: 2, moriPeek: 2, takedaRed: 4, shimazu: 2, shimazuAt: 0.5, aged: 5, retortHide: 1, tgBlue: 4, odaGold: 1.5 }; // shimazu: HP 낮을 때 🟥 보너스(측정 뒤 0으로 끔) // 가문 수치 손잡이(측정으로 맞춤)
+  const HOUSE_SP = { naga: '이번 차례 공격 3장째면 기력 +1', raku: '금 +12', fuurin: '풍림화산 네 장을 다 이으면 기력 +1', duel: '본진에게 · 가장 센 지휘 1개를 이번 전투 동안 끊음',
     oath: '보이는 내 큐브 1개당 방어 2', decoy: '이번 차례 검은 큐브에 맞을 때마다 탑의 무거운 🟥 1개를 더 맨 아래로', desperate: 'HP 절반 이하면 무거운 🟥로',
     hold: '이번 차례 쏟아지는 수 −2', seki: '이번 차례 끝에 탑을 모두 쏟음 · 묵힌 큐브 효과 2배', ally: '탑 속 회색 2개 → 🟦', dream: '탑 속 내 큐브 1개당 바로 3 피해' };
   const MARK_PREV = { 풍: '산', 림: '풍', 화: '림', 산: '화' };
@@ -198,7 +208,7 @@
     if (o.red) p.push(`🟥+${o.red}`); if (o.blue) p.push(`🟦+${o.blue}`); if (o.at === 'bottom') p.push('맨 아래');
     if (o.dmg) p.push(`바로 ${o.dmg} 피해`); if (o.draw) p.push(`${o.draw}장 뽑기`); if (o.energy) p.push(`기력 +${o.energy}`);
     if (o.vuln) p.push(`허점 ${o.vuln}`); if (o.wedge) p.push(`쐐기 +${o.wedge}`); if (o.keep) p.push('방어가 다음 차례까지 남음');
-    if (o.breakBlock) p.push('장수 방어를 0으로'); if (o.heavyize) p.push(`넣은 🟥 ${o.heavyize}개를 무거운으로`);
+    if (o.breakBlock) p.push('본진 방어를 0으로'); if (o.heavyize) p.push(`넣은 🟥 ${o.heavyize}개를 무거운으로`);
     return p.join(' · ');
   }
   const TAGS = { assault: '돌격', guard: '수비', trick: '탑술', ambush: '매복' };
@@ -246,7 +256,7 @@
     if (s.rapidAll) parts.push(`연사: 앞선 공격 1장당 모두 +${s.rapidAll}`);
     if (s.wheel) parts.push('떨어질 때마다 다음 적으로 돌아감');
     if (s.chain) parts.push(`연계(${MARK_PREV[s.mark]} 다음): ${bonusText(s.chain)}`);
-    if (s.duel) parts.push(`장수 겨냥: ${bonusText(s.duel)}`);
+    if (s.duel) parts.push(`본진 겨냥: ${bonusText(s.duel)}`);
     if (s.trio) parts.push(`세 화살: ${bonusText(s.trio)}`);
     if (s.exhaust) parts.push('소멸');
     return (s.mark ? `[${s.mark}] ` : '') + parts.join(' · ');
@@ -643,7 +653,7 @@
     // 탑 아래에서 지금 보이는 큐브(아래부터). 기본 2개 + 망루 + 이번 차례 들여다보기
     visibleBottom() {
       let n = PEEK_BASE + (this.has('lookout') ? 2 : 0) + (this.combat ? this.combat.peek : 0);
-      if (this.house === 'mori') n += 1;
+      if (this.house === 'mori') n += V8H.moriPeek;
       if (this.bld('yagura') >= 1) n += 1;
       if (this.v8) n = Math.max(1, n - (this.commands().peekCut || 0));
       return this.tower.slice(0, n);
@@ -677,7 +687,21 @@
       const mk = (role, id, def, hp) => ({ role, id, name: def.name, hp, maxHp: hp, block: 0, status: {}, moveIdx: 0, intent: null, alive: true });
       const actM = this.v8 ? V8.actHp[this.act - 1] : 1;
       foes.push(mk('general', genId, G, Math.round(G.hp * hpM * (this.v8 ? V8.genHp * actM * (kind === 'boss' ? V8.bossHp : 1) : 1))));
-      (unitsOverride || G.units).forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM * actM * (this.v8 ? V8.unitHp : 1)))));
+      let groups = null;
+      if (this.v8) { // 무리: 본진(장수 + 첫 부대) · 별동대(나머지 부대 1~3기씩). 잔당은 생기지 않는다(무리를 모두 물리쳐야 끝).
+        this.stragglers = [];
+        groups = [];
+        splitHordes(unitsOverride || G.units).forEach((ids, gi) => {
+          const members = gi === 0 ? [0] : [];
+          ids.forEach(u => { members.push(foes.length); foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM * actM * V8.unitHp))); });
+          if (!members.length) return;
+          let leader = members[0];
+          if (gi > 0) members.forEach(k => { if (unitPower(foes[k].id) > unitPower(foes[leader].id)) leader = k; });
+          const same = ids.length > 1 && ids.every(u => u === ids[0]);
+          groups.push({ leader, members, name: gi === 0 ? G.name : ids.length === 1 ? UNITS[ids[0]].name : same ? UNITS[ids[0]].name + ' 무리' : '별동대' });
+        });
+        groups.forEach((gr, gi) => gr.members.forEach(k => { foes[k].g = gi; }));
+      } else (unitsOverride || G.units).forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM * actM))));
       if (this.v8 && kind !== 'boss' && this.stragglers.length) {
         this.stragglers.forEach(u => { const f = mk('unit', u, UNITS[u], Math.max(1, Math.round(UNITS[u].hp * hpM * actM * V8.stragglerHp))); f.straggler = true; foes.push(f); });
         this.stragglers = [];
@@ -686,7 +710,7 @@
       foes.forEach((f, i) => { const mv = f.role === 'general' ? G.moves : UNITS[f.id].moves; f.moveIdx = (i + ri(this.rng, 2)) % mv.length; });
       foes[0].moveIdx = 0;
       const draw = shuffle(this.rng, this.deck.map(c => ({ uid: this._uid++, id: c.id, up: c.up })));
-      this.combat = { kind, gen: genId, foes, target: Math.min(1, foes.length - 1), hand: [], draw, discard: [], exhaust: [], powers: [], block: 0, energy: 0, status: {}, turn: 0, played: 0, put: 0, shake: 0, peek: 0, dump: false, trickFree: false, won: false, hpLow: this.hp, lastDrop: [], cut: [] };
+      this.combat = { kind, gen: genId, foes, groups, target: this.v8 ? 0 : Math.min(1, foes.length - 1), hand: [], draw, discard: [], exhaust: [], powers: [], block: 0, energy: 0, status: {}, turn: 0, played: 0, put: 0, shake: 0, peek: 0, dump: false, trickFree: false, won: false, hpLow: this.hp, lastDrop: [], cut: [] };
       this.phase = 'combat';
       this._emit({ type: 'combat', gen: genId, kind });
       const c = this.combat;
@@ -696,16 +720,31 @@
       if (this.has('broom')) { let n = 3; this.tower = this.tower.filter(x => !(x.c === 'g' && n-- > 0)); }
       if (this.has('cord')) { this.tower.push({ c: 'R' }, { c: 'R' }); }
       if (this.has('mist')) for (let i = 0; i < 4; i++) this.tower.splice(ri(this.trng, this.tower.length + 1), 0, { c: 'g' });
-      if (this.has('arrows')) foes.forEach((f, i) => this._hitFoe(i, 4, 'arrows'));
-      if (this.house === 'uesugi') c.block += 4;
+      if (this.has('arrows')) (this.v8 ? groups.map(x => x.leader) : foes.map((f, i) => i)).forEach(i => this._hitFoe(i, 4, 'arrows'));
+      if (this.house === 'uesugi') c.block += V8H.gunshin;
       if (this.v8 && c.block > 0) c.keepBlock = true; // v8: 전투 시작 방어(철갑 조각·군신)가 첫 차례에 지워지지 않게 (v7은 결과 보존을 위해 그대로)
       if (this.house === 'tokugawa') { for (let k = 0; k < V8H.tgBlue; k++) this.tower.push({ c: 'b', t: this._clock }); }
       c.oniGain = 0;
       this._startTurn();
     }
-    alive() { return this.combat ? this.combat.foes.map((f, i) => i).filter(i => this.combat.foes[i].alive) : []; }
+    // v7: 살아 있는 적 번호 · v8: 살아 있는 무리의 무리장 번호(대상은 무리 하나)
+    alive() {
+      const c = this.combat; if (!c) return [];
+      if (c.groups) return c.groups.map(x => x.leader).filter(i => c.foes[i].alive);
+      return c.foes.map((f, i) => i).filter(i => c.foes[i].alive);
+    }
+    leaderOf(i) { const c = this.combat; return c && c.groups && c.foes[i] ? c.groups[c.foes[i].g].leader : i; }
+    // 무리 합계(HP·최대 HP·방어). v7에서는 그 적 하나
+    hordeOf(i) {
+      const c = this.combat; if (!c || !c.foes[i]) return null;
+      const ids = c.groups ? c.groups[c.foes[i].g].members : [i];
+      const live = ids.filter(k => c.foes[k].alive);
+      return { gi: c.groups ? c.foes[i].g : i, leader: this.leaderOf(i), members: ids, alive: live.length > 0, hp: live.reduce((a, k) => a + c.foes[k].hp, 0), maxHp: ids.reduce((a, k) => a + c.foes[k].maxHp, 0), block: live.reduce((a, k) => a + c.foes[k].block, 0) };
+    }
     setTarget(i) {
-      const c = this.combat; if (!c || !c.foes[i] || !c.foes[i].alive) return false;
+      const c = this.combat; if (!c || !c.foes[i]) return false;
+      i = this.leaderOf(i);
+      if (!c.foes[i].alive) return false;
       c.target = i; return true;
     }
     _fixTarget() {
@@ -713,16 +752,28 @@
       if (c.foes[c.target] && c.foes[c.target].alive) return;
       c.target = c.foes[0].alive ? 0 : (this.alive()[0] != null ? this.alive()[0] : 0);
     }
+    _isLead(i) { const c = this.combat; return c.groups ? c.groups[c.foes[i].g].leader === i : i === 0; }
+    // 전투가 끝났나: v7은 장수가 쓰러지면, v8은 무리를 모두 물리치면
+    _foesDown() { const c = this.combat; return c.groups ? c.foes.every(f => !f.alive) : !c.foes[0].alive; }
+    // v8: 무리 HP 회복(쓰러진 부대원은 돌아오지 않음, 무리장부터)
+    _healHorde(i, n) {
+      const c = this.combat, gr = c.groups[c.foes[i].g];
+      let left = n;
+      [gr.leader].concat(gr.members.filter(k => k !== gr.leader)).forEach(k => { const f = c.foes[k]; if (!f.alive || left <= 0) return; const h = Math.min(left, f.maxHp - f.hp); f.hp += h; left -= h; });
+      return n - left;
+    }
     _moveOf(f) {
       const mv = f.role === 'general' ? GENERALS[f.id].moves : UNITS[f.id].moves;
       return mv[f.moveIdx % mv.length];
     }
-    // v8 지휘: 살아 있는(끊기지 않은) 부대가 장수에게 주는 힘의 합. v7에서는 빈 객체.
-    commands() {
+    // v8 지휘: 무리 안의 살아 있는(끊기지 않은) 부대원이 그 무리장에게 주는 힘의 합. v7에서는 빈 객체.
+    // gi: 그 무리 안의 지휘만(무리장이 받음) · 생략하면 모든 무리 합(그림자처럼 무리 밖에 미치는 것용)
+    commands(gi) {
       const out = {}, c = this.combat;
       if (!this.v8 || !c) return out;
       c.foes.forEach((f, i) => {
-        if (i === 0 || !f.alive || c.cut.includes(i)) return;
+        if (this._isLead(i) || !f.alive || c.cut.includes(i)) return;
+        if (gi != null && f.g !== gi) return;
         const cm = COMMANDS[f.id]; if (!cm) return;
         for (const k of Object.keys(cm)) if (typeof cm[k] === 'number') out[k] = (out[k] || 0) + (CMD_SCALE[k] ? Math.round(cm[k] * V8.cmdMul) : cm[k]);
       });
@@ -732,7 +783,7 @@
     cubeDmg(i) {
       const c = this.combat, f = c.foes[i]; if (!f || !f.intent) return 0;
       let d = (f.intent.dmg || 0) + (f.status.rally || 0) + this.diff.dmg;
-      if (this.v8) { d += V8.actDmg[this.act - 1]; if (i === 0) d += this.commands().genDmg || 0; else d = Math.max(1, d + V8.unitDmg); }
+      if (this.v8) { d += V8.actDmg[this.act - 1]; if (f.role === 'unit') d = Math.max(1, d + V8.unitDmg); if (this._isLead(i)) d += this.commands(f.g).genDmg || 0; }
       if (f.status.weak) d -= 2;
       if (this.has('helmet')) d -= 1;
       return Math.max(0, d);
@@ -751,7 +802,7 @@
         const mv = this._moveOf(f);
         f.intent = Object.assign({}, mv);
         if (mv.cubes) {
-          const cm = i === 0 ? this.commands() : {};
+          const cm = this.v8 && this._isLead(i) ? this.commands(f.g) : {};
           const n = mv.cubes + (cm.genCubes || 0);
           if (this.v8) f.intent.cubes = n;
           for (let k = 0; k < n; k++) this._insert({ c: 'k', u: i }, k < (cm.genBottom || 0) ? 'bottom' : mv.at);
@@ -765,6 +816,7 @@
         for (let k = 0; k < vis && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
         for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
       }
+      if (c.groups && c.turn > V8.longFight) c.shake += c.turn - V8.longFight; // 지구전: 오래 끌면 탑이 흔들려 더 쏟아진다
       let n = HAND + (c.turn === 1 && this.has('teapot') ? 0 : 0);
       this._draw(n);
       this._emit({ type: 'turn', turn: c.turn });
@@ -814,8 +866,8 @@
       if (s.rapid && atks) { s.red = (s.red || 0) + Math.min(3, atks) * s.rapid; s.kw.push('연사'); }
       if (s.rapidAll && atks) { s.dmgAll += Math.min(3, atks) * s.rapidAll; s.kw.push('연사'); }
       if (s.mark && log.length && log[log.length - 1].mark === MARK_PREV[s.mark]) { add(s.chain || {}); s.chained = true; s.kw.push('연계'); }
-      if (s.duel && c.target === 0) { add(s.duel); s.kw.push('장수 겨냥'); }
-      if (s.sp === 'duel') s.kw.push('장수 겨냥');
+      if (s.duel && c.target === 0) { add(s.duel); s.kw.push('본진 겨냥'); }
+      if (s.sp === 'duel') s.kw.push('본진 겨냥');
       if (s.sp === 'desperate' && this.hp * 2 <= this.maxHp) { s.heavy = (s.heavy || 0) + s.red; s.red = 0; }
       const mineVis = () => {
         const nb = s.at === 'bottom' ? (s.red || 0) + (s.heavy || 0) + (s.blue || 0) : 0;
@@ -834,6 +886,18 @@
     _hitFoe(i, n, src) {
       const c = this.combat, f = c.foes[i];
       if (!f || !f.alive) return 0;
+      if (c.groups) { // v8 무리: 방어는 무리 합으로 막고, 피해는 부대원부터 차례로(무리장은 맨 나중)
+        const gr = c.groups[f.g], order = gr.members.filter(k => k !== gr.leader).concat(gr.leader);
+        let absorbed = 0, rem = n;
+        for (const k of order.slice().reverse()) { const o = c.foes[k]; if (!o.alive || rem <= 0) continue; const a = Math.min(o.block, rem); o.block -= a; rem -= a; absorbed += a; }
+        this._emit({ type: 'dmg', who: 'foe', i: gr.leader, n: rem, blocked: absorbed, src });
+        for (const k of order) {
+          const o = c.foes[k]; if (!o.alive || rem <= 0) continue;
+          const d = Math.min(rem, o.hp); o.hp -= d; rem -= d;
+          if (o.hp <= 0) { o.hp = 0; o.alive = false; this._emit({ type: 'rout', i: k, lead: gr.leader, wiped: k === gr.leader, general: o.role === 'general' }); }
+        }
+        return n - absorbed;
+      }
       const absorbed = Math.min(f.block, n); f.block -= absorbed;
       const dealt = n - absorbed; f.hp -= dealt;
       this._emit({ type: 'dmg', who: 'foe', i, n: dealt, blocked: absorbed, src });
@@ -852,7 +916,7 @@
       const c = this.combat;
       if (target != null) this.setTarget(target);
       this._fixTarget();
-      if (this.house && CARDS[c.hand[i].id].sp === 'duel') this.setTarget(0);
+      if (this.house && CARDS[c.hand[i].id].sp === 'duel') this.setTarget(0); // 일기토: 본진(장수의 무리)으로
       const cost = this.costOf(c.hand[i]);
       const s = this.playStat(c.hand[i]);
       const card = c.hand.splice(i, 1)[0];
@@ -899,10 +963,10 @@
         }
         if (s.keep) c.keepBlock = true;
         if (s.chained && s.mark === '산' && c.status.mtn) this._gainBlock(c.status.mtn);
-        if (s.breakBlock && c.foes[0].alive) c.foes[0].block = 0;
+        if (s.breakBlock && c.foes[0].alive) { if (c.groups) c.groups[0].members.forEach(k => { c.foes[k].block = 0; }); else c.foes[0].block = 0; }
         if (s.sp === 'duel') {
           const order = ['tate', 'yari', 'sohei', 'teppo', 'yumi', 'kiba', 'taiko', 'jutsu', 'shinobi', 'sanzoku'];
-          const cand = c.foes.map((f, k) => ({ f, k })).filter(({ f, k }) => k > 0 && f.alive && !c.cut.includes(k) && COMMANDS[f.id]);
+          const cand = c.foes.map((f, k) => ({ f, k })).filter(({ f, k }) => !this._isLead(k) && f.alive && !c.cut.includes(k) && COMMANDS[f.id]);
           cand.sort((a, b) => order.indexOf(a.f.id) - order.indexOf(b.f.id));
           if (cand.length) { c.cut.push(cand[0].k); this._emit({ type: 'cut', i: cand[0].k }); }
         }
@@ -915,11 +979,12 @@
       if (s.block != null) this._gainBlock(s.block + (c.status.dex || 0));
       if (s.special === 'bash') this._hitFoe(c.target, this.directDmg(c.block), s.id);
       if (s.dmg != null) this._hitFoe(c.target, this.directDmg(s.dmg), s.id);
-      if (s.dmgAll != null) c.foes.forEach((f, k) => { if (f.alive) this._hitFoe(k, s.dmgAll + (c.status.str || 0), s.id); });
+      if (s.dmgAll != null) { if (c.groups) this.alive().forEach(k => this._hitFoe(k, s.dmgAll + (c.status.str || 0), s.id)); else c.foes.forEach((f, k) => { if (f.alive) this._hitFoe(k, s.dmgAll + (c.status.str || 0), s.id); }); }
       const tf = c.foes[c.target];
-      if (tf && tf.alive && !(this.v8 && c.target === 0 && this.commands().ward)) {
-        if (s.vuln) { tf.status.vuln = (tf.status.vuln || 0) + s.vuln; this._emit({ type: 'status', who: 'foe', i: c.target, id: 'vuln', n: s.vuln }); }
-        if (s.weak) { tf.status.weak = (tf.status.weak || 0) + s.weak; this._emit({ type: 'status', who: 'foe', i: c.target, id: 'weak', n: s.weak }); }
+      if (tf && tf.alive && !(this.v8 && this.commands(tf.g).ward)) {
+        const hit = c.groups && V8.hordeDebuff ? c.groups[tf.g].members.map(k => c.foes[k]).filter(o => o.alive) : [tf]; // v8: 무리 전체에
+        if (s.vuln) { hit.forEach(o => { o.status.vuln = (o.status.vuln || 0) + s.vuln; }); this._emit({ type: 'status', who: 'foe', i: c.target, id: 'vuln', n: s.vuln }); }
+        if (s.weak) { hit.forEach(o => { o.status.weak = (o.status.weak || 0) + s.weak; }); this._emit({ type: 'status', who: 'foe', i: c.target, id: 'weak', n: s.weak }); }
       }
       if (s.str) { c.status.str = (c.status.str || 0) + s.str; this._emit({ type: 'status', who: 'player', id: 'str', n: s.str }); }
       if (s.heal) this._heal(s.heal);
@@ -930,7 +995,7 @@
       else if (s.exhaust) c.exhaust.push(card);
       else c.discard.push(card);
       this._fixTarget();
-      if (!c.foes[0].alive) this._winCombat();
+      if (this._foesDown()) this._winCombat();
       return true;
     }
 
@@ -971,9 +1036,9 @@
         if (aged(cube)) { d += V8H.aged * (c.seki ? 2 : 1); this._emit({ type: 'kw', kw: '묵힘' }); }
         if (tgt === 0 && c.status.kenshin) d += c.status.kenshin;
         if (ff.status.vuln) d = Math.floor(d * 1.5);
-        if (this.v8 && tgt === 0) { const cut = this.commands().redCut || 0; if (cut) d = Math.max(1, d - cut * (cube.c === 'R' ? 2 : 1)); }
+        if (this.v8) { const cut = this.commands(ff.g).redCut || 0; if (cut) d = Math.max(1, d - cut * (cube.c === 'R' ? 2 : 1)); }
         this._hitFoe(tgt, d, cube.c);
-        if (!c.foes[0].alive) { this._winCombat(); return true; }
+        if (this._foesDown()) { this._winCombat(); return true; }
       }
       // 검은: 그 부대가 나를 친다
       for (const cube of drop) {
@@ -995,25 +1060,25 @@
           }
           if (c.status.oniwrath && c.oniGain < c.status.oniwrath) { c.oniGain += 1; c.status.str = (c.status.str || 0) + 1; this._emit({ type: 'kw', kw: '되치기' }); }
         }
-        if (absorbed === d && d > 0 && c.status.counter) { this._hitFoe(cube.u, c.status.counter, 'counter'); if (!c.foes[0].alive) { this._winCombat(); return true; } }
+        if (absorbed === d && d > 0 && c.status.counter) { this._hitFoe(cube.u, c.status.counter, 'counter'); if (this._foesDown()) { this._winCombat(); return true; } }
         if (this.hp <= 0) { this._die(); return true; }
       }
       c.hpLow = Math.min(c.hpLow, this.hp);
       // 적의 큐브 밖 행동
-      const gen = c.foes[0];
-      const cmd = this.commands();
       c.foes.forEach((f, i) => {
         if (!f.alive || !f.intent) return;
         const it = f.intent;
+        const gi = c.groups ? this.leaderOf(i) : 0, gen = c.foes[gi]; // v8: 엄호·회복은 자기 무리의 무리장에게
         f.block = 0;
         if (it.block) { f.block += it.block; this._emit({ type: 'block', who: 'foe', i, n: it.block }); }
-        if (i === 0 && this.v8) {
+        if (this.v8 && this._isLead(i)) {
+          const cmd = this.commands(f.g);
           if (cmd.genBlock) { f.block += cmd.genBlock; this._emit({ type: 'block', who: 'foe', i, n: cmd.genBlock, src: 'command' }); }
-          if (cmd.genHeal) { const h = Math.min(cmd.genHeal, f.maxHp - f.hp); if (h) { f.hp += h; this._emit({ type: 'heal', who: 'foe', i, n: h, src: 'command' }); } }
+          if (cmd.genHeal) { const h = this._healHorde(i, cmd.genHeal); if (h) this._emit({ type: 'heal', who: 'foe', i, n: h, src: 'command' }); }
           if (cmd.genRally && c.turn % 2 === 0) { f.status.rally = (f.status.rally || 0) + cmd.genRally; this._emit({ type: 'status', who: 'foe', i, id: 'rally', n: cmd.genRally }); }
         }
-        if (it.guardGen && gen.alive) { gen.block += it.guardGen; this._emit({ type: 'block', who: 'foe', i: 0, n: it.guardGen }); }
-        if (it.heal && gen.alive) { const h = Math.min(it.heal, gen.maxHp - gen.hp); gen.hp += h; this._emit({ type: 'heal', who: 'foe', i: 0, n: h }); }
+        if (it.guardGen && gen.alive) { gen.block += it.guardGen; this._emit({ type: 'block', who: 'foe', i: gi, n: it.guardGen }); }
+        if (it.heal && gen.alive) { const h = c.groups ? this._healHorde(gi, it.heal) : Math.min(it.heal, gen.maxHp - gen.hp); if (!c.groups) gen.hp += h; this._emit({ type: 'heal', who: 'foe', i: gi, n: h }); }
         if (it.rally) c.foes.forEach((o, k) => { if (o.alive) { o.status.rally = (o.status.rally || 0) + it.rally; } });
         if (it.rally) this._emit({ type: 'status', who: 'foe', i, id: 'rally', n: it.rally });
         if (it.gray) { for (let k = 0; k < it.gray; k++) this.tower.splice(ri(this.trng, this.tower.length + 1), 0, { c: 'g' }); this._emit({ type: 'tower', what: 'gray' }); }
@@ -1021,6 +1086,8 @@
         ['vuln', 'weak'].forEach(k => { if (f.status[k]) { f.status[k] -= 1; if (!f.status[k]) delete f.status[k]; } });
         f.moveIdx += 1;
       });
+      if (c.groups && c.turn >= V8.longFight) { c.foes.forEach(f => { if (f.alive) f.status.rally = (f.status.rally || 0) + 1; }); this._emit({ type: 'kw', kw: '지구전' }); } // 무리 규칙: 오래 끌면 적이 매 차례 사기 +1 (끝없는 전투 방지)
+      if (c.groups && !c.looted && c.turn >= V8.lootTurn && c.foes.some(f => f.alive && COMMANDS[f.id] && COMMANDS[f.id].loot)) { c.looted = true; this._emit({ type: 'kw', kw: '약탈' }); }
       this._emit({ type: 'endturn' });
       this._startTurn();
       return true;
@@ -1046,11 +1113,9 @@
       // v8: 살아남은 부대는 잔당이 되어 다음 전투에 합류, 부대를 모두 잡았으면 완승, 산적이 살아 있으면 약탈
       let v8r = null;
       if (this.v8) {
-        const left = c.foes.slice(1).filter(f => f.alive);
-        const loot = left.some(f => COMMANDS[f.id] && COMMANDS[f.id].loot);
-        if (c.kind !== 'boss') this.stragglers = left.slice(0, V8.stragglerMax).map(f => f.id);
-        v8r = { flawless: left.length === 0, loot, fled: Math.min(left.length, c.kind === 'boss' ? 0 : V8.stragglerMax), silver: c.status.silver || 0 };
-        if (v8r.flawless) this.stats.flawless = (this.stats.flawless || 0) + 1;
+        // 무리 규칙: 무리를 모두 물리쳐야 끝나므로 잔당·완승은 없다. 약탈은 산적이 lootTurn차례 끝까지 살아 있었을 때
+        const loot = !!c.looted;
+        v8r = { flawless: false, loot, fled: 0, silver: c.status.silver || 0 };
         this._emit({ type: 'aftermath', flawless: v8r.flawless, loot, fled: v8r.fled });
       }
       this.combat = null;
@@ -1263,7 +1328,7 @@
   }
 
   return {
-    Run, V8, V8H, BUILDINGS, CASTLE_COST, COMMANDS, HOUSES, REGIONS, MAP_PATTERNS, genMapV8, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
+    Run, V8, V8H, splitHordes, BUILDINGS, CASTLE_COST, COMMANDS, HOUSES, REGIONS, MAP_PATTERNS, genMapV8, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
     START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL, RED_DMG, BLUE_BLOCK, TOWER_START, GRAY_KEEP, PEEK_BASE,
     STARTER_CARDS, STARTER_RELICS, UNLOCK_ORDER, poolFor, fullPool, unlockGain,
     cardStat, cardText, genMap, rng32, shuffle,
