@@ -684,7 +684,7 @@
     openSheet(`<div class="intro"><img class="intro-hero" src="assets/cp/hero.webp" alt="" ${fb('hero')}><h1>영지 원정</h1>` +
       `<p>빼앗긴 영지를 되찾으러 떠나요. 적 장수와 부대를 상대로 카드로 탑에 큐브를 넣어 싸워요. 탑은 넣은 만큼 쏟아내지만, 걸린 큐브는 나중에 떨어져요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
       `<div class="diff-row">${Object.keys(C.DIFFS).map(k => `<button type="button" class="opt" data-act="diff" data-diff="${k}" aria-pressed="${k === diff}">${C.DIFFS[k].name}</button>`).join('')}</div>` +
-      `<div class="diff-row rules-row">${[['v7', '기본 규칙'], ['v8', '지휘 규칙 (시험)']].map(([k, n]) => `<button type="button" class="opt" data-act="rules" data-rules="${k}" aria-pressed="${k === rules}">${n}</button>`).join('')}</div>` +
+      `<div class="diff-row rules-row">${[['v8', '무리 규칙'], ['v7', '옛 규칙 (v7)']].map(([k, n]) => `<button type="button" class="opt" data-act="rules" data-rules="${k}" aria-pressed="${k === rules}">${n}</button>`).join('')}</div>` +
       (rules === 'v8' ? '<p class="sh-sub">적은 무리(1~3기 한 덩어리)로 싸워요. 무리 하나를 골라 치면 부대원부터 쓰러지고 무리장은 맨 나중이에요. 부대원이 살아 있으면 무리장이 세져요(지휘). 장수만 쓰러뜨려선 끝나지 않아요 — 무리를 모두 물리쳐야 이겨요(잔당·완승 없음).</p>' + houseHTML() : '') +
       `<p class="codex-line">도감 ${have}/${totalCollect()} · ${cx.runs}판 ${cx.wins}승${cx.best ? ` · 최고 ${cx.best}점` : ''}</p>` +
       `<div class="sh-actions"><button type="button" class="btn hot" data-act="start">출진</button></div></div>`);
@@ -697,7 +697,7 @@
   }
   function loadHouse() { try { const v = localStorage.getItem('shogun.cp.house'); return C.HOUSES[v] ? v : 'oda'; } catch (e) { return 'oda'; } }
   function saveHouse(v) { try { localStorage.setItem('shogun.cp.house', v); } catch (e) { /* 이번 판엔 적용 */ } }
-  function loadRules() { try { return localStorage.getItem('shogun.cp.rules') === 'v8' ? 'v8' : 'v7'; } catch (e) { return 'v7'; } }
+  function loadRules() { try { return localStorage.getItem('shogun.cp.rules') === 'v7' ? 'v7' : 'v8'; } catch (e) { return 'v8'; } } // 기본은 v8 무리 규칙, v7은 직접 고른 사람만
   function saveRules(v) { try { localStorage.setItem('shogun.cp.rules', v); } catch (e) { /* 저장 못 해도 이번 판엔 적용 */ } }
   function startRun() {
     const cx = loadCodex();
