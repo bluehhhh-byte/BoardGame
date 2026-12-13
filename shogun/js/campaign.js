@@ -722,7 +722,7 @@
       if (this.has('mist')) for (let i = 0; i < 4; i++) this.tower.splice(ri(this.trng, this.tower.length + 1), 0, { c: 'g' });
       if (this.has('arrows')) (this.v8 ? groups.map(x => x.leader) : foes.map((f, i) => i)).forEach(i => this._hitFoe(i, 4, 'arrows'));
       if (this.house === 'uesugi') c.block += V8H.gunshin;
-      if (this.v8 && c.block > 0) c.keepBlock = true; // v8: 전투 시작 방어(철갑 조각·군신)가 첫 차례에 지워지지 않게 (v7은 결과 보존을 위해 그대로)
+      if (c.block > 0) c.keepBlock = true; // 전투 시작 방어(철갑 조각·군신)가 첫 차례에 지워지지 않게 (v7도 2026-12-13 고침, 황금 기준 다시 뜸)
       if (this.house === 'tokugawa') { for (let k = 0; k < V8H.tgBlue; k++) this.tower.push({ c: 'b', t: this._clock }); }
       c.oniGain = 0;
       this._startTurn();
