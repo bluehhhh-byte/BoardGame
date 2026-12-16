@@ -165,7 +165,7 @@
       else if (n.y <= g.floor) cls.push('past');
       nodes += `<button type="button" class="${cls.join(' ')}" style="left:${p.left}%;top:${p.top}px" data-y="${n.y}" data-x="${n.x}" aria-label="${n.y + 1}층 ${C.NODE_NAME[n.type]}">` +
         `<img src="assets/cp/node-${n.type}.webp" alt="" ${fb(n.type)}><span class="node-lab">${C.NODE_NAME[n.type]}</span>` +
-        (sc ? `<span class="scout" title="${esc(C.GENERALS[sc.gen].name)}: ${sc.units.map(u => esc(C.UNITS[u].name)).join(', ')}">${sc.units.map(u => (C.COMMANDS[u] || {}).icon || '·').join('')}</span>` : '') + '</button>';
+        (sc ? `<span class="scout" title="${esc(C.GENERALS[sc.gen].name)}: ${sc.units.map(u => esc(u === '?' ? '가려짐' : C.UNITS[u].name)).join(', ')}">${sc.units.map(u => (u === '?' ? '❔' : (C.COMMANDS[u] || {}).icon || '·')).join('')}</span>` : '') + '</button>';
     }));
     inner.querySelectorAll('.node').forEach(el => el.remove());
     inner.insertAdjacentHTML('beforeend', nodes);
@@ -188,7 +188,7 @@
     if (!b.classList.contains('avail')) {
       const n = g.nodeAt(y, x), sc = g.v8 ? g.scout(y, x) : null;
       const rg = n.region ? ` (${C.REGIONS[n.region].name})` : '';
-      toast(`${y + 1}층 ${C.NODE_NAME[n.type]}${rg}${n.type === 'boss' ? ' — ' + bossName() : ''}${sc ? ` — ${C.GENERALS[sc.gen].name} + ${sc.units.map(u => C.UNITS[u].name).join('·')}` : ''}`, 2600);
+      toast(`${y + 1}층 ${C.NODE_NAME[n.type]}${rg}${n.type === 'boss' ? ' — ' + bossName() : ''}${sc ? ` — ${C.GENERALS[sc.gen].name} + ${sc.units.map(u => (u === '?' ? '가려짐' : C.UNITS[u].name)).join('·')}${sc.hidden ? ' (❔ 적이 정찰을 눈치채고 가림)' : ''}` : ''}`, 2600);
       return;
     }
     g._trail = (g._trail || []).concat([[y, x, g.act]]);
@@ -328,7 +328,7 @@
     const n = gr.members.length, live = gr.members.filter(k => c.foes[k].alive).length;
     return `<button type="button" class="${cls.join(' ')}" data-i="${gr.leader}" aria-label="${esc(nm)} 무리 ${live}/${n}기${gr.leader === c.target ? ' (대상)' : ''}">` +
       (h.alive ? hordeIntentHTML(h) : '<span class="fc-intent i-none">격파</span>') + faces +
-      `<span class="fc-name">${esc(nm)}<small class="hd-n">${live}/${n}기</small>${kind}</span>${main ? row : ''}${main ? '' : row}<div class="bar">${barHTML(h.hp, h.maxHp, h.block)}</div><div class="sts">${stsHTML(lead.status, true)}</div>${hordeCmdHTML(h)}${loot ? `<span class="hd-loot${loot === 1 ? ' now' : ''}">💰 ${loot === 1 ? '이번 차례 끝에 약탈' : `약탈까지 ${loot}차례`}</span>` : ''}</button>`;
+      `<span class="fc-name">${esc(nm)}<small class="hd-n">${live}/${n}기</small>${kind}</span>${main ? row : ''}${main ? '' : row}<div class="bar">${barHTML(h.hp, h.maxHp, h.block)}</div><div class="sts">${stsHTML(lead.status, true)}</div>${hordeCmdHTML(h)}${gr.adapt && h.alive ? `<span class="hd-eye" data-eye="${gi}" title="적이 내 버릇에 맞섬: ${esc(gr.adapt.join(', '))}">👁</span>` : ''}${loot ? `<span class="hd-loot${loot === 1 ? ' now' : ''}">💰 ${loot === 1 ? '이번 차례 끝에 약탈' : `약탈까지 ${loot}차례`}</span>` : ''}</button>`;
   }
   function towerHTML() {
     const t = g.towerCounts(), c = g.combat;
@@ -339,7 +339,7 @@
     const bottom = vis.map((cube, k) => cubeHTML(cube, k < K ? 'falls' : '')).join('');
     return `<img class="tower-img" src="assets/tower.webp" alt="탑"><div class="tower-count">${chips}</div>` +
       `<div class="tower-bottom" aria-label="탑 아래 보이는 큐브">${bottom || '<small>비었음</small>'}</div>` +
-      `<div class="drop-info">${c.groups ? `<span class="turn-no${c.turn >= C.V8.longFight ? ' long' : ''}">${c.turn}차례${c.turn >= C.V8.longFight ? ' · 지구전' : c.turn >= C.V8.longFight - 2 ? ` · 지구전까지 ${C.V8.longFight - c.turn}` : ''}</span>` : ''}차례 끝 <b>${K}</b>개${c.dump ? ' (전부)' : ''} 쏟아짐</div>`;
+      `<div class="drop-info">${c.groups ? `<span class="turn-no${c.turn >= c.longAt ? ' long' : ''}">${c.turn}차례${c.turn >= c.longAt ? ' · 지구전' : c.turn >= c.longAt - 2 ? ` · 지구전까지 ${c.longAt - c.turn}` : ''}</span>` : ''}차례 끝 <b>${K}</b>개${c.dump ? ' (전부)' : ''} 쏟아짐</div>`;
   }
   // 무리 카드가 전장 칸을 넘치면 지휘를 짧게(이름만), 그래도 넘치면 더 촘촘히
   function fitArmy() {
@@ -383,6 +383,8 @@
     if (!card) return;
     const i = +card.dataset.i, f = g.combat.foes[i];
     if (st) { const S = C.STATUS[st.dataset.id]; toast(`${f.name} · ${S.name}: ${S.text(f.status[st.dataset.id])}`, 3000); return; }
+    const eye = e.target.closest('.hd-eye');
+    if (eye && sel < 0) { toast(`👁 내 버릇에 맞섬: ${g.combat.groups[+eye.dataset.eye].adapt.join(', ')}`, 3200); return; }
     const cmd = e.target.closest('.cmd[data-cmd]');
     if (cmd && sel < 0) { const cm = C.COMMANDS[cmd.dataset.cmd]; toast(`${cmd.dataset.from} 지휘 「${cm.name}」: ${cm.text}${cmd.classList.contains('off') ? ' (끊김)' : ''}`, 3400); return; }
     if (!f.alive) return;
@@ -512,7 +514,7 @@
         pulseEl($('#tower-box'), 'fed');
         renderCombatSafe();
       } else if (ev.type === 'kw') {
-        if (ev.kw === '지구전') { floatAt($('#army'), '지구전! 적 사기 +1', 'status'); toast(`${C.V8.longFight}차례가 넘었어요 — 지구전: 적이 매 차례 세지고 탑이 더 쏟아져요`, 3000); await sleep(300); }
+        if (ev.kw === '지구전') { floatAt($('#army'), '지구전! 적 사기 +1', 'status'); toast(`${(g.combat ? g.combat.longAt : C.V8.longFight)}차례가 넘었어요 — 지구전: 적이 매 차례 세지고 탑이 더 쏟아져요`, 3000); await sleep(300); }
         else if (ev.kw === '약탈') { toast('산적이 버텨 약탈했어요 — 이번 전투 금 절반', 3000); await sleep(300); }
         else { floatAt($('#me'), ev.kw + '!', 'kw'); await sleep(120); }
       } else if (ev.type === 'junk') {
@@ -628,6 +630,8 @@
     if (pre && pre.dataset.act === 'start') { startRun(); return; }
     if (pre && pre.dataset.act === 'diff') { diff = pre.dataset.diff; showIntro(); return; }
     if (pre && pre.dataset.act === 'rules') { rules = pre.dataset.rules; saveRules(rules); showIntro(); return; }
+    if (pre && pre.dataset.act === 'adapt') { adaptOn = pre.dataset.on === '1'; try { localStorage.setItem(ADAPT_ON_KEY, adaptOn ? '1' : '0'); } catch (e2) { /* 이번 판엔 적용 */ } showIntro(); return; }
+    if (pre && pre.dataset.act === 'habitReset') { if (confirm('버릇 기록을 지울까요? 적이 처음부터 다시 배워요.')) { try { localStorage.removeItem(HABITS_KEY); } catch (e2) { /* 없음 */ } toast('버릇 기록을 지웠어요'); } showIntro(); return; }
     if (pre && pre.dataset.act === 'house') { house = pre.dataset.house; saveHouse(house); showIntro(); return; }
     if (pre && pre.dataset.act === 'again') { g = null; showIntro(); return; }
     if (!g || busy) return;
@@ -685,7 +689,7 @@
       `<p>빼앗긴 영지를 되찾으러 떠나요. 적 장수와 부대를 상대로 카드로 탑에 큐브를 넣어 싸워요. 탑은 넣은 만큼 쏟아내지만, 걸린 큐브는 나중에 떨어져요. 3막의 적 다이묘를 쓰러뜨리면 승리예요.</p>` +
       `<div class="diff-row">${Object.keys(C.DIFFS).map(k => `<button type="button" class="opt" data-act="diff" data-diff="${k}" aria-pressed="${k === diff}">${C.DIFFS[k].name}</button>`).join('')}</div>` +
       `<div class="diff-row rules-row">${[['v8', '무리 규칙'], ['v7', '옛 규칙 (v7)']].map(([k, n]) => `<button type="button" class="opt" data-act="rules" data-rules="${k}" aria-pressed="${k === rules}">${n}</button>`).join('')}</div>` +
-      (rules === 'v8' ? '<p class="sh-sub">적은 무리(1~3기 한 덩어리)로 싸워요. 무리 하나를 골라 치면 부대원부터 쓰러지고 무리장은 맨 나중이에요. 부대원이 살아 있으면 무리장이 세져요(지휘). 장수만 쓰러뜨려선 끝나지 않아요 — 무리를 모두 물리쳐야 이겨요(잔당·완승 없음).</p>' + houseHTML() : '') +
+      (rules === 'v8' ? adaptHTML() : '') + (rules === 'v8' ? '<p class="sh-sub">적은 무리(1~3기 한 덩어리)로 싸워요. 무리 하나를 골라 치면 부대원부터 쓰러지고 무리장은 맨 나중이에요. 부대원이 살아 있으면 무리장이 세져요(지휘). 장수만 쓰러뜨려선 끝나지 않아요 — 무리를 모두 물리쳐야 이겨요(잔당·완승 없음).</p>' + houseHTML() : '') +
       `<p class="codex-line">도감 ${have}/${totalCollect()} · ${cx.runs}판 ${cx.wins}승${cx.best ? ` · 최고 ${cx.best}점` : ''}</p>` +
       `<div class="sh-actions"><button type="button" class="btn hot" data-act="start">출진</button></div></div>`);
   }
@@ -695,17 +699,33 @@
     return `<div class="house-row">${Object.keys(C.HOUSES).map(k => `<button type="button" class="house-opt" data-act="house" data-house="${k}" aria-pressed="${k === house}"><img src="assets/mon-${C.HOUSES[k].face}.webp" alt="" ${fb(k)}><span>${esc(C.HOUSES[k].name)}</span></button>`).join('')}</div>` +
       `<div class="house-info"><b>${esc(H.name)}</b> — ${esc(H.line)}<br><span class="hk">법칙 · ${esc(H.law)}</span> ${esc(H.lawText)}<br><span class="hk">능력 · ${esc(H.power)}</span> ${esc(H.powerText)}<br><span class="hk">가문 카드</span> ${[...new Set(H.start)].map(id => esc(C.CARDS[id].name)).join(' · ')}</div>`;
   }
+  // 버릇 학습(시험): 적이 내 버릇을 배워 맞섬. 기본 끔. 기록은 v8 판마다 쌓고(끔이어도), 켬일 때만 적에게 넘긴다. 정본 docs/spec/shogun-campaign-adapt.md
+  const HABITS_KEY = 'shogun.cp.habits', ADAPT_ON_KEY = 'shogun.cp.adapt';
+  let adaptOn = (() => { try { return localStorage.getItem(ADAPT_ON_KEY) === '1'; } catch (e) { return false; } })();
+  function loadHabits() { try { const h = JSON.parse(localStorage.getItem(HABITS_KEY) || 'null'); return h && h.v === 1 ? h : null; } catch (e) { return null; } }
+  function saveHabits(h) { try { localStorage.setItem(HABITS_KEY, JSON.stringify(h)); } catch (e) { /* 저장 못 하면 이번 판 기록만 빠짐 */ } }
+  function adaptHTML() {
+    const h = loadHabits(), n = h ? h.n : 0;
+    const a = adaptOn && h ? C.adaptFrom(h, C.ADAPT.levels[diff]) : null;
+    const note = !adaptOn ? '끄면 지금과 똑같아요. 버릇 기록은 꺼 둬도 쌓여요.'
+      : n < C.ADAPT.minRuns ? `${C.ADAPT.minRuns}판부터 배워요 (지금 ${n}판)`
+      : a ? '적이 알아챈 버릇\n' + a.fx.map(x => `· ${x.habit} → ${x.text}`).join('\n')
+      : '아직 눈에 띄는 버릇이 없어요 — 섞어 쓰면 적이 맞서지 못해요';
+    return `<div class="diff-row adapt-row"><span class="adapt-lab">적이 내 버릇을 배움 <small>(시험)</small></span>${[['1', '켬'], ['0', '끔']].map(([k, t]) => `<button type="button" class="opt" data-act="adapt" data-on="${k}" aria-pressed="${(k === '1') === adaptOn}">${t}</button>`).join('')}</div>` +
+      `<p class="adapt-note">${esc(note)}${n ? ` <button type="button" class="linkish" data-act="habitReset">버릇 기록 지우기</button>` : ''}</p>`;
+  }
   function loadHouse() { try { const v = localStorage.getItem('shogun.cp.house'); return C.HOUSES[v] ? v : 'oda'; } catch (e) { return 'oda'; } }
   function saveHouse(v) { try { localStorage.setItem('shogun.cp.house', v); } catch (e) { /* 이번 판엔 적용 */ } }
   function loadRules() { try { return localStorage.getItem('shogun.cp.rules') === 'v7' ? 'v7' : 'v8'; } catch (e) { return 'v8'; } } // 기본은 v8 무리 규칙, v7은 직접 고른 사람만
   function saveRules(v) { try { localStorage.setItem('shogun.cp.rules', v); } catch (e) { /* 저장 못 해도 이번 판엔 적용 */ } }
   function startRun() {
     const cx = loadCodex();
-    g = new C.Run({ diff, pool: C.poolFor(cx.n), mode: rules === 'v8' ? 'v8' : undefined, house: rules === 'v8' ? house : undefined });
+    g = new C.Run({ diff, pool: C.poolFor(cx.n), mode: rules === 'v8' ? 'v8' : undefined, house: rules === 'v8' ? house : undefined, habits: rules === 'v8' && adaptOn ? loadHabits() : null });
     g._trail = [];
     sel = -1; coachStep = 0;
     closeSheet();
     render();
+    if (g.adapt) toast('👁 적이 내 버릇을 알아챘어요: ' + g.adapt.fx.map(x => x.habit).join(' · ') + ' — 👁 붙은 무리가 맞섭니다', 4200);
   }
   function showResult() {
     const r = g.result;
@@ -716,6 +736,7 @@
       cx.n = Math.min(C.UNLOCK_ORDER.length, cx.n + C.unlockGain(r.actsCleared, r.win));
       cx.runs += 1; if (r.win) cx.wins += 1; cx.best = Math.max(cx.best || 0, r.score);
       saveCodex(cx);
+      if (g.v8) saveHabits(C.mixHabits(loadHabits(), g.habitSample(), Date.now())); // 버릇 기록(끔이어도 쌓음)
       g._unlocked = C.UNLOCK_ORDER.slice(before, cx.n).map(unlockName);
     }
     $('#scr-combat').hidden = true; $('#scr-map').hidden = false;

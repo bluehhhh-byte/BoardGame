@@ -3344,3 +3344,11 @@ a:focus-visible {
 /* 자리가 모자라면 'n/n기'는 숨김(얼굴 줄이 산 부대원을 보여 줌), 지휘 칩은 한 줄로 */
 .army.tight .foe-card.unit.horde .hd-n { display: none; }
 .army.compact .foe-card .cmd { white-space: nowrap; }
+
+/* 버릇 학습(시험): 시작 화면 스위치·알아챈 버릇·무리 카드 👁 */
+.adapt-row { grid-template-columns: auto 1fr 1fr; grid-auto-flow: row; align-items: center; }
+.adapt-lab { font-size: 13px; font-weight: 800; color: var(--ink-dim); padding-right: 4px; }
+.adapt-lab small { font-weight: 600; opacity: 0.8; }
+.adapt-note { white-space: pre-line; margin: 4px 0 0; font-size: 12px; color: var(--ink-dim); line-height: 1.45; text-align: left; width: 100%; }
+.linkish { background: none; border: 0; padding: 0 2px; color: var(--gold-hi); text-decoration: underline; font: inherit; cursor: pointer; }
+.hd-eye { position: absolute; top: 4px; left: 4px; font-size: 13px; line-height: 1; padding: 2px 3px; border-radius: 6px; background: #1c1208cc; border: 1px solid #c9a24a88; cursor: help; z-index: 2; }

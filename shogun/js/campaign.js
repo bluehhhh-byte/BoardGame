@@ -58,6 +58,58 @@
     sanzoku: { name: '약탈', icon: '💰', loot: 1, text: '3차례가 끝날 때 살아 있으면 전투 금 −50%' },
   };
   const CMD_SCALE = { genBlock: 1, redCut: 1, genDmg: 1, genCubes: 1, genHeal: 1, genRally: 1 };
+  // ───────── 버릇 학습(적응, v8) ─────────
+  // 적이 플레이어 버릇에 맞선다(세지는 게 아니라 맞대응). 정본: docs/spec/shogun-campaign-adapt.md
+  // 버릇 기록(habits)은 밖에서 넣는다: new Run({ mode: 'v8', habits }). habits가 없거나 버릇이 없으면 적응 전 v8과 판 단위로 같다(tests/shogun-campaign-v8-golden.mjs).
+  // 적응은 따로 된 난수(arng)만 쓰므로 지도·탑·보상 운은 끔과 같다. 보스 전투에는 걸지 않는다(보스는 고정 시험대).
+  const ADAPT = {
+    on: true, levels: { normal: 0.5, hard: 1.0 }, alpha: 0.3, minRuns: 3, band: 0.2, span: 0.3, decayDays: 10, decay: 0.9,
+    base: { mainFirst: 0.55, redShare: 0.61, peekUse: 0.1, scoutRoute: 0.57, longFights: 0.1 }, // smart 봇 평균(2026-12-16 측정, 300판). 탑 보기는 봇이 거의 안 써서(0.01) 사람 몫으로 0.1
+    caps: { mainBlock: 6, tateAdd: 0.15, sideCmd: 0.35, sideHp: 0.25, sideBlock: 6, guardOpen: 0.30, guardBlock: 9, tateJoin: 0.35, curseAdd: 0.25, peekCut: 1, scoutHide: 1, longFight: 1 },
+  };
+  const HABIT_KEYS = ['mainFirst', 'redShare', 'peekUse', 'scoutRoute', 'longFights'];
+  const HABIT_NAME = { mainHi: '본진부터 친다', mainLo: '별동대부터 친다', redHi: '🟥만 넣는다', redLo: '🟦만 넣는다', peek: '탑 아래를 읽고 친다', scout: '정찰대로 쉬운 길만 간다', long: '전투를 길게 끈다' };
+  const r3 = v => Math.round(v * 1000) / 1000;
+  // 판 하나의 신호(sample)를 프로필에 섞는다(지수이동평균). now(ms)를 주면 decayDays 넘게 쉬었을 때 기준선 쪽으로 한 번 되돌린다.
+  function mixHabits(prof, sample, now) {
+    const out = prof && prof.v === 1 && prof.p ? JSON.parse(JSON.stringify(prof)) : { v: 1, n: 0, p: {}, last: null };
+    if (!sample) return out;
+    if (now && out.last && now - out.last > ADAPT.decayDays * 864e5) HABIT_KEYS.forEach(k => { if (out.p[k] != null) out.p[k] = r3(ADAPT.base[k] + (out.p[k] - ADAPT.base[k]) * ADAPT.decay); });
+    const mix = (o, k, v) => { if (v == null || !isFinite(v)) return; o[k] = r3(o[k] == null ? v : o[k] + ADAPT.alpha * (v - o[k])); };
+    HABIT_KEYS.forEach(k => mix(out.p, k, sample[k]));
+    if (sample.pack) { out.p.pack = out.p.pack || {}; Object.keys(sample.pack).forEach(k => mix(out.p.pack, k, sample.pack[k])); }
+    out.n = (out.n || 0) + 1;
+    if (now) out.last = now;
+    return out;
+  }
+  // 프로필 → 이번 판 적의 대응(판 시작에 한 번 정하고 판 도중엔 바뀌지 않음). 대응이 없으면 null
+  function adaptFrom(h, level) {
+    if (!ADAPT.on || !h || !h.p || (h.n || 0) < ADAPT.minRuns || !(level > 0)) return null;
+    const p = h.p, B = ADAPT.base, K = ADAPT.caps, cl = v => Math.max(0, Math.min(1, v));
+    const hi = k => (p[k] == null ? 0 : cl((p[k] - B[k] - ADAPT.band) / ADAPT.span) * level);
+    const lo = k => (p[k] == null ? 0 : cl((B[k] - p[k] - ADAPT.band) / ADAPT.span) * level);
+    const S = { mainHi: hi('mainFirst'), mainLo: lo('mainFirst'), redHi: hi('redShare'), redLo: lo('redShare'), peek: hi('peekUse'), scout: hi('scoutRoute'), long: hi('longFights') };
+    const a = {
+      level, s: S,
+      mainBlock: Math.round(K.mainBlock * S.mainHi), tateAdd: r3(K.tateAdd * S.mainHi),
+      sideCmd: r3(K.sideCmd * S.mainLo), sideHp: r3(K.sideHp * S.mainLo), sideBlock: Math.round(K.sideBlock * S.mainLo),
+      guardOpen: r3(K.guardOpen * S.redHi), guardBlock: Math.round(K.guardBlock * S.redHi), tateJoin: r3(K.tateJoin * S.redHi), curseAdd: r3(K.curseAdd * S.redLo),
+      peekCut: Math.round(K.peekCut * S.peek), scoutHide: Math.round(K.scoutHide * S.scout), longFight: Math.round(K.longFight * S.long),
+    };
+    const pc = v => Math.round(v * 100) + '%';
+    const fx = [];
+    const add = (k, parts) => { parts = parts.filter(Boolean); if (parts.length) fx.push({ k, habit: HABIT_NAME[k], text: parts.join(' · ') }); };
+    add('mainHi', [a.mainBlock && `본진 시작 방어 +${a.mainBlock}`, a.tateAdd && `본진에 방패병 ${pc(a.tateAdd)}`]);
+    add('mainLo', [a.sideBlock && `별동대 시작 방어 +${a.sideBlock}`, a.sideHp && `별동대 HP +${pc(a.sideHp)}`, a.sideCmd && `별동대 지휘 +${pc(a.sideCmd)}`]);
+    add('redHi', [a.guardBlock && `무리마다 시작 방어 +${a.guardBlock}`, a.tateJoin && `방패병 합류 ${pc(a.tateJoin)}`, a.guardOpen && `적이 막기로 시작 ${pc(a.guardOpen)}`]);
+    add('redLo', [a.curseAdd && `요술사·북잡이 합류 ${pc(a.curseAdd)}`]);
+    add('peek', [a.peekCut && `탑 아래 보이는 수 −${a.peekCut}`]);
+    add('scout', [a.scoutHide && `정찰에 부대 ${a.scoutHide}기 가려짐`]);
+    add('long', [a.longFight && `지구전 ${V8.longFight - a.longFight}차례부터`]);
+    if (!fx.length) return null;
+    a.fx = fx;
+    return a;
+  }
   // v8 무리 나누기: 본진 = 장수 + 첫 부대, 나머지 부대는 3기 이하로 고르게 나눈 별동대. 반환: 무리마다 부대 id 배열(본진 몫 먼저)
   function splitHordes(units) {
     const out = [units.slice(0, 1)], rest = units.slice(1);
@@ -522,9 +574,19 @@
       this._uid = 1;
       this._seenEvents = [];
       this._enemyBag = {};
+      this.adapt = this.v8 ? adaptFrom(opts.habits, opts.adaptLevel != null ? opts.adaptLevel : ADAPT.levels[this.diffKey]) : null; // 버릇 학습
+      this.arng = this.adapt ? rng32((this.seed ^ 0x2c1b3c6d) + 5) : null; // 적응 전용 난수(다른 운에 손대지 않음)
+      this.hb = { mf: 0, mfN: 0, red: 0, blue: 0, peekT: 0, turns: 0, sc: 0, scN: 0, fights: 0, long: 0, tags: {} }; // 버릇 신호(결과에 영향 없음)
       this._newAct();
     }
 
+    // 버릇 학습: 이 판의 신호(0~1, 자료 없으면 null). 화면이 mixHabits로 프로필에 섞어 저장한다
+    habitSample() {
+      const h = this.hb, q = (a, b) => (b ? r3(a / b) : null);
+      const tagN = Object.values(h.tags).reduce((a, b) => a + b, 0);
+      const pack = {}; Object.keys(TAGS).forEach(k => { pack[k] = tagN ? r3((h.tags[k] || 0) / tagN) : 0; });
+      return { mainFirst: q(h.mf, h.mfN), redShare: q(h.red, h.red + h.blue), peekUse: q(h.peekT, h.turns), scoutRoute: q(h.sc, h.scN), longFights: q(h.long, h.fights), pack: tagN ? pack : null };
+    }
     // ── 공통 도우미 ──
     has(rel) { return this.relics.includes(rel); }
     bld(k) { return this.castle ? this.castle[k] : 0; } // v8 영지 건물 단계(v7은 늘 0)
@@ -601,6 +663,8 @@
         const u = GENERALS[n.gen].units.slice();
         const ru = pickOne(this.rng, REGIONS[n.region].units);
         if (V8.regionAdd && this.act >= V8.regionAdd) u.push(ru); else u[u.length - 1] = ru; // 지역 부대: regionAdd막부터 덧붙이고, 그 전에는 마지막 부대와 바꾼다
+        if (this.adapt && this.adapt.tateJoin && u[u.length - 1] !== 'tate' && this.arng() < this.adapt.tateJoin) { u[u.length - 1] = 'tate'; n.adapted = 'redHi'; } // 버릇 학습: 🟥만 넣는 사람에게(방패 지휘 = 붉은 큐브 피해 −)
+        if (this.adapt && this.adapt.curseAdd && this.arng() < this.adapt.curseAdd) { u[u.length - 1] = pickOne(this.arng, ['jutsu', 'taiko']); n.adapted = 'redLo'; } // 버릇 학습: 🟦만 넣는 사람에게
         n.units = u;
       }));
       this.floor = -1; this.x = null;
@@ -615,6 +679,12 @@
     nodeAt(y, x) { const row = this.map.rows[y]; return row ? row.find(n => n.x === x) : null; }
     travel(x) {
       if (!this.mapChoices().includes(x)) return false;
+      if (this.v8) { // 버릇 신호: 전투 칸이 둘 이상일 때 가장 약한(정찰로 보인) 적을 골랐나
+        const risk = n => GENERALS[n.gen].hp + n.units.reduce((a, u) => a + UNITS[u].hp, 0);
+        const fs = this.mapChoices().map(nx => this.nodeAt(this.floor + 1, nx)).filter(n => n && n.gen);
+        const me = this.nodeAt(this.floor + 1, x);
+        if (fs.length >= 2 && me && me.gen) { this.hb.scN += 1; if (risk(me) <= Math.min(...fs.map(risk))) this.hb.sc += 1; }
+      }
       this.floor += 1; this.x = x;
       this.stats.floors += 1;
       const node = this.nodeAt(this.floor, x);
@@ -655,7 +725,7 @@
       let n = PEEK_BASE + (this.has('lookout') ? 2 : 0) + (this.combat ? this.combat.peek : 0);
       if (this.house === 'mori') n += V8H.moriPeek;
       if (this.bld('yagura') >= 1) n += 1;
-      if (this.v8) n = Math.max(1, n - (this.commands().peekCut || 0));
+      if (this.v8) n = Math.max(1, n - (this.commands().peekCut || 0) - (this.combat ? this.combat.adPeek || 0 : 0));
       return this.tower.slice(0, n);
     }
     _insert(cube, at) {
@@ -678,7 +748,10 @@
       if (!this.v8 || this.phase === 'done') return null;
       if (y <= this.floor || y > this.floor + 2) return null;
       const n = this.nodeAt(y, x);
-      return n && n.gen ? { gen: n.gen, units: n.units.slice() } : null;
+      if (!n || !n.gen) return null;
+      const units = n.units.slice();
+      if (this.adapt && this.adapt.scoutHide) for (let k = 0; k < this.adapt.scoutHide && k < units.length; k++) units[(y * 7 + x + k) % units.length] = '?'; // 버릇 학습: 정찰대로만 가는 사람에게
+      return { gen: n.gen, units, hidden: units.includes('?') };
     }
     _startCombat(genId, kind, unitsOverride) {
       const G = GENERALS[genId];
@@ -688,6 +761,9 @@
       const actM = this.v8 ? V8.actHp[this.act - 1] : 1;
       foes.push(mk('general', genId, G, Math.round(G.hp * hpM * (this.v8 ? V8.genHp * actM * (kind === 'boss' ? V8.bossHp : 1) : 1))));
       let groups = null;
+      const ad = this.v8 && kind !== 'boss' ? this.adapt : null; // 버릇 학습(보스 제외)
+      const adNote = [[], [], [], []]; // 무리별 대응 설명(👁)
+      if (ad && ad.tateAdd && this.arng() < ad.tateAdd) { const u = (unitsOverride || G.units).slice(); if (u[0] !== 'tate') { u[0] = 'tate'; unitsOverride = u; adNote[0].push('본진에 방패병'); } }
       if (this.v8) { // 무리: 본진(장수 + 첫 부대) · 별동대(나머지 부대 1~3기씩). 잔당은 생기지 않는다(무리를 모두 물리쳐야 끝).
         this.stragglers = [];
         groups = [];
@@ -701,6 +777,8 @@
           groups.push({ leader, members, name: gi === 0 ? G.name : ids.length === 1 ? UNITS[ids[0]].name : same ? UNITS[ids[0]].name + ' 무리' : '별동대' });
         });
         groups.forEach((gr, gi) => gr.members.forEach(k => { foes[k].g = gi; }));
+        if (ad && ad.sideHp) groups.forEach((gr, gi) => { if (gi > 0) { gr.members.forEach(k => { const f = foes[k]; f.hp = f.maxHp = Math.round(f.maxHp * (1 + ad.sideHp)); }); adNote[gi].push(`HP +${Math.round(ad.sideHp * 100)}%`); } });
+        if (ad && ad.sideCmd) groups.forEach((gr, gi) => { if (gi > 0 && gr.members.length > 1) adNote[gi].push(`지휘 +${Math.round(ad.sideCmd * 100)}%`); });
       } else (unitsOverride || G.units).forEach(u => foes.push(mk('unit', u, UNITS[u], Math.round(UNITS[u].hp * hpM * actM))));
       if (this.v8 && kind !== 'boss' && this.stragglers.length) {
         this.stragglers.forEach(u => { const f = mk('unit', u, UNITS[u], Math.max(1, Math.round(UNITS[u].hp * hpM * actM * V8.stragglerHp))); f.straggler = true; foes.push(f); });
@@ -709,8 +787,21 @@
       // 부대마다 시작 행동을 어긋나게(같은 부대 둘이 똑같이 움직이지 않게)
       foes.forEach((f, i) => { const mv = f.role === 'general' ? G.moves : UNITS[f.id].moves; f.moveIdx = (i + ri(this.rng, 2)) % mv.length; });
       foes[0].moveIdx = 0;
+      if (ad && groups) {
+        if (ad.guardOpen) groups.forEach((gr, gi) => {
+          const f = foes[gr.leader], mv = f.role === 'general' ? G.moves : UNITS[f.id].moves;
+          const k = mv.findIndex(m => m.block || m.guardGen);
+          if (k >= 0 && this.arng() < ad.guardOpen) { f.moveIdx = k; adNote[gi].push('막기로 시작'); }
+        });
+        if (ad.mainBlock) { foes[0].block += ad.mainBlock; adNote[0].push(`시작 방어 +${ad.mainBlock}`); }
+        if (ad.sideBlock) groups.forEach((gr, gi) => { if (gi > 0) { foes[gr.leader].block += ad.sideBlock; adNote[gi].push(`시작 방어 +${ad.sideBlock}`); } });
+        if (ad.guardBlock) groups.forEach((gr, gi) => { foes[gr.leader].block += ad.guardBlock; adNote[gi].push(`막기 자세 +${ad.guardBlock}`); });
+        groups.forEach((gr, gi) => { if (adNote[gi].length) gr.adapt = adNote[gi]; });
+      }
       const draw = shuffle(this.rng, this.deck.map(c => ({ uid: this._uid++, id: c.id, up: c.up })));
       this.combat = { kind, gen: genId, foes, groups, target: this.v8 ? 0 : Math.min(1, foes.length - 1), hand: [], draw, discard: [], exhaust: [], powers: [], block: 0, energy: 0, status: {}, turn: 0, played: 0, put: 0, shake: 0, peek: 0, dump: false, trickFree: false, won: false, hpLow: this.hp, lastDrop: [], cut: [] };
+      if (ad) { this.combat.sideCmd = ad.sideCmd || 0; this.combat.adPeek = ad.peekCut || 0; }
+      this.combat.longAt = V8.longFight - (ad ? ad.longFight || 0 : 0); // 지구전 시작 차례
       this.phase = 'combat';
       this._emit({ type: 'combat', gen: genId, kind });
       const c = this.combat;
@@ -775,7 +866,8 @@
         if (this._isLead(i) || !f.alive || c.cut.includes(i)) return;
         if (gi != null && f.g !== gi) return;
         const cm = COMMANDS[f.id]; if (!cm) return;
-        for (const k of Object.keys(cm)) if (typeof cm[k] === 'number') out[k] = (out[k] || 0) + (CMD_SCALE[k] ? Math.round(cm[k] * V8.cmdMul) : cm[k]);
+        const mul = V8.cmdMul + (f.g > 0 && c.sideCmd ? c.sideCmd : 0); // 버릇 학습: 별동대부터 치는 사람에게 별동대 지휘 +
+        for (const k of Object.keys(cm)) if (typeof cm[k] === 'number') out[k] = (out[k] || 0) + (CMD_SCALE[k] ? Math.round(cm[k] * mul) : cm[k]);
       });
       return out;
     }
@@ -816,7 +908,7 @@
         for (let k = 0; k < vis && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
         for (let k = 0; k < this.tower.length && n > 0; k++) if (this.tower[k].c === 'k') { this.tower[k] = { c: 'g' }; n--; }
       }
-      if (c.groups && c.turn > V8.longFight) c.shake += c.turn - V8.longFight; // 지구전: 오래 끌면 탑이 흔들려 더 쏟아진다
+      if (c.groups && c.turn > c.longAt) c.shake += c.turn - c.longAt; // 지구전: 오래 끌면 탑이 흔들려 더 쏟아진다
       let n = HAND + (c.turn === 1 && this.has('teapot') ? 0 : 0);
       this._draw(n);
       this._emit({ type: 'turn', turn: c.turn });
@@ -894,6 +986,7 @@
         for (const k of order) {
           const o = c.foes[k]; if (!o.alive || rem <= 0) continue;
           const d = Math.min(rem, o.hp); o.hp -= d; rem -= d;
+          if (o.hp <= 0 && k === gr.leader && c.firstWipe == null && c.groups.length >= 2) c.firstWipe = f.g; // 버릇 신호: 먼저 무너뜨린 무리
           if (o.hp <= 0) { o.hp = 0; o.alive = false; this._emit({ type: 'rout', i: k, lead: gr.leader, wiped: k === gr.leader, general: o.role === 'general' }); }
         }
         return n - absorbed;
@@ -928,6 +1021,7 @@
       if (s.hpLoss) { this._lose(s.hpLoss); if (this.phase !== 'combat') return true; }
       if (s.energy) c.energy += s.energy;
       // 탑에 큐브 넣기
+      this.hb.red += (s.red || 0) + (s.heavy || 0); this.hb.blue += s.blue || 0; if (s.tag) this.hb.tags[s.tag] = (this.hb.tags[s.tag] || 0) + 1; // 버릇 신호
       for (let k = 0; k < (s.red || 0); k++) this._insert(s.wheel ? { c: 'r', wheel: true } : { c: 'r' }, s.at);
       for (let k = 0; k < (s.heavy || 0); k++) this._insert({ c: 'R' }, s.at);
       for (let k = 0; k < (s.blue || 0); k++) this._insert({ c: 'b' }, s.at);
@@ -1004,6 +1098,7 @@
       if (this.phase !== 'combat') return false;
       const c = this.combat;
       c.discard.push(...c.hand); c.hand = [];
+      this.hb.turns += 1; if (c.peek > 0) this.hb.peekT += 1; // 버릇 신호
       this._fixTarget();
       const K = this.dropCount();
       // 쏟기 전에: 거북 등껍질(방어 없으면 6), 잠복 진지(쏟고 남을 내 큐브 1개당 방어)
@@ -1086,7 +1181,7 @@
         ['vuln', 'weak'].forEach(k => { if (f.status[k]) { f.status[k] -= 1; if (!f.status[k]) delete f.status[k]; } });
         f.moveIdx += 1;
       });
-      if (c.groups && c.turn >= V8.longFight) { c.foes.forEach(f => { if (f.alive) f.status.rally = (f.status.rally || 0) + 1; }); this._emit({ type: 'kw', kw: '지구전' }); } // 무리 규칙: 오래 끌면 적이 매 차례 사기 +1 (끝없는 전투 방지)
+      if (c.groups && c.turn >= c.longAt) { c.foes.forEach(f => { if (f.alive) f.status.rally = (f.status.rally || 0) + 1; }); this._emit({ type: 'kw', kw: '지구전' }); } // 무리 규칙: 오래 끌면 적이 매 차례 사기 +1 (끝없는 전투 방지)
       if (c.groups && !c.looted && c.turn >= V8.lootTurn && c.foes.some(f => f.alive && COMMANDS[f.id] && COMMANDS[f.id].loot)) { c.looted = true; this._emit({ type: 'kw', kw: '약탈' }); }
       this._emit({ type: 'endturn' });
       this._startTurn();
@@ -1097,6 +1192,7 @@
       if (!c || c.won) return;
       c.won = true;
       this.stats.kills += 1;
+      if (this.v8) { this.hb.fights += 1; if (c.turn > 6) this.hb.long += 1; if (c.firstWipe != null) { this.hb.mfN += 1; if (c.firstWipe === 0) this.hb.mf += 1; } } // 버릇 신호
       if (this.bld('tenshu') >= 2) this._heal(V8.tenshuWinHeal); // 천수각 2단계
       if (c.kind === 'elite') this.stats.elites += 1;
       if (c.kind === 'boss') this.stats.bosses += 1;
@@ -1328,7 +1424,7 @@
   }
 
   return {
-    Run, V8, V8H, splitHordes, BUILDINGS, CASTLE_COST, COMMANDS, HOUSES, REGIONS, MAP_PATTERNS, genMapV8, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
+    Run, V8, V8H, ADAPT, mixHabits, adaptFrom, HABIT_KEYS, splitHordes, BUILDINGS, CASTLE_COST, COMMANDS, HOUSES, REGIONS, MAP_PATTERNS, genMapV8, CARDS, RELICS, UNITS, GENERALS, EVENTS, STATUS, TAGS, TYPE_NAME, RAR_NAME, NODE_NAME, DIFFS, CUBE_NAME,
     START_HP, START_GOLD, ENERGY, HAND, ACTS, ROWS, LANES, REST_HEAL, RED_DMG, BLUE_BLOCK, TOWER_START, GRAY_KEEP, PEEK_BASE,
     STARTER_CARDS, STARTER_RELICS, UNLOCK_ORDER, poolFor, fullPool, unlockGain,
     cardStat, cardText, genMap, rng32, shuffle,

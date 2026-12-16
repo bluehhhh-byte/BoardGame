@@ -114,7 +114,7 @@
 
   function chooseCombatCard(g) {
     const c = g.combat;
-    const playable = c.hand.map((_, i) => i).filter(i => g.canPlay(i));
+    const playable = c.hand.map((_, i) => i).filter(i => g.canPlay(i) && !(g._botRedOnly && C.cardStat(c.hand[i].id, c.hand[i].up).blue)); // 🟥만 봇은 🟦 카드를 안 씀
     if (!playable.length) return -1;
     const st = i => (g.house ? g.playStat(c.hand[i]) : C.cardStat(c.hand[i].id, c.hand[i].up));
     const gen = c.foes[0];
@@ -156,7 +156,7 @@
     const vis = g.visibleBottom().filter(x => x.c === 'k').length;
     if (th > 0 && vis > 0) for (const i of playable) { const s = st(i); if (s.wedge || s.lift) return i; }
     // 7) 방어
-    if (th >= 6) {
+    if (th >= 6 && !g._botRedOnly) { // _botRedOnly: 🟥만 넣는 버릇 봇(측정용)
       let best = -1, bs = -1;
       for (const i of playable) {
         const s = st(i);
@@ -181,7 +181,7 @@
     }
     // 10) 나머지
     for (const i of playable) if (st(i).type === 'skill' && !st(i).hpLoss) return i;
-    for (const i of playable) if (st(i).blue || st(i).block != null) return i;
+    if (!g._botRedOnly) for (const i of playable) if (st(i).blue || st(i).block != null) return i;
     return -1;
   }
 
@@ -240,7 +240,7 @@
     if (!sc) return 0;
     const G = C.GENERALS[sc.gen];
     let r = G.hp / 12;
-    sc.units.forEach(u => { r += (CMD_RISK[u] || 2) + C.UNITS[u].hp / 10; });
+    sc.units.forEach(u => { r += (CMD_RISK[u] || 3) + (C.UNITS[u] ? C.UNITS[u].hp / 10 : 1.5); }); // '?' = 버릇 학습으로 가려진 부대
     if (g.house === 'uesugi') r -= 2;                            // 일기토로 지휘를 끊을 수 있음
     return r;
   }
